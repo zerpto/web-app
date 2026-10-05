@@ -1,0 +1,589 @@
+# General Ledger: chart of accounts, journal entries, periods.
+# Reads are public. Writes are internal (web app only) for now.
+
+paths:
+  accounts:
+    get:
+      operationId: listAccounts
+      summary: List accounts
+      tags:
+      - General Ledger
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: type
+        in: query
+        required: false
+        description: Filter by account type.
+        schema:
+          type: string
+          enum:
+          - asset
+          - liability
+          - equity
+          - revenue
+          - expense
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Account'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createAccount
+      summary: Create account
+      tags:
+      - General Ledger
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/AccountInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Account'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  account:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getAccount
+      summary: Get Account
+      tags:
+      - General Ledger
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Account'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateAccount
+      summary: Update Account
+      tags:
+      - General Ledger
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/AccountUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Account'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: archiveAccount
+      summary: Archive Account
+      tags:
+      - General Ledger
+      x-visibility: internal
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  journalEntries:
+    get:
+      operationId: listJournalEntries
+      summary: List journal entries
+      tags:
+      - General Ledger
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: account_id
+        in: query
+        required: false
+        description: Entries touching this account.
+        schema:
+          type: string
+      - name: period_id
+        in: query
+        required: false
+        description: Filter by period.
+        schema:
+          type: string
+      - name: date_from
+        in: query
+        required: false
+        description: Entry date on or after.
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        description: Entry date on or before.
+        schema:
+          type: string
+          format: date
+      - name: source
+        in: query
+        required: false
+        description: Filter by originating document type.
+        schema:
+          type: string
+          enum:
+          - manual
+          - ar_invoice
+          - ar_payment
+          - ap_invoice
+          - ap_payment
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/JournalEntry'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createJournalEntry
+      summary: Post a manual journal entry
+      tags:
+      - General Ledger
+      x-visibility: internal
+      description: Internal until the GL schema has survived real client usage.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/JournalEntryInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/JournalEntry'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  journalEntry:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getJournalEntry
+      summary: Get journal entry
+      tags:
+      - General Ledger
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/JournalEntry'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  journalEntryReverse:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: reverseJournalEntry
+      summary: Reverse a journal entry
+      tags:
+      - General Ledger
+      x-visibility: internal
+      description: Posted entries are never edited or deleted; a reversing entry is created. Internal
+        until the GL schema has survived real client usage.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/JournalEntry'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  periods:
+    get:
+      operationId: listPeriods
+      summary: List accounting periods
+      tags:
+      - General Ledger
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Period'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  periodClose:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: closePeriod
+      summary: Close an accounting period
+      tags:
+      - General Ledger
+      x-visibility: internal
+      description: Internal until the GL schema has survived real client usage.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Period'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  Account:
+    type: object
+    required:
+    - id
+    - code
+    - name
+    - type
+    - normal_balance
+    - is_postable
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      code:
+        type: string
+        example: 1-1100
+      name:
+        type: string
+        example: Kas
+      type:
+        type: string
+        enum:
+        - asset
+        - liability
+        - equity
+        - revenue
+        - expense
+      parent_id:
+        type: string
+        nullable: true
+      is_postable:
+        type: boolean
+        description: False for header/group accounts.
+      normal_balance:
+        type: string
+        enum:
+        - debit
+        - credit
+      status:
+        type: string
+        enum:
+        - active
+        - archived
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  AccountInput:
+    type: object
+    required:
+    - code
+    - name
+    - type
+    properties:
+      code:
+        type: string
+        example: 1-1100
+      name:
+        type: string
+        example: Kas
+      type:
+        type: string
+        enum:
+        - asset
+        - liability
+        - equity
+        - revenue
+        - expense
+      parent_id:
+        type: string
+        nullable: true
+      is_postable:
+        type: boolean
+        description: False for header/group accounts.
+  AccountUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name:
+        type: string
+        example: Kas
+      parent_id:
+        type: string
+        nullable: true
+      is_postable:
+        type: boolean
+        description: False for header/group accounts.
+  JournalLine:
+    type: object
+    description: Exactly one of debit or credit is non-zero.
+    required:
+    - account_id
+    - debit
+    - credit
+    properties:
+      account_id:
+        type: string
+      description:
+        type: string
+        nullable: true
+      debit:
+        $ref: ../common/schemas.yaml#/Decimal
+      credit:
+        $ref: ../common/schemas.yaml#/Decimal
+  JournalEntry:
+    type: object
+    required:
+    - id
+    - number
+    - date
+    - currency
+    - lines
+    - period_id
+    - source
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      date:
+        type: string
+        format: date
+      description:
+        type: string
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      lines:
+        type: array
+        items:
+          $ref: '#/schemas/JournalLine'
+      period_id:
+        type: string
+      source:
+        type: string
+        enum:
+        - manual
+        - ar_invoice
+        - ar_payment
+        - ap_invoice
+        - ap_payment
+      source_id:
+        type: string
+        nullable: true
+      status:
+        type: string
+        enum:
+        - posted
+        - reversed
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  JournalEntryInput:
+    type: object
+    description: Total debits must equal total credits.
+    required:
+    - date
+    - description
+    - currency
+    - lines
+    properties:
+      date:
+        type: string
+        format: date
+      description:
+        type: string
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      lines:
+        type: array
+        items:
+          $ref: '#/schemas/JournalLine'
+  Period:
+    type: object
+    required:
+    - id
+    - name
+    - start_date
+    - end_date
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name:
+        type: string
+        example: 2026-10
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      status:
+        type: string
+        enum:
+        - open
+        - closed
+      closed_at:
+        type: string
+        format: date-time
+        nullable: true

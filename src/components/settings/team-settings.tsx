@@ -62,7 +62,7 @@ export function TeamSettings() {
   const format = useFormatter();
   const me = $api.useQuery("get", "/v1/auth/me");
   const roles = $api.useQuery("get", "/v1/roles");
-  const users = useCursorList("/v1/users", PAGE_SIZE);
+  const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
 
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);

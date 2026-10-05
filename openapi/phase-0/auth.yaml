@@ -44,6 +44,31 @@ paths:
         '429':
           $ref: ../common/responses.yaml#/TooManyRequests
 
+  verifyEmail:
+    post:
+      operationId: verifyEmail
+      summary: Confirm an email address
+      description: 'The token comes from the email sent by `POST /v1/auth/register`. Idempotent for an already
+        verified address. Error codes: `invalid_token`, `token_expired`.'
+      tags:
+      - Authentication
+      x-visibility: internal
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/VerifyEmailInput'
+      responses:
+        '204':
+          description: Email verified
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
   login:
     post:
       operationId: login
@@ -317,6 +342,14 @@ paths:
           $ref: ../common/responses.yaml#/TooManyRequests
 
 schemas:
+  VerifyEmailInput:
+    type: object
+    required: [token]
+    properties:
+      token:
+        type: string
+        description: From the verification email. Single use.
+
   RegisterInput:
     type: object
     required: [name, email, password]

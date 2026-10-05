@@ -14,7 +14,9 @@
     "backToSignIn": "Kembali ke halaman masuk",
     "you": "Anda",
     "actions": "Aksi",
-    "never": "Belum pernah"
+    "never": "Belum pernah",
+    "decrease": "Kurangi",
+    "increase": "Tambah"
   },
   "meta": {
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
@@ -29,7 +31,10 @@
     "team": "Tim",
     "roles": "Peran",
     "apiKeys": "Kunci API",
-    "security": "Keamanan"
+    "security": "Keamanan",
+    "billing": "Tagihan",
+    "billingPlans": "Paket",
+    "billingInvoice": "Faktur"
   },
   "theme": {
     "label": "Ganti tema",
@@ -117,7 +122,11 @@
       "invalid_timezone": "Pilih zona waktu yang valid.",
       "tax_id_taken": "NPWP ini sudah digunakan oleh workspace lain.",
       "not_a_member": "Anda bukan anggota workspace tersebut.",
-      "tenant_suspended": "Workspace tersebut sedang ditangguhkan."
+      "tenant_suspended": "Workspace tersebut sedang ditangguhkan.",
+      "subscription_exists": "Ruang kerja ini sudah berlangganan.",
+      "unknown_plan": "Paket itu sudah tidak tersedia. Muat ulang dan pilih paket lain.",
+      "subscription_not_active": "Tidak ada langganan aktif yang bisa dibatalkan.",
+      "invoice_not_payable": "Faktur ini sudah dibayar atau dibatalkan."
     }
   },
   "states": {
@@ -232,7 +241,8 @@
     "switchFailed": "Gagal mengganti workspace",
     "accountMenu": "Menu akun",
     "apiOperational": "API berjalan normal",
-    "apiDown": "API tidak dapat dijangkau"
+    "apiDown": "API tidak dapat dijangkau",
+    "billing": "Tagihan"
   },
   "dashboard": {
     "welcome": "Selamat datang, {name}",
@@ -356,5 +366,188 @@
     "submitting": "Memperbarui…",
     "changed": "Kata sandi diperbarui",
     "wrongCurrent": "Kata sandi saat ini salah."
+  },
+  "billing": {
+    "title": "Tagihan",
+    "description": "Paket, faktur, dan pembayaran Anda.",
+    "changePlan": "Ganti paket",
+    "backToBilling": "Tagihan",
+    "per": {
+      "monthly": "/ bulan",
+      "annual": "/ tahun"
+    },
+    "cycles": {
+      "monthly": "Bulanan",
+      "annual": "Tahunan"
+    },
+    "subscriptionStatus": {
+      "trialing": "Uji coba",
+      "active": "Aktif",
+      "past_due": "Terlambat",
+      "canceled": "Dibatalkan"
+    },
+    "invoiceStatus": {
+      "open": "Belum dibayar",
+      "paid": "Lunas",
+      "void": "Batal"
+    },
+    "paymentStatus": {
+      "pending": "Menunggu",
+      "paid": "Berhasil",
+      "expired": "Kedaluwarsa",
+      "failed": "Gagal"
+    },
+    "methods": {
+      "any": "Pilih di halaman pembayaran",
+      "virtual_account": "Virtual account",
+      "qris": "QRIS",
+      "ewallet": "E-wallet",
+      "bank_transfer": "Transfer bank",
+      "card": "Kartu"
+    },
+    "plan": {
+      "current": "Paket saat ini",
+      "renewsOn": "Diperpanjang pada {date}",
+      "endsOn": "Berakhir pada {date}",
+      "trialEnds": "Uji coba berakhir {relative} ({date})",
+      "pastDue": "Pembayaran terlambat. Bayar faktur yang tertunda agar akses tetap penuh.",
+      "beforeTax": "perkiraan sebelum pajak",
+      "cancelScheduled": "Pembatalan dijadwalkan. Akses penuh tetap berlaku sampai {date}. Setelah itu ruang kerja hanya bisa dibaca, dan data Anda tetap bisa diekspor.",
+      "seats": "Kursi",
+      "seatsBreakdown": "{included} termasuk, {extra} tambahan",
+      "cycle": "Siklus tagihan",
+      "apiAddon": "Add-on API",
+      "on": "Aktif",
+      "off": "Nonaktif"
+    },
+    "manage": {
+      "open": "Kursi & add-on",
+      "title": "Kursi dan add-on",
+      "description": "Atur berapa orang yang bisa memakai Zerpto dan apakah API berbayar aktif.",
+      "seats": "Kursi",
+      "seatsHint": "{included} termasuk dalam paket, lalu {price} {cycle} per kursi tambahan.",
+      "apiAddon": "Akses API berbayar",
+      "apiAddonHint": "Hubungkan sistem Anda sendiri dengan Zerpto lewat API memakai kunci live.",
+      "current": "Perkiraan saat ini",
+      "new": "Perkiraan baru",
+      "estimateNote": "Sebelum pajak dan tanpa add-on API. Jumlah akhir tertera di faktur.",
+      "saved": "Langganan diperbarui"
+    },
+    "cancel": {
+      "open": "Batalkan langganan",
+      "title": "Batalkan langganan?",
+      "body": "Akses penuh tetap berlaku sampai {date}. Setelah itu ruang kerja hanya bisa dibaca, dan data Anda tetap bisa diekspor.",
+      "submit": "Batalkan di akhir periode",
+      "done": "Langganan Anda berakhir pada {date}"
+    },
+    "none": {
+      "title": "Pilih paket untuk memulai",
+      "body": "Pilih paket yang sesuai untuk tim Anda. Anda bisa menggantinya atau berhenti kapan saja.",
+      "endedTitle": "Langganan Anda telah berakhir",
+      "endedBody": "Berakhir pada {date}. Ruang kerja hanya bisa dibaca sampai Anda berlangganan lagi.",
+      "cta": "Lihat paket"
+    },
+    "openInvoice": {
+      "title": "Ada faktur yang menunggu pembayaran",
+      "overdueTitle": "Pembayaran Anda terlambat",
+      "body": "Faktur <strong>{number}</strong> sebesar <strong>{amount}</strong>, terbit {date}, belum dibayar.",
+      "view": "Lihat",
+      "pay": "Bayar sekarang"
+    },
+    "history": {
+      "invoices": "Faktur",
+      "payments": "Pembayaran",
+      "invoice": "Faktur",
+      "date": "Tanggal",
+      "amount": "Jumlah",
+      "status": "Status",
+      "method": "Metode",
+      "viewInvoice": "Lihat faktur",
+      "noInvoices": "Belum ada faktur",
+      "noInvoicesBody": "Faktur akan muncul di sini setelah Anda berlangganan.",
+      "noPayments": "Belum ada pembayaran",
+      "noPaymentsBody": "Setiap percobaan pembayaran muncul di sini, termasuk yang tidak berhasil."
+    },
+    "invoice": {
+      "title": "Faktur {number}",
+      "issued": "Terbit {date}",
+      "download": "Unduh PDF",
+      "downloadFor": "Unduh PDF {number}",
+      "payNow": "Bayar sekarang",
+      "billedTo": "Ditagihkan kepada",
+      "npwp": "NPWP {value}",
+      "issuedOn": "Tanggal terbit",
+      "due": "Jatuh tempo",
+      "period": "Periode layanan",
+      "paidOn": "Dibayar pada",
+      "item": "Keterangan",
+      "qty": "Jml",
+      "unitPrice": "Harga satuan",
+      "amount": "Jumlah",
+      "subtotal": "Subtotal",
+      "tax": "PPN",
+      "total": "Total",
+      "attempts": "Percobaan pembayaran"
+    },
+    "checkout": {
+      "paidTitle": "Pembayaran diterima",
+      "paidBody": "Terima kasih! Faktur ini sudah lunas dan langganan Anda sudah diperbarui.",
+      "confirmingTitle": "Mengonfirmasi pembayaran…",
+      "confirmingBody": "Kami menunggu konfirmasi dari penyedia pembayaran. Biasanya hanya beberapa detik, dan Anda boleh meninggalkan halaman ini.",
+      "slow": "Konfirmasi belum kami terima. Jika Anda sudah membayar, faktur ini akan diperbarui begitu penyedia pembayaran mengonfirmasinya.",
+      "failed": "Pembayaran tidak selesai, dan Anda tidak dikenai biaya.",
+      "tryAgain": "Coba lagi"
+    },
+    "pay": {
+      "title": "Bayar faktur",
+      "description": "Faktur {number}",
+      "amountDue": "Jumlah tagihan",
+      "methodLabel": "Metode pembayaran",
+      "anyHint": "Lihat semua metode yang tersedia di halaman berikutnya",
+      "secureNote": "Pembayaran diselesaikan di halaman aman mitra pembayaran kami. Data kartu tidak pernah sampai ke Zerpto.",
+      "submit": "Lanjut ke pembayaran",
+      "redirecting": "Mengalihkan…",
+      "badUrl": "Tautan pembayaran yang kami terima tidak valid. Coba lagi, atau hubungi dukungan jika terus terjadi."
+    },
+    "plans": {
+      "title": "Pilih paket",
+      "description": "Setiap paket sudah termasuk sejumlah pengguna. Tambah kursi kapan saja.",
+      "save": "Hemat {percent}%",
+      "choose": "Pilih {name}",
+      "currentPlan": "Paket saat ini",
+      "switchCycle": "{cycle, select, annual {Ganti ke tagihan tahunan} other {Ganti ke tagihan bulanan}}",
+      "upgrade": "Tingkatkan ke {name}",
+      "downgrade": "Ganti ke {name}",
+      "includes": "Termasuk {count} pengguna",
+      "perMonthEquivalent": "sekitar {price} / bulan",
+      "featureSeats": "{count} pengguna dalam harga dasar",
+      "featureExtraSeat": "{price} {cycle} per pengguna tambahan",
+      "unavailable": "{cycle, select, annual {Tidak tersedia untuk tagihan tahunan} other {Tidak tersedia untuk tagihan bulanan}}",
+      "footnote": "Harga belum termasuk pajak; PPN ditambahkan di setiap faktur. Berhenti kapan saja dan akses tetap berlaku sampai akhir periode tagihan."
+    },
+    "subscribe": {
+      "title": "Berlangganan {name}",
+      "description": "Periksa paket Anda. Faktur pertama dibayar di langkah berikutnya.",
+      "plan": "Paket",
+      "seatsHint": "Termasuk {included} kursi. Jika pengguna aktif Anda sudah lebih banyak, jumlahnya kami sesuaikan.",
+      "estimate": "Perkiraan total",
+      "extraSeats": "Termasuk {count} kursi tambahan",
+      "submit": "Lanjut ke pembayaran",
+      "submitting": "Memproses langganan…",
+      "done": "Berlangganan {name}"
+    },
+    "change": {
+      "title": "Ganti paket",
+      "description": "Periksa perubahan sebelum mengonfirmasi.",
+      "from": "Saat ini",
+      "to": "Baru",
+      "note": "Harga adalah perkiraan sebelum pajak. Jika perubahan ini menimbulkan tagihan, fakturnya muncul di Tagihan untuk Anda bayar.",
+      "submit": "Konfirmasi perubahan",
+      "done": "Berganti ke {name}"
+    },
+    "pastDueBanner": {
+      "body": "Pembayaran langganan Anda terlambat. Bayar sekarang agar akses tetap penuh.",
+      "cta": "Buka Tagihan"
+    }
   }
 }

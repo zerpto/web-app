@@ -1,0 +1,131 @@
+# App-owned entry (not in com.zerpto.openapi): everything the web app calls.
+# Phase 0 (openapi-phase-0.yaml) plus billing (Phase 0.1, phase-1/billing.yaml). When the
+# upstream root files change, mirror their path list here, then run `pnpm api:gen`.
+
+openapi: 3.0.3
+info:
+  title: Zerpto ERP API - Phase 0
+  version: 1.0.0-draft
+  description: 'Contract-first API for the ERP. This file is the single source of truth: the TypeScript
+    SDK is
+
+    generated from it and the Django backend is tested against it.
+
+
+    **Status: DRAFT.** Not yet reconciled with the earlier endpoint discussion.
+
+
+    ## Conventions
+
+    - **Auth:** `Authorization: Bearer <api key>`. The tenant comes from the key, so it never appears
+    in URLs.
+
+    - **Visibility:** each operation has `x-visibility: public` (paid API) or `internal` (web app only).
+
+    - **IDs:** prefixed strings such as `cus_...` and `inv_...`.
+
+    - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use
+    `Money`.
+
+    - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC.
+
+    - **Pagination:** `?limit=&cursor=`, returning `{data, next_cursor}`.
+
+    - **Errors:** one envelope, `{error: {code, message, field, request_id}}`. Branch on `code`.
+
+    - **Idempotency:** send `Idempotency-Key` on POSTs that create or post financial records.
+
+    - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.
+
+    - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`.
+
+    '
+servers:
+- url: https://api.example.com
+  description: Production (placeholder host)
+- url: https://api.staging.example.com
+  description: Staging (placeholder host)
+security:
+- ApiKeyAuth: []
+- UserJWT: []
+tags:
+- name: Authentication
+  description: User login, tokens, password flows and tenant switching. Phase 0.
+- name: Platform
+  description: Tenant, users, roles, API keys, usage. Phase 0.
+- name: Plans
+  description: Public plan catalogue. Phase 0.1.
+- name: Billing
+  description: Subscription, checkout, invoices and payments. Phase 0.1.
+paths:
+  /v1/auth/register:
+    $ref: phase-0/auth.yaml#/paths/register
+  /v1/auth/verify-email:
+    $ref: phase-0/auth.yaml#/paths/verifyEmail
+  /v1/auth/login:
+    $ref: phase-0/auth.yaml#/paths/login
+  /v1/auth/refresh:
+    $ref: phase-0/auth.yaml#/paths/refresh
+  /v1/auth/logout:
+    $ref: phase-0/auth.yaml#/paths/logout
+  /v1/auth/forgot-password:
+    $ref: phase-0/auth.yaml#/paths/forgotPassword
+  /v1/auth/reset-password:
+    $ref: phase-0/auth.yaml#/paths/resetPassword
+  /v1/auth/change-password:
+    $ref: phase-0/auth.yaml#/paths/changePassword
+  /v1/auth/accept-invite:
+    $ref: phase-0/auth.yaml#/paths/acceptInvite
+  /v1/auth/me:
+    $ref: phase-0/auth.yaml#/paths/me
+  /v1/auth/tenants:
+    $ref: phase-0/auth.yaml#/paths/myTenants
+  /v1/auth/switch-tenant:
+    $ref: phase-0/auth.yaml#/paths/switchTenant
+  /v1/health:
+    $ref: phase-0/platform.yaml#/paths/health
+  /v1/tenant:
+    $ref: phase-0/platform.yaml#/paths/tenant
+  /v1/tenants:
+    $ref: phase-0/platform.yaml#/paths/tenants
+  /v1/users:
+    $ref: phase-0/platform.yaml#/paths/users
+  /v1/users/{id}:
+    $ref: phase-0/platform.yaml#/paths/user
+  /v1/roles:
+    $ref: phase-0/platform.yaml#/paths/roles
+  /v1/api-keys:
+    $ref: phase-0/platform.yaml#/paths/apiKeys
+  /v1/api-keys/{id}:
+    $ref: phase-0/platform.yaml#/paths/apiKey
+  /v1/api-keys/{id}/rotate:
+    $ref: phase-0/platform.yaml#/paths/apiKeyRotate
+  /v1/usage:
+    $ref: phase-0/platform.yaml#/paths/usage
+  /v1/plans:
+    $ref: phase-1/billing.yaml#/paths/plans
+  /v1/billing/subscription:
+    $ref: phase-1/billing.yaml#/paths/subscription
+  /v1/billing/subscription/cancel:
+    $ref: phase-1/billing.yaml#/paths/subscriptionCancel
+  /v1/billing/checkout:
+    $ref: phase-1/billing.yaml#/paths/billingCheckout
+  /v1/billing/invoices:
+    $ref: phase-1/billing.yaml#/paths/billingInvoices
+  /v1/billing/invoices/{id}:
+    $ref: phase-1/billing.yaml#/paths/billingInvoice
+  /v1/billing/payments:
+    $ref: phase-1/billing.yaml#/paths/billingPayments
+  # /v1/billing/gateway-webhook is left out on purpose: only the payment gateway calls it.
+components:
+  securitySchemes:
+    UserJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `role`
+        claims. Change tenant with `POST /v1/auth/switch-tenant`.
+    ApiKeyAuth:
+      type: http
+      scheme: bearer
+      description: Tenant API key, e.g. `erp_live_...` or `erp_test_...`.

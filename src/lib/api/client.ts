@@ -14,12 +14,14 @@ const EXPIRY_LEEWAY_MS = 30_000;
 const PUBLIC_PATHS = new Set<string>([
   "/v1/health",
   "/v1/auth/register",
+  "/v1/auth/verify-email",
   "/v1/auth/login",
   "/v1/auth/refresh",
   "/v1/auth/logout",
   "/v1/auth/forgot-password",
   "/v1/auth/reset-password",
   "/v1/auth/accept-invite",
+  "/v1/plans",
 ]);
 
 /** No auth middleware: used for the refresh call itself. */

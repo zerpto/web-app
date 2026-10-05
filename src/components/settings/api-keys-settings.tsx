@@ -45,7 +45,7 @@ export function ApiKeysSettings() {
   const tc = useTranslations("common");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  const keys = useCursorList("/v1/api-keys", PAGE_SIZE);
+  const keys = useCursorList("/v1/api-keys", { limit: PAGE_SIZE });
 
   const [creating, setCreating] = useState(false);
   const [rotating, setRotating] = useState<ApiKey | null>(null);

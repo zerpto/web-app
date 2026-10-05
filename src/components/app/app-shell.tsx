@@ -4,6 +4,7 @@ import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
 import {
   Bars3Icon,
   BuildingOffice2Icon,
+  CreditCardIcon,
   HomeIcon,
   KeyIcon,
   ShieldCheckIcon,
@@ -22,11 +23,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Spinner } from "@/components/ui/spinner";
 import { $api } from "@/lib/api/query";
 import { AccountMenu } from "./account-menu";
+import { PastDueBanner } from "./past-due-banner";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 type NavItem = {
   href: string;
-  label: "dashboard" | "workspace" | "team" | "roles" | "apiKeys";
+  label: "dashboard" | "workspace" | "team" | "roles" | "apiKeys" | "billing";
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 };
 
@@ -37,6 +39,7 @@ const settingsNav: NavItem[] = [
   { href: "/settings/team", label: "team", icon: UserGroupIcon },
   { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
   { href: "/settings/api-keys", label: "apiKeys", icon: KeyIcon },
+  { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
 ];
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
@@ -96,6 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <main className="lg:pl-72">
+          <PastDueBanner />
           <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         </main>
       </div>

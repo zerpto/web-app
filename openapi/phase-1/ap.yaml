@@ -1,0 +1,523 @@
+# Accounts Payable: vendor bills and vendor payments. Phase 1, public.
+
+paths:
+  invoices:
+    get:
+      operationId: listApInvoices
+      summary: List invoices
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - draft
+          - posted
+          - partially_paid
+          - paid
+          - void
+      - name: vendor_id
+        in: query
+        required: false
+        description: Filter by vendor.
+        schema:
+          type: string
+      - name: due_before
+        in: query
+        required: false
+        description: Due on or before this date.
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/ApInvoice'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createApInvoice
+      summary: Create invoice
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApInvoiceInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApInvoice'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  invoice:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getApInvoice
+      summary: Get ApInvoice
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApInvoice'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateApInvoice
+      summary: Update ApInvoice
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApInvoiceUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApInvoice'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+      description: Only draft invoices can be edited. Posted invoices return 409.
+  invoicePost:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: postApInvoice
+      summary: Post invoice to the GL
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      description: Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApInvoice'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  invoiceVoid:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: voidApInvoice
+      summary: Void invoice
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      description: Reverses the journal entry. Not allowed once payments are allocated.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApInvoice'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  payments:
+    get:
+      operationId: listApPayments
+      summary: List payments
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: vendor_id
+        in: query
+        required: false
+        description: Filter by vendor.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/ApPayment'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createApPayment
+      summary: Record a payment
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      description: Posts to the GL immediately and reduces `amount_due` on the allocated invoices.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApPaymentInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApPayment'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  payment:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getApPayment
+      summary: Get payment
+      tags:
+      - Accounts Payable
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApPayment'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  ApInvoice:
+    type: object
+    required:
+    - id
+    - number
+    - vendor_id
+    - status
+    - invoice_date
+    - due_date
+    - currency
+    - lines
+    - subtotal
+    - tax_total
+    - total
+    - amount_due
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      vendor_id:
+        type: string
+      vendor_invoice_number:
+        type: string
+        description: The vendor's own invoice number.
+        nullable: true
+      status:
+        type: string
+        enum:
+        - draft
+        - posted
+        - partially_paid
+        - paid
+        - void
+      invoice_date:
+        type: string
+        format: date
+      due_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLine
+      subtotal:
+        $ref: ../common/schemas.yaml#/Decimal
+      tax_total:
+        $ref: ../common/schemas.yaml#/Decimal
+      total:
+        $ref: ../common/schemas.yaml#/Decimal
+      amount_due:
+        $ref: ../common/schemas.yaml#/Decimal
+      journal_entry_id:
+        type: string
+        description: Set once posted.
+        nullable: true
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      updated_at:
+        type: string
+        format: date-time
+        readOnly: true
+  ApInvoiceInput:
+    type: object
+    required:
+    - vendor_id
+    - invoice_date
+    - currency
+    - lines
+    properties:
+      vendor_id:
+        type: string
+      vendor_invoice_number:
+        type: string
+        description: The vendor's own invoice number.
+        nullable: true
+      invoice_date:
+        type: string
+        format: date
+      due_date:
+        type: string
+        description: Defaults from payment terms.
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
+  ApInvoiceUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      vendor_id:
+        type: string
+      vendor_invoice_number:
+        type: string
+        description: The vendor's own invoice number.
+        nullable: true
+      invoice_date:
+        type: string
+        format: date
+      due_date:
+        type: string
+        description: Defaults from payment terms.
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
+  ApPayment:
+    type: object
+    required:
+    - id
+    - vendor_id
+    - payment_date
+    - currency
+    - amount
+    - allocations
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      vendor_id:
+        type: string
+      payment_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      method:
+        type: string
+        enum:
+        - bank_transfer
+        - cash
+        - card
+        - other
+      reference:
+        type: string
+        nullable: true
+      bank_account_id:
+        type: string
+        description: GL cash/bank account.
+      allocations:
+        type: array
+        items:
+          $ref: ../common/schemas.yaml#/PaymentAllocation
+      journal_entry_id:
+        type: string
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  ApPaymentInput:
+    type: object
+    description: Sum of allocations must not exceed amount.
+    required:
+    - vendor_id
+    - payment_date
+    - currency
+    - amount
+    - bank_account_id
+    - allocations
+    properties:
+      vendor_id:
+        type: string
+      payment_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      method:
+        type: string
+        enum:
+        - bank_transfer
+        - cash
+        - card
+        - other
+      reference:
+        type: string
+        nullable: true
+      bank_account_id:
+        type: string
+        description: GL cash/bank account.
+      allocations:
+        type: array
+        items:
+          $ref: ../common/schemas.yaml#/PaymentAllocation

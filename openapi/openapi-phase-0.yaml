@@ -54,6 +54,8 @@ tags:
 paths:
   /v1/auth/register:
     $ref: phase-0/auth.yaml#/paths/register
+  /v1/auth/verify-email:
+    $ref: phase-0/auth.yaml#/paths/verifyEmail
   /v1/auth/login:
     $ref: phase-0/auth.yaml#/paths/login
   /v1/auth/refresh:

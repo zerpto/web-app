@@ -27,6 +27,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an email address
+         * @description The token comes from the email sent by `POST /v1/auth/register`. Idempotent for an already verified address. Error codes: `invalid_token`, `token_expired`.
+         */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -430,6 +450,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List plans and prices
+         * @description Public catalogue, no authentication. Each plan is a flat base package that includes a number of users; additional users are charged per user.
+         */
+        get: operations["listPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current plan and add-ons */
+        get: operations["getSubscription"];
+        put?: never;
+        /**
+         * Subscribe to a plan
+         * @description Creates the subscription and its first invoice. Pay it with `POST /v1/billing/checkout`. The tenant must not already have an active subscription (`subscription_exists`). Error codes: `subscription_exists`, `unknown_plan`.
+         */
+        post: operations["createSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change plan, seats or the Paid API add-on */
+        patch: operations["updateSubscription"];
+        trace?: never;
+    };
+    "/v1/billing/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel at period end
+         * @description Access continues until `current_period_end`, then the tenant becomes read-only; data stays exportable. Idempotent: cancelling an already-cancelling subscription returns 200. Returns 409 `subscription_not_active` if there is nothing to cancel.
+         */
+        post: operations["cancelSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a gateway payment for an invoice
+         * @description Returns a hosted payment page URL from the payment gateway; redirect the user to it. No card data touches our servers. Payment is confirmed only by the gateway webhook, not by the redirect back. Error codes: `invoice_not_payable` (already paid or void).
+         */
+        post: operations["createCheckout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List subscription invoices */
+        get: operations["listBillingInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get subscription invoice
+         * @description Invoice with lines, PPN and a PDF link.
+         */
+        get: operations["getBillingInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payment history */
+        get: operations["listBillingPayments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -478,6 +637,10 @@ export interface components {
                 /** @description Quote this when contacting support. */
                 request_id: string;
             };
+        };
+        VerifyEmailInput: {
+            /** @description From the verification email. Single use. */
+            token: string;
         };
         LoginInput: {
             /** Format: email */
@@ -686,6 +849,146 @@ export interface components {
                 reset_at?: string;
             };
         };
+        /**
+         * @description Decimal number as a string. Never a float.
+         * @example 1500000.00
+         */
+        Decimal: string;
+        /** @description Standalone monetary amount. Inside documents that carry their own `currency`, amounts are plain Decimal strings. */
+        Money: {
+            amount: components["schemas"]["Decimal"];
+            currency: components["schemas"]["CurrencyCode"];
+        };
+        /** @description `extra_seat_price` is per additional user per billing cycle, beyond `included_seats`. */
+        PlanPrice: {
+            /** @enum {string} */
+            billing_cycle: "monthly" | "annual";
+            base_price: components["schemas"]["Money"];
+            extra_seat_price: components["schemas"]["Money"];
+        };
+        Plan: {
+            /**
+             * @description Plan identifier, used as `plan` when subscribing.
+             * @example starter
+             */
+            id: string;
+            name: string;
+            /**
+             * @description Users included in the base price.
+             * @example 10
+             */
+            included_seats: number;
+            prices: components["schemas"]["PlanPrice"][];
+        };
+        Subscription: {
+            /** @enum {string} */
+            plan: "starter" | "growth" | "business";
+            /** @enum {string} */
+            status: "trialing" | "active" | "past_due" | "canceled";
+            /** @description Users included plus additional users. */
+            seats: number;
+            /** @description Paid API access enabled. */
+            api_addon: boolean;
+            /** Format: date */
+            current_period_end: string;
+            /** @enum {string} */
+            billing_cycle?: "monthly" | "annual";
+            /** @description True once cancellation is scheduled via `POST /v1/billing/subscription/cancel`. */
+            cancel_at_period_end?: boolean;
+            /** Format: date-time */
+            trial_ends_at?: string | null;
+        };
+        SubscribeInput: {
+            /** @description Plan id from `GET /v1/plans`. */
+            plan: string;
+            /** @enum {string} */
+            billing_cycle: "monthly" | "annual";
+            /** @description Defaults to the number of active users, or the plan's included seats if higher. */
+            seats?: number;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        SubscriptionUpdate: {
+            /** @enum {string} */
+            plan?: "starter" | "growth" | "business";
+            /** @enum {string} */
+            billing_cycle?: "monthly" | "annual";
+            seats?: number;
+            api_addon?: boolean;
+        };
+        CheckoutInput: {
+            invoice_id: string;
+            /**
+             * @description Preselect a method on the hosted page. Omit to let the customer choose.
+             * @enum {string}
+             */
+            payment_method?: "virtual_account" | "bank_transfer" | "qris" | "ewallet" | "card";
+            /**
+             * Format: uri
+             * @description Where the gateway sends the customer after paying.
+             */
+            success_url?: string;
+            /** Format: uri */
+            failure_url?: string;
+        };
+        Checkout: {
+            payment_id: string;
+            invoice_id: string;
+            /**
+             * Format: uri
+             * @description Gateway-hosted payment page.
+             */
+            payment_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        BillingInvoice: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            number: string;
+            /** Format: date */
+            date: string;
+            total: components["schemas"]["Money"];
+            /** @enum {string} */
+            status: "open" | "paid" | "void";
+            /** Format: uri */
+            pdf_url?: string;
+        };
+        BillingInvoiceLine: {
+            description: string;
+            quantity: components["schemas"]["Decimal"];
+            unit_price: components["schemas"]["Decimal"];
+            amount: components["schemas"]["Decimal"];
+        };
+        BillingInvoiceDetail: components["schemas"]["BillingInvoice"] & {
+            /** Format: date */
+            period_start: string;
+            /** Format: date */
+            period_end: string;
+            /** Format: date */
+            due_date: string;
+            currency?: components["schemas"]["CurrencyCode"];
+            subtotal: components["schemas"]["Decimal"];
+            tax_total: components["schemas"]["Decimal"];
+            lines: components["schemas"]["BillingInvoiceLine"][];
+            /** Format: date-time */
+            paid_at?: string | null;
+        };
+        BillingPayment: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            invoice_id: string;
+            amount: components["schemas"]["Money"];
+            /** @enum {string} */
+            method: "virtual_account" | "bank_transfer" | "qris" | "ewallet" | "card";
+            /** @enum {string} */
+            status: "pending" | "paid" | "expired" | "failed";
+            /** @description Gateway reference. No card data is stored. */
+            gateway_payment_id?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            paid_at?: string | null;
+        };
     };
     responses: {
         /** @description Malformed request or invalid parameter. */
@@ -806,6 +1109,31 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailInput"];
+            };
+        };
+        responses: {
+            /** @description Email verified */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
@@ -1476,6 +1804,264 @@ export interface operations {
                     "application/json": components["schemas"]["Usage"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Plan"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createSubscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeInput"];
+            };
+        };
+        responses: {
+            /** @description Subscription created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelSubscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancellation scheduled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createCheckout: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutInput"];
+            };
+        };
+        responses: {
+            /** @description Payment created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Checkout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBillingInvoices: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BillingInvoice"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBillingInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingInvoiceDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBillingPayments: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Filter by invoice. */
+                invoice_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["BillingPayment"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
         };

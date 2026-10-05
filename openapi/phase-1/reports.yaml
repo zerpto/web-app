@@ -1,0 +1,277 @@
+# Reports: trial balance, P&L, balance sheet, AR/AP aging. Phase 1, internal at launch.
+
+paths:
+  trialBalance:
+    get:
+      operationId: getTrialBalance
+      summary: Trial balance
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/AsOf
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TrialBalance'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  profitAndLoss:
+    get:
+      operationId: getProfitAndLoss
+      summary: Profit and loss
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/StartDate
+      - $ref: ../common/parameters.yaml#/EndDate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ProfitAndLoss'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  balanceSheet:
+    get:
+      operationId: getBalanceSheet
+      summary: Balance sheet
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/AsOf
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BalanceSheet'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  arAging:
+    get:
+      operationId: getArAging
+      summary: AR aging
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/AsOf
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/AgingReport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apAging:
+    get:
+      operationId: getApAging
+      summary: AP aging
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/AsOf
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/AgingReport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  TrialBalance:
+    type: object
+    required:
+    - as_of
+    - currency
+    - rows
+    - total_debit
+    - total_credit
+    properties:
+      as_of:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      rows:
+        type: array
+        items:
+          type: object
+          properties:
+            account_id:
+              type: string
+            code:
+              type: string
+            name:
+              type: string
+            debit:
+              $ref: ../common/schemas.yaml#/Decimal
+            credit:
+              $ref: ../common/schemas.yaml#/Decimal
+      total_debit:
+        $ref: ../common/schemas.yaml#/Decimal
+      total_credit:
+        $ref: ../common/schemas.yaml#/Decimal
+  ReportSection:
+    type: object
+    required:
+    - name
+    - rows
+    - total
+    properties:
+      name:
+        type: string
+        example: Revenue
+      rows:
+        type: array
+        items:
+          type: object
+          properties:
+            account_id:
+              type: string
+            code:
+              type: string
+            name:
+              type: string
+            amount:
+              $ref: ../common/schemas.yaml#/Decimal
+      total:
+        $ref: ../common/schemas.yaml#/Decimal
+  ProfitAndLoss:
+    type: object
+    required:
+    - start_date
+    - end_date
+    - currency
+    - sections
+    - net_income
+    properties:
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      sections:
+        type: array
+        items:
+          $ref: '#/schemas/ReportSection'
+      net_income:
+        $ref: ../common/schemas.yaml#/Decimal
+  BalanceSheet:
+    type: object
+    required:
+    - as_of
+    - currency
+    - assets
+    - liabilities
+    - equity
+    - total_assets
+    - total_liabilities_and_equity
+    properties:
+      as_of:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      assets:
+        type: array
+        items:
+          $ref: '#/schemas/ReportSection'
+      liabilities:
+        type: array
+        items:
+          $ref: '#/schemas/ReportSection'
+      equity:
+        type: array
+        items:
+          $ref: '#/schemas/ReportSection'
+      total_assets:
+        $ref: ../common/schemas.yaml#/Decimal
+      total_liabilities_and_equity:
+        $ref: ../common/schemas.yaml#/Decimal
+  AgingReport:
+    type: object
+    required:
+    - as_of
+    - currency
+    - rows
+    - totals
+    properties:
+      as_of:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      rows:
+        type: array
+        items:
+          type: object
+          properties:
+            party_id:
+              type: string
+            party_name:
+              type: string
+            current:
+              $ref: ../common/schemas.yaml#/Decimal
+            days_1_30:
+              $ref: ../common/schemas.yaml#/Decimal
+            days_31_60:
+              $ref: ../common/schemas.yaml#/Decimal
+            days_61_90:
+              $ref: ../common/schemas.yaml#/Decimal
+            days_over_90:
+              $ref: ../common/schemas.yaml#/Decimal
+            total:
+              $ref: ../common/schemas.yaml#/Decimal
+      totals:
+        type: object
+        properties:
+          current:
+            $ref: ../common/schemas.yaml#/Decimal
+          days_1_30:
+            $ref: ../common/schemas.yaml#/Decimal
+          days_31_60:
+            $ref: ../common/schemas.yaml#/Decimal
+          days_61_90:
+            $ref: ../common/schemas.yaml#/Decimal
+          days_over_90:
+            $ref: ../common/schemas.yaml#/Decimal
+          total:
+            $ref: ../common/schemas.yaml#/Decimal

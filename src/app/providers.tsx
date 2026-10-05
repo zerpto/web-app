@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, useTheme } from "next-themes";
+import NextTopLoader from "nextjs-toploader";
 import { useState } from "react";
 import { Toaster } from "sonner";
 
@@ -37,6 +38,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
+        {/* Starts on click, before the server answers, so slow navigations never feel dead. */}
+        <NextTopLoader
+          color="var(--color-brand-600)"
+          height={3}
+          showSpinner={false}
+          shadow={false}
+          crawlSpeed={150}
+          zIndex={100}
+        />
         {children}
         <AppToaster />
       </ThemeProvider>

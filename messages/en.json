@@ -14,7 +14,9 @@
     "backToSignIn": "Back to sign in",
     "you": "You",
     "actions": "Actions",
-    "never": "Never"
+    "never": "Never",
+    "decrease": "Decrease",
+    "increase": "Increase"
   },
   "meta": {
     "description": "Everything your team needs, in one calm place.",
@@ -29,7 +31,10 @@
     "team": "Team",
     "roles": "Roles",
     "apiKeys": "API keys",
-    "security": "Security"
+    "security": "Security",
+    "billing": "Billing",
+    "billingPlans": "Plans",
+    "billingInvoice": "Invoice"
   },
   "theme": {
     "label": "Change theme",
@@ -117,7 +122,11 @@
       "invalid_timezone": "Choose a valid timezone.",
       "tax_id_taken": "Another workspace already uses this NPWP.",
       "not_a_member": "You're not a member of that workspace.",
-      "tenant_suspended": "That workspace is suspended."
+      "tenant_suspended": "That workspace is suspended.",
+      "subscription_exists": "This workspace already has a subscription.",
+      "unknown_plan": "That plan isn't available anymore. Refresh and pick another.",
+      "subscription_not_active": "There's no active subscription to cancel.",
+      "invoice_not_payable": "This invoice is already paid or was voided."
     }
   },
   "states": {
@@ -232,7 +241,8 @@
     "switchFailed": "Couldn't switch workspace",
     "accountMenu": "Account menu",
     "apiOperational": "API operational",
-    "apiDown": "API unreachable"
+    "apiDown": "API unreachable",
+    "billing": "Billing"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -356,5 +366,188 @@
     "submitting": "Updating…",
     "changed": "Password updated",
     "wrongCurrent": "Your current password is incorrect."
+  },
+  "billing": {
+    "title": "Billing",
+    "description": "Your plan, invoices and payments.",
+    "changePlan": "Change plan",
+    "backToBilling": "Billing",
+    "per": {
+      "monthly": "/ month",
+      "annual": "/ year"
+    },
+    "cycles": {
+      "monthly": "Monthly",
+      "annual": "Annual"
+    },
+    "subscriptionStatus": {
+      "trialing": "Trial",
+      "active": "Active",
+      "past_due": "Past due",
+      "canceled": "Canceled"
+    },
+    "invoiceStatus": {
+      "open": "Unpaid",
+      "paid": "Paid",
+      "void": "Void"
+    },
+    "paymentStatus": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "expired": "Expired",
+      "failed": "Failed"
+    },
+    "methods": {
+      "any": "Choose on the payment page",
+      "virtual_account": "Virtual account",
+      "qris": "QRIS",
+      "ewallet": "E-wallet",
+      "bank_transfer": "Bank transfer",
+      "card": "Card"
+    },
+    "plan": {
+      "current": "Current plan",
+      "renewsOn": "Renews on {date}",
+      "endsOn": "Ends on {date}",
+      "trialEnds": "Trial ends {relative} ({date})",
+      "pastDue": "Payment overdue. Pay the open invoice to keep full access.",
+      "beforeTax": "estimate before tax",
+      "cancelScheduled": "Cancellation scheduled. You keep full access until {date}. After that the workspace becomes read-only, and your data stays available to export.",
+      "seats": "Seats",
+      "seatsBreakdown": "{included} included, {extra} extra",
+      "cycle": "Billing cycle",
+      "apiAddon": "API add-on",
+      "on": "On",
+      "off": "Off"
+    },
+    "manage": {
+      "open": "Seats & add-ons",
+      "title": "Seats and add-ons",
+      "description": "Choose how many people can use Zerpto and whether the paid API is on.",
+      "seats": "Seats",
+      "seatsHint": "{included} included in your plan, then {price} {cycle} per extra seat.",
+      "apiAddon": "Paid API access",
+      "apiAddonHint": "Let your own systems work with Zerpto through the API using live keys.",
+      "current": "Current estimate",
+      "new": "New estimate",
+      "estimateNote": "Before tax and without the API add-on. Your invoice shows the final amount.",
+      "saved": "Subscription updated"
+    },
+    "cancel": {
+      "open": "Cancel subscription",
+      "title": "Cancel your subscription?",
+      "body": "You keep full access until {date}. After that the workspace becomes read-only, and your data stays available to export.",
+      "submit": "Cancel at period end",
+      "done": "Your subscription ends on {date}"
+    },
+    "none": {
+      "title": "Pick a plan to get started",
+      "body": "Choose the plan that fits your team. You can change it or cancel anytime.",
+      "endedTitle": "Your subscription has ended",
+      "endedBody": "It ended on {date}. The workspace is read-only until you subscribe again.",
+      "cta": "See plans"
+    },
+    "openInvoice": {
+      "title": "An invoice is waiting for payment",
+      "overdueTitle": "Your payment is overdue",
+      "body": "Invoice <strong>{number}</strong> for <strong>{amount}</strong>, issued {date}, hasn't been paid yet.",
+      "view": "View",
+      "pay": "Pay now"
+    },
+    "history": {
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "invoice": "Invoice",
+      "date": "Date",
+      "amount": "Amount",
+      "status": "Status",
+      "method": "Method",
+      "viewInvoice": "View invoice",
+      "noInvoices": "No invoices yet",
+      "noInvoicesBody": "Invoices appear here once you subscribe.",
+      "noPayments": "No payments yet",
+      "noPaymentsBody": "Every payment attempt appears here, including ones that didn't go through."
+    },
+    "invoice": {
+      "title": "Invoice {number}",
+      "issued": "Issued {date}",
+      "download": "Download PDF",
+      "downloadFor": "Download PDF of {number}",
+      "payNow": "Pay now",
+      "billedTo": "Billed to",
+      "npwp": "NPWP {value}",
+      "issuedOn": "Issue date",
+      "due": "Due date",
+      "period": "Service period",
+      "paidOn": "Paid on",
+      "item": "Description",
+      "qty": "Qty",
+      "unitPrice": "Unit price",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "tax": "PPN",
+      "total": "Total",
+      "attempts": "Payment attempts"
+    },
+    "checkout": {
+      "paidTitle": "Payment received",
+      "paidBody": "Thank you! This invoice is paid and your subscription is up to date.",
+      "confirmingTitle": "Confirming your payment…",
+      "confirmingBody": "We're waiting for the payment provider to confirm. This usually takes a few seconds, and you can safely leave this page.",
+      "slow": "We haven't had confirmation yet. If you completed the payment, this invoice updates as soon as the payment provider confirms it.",
+      "failed": "The payment wasn't completed, and you haven't been charged.",
+      "tryAgain": "Try again"
+    },
+    "pay": {
+      "title": "Pay invoice",
+      "description": "Invoice {number}",
+      "amountDue": "Amount due",
+      "methodLabel": "Payment method",
+      "anyHint": "See every available method on the next page",
+      "secureNote": "You'll finish on our payment partner's secure page. Card details never reach Zerpto.",
+      "submit": "Continue to payment",
+      "redirecting": "Redirecting…",
+      "badUrl": "The payment link we received looks invalid. Try again, or contact support if it keeps happening."
+    },
+    "plans": {
+      "title": "Choose your plan",
+      "description": "Every plan includes a set number of users. Add more seats anytime.",
+      "save": "Save {percent}%",
+      "choose": "Choose {name}",
+      "currentPlan": "Current plan",
+      "switchCycle": "{cycle, select, annual {Switch to annual billing} other {Switch to monthly billing}}",
+      "upgrade": "Upgrade to {name}",
+      "downgrade": "Switch to {name}",
+      "includes": "{count, plural, one {# user included} other {# users included}}",
+      "perMonthEquivalent": "about {price} / month",
+      "featureSeats": "{count, plural, one {# user} other {# users}} in the base price",
+      "featureExtraSeat": "{price} {cycle} per extra user",
+      "unavailable": "{cycle, select, annual {Not available with annual billing} other {Not available with monthly billing}}",
+      "footnote": "Prices are before tax; PPN is added to each invoice. Cancel anytime and keep access until the end of your billing period."
+    },
+    "subscribe": {
+      "title": "Subscribe to {name}",
+      "description": "Review your plan. You'll pay the first invoice in the next step.",
+      "plan": "Plan",
+      "seatsHint": "{included} seats included. If you already have more active users, we'll match that number.",
+      "estimate": "Estimated total",
+      "extraSeats": "{count, plural, one {Includes # extra seat} other {Includes # extra seats}}",
+      "submit": "Continue to payment",
+      "submitting": "Subscribing…",
+      "done": "Subscribed to {name}"
+    },
+    "change": {
+      "title": "Change plan",
+      "description": "Check the change before you confirm.",
+      "from": "Current",
+      "to": "New",
+      "note": "Prices are estimates before tax. If the change creates a charge, its invoice appears under Billing for you to pay.",
+      "submit": "Confirm change",
+      "done": "Switched to {name}"
+    },
+    "pastDueBanner": {
+      "body": "Your subscription payment is overdue. Pay now to keep full access.",
+      "cta": "Go to billing"
+    }
   }
 }
