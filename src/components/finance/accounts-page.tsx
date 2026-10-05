@@ -1,0 +1,366 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArchiveBoxIcon, BookOpenIcon, PencilSquareIcon, PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/checkbox-field";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { RowMenu } from "@/components/ui/row-menu";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
+import { SwitchField } from "@/components/ui/switch-field";
+import { TextField } from "@/components/ui/text-field";
+import { archiveAccount, createAccount, updateAccount } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { type Account, accountLabel, useAccounts } from "@/lib/finance";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { type AccountValues, createAccountSchema } from "@/lib/validations/finance";
+import { ActiveBadge } from "./status-badges";
+
+const TYPES: Account["type"][] = ["asset", "liability", "equity", "revenue", "expense"];
+type TypeFilter = Account["type"] | "all";
+
+/** Orders accounts as a tree (parents before children, by code) and records each depth. */
+function toTree(accounts: Account[]) {
+  const ids = new Set(accounts.map((account) => account.id));
+  const byParent = new Map<string | null, Account[]>();
+  for (const account of accounts) {
+    const key = account.parent_id && ids.has(account.parent_id) ? account.parent_id : null;
+    byParent.set(key, [...(byParent.get(key) ?? []), account]);
+  }
+  const byCode = (a: Account, b: Account) => a.code.localeCompare(b.code, undefined, { numeric: true });
+  const out: { account: Account; depth: number }[] = [];
+  const walk = (parent: string | null, depth: number) => {
+    for (const account of (byParent.get(parent) ?? []).sort(byCode)) {
+      out.push({ account, depth });
+      walk(account.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
+
+/** /v1/accounts: the chart of accounts, grouped by type and indented by parent. */
+export function AccountsPage() {
+  const t = useTranslations("accounts");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const list = useAccounts();
+  const [type, setType] = useState<TypeFilter>("all");
+  const [showArchived, setShowArchived] = useState(false);
+  const [editing, setEditing] = useState<Account | "new" | null>(null);
+  const [archiving, setArchiving] = useState<Account | null>(null);
+
+  const visible = list.accounts.filter(
+    (account) => (type === "all" || account.type === type) && (showArchived || account.status === "active"),
+  );
+
+  const createButton = (
+    <Button onClick={() => setEditing("new")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t("create")}
+    </Button>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SegmentedControl
+          label={t("type")}
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "all", label: tc("all") },
+            ...TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
+          ]}
+        />
+        <CheckboxField checked={showArchived} onChange={setShowArchived} label={t("showArchived")} />
+      </div>
+
+      {list.isPending ? (
+        <Card>
+          <TableSkeleton rows={6} />
+        </Card>
+      ) : list.isError ? (
+        <Card>
+          <QueryError error={list.error} onRetry={() => list.refetch()} />
+        </Card>
+      ) : list.accounts.length === 0 ? (
+        <Card>
+          <EmptyState icon={BookOpenIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />
+        </Card>
+      ) : (
+        TYPES.filter((value) => visible.some((account) => account.type === value)).map((value) => (
+          <section key={value} className="space-y-3">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`types.${value}`)}</h2>
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
+                  <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                    <tr>
+                      <th scope="col" className="w-28 px-4 py-3 sm:px-6">{t("code")}</th>
+                      <th scope="col" className="px-4 py-3 sm:px-6">{t("name")}</th>
+                      <th scope="col" className="hidden px-4 py-3 sm:table-cell sm:px-6">{t("normalBalance")}</th>
+                      <th scope="col" className="px-4 py-3 sm:px-6"><span className="sr-only">{tc("actions")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                    {toTree(visible.filter((account) => account.type === value)).map(({ account, depth }) => (
+                      <tr
+                        key={account.id}
+                        className={clsx(
+                          "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]",
+                          account.status === "archived" && "opacity-60",
+                        )}
+                      >
+                        <td className="px-4 py-3 font-mono text-xs text-zinc-600 sm:px-6 dark:text-zinc-400">
+                          {account.code}
+                        </td>
+                        <td className="px-4 py-3 sm:px-6">
+                          <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 1.25}rem` }}>
+                            <span className={clsx(!account.is_postable ? "font-semibold" : "font-medium", "text-zinc-900 dark:text-white")}>
+                              {account.name}
+                            </span>
+                            {!account.is_postable && <Badge tone="brand">{t("header")}</Badge>}
+                            <ActiveBadge status={account.status} />
+                          </div>
+                        </td>
+                        <td className="hidden px-4 py-3 text-zinc-600 sm:table-cell sm:px-6 dark:text-zinc-300">
+                          {t(account.normal_balance)}
+                        </td>
+                        <td className="px-4 py-3 text-right sm:px-6">
+                          <RowMenu
+                            items={[
+                              { label: tc("edit"), icon: PencilSquareIcon, onClick: () => setEditing(account) },
+                              {
+                                label: t("viewEntries"),
+                                icon: QueueListIcon,
+                                onClick: () => router.push(`/accounting/journal?account=${account.id}`),
+                                hidden: !account.is_postable,
+                              },
+                              {
+                                label: tc("archive"),
+                                icon: ArchiveBoxIcon,
+                                tone: "danger",
+                                onClick: () => setArchiving(account),
+                                hidden: account.status === "archived",
+                              },
+                            ]}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </section>
+        ))
+      )}
+
+      {editing && (
+        <AccountDialog account={editing === "new" ? null : editing} accounts={list.accounts} onClose={() => setEditing(null)} />
+      )}
+      <ArchiveAccountDialog account={archiving} onClose={() => setArchiving(null)} />
+    </div>
+  );
+}
+
+function AccountDialog({
+  account,
+  accounts,
+  onClose,
+}: {
+  account: Account | null;
+  accounts: Account[];
+  onClose: () => void;
+}) {
+  const t = useTranslations("accounts");
+  const tc = useTranslations("common");
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createAccountSchema(tv), [tv]);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      code: account?.code ?? "",
+      name: account?.name ?? "",
+      type: account?.type ?? "asset",
+      parentId: account?.parent_id ?? "",
+      isPostable: account?.is_postable ?? true,
+    } satisfies AccountValues,
+  });
+  const type = useWatch({ control, name: "type" });
+
+  // Parents are header accounts of the same type (never the account itself).
+  const noParent = t("noParent");
+  const parentOptions = useMemo(
+    () => [
+      { value: "", label: noParent },
+      ...accounts
+        .filter((a) => a.type === type && !a.is_postable && a.status === "active" && a.id !== account?.id)
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+        .map((a) => ({ value: a.id, label: accountLabel(a) })),
+    ],
+    [accounts, type, account?.id, noParent],
+  );
+
+  async function onSubmit(values: AccountValues) {
+    setFormError(null);
+    const result = account
+      ? await updateAccount(account.id, {
+          name: values.name,
+          parent_id: values.parentId || null,
+          is_postable: values.isPostable,
+        })
+      : await createAccount(
+          {
+            code: values.code,
+            name: values.name,
+            type: values.type,
+            parent_id: values.parentId || null,
+            is_postable: values.isPostable,
+          },
+          idempotencyKey,
+        );
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          code: "code",
+          name: "name",
+          type: "type",
+          parent_id: "parentId",
+        }),
+      );
+      return;
+    }
+    await invalidateResource(queryClient, "/v1/accounts");
+    toast.success(t(account ? "saved" : "created", { name: result.data.name }));
+    onClose();
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={isSubmitting ? () => {} : onClose}
+      icon={BookOpenIcon}
+      title={t(account ? "editTitle" : "createTitle")}
+    >
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {formError && <Alert>{formError}</Alert>}
+        <div className="grid gap-5 sm:grid-cols-3">
+          <TextField
+            label={t("code")}
+            autoFocus
+            disabled={Boolean(account)}
+            error={errors.code?.message}
+            {...register("code")}
+          />
+          <div className="sm:col-span-2">
+            <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+          </div>
+        </div>
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label={t("type")}
+              hint={account ? t("typeLocked") : undefined}
+              disabled={Boolean(account)}
+              value={field.value}
+              onChange={field.onChange}
+              options={TYPES.map((value) => ({ value, label: t(`typeSingle.${value}`) }))}
+            />
+          )}
+        />
+        <Controller
+          name="parentId"
+          control={control}
+          render={({ field }) => (
+            <ComboboxField
+              label={t("parent")}
+              hint={t("parentHint")}
+              value={field.value}
+              onChange={field.onChange}
+              options={parentOptions}
+              emptyText={tc("noResults")}
+            />
+          )}
+        />
+        <Controller
+          name="isPostable"
+          control={control}
+          render={({ field }) => (
+            <SwitchField
+              label={t("postable")}
+              description={t("postableHint")}
+              checked={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? tc("saving") : tc("save")}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+function ArchiveAccountDialog({ account, onClose }: { account: Account | null; onClose: () => void }) {
+  const t = useTranslations("accounts");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+
+  return (
+    <ConfirmDialog
+      open={account !== null}
+      onClose={onClose}
+      title={account ? t("archiveTitle", { name: account.name }) : ""}
+      description={t("archiveBody")}
+      confirmLabel={t("archiveSubmit")}
+      onConfirm={async () => {
+        if (!account) return true;
+        const result = await archiveAccount(account.id);
+        if (!result.ok) {
+          toast.error(errorMessage(result));
+          return false;
+        }
+        await invalidateResource(queryClient, "/v1/accounts");
+        toast.success(t("archived", { name: account.name }));
+        return true;
+      }}
+    />
+  );
+}

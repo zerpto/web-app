@@ -5,6 +5,26 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
 
+/**
+ * Page body wrapper. `wide` lets the app shell drop its max-width so table-heavy pages use the
+ * full content area (the shell detects the marker with `has-[[data-wide]]`).
+ */
+export function PageContainer({
+  wide = false,
+  className,
+  children,
+}: {
+  wide?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div data-wide={wide || undefined} className={clsx("space-y-6", className)}>
+      {children}
+    </div>
+  );
+}
+
 /** Title row for app pages. */
 export function PageHeader({
   title,

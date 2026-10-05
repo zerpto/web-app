@@ -25,7 +25,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           // Auth failures are handled by the API client (refresh + redirect), so one retry is enough.
-          queries: { staleTime: 60_000, retry: 1 },
+          queries: {
+            staleTime: 60_000,
+            // Network and 5xx errors get one retry; a 4xx answer is final.
+            retry: (failureCount, error) => {
+              const status = (error as { status?: number } | null)?.status;
+              return failureCount < 1 && (status === undefined || status >= 500);
+            },
+          },
         },
       }),
   );

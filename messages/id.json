@@ -16,7 +16,37 @@
     "actions": "Aksi",
     "never": "Belum pernah",
     "decrease": "Kurangi",
-    "increase": "Tambah"
+    "increase": "Tambah",
+    "search": "Cari",
+    "noResults": "Tidak ada yang cocok",
+    "noResultsBody": "Coba pencarian lain atau hapus filter.",
+    "clearFilters": "Hapus filter",
+    "all": "Semua",
+    "edit": "Ubah",
+    "archive": "Arsipkan",
+    "view": "Lihat",
+    "back": "Kembali",
+    "add": "Tambah",
+    "remove": "Hapus",
+    "total": "Total",
+    "from": "Dari",
+    "to": "Sampai",
+    "asOf": "Per tanggal",
+    "none": "Tidak ada",
+    "date": "Tanggal",
+    "status": "Status",
+    "notes": "Catatan",
+    "create": "Buat",
+    "creating": "Membuat…",
+    "refresh": "Muat ulang",
+    "export": "Ekspor CSV",
+    "name": "Nama",
+    "code": "Kode",
+    "email": "Email",
+    "phone": "Telepon",
+    "unknown": "Tidak diketahui",
+    "dismiss": "Tutup",
+    "more": "Lainnya"
   },
   "meta": {
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
@@ -34,7 +64,35 @@
     "security": "Keamanan",
     "billing": "Tagihan",
     "billingPlans": "Paket",
-    "billingInvoice": "Faktur"
+    "billingInvoice": "Faktur",
+    "customers": "Pelanggan",
+    "vendors": "Pemasok",
+    "items": "Barang & jasa",
+    "taxRates": "Tarif pajak",
+    "salesInvoices": "Faktur penjualan",
+    "newInvoice": "Faktur baru",
+    "invoice": "Faktur",
+    "editInvoice": "Ubah faktur",
+    "salesPayments": "Pembayaran pelanggan",
+    "newPayment": "Catat pembayaran",
+    "payment": "Pembayaran",
+    "bills": "Faktur pembelian",
+    "newBill": "Faktur pembelian baru",
+    "bill": "Faktur pembelian",
+    "editBill": "Ubah faktur pembelian",
+    "purchasePayments": "Pembayaran pemasok",
+    "accounts": "Bagan akun",
+    "journal": "Jurnal",
+    "newJournal": "Entri jurnal baru",
+    "journalEntry": "Entri jurnal",
+    "periods": "Periode akuntansi",
+    "reports": "Laporan",
+    "trialBalance": "Neraca saldo",
+    "profitAndLoss": "Laba rugi",
+    "balanceSheet": "Neraca",
+    "arAging": "Umur piutang",
+    "apAging": "Umur utang",
+    "notifications": "Notifikasi"
   },
   "theme": {
     "label": "Ganti tema",
@@ -104,7 +162,32 @@
     "workspaceNameRequired": "Masukkan nama workspace",
     "taxIdInvalid": "NPWP terdiri dari 15 atau 16 digit",
     "roleRequired": "Pilih peran",
-    "keyNameRequired": "Beri nama kunci ini"
+    "keyNameRequired": "Beri nama kunci ini",
+    "codeRequired": "Masukkan kode",
+    "nameRequiredShort": "Masukkan nama",
+    "skuRequired": "Masukkan SKU",
+    "countryInvalid": "Gunakan kode negara dua huruf",
+    "termsInvalid": "Gunakan bilangan bulat hari",
+    "amountInvalid": "Masukkan jumlah yang valid",
+    "rateInvalid": "Masukkan tarif antara 0 dan 100",
+    "accountRequired": "Pilih akun",
+    "typeRequired": "Pilih jenis",
+    "dateRequired": "Pilih tanggal",
+    "descriptionRequired": "Masukkan deskripsi",
+    "linesMin": "Tambahkan minimal dua baris",
+    "lineAccountRequired": "Pilih akun",
+    "lineAmountOne": "Isi debit atau kredit",
+    "notBalanced": "Debit dan kredit harus sama",
+    "partyRequired": "Pilih untuk siapa ini",
+    "currencyRequired": "Pilih mata uang",
+    "quantityInvalid": "Masukkan jumlah di atas 0",
+    "lineDescriptionRequired": "Jelaskan baris ini",
+    "allocationInvalid": "Masukkan jumlah hingga yang tertagih",
+    "methodRequired": "Pilih metode",
+    "bankRequired": "Pilih akun tempat dana masuk",
+    "allocationsRequired": "Alokasikan pembayaran ke minimal satu faktur",
+    "amountRequired": "Masukkan jumlah yang diterima",
+    "linesRequired": "Tambahkan minimal satu baris"
   },
   "errors": {
     "network": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
@@ -127,7 +210,8 @@
       "unknown_plan": "Paket itu sudah tidak tersedia. Muat ulang dan pilih paket lain.",
       "subscription_not_active": "Tidak ada langganan aktif yang bisa dibatalkan.",
       "invoice_not_payable": "Faktur ini sudah dibayar atau dibatalkan."
-    }
+    },
+    "forbidden": "Peran Anda tidak mengizinkan tindakan ini. Hubungi admin ruang kerja jika Anda memerlukan akses."
   },
   "states": {
     "loadErrorTitle": "Halaman ini tidak dapat dimuat",
@@ -242,7 +326,31 @@
     "accountMenu": "Menu akun",
     "apiOperational": "API berjalan normal",
     "apiDown": "API tidak dapat dijangkau",
-    "billing": "Tagihan"
+    "billing": "Tagihan",
+    "groups": {
+      "sales": "Penjualan",
+      "purchases": "Pembelian",
+      "accounting": "Akuntansi",
+      "catalog": "Katalog",
+      "settings": "Pengaturan"
+    },
+    "nav": {
+      "invoices": "Faktur",
+      "customerPayments": "Pembayaran",
+      "customers": "Pelanggan",
+      "bills": "Faktur pembelian",
+      "vendorPayments": "Pembayaran",
+      "vendors": "Pemasok",
+      "journal": "Jurnal",
+      "accounts": "Bagan akun",
+      "periods": "Periode",
+      "reports": "Laporan",
+      "items": "Barang & jasa",
+      "taxRates": "Tarif pajak",
+      "notifications": "Notifikasi"
+    },
+    "toggleGroup": "Tampilkan atau sembunyikan {name}",
+    "navigation": "Navigasi utama"
   },
   "dashboard": {
     "welcome": "Selamat datang, {name}",
@@ -250,7 +358,32 @@
     "role": "Peran",
     "permissions": "Izin",
     "yourPermissions": "Izin Anda",
-    "more": "+{count} lainnya"
+    "more": "+{count} lainnya",
+    "subtitle": "{workspace} · {role}",
+    "quickActions": "Aksi cepat",
+    "newInvoice": "Faktur baru",
+    "recordPayment": "Catat pembayaran",
+    "newBill": "Faktur pembelian baru",
+    "newEntry": "Entri jurnal",
+    "receivable": "Piutang",
+    "payable": "Utang",
+    "overdueAmount": "{amount} terlambat",
+    "nothingOverdue": "Tidak ada yang terlambat",
+    "netIncome": "Laba bersih bulan ini",
+    "profit": "Laba",
+    "loss": "Rugi",
+    "unavailable": "Tidak tersedia",
+    "dueSoon": {
+      "ar": "Faktur segera jatuh tempo",
+      "ap": "Faktur pembelian segera jatuh tempo"
+    },
+    "dueSoonEmpty": {
+      "ar": "Tidak ada faktur yang jatuh tempo dalam dua minggu ke depan.",
+      "ap": "Tidak ada faktur pembelian yang jatuh tempo dalam dua minggu ke depan."
+    },
+    "viewAll": "Lihat semua",
+    "overdueBadge": "Terlambat",
+    "dueIn": "Jatuh tempo {date}"
   },
   "workspaceSettings": {
     "title": "Workspace",
@@ -549,5 +682,603 @@
       "body": "Pembayaran langganan Anda terlambat. Bayar sekarang agar akses tetap penuh.",
       "cta": "Buka Tagihan"
     }
+  },
+  "finance": {
+    "docStatus": {
+      "draft": "Draf",
+      "posted": "Diposting",
+      "partially_paid": "Dibayar sebagian",
+      "paid": "Lunas",
+      "void": "Batal"
+    },
+    "recordStatus": {
+      "active": "Aktif",
+      "archived": "Diarsipkan"
+    },
+    "periodStatus": {
+      "open": "Terbuka",
+      "closed": "Ditutup"
+    },
+    "journalStatus": {
+      "posted": "Diposting",
+      "reversed": "Dibalik"
+    },
+    "statusFilter": {
+      "active": "Aktif",
+      "archived": "Diarsipkan",
+      "all": "Semua"
+    }
+  },
+  "parties": {
+    "title": {
+      "customer": "Pelanggan",
+      "vendor": "Pemasok"
+    },
+    "description": {
+      "customer": "Orang dan perusahaan tempat Anda menjual.",
+      "vendor": "Pemasok tempat Anda membeli."
+    },
+    "create": {
+      "customer": "Pelanggan baru",
+      "vendor": "Pemasok baru"
+    },
+    "createTitle": {
+      "customer": "Pelanggan baru",
+      "vendor": "Pemasok baru"
+    },
+    "editTitle": {
+      "customer": "Ubah pelanggan",
+      "vendor": "Ubah pemasok"
+    },
+    "empty": {
+      "customer": "Belum ada pelanggan",
+      "vendor": "Belum ada pemasok"
+    },
+    "emptyBody": {
+      "customer": "Tambahkan pelanggan untuk mulai menagih.",
+      "vendor": "Tambahkan pemasok untuk mulai mencatat faktur pembelian."
+    },
+    "searchPlaceholder": "Cari berdasarkan kode atau nama",
+    "code": "Kode",
+    "codeHint": "Referensi Anda sendiri. Harus unik.",
+    "name": "Nama",
+    "email": "Email",
+    "phone": "Telepon",
+    "taxId": "NPWP",
+    "terms": "Termin pembayaran (hari)",
+    "termsHint": "Menentukan tanggal jatuh tempo bawaan pada dokumen.",
+    "termsDays": "{days, plural, =0 {Jatuh tempo saat diterima} other {# hari}}",
+    "address": "Alamat",
+    "line1": "Alamat jalan",
+    "line2": "Apartemen, suite, dll.",
+    "city": "Kota",
+    "province": "Provinsi",
+    "postalCode": "Kode pos",
+    "country": "Kode negara",
+    "created": "{name} ditambahkan",
+    "saved": "{name} diperbarui",
+    "archiveTitle": "Arsipkan {name}?",
+    "archiveBody": "Tidak lagi muncul di pilihan. Dokumen yang ada tetap menyimpannya, dan pihak dengan dokumen terbuka tidak bisa diarsipkan.",
+    "archiveSubmit": "Arsipkan",
+    "archived": "{name} diarsipkan",
+    "viewDocuments": {
+      "customer": "Lihat faktur",
+      "vendor": "Lihat faktur pembelian"
+    },
+    "newDocument": {
+      "customer": "Faktur baru",
+      "vendor": "Faktur pembelian baru"
+    }
+  },
+  "items": {
+    "title": "Barang & jasa",
+    "description": "Produk dan jasa yang Anda jual atau beli. Pilih di faktur untuk mengisi harga otomatis.",
+    "create": "Item baru",
+    "createTitle": "Item baru",
+    "editTitle": "Ubah item",
+    "empty": "Belum ada item",
+    "emptyBody": "Item mempercepat pembuatan faktur: harga, pajak, dan akun terisi otomatis.",
+    "searchPlaceholder": "Cari berdasarkan SKU atau nama",
+    "sku": "SKU",
+    "skuHint": "Referensi Anda sendiri. Harus unik.",
+    "name": "Nama",
+    "descriptionLabel": "Deskripsi",
+    "type": "Jenis",
+    "goods": "Barang",
+    "goodsBody": "Produk fisik",
+    "service": "Jasa",
+    "serviceBody": "Pekerjaan atau waktu",
+    "unit": "Satuan",
+    "unitPlaceholder": "pcs, jam, kg…",
+    "salesPrice": "Harga jual",
+    "purchasePrice": "Harga beli",
+    "priceIn": "Dalam {currency}",
+    "salesAccount": "Akun penjualan",
+    "purchaseAccount": "Akun pembelian",
+    "accountHint": "Dipakai saat item ini ada di dokumen.",
+    "taxRate": "Pajak bawaan",
+    "noTax": "Tanpa pajak",
+    "noAccount": "Belum diatur",
+    "created": "{name} ditambahkan",
+    "saved": "{name} diperbarui",
+    "archiveTitle": "Arsipkan {name}?",
+    "archiveBody": "Tidak lagi muncul di pilihan. Dokumen yang ada tetap menyimpannya.",
+    "archiveSubmit": "Arsipkan",
+    "archived": "{name} diarsipkan"
+  },
+  "taxRates": {
+    "title": "Tarif pajak",
+    "description": "Pajak yang ditambahkan ke baris faktur, seperti PPN, dan akun buku besar tujuan tiap pajak.",
+    "create": "Tarif pajak baru",
+    "createTitle": "Tarif pajak baru",
+    "editTitle": "Ubah tarif pajak",
+    "empty": "Belum ada tarif pajak",
+    "emptyBody": "Tambahkan PPN agar bisa dikenakan pada faktur.",
+    "searchPlaceholder": "Cari berdasarkan kode atau nama",
+    "code": "Kode",
+    "codeHint": "Contoh: PPN11.",
+    "name": "Nama",
+    "rate": "Tarif (%)",
+    "rateHint": "Untuk 11% isi 11.",
+    "type": "Jenis",
+    "ppn_output": "PPN keluaran (penjualan)",
+    "ppn_input": "PPN masukan (pembelian)",
+    "other": "Lainnya",
+    "account": "Diposting ke akun",
+    "accountHint": "Akun buku besar yang menampung pajak ini.",
+    "created": "{name} ditambahkan",
+    "saved": "{name} diperbarui",
+    "archiveTitle": "Arsipkan {name}?",
+    "archiveBody": "Tidak lagi muncul di pilihan. Dokumen yang ada tetap menyimpannya.",
+    "archiveSubmit": "Arsipkan",
+    "archived": "{name} diarsipkan"
+  },
+  "accounts": {
+    "title": "Bagan akun",
+    "description": "Akun buku besar tempat semua transaksi diposting.",
+    "create": "Akun baru",
+    "createTitle": "Akun baru",
+    "editTitle": "Ubah akun",
+    "empty": "Belum ada akun",
+    "emptyBody": "Tambahkan akun untuk mulai mencatat transaksi.",
+    "types": {
+      "asset": "Aset",
+      "liability": "Liabilitas",
+      "equity": "Ekuitas",
+      "revenue": "Pendapatan",
+      "expense": "Beban"
+    },
+    "typeSingle": {
+      "asset": "Aset",
+      "liability": "Liabilitas",
+      "equity": "Ekuitas",
+      "revenue": "Pendapatan",
+      "expense": "Beban"
+    },
+    "code": "Kode",
+    "name": "Nama",
+    "type": "Jenis",
+    "typeLocked": "Jenis tidak bisa diubah setelah dibuat.",
+    "parent": "Akun induk",
+    "parentHint": "Kelompokkan akun ini di bawah akun header.",
+    "noParent": "Tanpa induk (tingkat atas)",
+    "postable": "Menerima posting",
+    "postableHint": "Matikan untuk akun header yang hanya mengelompokkan akun lain.",
+    "header": "Header",
+    "normalBalance": "Saldo normal",
+    "debit": "Debit",
+    "credit": "Kredit",
+    "created": "{name} ditambahkan",
+    "saved": "{name} diperbarui",
+    "archiveTitle": "Arsipkan {name}?",
+    "archiveBody": "Tidak lagi muncul di pilihan. Akun yang memiliki saldo atau akun turunan terbuka tidak bisa diarsipkan.",
+    "archiveSubmit": "Arsipkan",
+    "archived": "{name} diarsipkan",
+    "viewEntries": "Lihat jurnal",
+    "showArchived": "Tampilkan arsip"
+  },
+  "periods": {
+    "title": "Periode akuntansi",
+    "description": "Tutup periode setelah pembukuannya final, agar tidak ada yang bisa diposting ke dalamnya.",
+    "name": "Periode",
+    "range": "Tanggal",
+    "status": "Status",
+    "closedOn": "Ditutup {date}",
+    "close": "Tutup periode",
+    "closeTitle": "Tutup {name}?",
+    "closeBody": "Setelah ini tidak ada yang bisa diposting dengan tanggal {start} sampai {end}. Periksa laporan Anda dahulu: penutupan ini dimaksudkan final.",
+    "closeSubmit": "Tutup periode",
+    "closed": "{name} ditutup",
+    "current": "Saat ini",
+    "empty": "Belum ada periode",
+    "emptyBody": "Periode dibuat dari pengaturan tahun fiskal Anda."
+  },
+  "journal": {
+    "title": "Jurnal",
+    "description": "Semua entri buku besar, termasuk yang diposting oleh faktur dan pembayaran.",
+    "create": "Entri baru",
+    "empty": "Belum ada entri jurnal",
+    "emptyBody": "Entri muncul di sini saat Anda memposting faktur dan pembayaran, atau menambahkan sendiri.",
+    "number": "Entri",
+    "date": "Tanggal",
+    "source": "Sumber",
+    "amount": "Jumlah",
+    "sources": {
+      "manual": "Manual",
+      "ar_invoice": "Faktur penjualan",
+      "ar_payment": "Pembayaran pelanggan",
+      "ap_invoice": "Faktur pembelian",
+      "ap_payment": "Pembayaran pemasok"
+    },
+    "allSources": "Semua sumber",
+    "dateFrom": "Dari",
+    "dateTo": "Sampai",
+    "account": "Akun",
+    "anyAccount": "Semua akun",
+    "newTitle": "Entri jurnal baru",
+    "newDescription": "Catat penyesuaian manual. Debit harus sama dengan kredit.",
+    "descriptionLabel": "Deskripsi",
+    "descriptionPlaceholder": "Untuk apa entri ini?",
+    "currency": "Mata uang",
+    "lines": "Baris",
+    "line": "Akun",
+    "lineDescription": "Catatan baris",
+    "debit": "Debit",
+    "credit": "Kredit",
+    "addLine": "Tambah baris",
+    "removeLine": "Hapus baris",
+    "totalDebit": "Total debit",
+    "totalCredit": "Total kredit",
+    "balanced": "Seimbang",
+    "difference": "Selisih {amount}",
+    "postNote": "Entri yang sudah diposting tidak bisa diubah. Untuk memperbaiki kesalahan, balik entrinya.",
+    "submit": "Posting entri",
+    "submitting": "Memposting…",
+    "posted": "Entri {number} diposting",
+    "detailTitle": "Entri {number}",
+    "period": "Periode",
+    "sourceDocument": "Dokumen sumber",
+    "openSource": "Buka",
+    "reverse": "Balik entri",
+    "reverseTitle": "Balik {number}?",
+    "reverseBody": "Entri baru dengan debit dan kredit tertukar akan diposting. Entri asli tetap di pembukuan, ditandai dibalik.",
+    "reverseSubmit": "Balik entri",
+    "reversed": "Entri dibalik sebagai {number}",
+    "reversalNote": "Entri ini telah dibalik.",
+    "filterByAccount": "Menampilkan entri untuk {account}",
+    "clear": "Hapus"
+  },
+  "documents": {
+    "title": {
+      "ar": "Faktur penjualan",
+      "ap": "Faktur pembelian"
+    },
+    "description": {
+      "ar": "Tagih pelanggan dan pantau berapa yang mereka tunggak.",
+      "ap": "Catat apa yang Anda utang ke pemasok dan kapan jatuh temponya."
+    },
+    "create": {
+      "ar": "Faktur baru",
+      "ap": "Faktur pembelian baru"
+    },
+    "empty": {
+      "ar": "Belum ada faktur",
+      "ap": "Belum ada faktur pembelian"
+    },
+    "emptyBody": {
+      "ar": "Buat faktur pertama Anda. Tetap berupa draf sampai Anda memostingnya.",
+      "ap": "Catat faktur pembelian pertama Anda. Tetap berupa draf sampai Anda memostingnya."
+    },
+    "party": {
+      "ar": "Pelanggan",
+      "ap": "Pemasok"
+    },
+    "partyPlaceholder": {
+      "ar": "Pilih pelanggan",
+      "ap": "Pilih pemasok"
+    },
+    "anyParty": {
+      "ar": "Semua pelanggan",
+      "ap": "Semua pemasok"
+    },
+    "searchParty": {
+      "ar": "Cari pelanggan…",
+      "ap": "Cari pemasok…"
+    },
+    "noParty": {
+      "ar": "Pelanggan tidak ditemukan",
+      "ap": "Pemasok tidak ditemukan"
+    },
+    "number": {
+      "ar": "Faktur",
+      "ap": "Faktur pembelian"
+    },
+    "invoiceDate": "Tanggal",
+    "dueDate": "Jatuh tempo",
+    "total": "Total",
+    "amountDue": "Sisa tagihan",
+    "status": "Status",
+    "overdue": "Terlambat",
+    "vendorInvoiceNumber": "Nomor faktur pemasok",
+    "vendorInvoiceNumberHint": "Nomor yang tercetak pada faktur yang Anda terima.",
+    "newTitle": {
+      "ar": "Faktur baru",
+      "ap": "Faktur pembelian baru"
+    },
+    "newDescription": {
+      "ar": "Disimpan sebagai draf dahulu. Anda memostingnya ke buku besar saat sudah siap.",
+      "ap": "Disimpan sebagai draf dahulu. Anda memostingnya ke buku besar saat sudah siap."
+    },
+    "editTitle": {
+      "ar": "Ubah faktur {number}",
+      "ap": "Ubah faktur pembelian {number}"
+    },
+    "onlyDrafts": "Hanya draf yang bisa diubah. Dokumen yang sudah diposting terkunci.",
+    "openDocument": "Buka",
+    "dueDateLabel": "Tanggal jatuh tempo",
+    "dueDateHint": "Kosongkan untuk memakai termin pembayaran.",
+    "currency": "Mata uang",
+    "notes": "Catatan",
+    "notesPlaceholder": "Tampil di dokumen (opsional)",
+    "lines": "Baris",
+    "item": "Item",
+    "itemPlaceholder": "Pilih item (opsional)",
+    "searchItem": "Cari item…",
+    "noItem": "Item tidak ditemukan",
+    "lineDescription": "Deskripsi",
+    "quantity": "Jml",
+    "unitPrice": "Harga satuan",
+    "tax": "Pajak",
+    "noTax": "Tanpa pajak",
+    "lineAccount": {
+      "ar": "Akun pendapatan",
+      "ap": "Akun beban"
+    },
+    "accountDefault": "Bawaan dari item",
+    "lineTotal": "Total baris",
+    "addLine": "Tambah baris",
+    "removeLine": "Hapus baris",
+    "subtotal": "Subtotal",
+    "taxTotal": "Pajak",
+    "estimateNote": "Total hanyalah perkiraan sampai Anda menyimpan.",
+    "saveDraft": "Simpan draf",
+    "saving": "Menyimpan…",
+    "draftCreated": "Draf {number} disimpan",
+    "draftUpdated": "Draf {number} diperbarui",
+    "draftNote": "Disimpan sebagai draf. Belum ada yang masuk ke pembukuan sampai Anda memostingnya.",
+    "draftBannerTitle": "Ini masih draf",
+    "draftBannerBody": {
+      "ar": "Belum masuk ke pembukuan. Posting untuk mencatat penjualan dan mengunci faktur.",
+      "ap": "Belum masuk ke pembukuan. Posting untuk mencatat pembelian dan mengunci faktur."
+    },
+    "post": "Posting",
+    "postTitle": "Posting {number}?",
+    "postBody": "Posting menulis entri jurnal dan mengunci dokumen. Anda masih bisa membatalkannya sampai ada pembayaran yang dialokasikan.",
+    "postSubmit": "Posting ke buku besar",
+    "postedToast": "{number} diposting",
+    "edit": "Ubah",
+    "void": "Batalkan",
+    "voidTitle": "Batalkan {number}?",
+    "voidBody": "Entri jurnal dibalik dan dokumen dibatalkan. Tindakan ini tidak bisa diurungkan, dan tidak diizinkan setelah ada pembayaran yang dialokasikan.",
+    "voidSubmit": "Batalkan dokumen",
+    "voidedToast": "{number} dibatalkan",
+    "recordPayment": "Catat pembayaran",
+    "viewJournal": "Lihat entri jurnal",
+    "paidProgress": "{paid} dari {total} terbayar",
+    "overdueBy": "Terlambat {days} hari",
+    "dueOn": "Jatuh tempo {date}",
+    "paidInFull": "Lunas",
+    "voidedNote": "Dokumen ini telah dibatalkan.",
+    "issuedTo": {
+      "ar": "Ditagihkan kepada",
+      "ap": "Dari pemasok"
+    },
+    "paymentsApplied": "Pembayaran teralokasi",
+    "noPayments": "Belum ada pembayaran yang dialokasikan.",
+    "viewPayment": "Lihat",
+    "filteringBy": {
+      "ar": "Menampilkan faktur untuk {name}",
+      "ap": "Menampilkan faktur pembelian dari {name}"
+    },
+    "clearFilter": "Tampilkan semua",
+    "status_all": "Semua",
+    "backTo": {
+      "ar": "Faktur penjualan",
+      "ap": "Faktur pembelian"
+    },
+    "terms": "Termin pembayaran"
+  },
+  "payments": {
+    "title": {
+      "ar": "Pembayaran pelanggan",
+      "ap": "Pembayaran pemasok"
+    },
+    "description": {
+      "ar": "Uang yang diterima dari pelanggan dan ke mana dialokasikan.",
+      "ap": "Uang yang dibayarkan ke pemasok dan faktur mana yang dilunasi."
+    },
+    "create": "Catat pembayaran",
+    "empty": {
+      "ar": "Belum ada pembayaran",
+      "ap": "Belum ada pembayaran"
+    },
+    "emptyBody": {
+      "ar": "Catat pembayaran saat pelanggan membayar faktur.",
+      "ap": "Catat pembayaran saat Anda membayar faktur pemasok."
+    },
+    "date": "Tanggal",
+    "party": {
+      "ar": "Pelanggan",
+      "ap": "Pemasok"
+    },
+    "method": "Metode",
+    "reference": "Referensi",
+    "amount": "Jumlah",
+    "applied": "Dialokasikan ke",
+    "allocationsCount": "{count, plural, =0 {Belum dialokasikan} other {# dokumen}}",
+    "methods": {
+      "bank_transfer": "Transfer bank",
+      "cash": "Tunai",
+      "card": "Kartu",
+      "other": "Lainnya"
+    },
+    "newTitle": {
+      "ar": "Catat pembayaran pelanggan",
+      "ap": "Catat pembayaran pemasok"
+    },
+    "newDescription": {
+      "ar": "Pilih pelanggan, lalu alokasikan uangnya ke faktur yang masih terbuka.",
+      "ap": "Pilih pemasok, lalu alokasikan uangnya ke faktur pembelian yang masih terbuka."
+    },
+    "paymentDate": "Tanggal pembayaran",
+    "referenceLabel": "Referensi",
+    "referencePlaceholder": "Nomor transfer, kwitansi…",
+    "depositAccount": {
+      "ar": "Setor ke",
+      "ap": "Bayar dari"
+    },
+    "depositHint": "Akun bank atau kas tempat uang melewati.",
+    "currency": "Mata uang",
+    "amountLabel": {
+      "ar": "Jumlah diterima",
+      "ap": "Jumlah dibayar"
+    },
+    "amountHint": "Terisi dari yang Anda alokasikan di bawah. Ubah jika pembayarannya lebih besar.",
+    "applyTitle": {
+      "ar": "Alokasikan ke faktur",
+      "ap": "Alokasikan ke faktur pembelian"
+    },
+    "applyBody": "Centang dokumen yang dilunasi pembayaran ini. Jumlah sebagian juga boleh.",
+    "noOpen": {
+      "ar": "Pelanggan ini tidak punya faktur terbuka dalam {currency}.",
+      "ap": "Pemasok ini tidak punya faktur pembelian terbuka dalam {currency}."
+    },
+    "pickParty": {
+      "ar": "Pilih pelanggan untuk melihat faktur terbukanya.",
+      "ap": "Pilih pemasok untuk melihat faktur pembelian terbukanya."
+    },
+    "document": "Dokumen",
+    "due": "Jatuh tempo",
+    "owed": "Sisa tagihan",
+    "applyAmount": "Alokasi",
+    "payInFull": "Jumlah penuh",
+    "totalApplied": "Total dialokasikan",
+    "unapplied": "Belum dialokasikan: {amount}",
+    "unappliedNote": "Sisanya tetap di akun sebagai pembayaran yang belum dialokasikan.",
+    "overApplied": "Anda mengalokasikan lebih dari jumlah pembayaran.",
+    "submit": "Catat pembayaran",
+    "submitting": "Mencatat…",
+    "recorded": "Pembayaran dicatat",
+    "detailTitle": "Pembayaran {amount}",
+    "appliedTo": "Dialokasikan ke",
+    "nothingApplied": "Tidak ada yang dialokasikan ke dokumen.",
+    "journalEntry": "Entri jurnal",
+    "viewJournal": "Lihat entri jurnal",
+    "backTo": {
+      "ar": "Pembayaran pelanggan",
+      "ap": "Pembayaran pemasok"
+    },
+    "filteringBy": {
+      "ar": "Menampilkan pembayaran dari {name}",
+      "ap": "Menampilkan pembayaran ke {name}"
+    }
+  },
+  "reports": {
+    "title": "Laporan",
+    "description": "Posisi dan kinerja keuangan Anda, langsung dari buku besar.",
+    "back": "Laporan",
+    "open": "Buka laporan",
+    "names": {
+      "trialBalance": "Neraca saldo",
+      "profitAndLoss": "Laba rugi",
+      "balanceSheet": "Neraca",
+      "arAging": "Umur piutang",
+      "apAging": "Umur utang"
+    },
+    "about": {
+      "trialBalance": "Total debit dan kredit tiap akun. Kedua sisi harus sama.",
+      "profitAndLoss": "Pendapatan dikurangi beban dalam satu periode: apakah Anda untung?",
+      "balanceSheet": "Apa yang Anda miliki, utang, dan simpan, per tanggal tertentu.",
+      "arAging": "Siapa yang berutang kepada Anda dan seberapa terlambat.",
+      "apAging": "Apa yang Anda utang ke pemasok dan seberapa terlambat."
+    },
+    "groups": {
+      "accounting": "Akuntansi",
+      "receivables": "Piutang & utang"
+    },
+    "asOf": "Per tanggal",
+    "startDate": "Dari",
+    "endDate": "Sampai",
+    "presets": {
+      "today": "Hari ini",
+      "lastMonthEnd": "Akhir bulan lalu",
+      "lastYearEnd": "Akhir tahun lalu",
+      "thisMonth": "Bulan ini",
+      "lastMonth": "Bulan lalu",
+      "thisQuarter": "Kuartal ini",
+      "thisYear": "Tahun ini",
+      "lastYear": "Tahun lalu"
+    },
+    "export": "Ekspor CSV",
+    "updating": "Memperbarui…",
+    "currencyNote": "Jumlah dalam {currency}",
+    "account": "Akun",
+    "code": "Kode",
+    "debit": "Debit",
+    "credit": "Kredit",
+    "amount": "Jumlah",
+    "total": "Total",
+    "balanced": "Debit dan kredit sama",
+    "unbalanced": "Debit dan kredit berselisih {amount}",
+    "netIncome": "Laba bersih",
+    "netProfit": "Laba",
+    "netLoss": "Rugi",
+    "totalAssets": "Total aset",
+    "totalLiabilitiesEquity": "Total liabilitas dan ekuitas",
+    "assets": "Aset",
+    "liabilities": "Liabilitas",
+    "equity": "Ekuitas",
+    "bsBalanced": "Aset sama dengan liabilitas ditambah ekuitas",
+    "bsUnbalanced": "Aset dan liabilitas ditambah ekuitas berselisih {amount}",
+    "noActivity": "Tidak ada yang ditampilkan",
+    "noActivityBody": "Tidak ada entri yang diposting untuk tanggal atau rentang ini.",
+    "aging": {
+      "party": "Nama",
+      "current": "Belum jatuh tempo",
+      "d1": "1–30 hari",
+      "d2": "31–60 hari",
+      "d3": "61–90 hari",
+      "d4": "Lebih dari 90 hari",
+      "total": "Total",
+      "customer": "Pelanggan",
+      "vendor": "Pemasok",
+      "overdueTotal": "Terlambat",
+      "nothingOwedAr": "Tidak ada yang berutang kepada Anda per tanggal ini.",
+      "nothingOwedAp": "Anda tidak berutang ke pemasok mana pun per tanggal ini."
+    }
+  },
+  "notifications": {
+    "title": "Notifikasi",
+    "description": "Pilih email apa yang dikirim Zerpto dan siapa penerimanya.",
+    "events": "Email apa yang dikirim",
+    "eventsBody": "Aktifkan kejadian yang ingin diketahui tim Anda.",
+    "invoiceSent": "Faktur terkirim",
+    "invoiceSentBody": "Saat faktur diposting dan dikirim ke pelanggan.",
+    "paymentReceived": "Pembayaran diterima",
+    "paymentReceivedBody": "Saat pembayaran pelanggan dicatat.",
+    "invoiceOverdue": "Faktur terlambat",
+    "invoiceOverdueBody": "Saat faktur melewati jatuh tempo tanpa dibayar.",
+    "periodClosed": "Periode ditutup",
+    "periodClosedBody": "Saat periode akuntansi ditutup.",
+    "recipients": "Penerima",
+    "recipientsBody": "Alamat ini menerima email di atas.",
+    "addPlaceholder": "nama@perusahaan.com",
+    "addLabel": "Tambah penerima",
+    "add": "Tambah",
+    "remove": "Hapus {email}",
+    "noRecipients": "Belum ada penerima. Tidak ada yang akan menerima email ini.",
+    "invalid": "Masukkan alamat email yang valid",
+    "duplicate": "Alamat itu sudah ada di daftar",
+    "saved": "Pengaturan notifikasi disimpan"
   }
 }

@@ -11,8 +11,9 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { StepperField } from "@/components/ui/stepper-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { updateSubscription } from "@/lib/api/billing-api";
+import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { estimateTotal, priceFor, useFormatMoney } from "@/lib/billing";
+import { estimateTotal, priceFor } from "@/lib/billing";
 import { INVOICES_KEY, type Plan, SUBSCRIPTION_KEY, type Subscription } from "./shared";
 
 /** PATCH /v1/billing/subscription with `seats` and/or `api_addon`. Mount only while open. */

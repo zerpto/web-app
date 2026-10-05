@@ -1,0 +1,88 @@
+# Email notification settings. Phase 1, internal.
+
+paths:
+  notificationSettings:
+    get:
+      operationId: getNotificationSettings
+      summary: Get email notification settings
+      tags:
+      - Notifications
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/NotificationSettings'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateNotificationSettings
+      summary: Update email notification settings
+      tags:
+      - Notifications
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/NotificationSettingsUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/NotificationSettings'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  NotificationSettings:
+    type: object
+    required:
+    - invoice_sent
+    - payment_received
+    - invoice_overdue
+    - period_closed
+    - recipients
+    properties:
+      invoice_sent:
+        type: boolean
+      payment_received:
+        type: boolean
+      invoice_overdue:
+        type: boolean
+      period_closed:
+        type: boolean
+      recipients:
+        type: array
+        items:
+          type: string
+          format: email
+  NotificationSettingsUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      invoice_sent:
+        type: boolean
+      payment_received:
+        type: boolean
+      invoice_overdue:
+        type: boolean
+      period_closed:
+        type: boolean
+      recipients:
+        type: array
+        items:
+          type: string
+          format: email

@@ -19,13 +19,13 @@ export function SegmentedControl<V extends string>({
       aria-label={label}
       value={value}
       onChange={onChange}
-      className="inline-flex rounded-full bg-zinc-100 p-1 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10"
+      className="inline-flex max-w-full overflow-x-auto rounded-full bg-zinc-100 p-1 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10"
     >
       {options.map((option) => (
         <Radio
           key={option.value}
           value={option.value}
-          className="flex cursor-pointer items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium text-zinc-600 transition focus:outline-none data-checked:bg-white data-checked:text-zinc-900 data-checked:shadow-sm data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:text-zinc-400 dark:data-checked:bg-zinc-800 dark:data-checked:text-white"
+          className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium text-zinc-600 transition focus:outline-none data-checked:bg-white data-checked:text-zinc-900 data-checked:shadow-sm data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:text-zinc-400 dark:data-checked:bg-zinc-800 dark:data-checked:text-white"
         >
           {option.label}
           {option.badge && (

@@ -16,7 +16,37 @@
     "actions": "Actions",
     "never": "Never",
     "decrease": "Decrease",
-    "increase": "Increase"
+    "increase": "Increase",
+    "search": "Search",
+    "noResults": "No matches",
+    "noResultsBody": "Try a different search or clear the filters.",
+    "clearFilters": "Clear filters",
+    "all": "All",
+    "edit": "Edit",
+    "archive": "Archive",
+    "view": "View",
+    "back": "Back",
+    "add": "Add",
+    "remove": "Remove",
+    "total": "Total",
+    "from": "From",
+    "to": "To",
+    "asOf": "As of",
+    "none": "None",
+    "date": "Date",
+    "status": "Status",
+    "notes": "Notes",
+    "create": "Create",
+    "creating": "Creating…",
+    "refresh": "Refresh",
+    "export": "Export CSV",
+    "name": "Name",
+    "code": "Code",
+    "email": "Email",
+    "phone": "Phone",
+    "unknown": "Unknown",
+    "dismiss": "Dismiss",
+    "more": "More"
   },
   "meta": {
     "description": "Everything your team needs, in one calm place.",
@@ -34,7 +64,35 @@
     "security": "Security",
     "billing": "Billing",
     "billingPlans": "Plans",
-    "billingInvoice": "Invoice"
+    "billingInvoice": "Invoice",
+    "customers": "Customers",
+    "vendors": "Vendors",
+    "items": "Items",
+    "taxRates": "Tax rates",
+    "salesInvoices": "Sales invoices",
+    "newInvoice": "New invoice",
+    "invoice": "Invoice",
+    "editInvoice": "Edit invoice",
+    "salesPayments": "Customer payments",
+    "newPayment": "Record payment",
+    "payment": "Payment",
+    "bills": "Purchase bills",
+    "newBill": "New bill",
+    "bill": "Bill",
+    "editBill": "Edit bill",
+    "purchasePayments": "Vendor payments",
+    "accounts": "Chart of accounts",
+    "journal": "Journal",
+    "newJournal": "New journal entry",
+    "journalEntry": "Journal entry",
+    "periods": "Accounting periods",
+    "reports": "Reports",
+    "trialBalance": "Trial balance",
+    "profitAndLoss": "Profit & loss",
+    "balanceSheet": "Balance sheet",
+    "arAging": "Receivables aging",
+    "apAging": "Payables aging",
+    "notifications": "Notifications"
   },
   "theme": {
     "label": "Change theme",
@@ -104,7 +162,32 @@
     "workspaceNameRequired": "Enter a workspace name",
     "taxIdInvalid": "An NPWP has 15 or 16 digits",
     "roleRequired": "Choose a role",
-    "keyNameRequired": "Give the key a name"
+    "keyNameRequired": "Give the key a name",
+    "codeRequired": "Enter a code",
+    "nameRequiredShort": "Enter a name",
+    "skuRequired": "Enter a SKU",
+    "countryInvalid": "Use a two-letter country code",
+    "termsInvalid": "Use a whole number of days",
+    "amountInvalid": "Enter a valid amount",
+    "rateInvalid": "Enter a rate between 0 and 100",
+    "accountRequired": "Choose an account",
+    "typeRequired": "Choose a type",
+    "dateRequired": "Choose a date",
+    "descriptionRequired": "Enter a description",
+    "linesMin": "Add at least two lines",
+    "lineAccountRequired": "Choose an account",
+    "lineAmountOne": "Enter either a debit or a credit",
+    "notBalanced": "Debits and credits must be equal",
+    "partyRequired": "Choose who this is for",
+    "currencyRequired": "Choose a currency",
+    "quantityInvalid": "Enter a quantity above 0",
+    "lineDescriptionRequired": "Describe this line",
+    "allocationInvalid": "Enter an amount up to what's due",
+    "methodRequired": "Choose a method",
+    "bankRequired": "Choose the account the money goes through",
+    "allocationsRequired": "Apply the payment to at least one invoice",
+    "amountRequired": "Enter the amount received",
+    "linesRequired": "Add at least one line"
   },
   "errors": {
     "network": "We couldn't reach the server. Check your connection and try again.",
@@ -127,7 +210,8 @@
       "unknown_plan": "That plan isn't available anymore. Refresh and pick another.",
       "subscription_not_active": "There's no active subscription to cancel.",
       "invoice_not_payable": "This invoice is already paid or was voided."
-    }
+    },
+    "forbidden": "Your role doesn't allow this action. Ask a workspace admin if you need access."
   },
   "states": {
     "loadErrorTitle": "We couldn't load this page",
@@ -242,7 +326,31 @@
     "accountMenu": "Account menu",
     "apiOperational": "API operational",
     "apiDown": "API unreachable",
-    "billing": "Billing"
+    "billing": "Billing",
+    "groups": {
+      "sales": "Sales",
+      "purchases": "Purchases",
+      "accounting": "Accounting",
+      "catalog": "Catalog",
+      "settings": "Settings"
+    },
+    "nav": {
+      "invoices": "Invoices",
+      "customerPayments": "Payments",
+      "customers": "Customers",
+      "bills": "Bills",
+      "vendorPayments": "Payments",
+      "vendors": "Vendors",
+      "journal": "Journal",
+      "accounts": "Chart of accounts",
+      "periods": "Periods",
+      "reports": "Reports",
+      "items": "Items",
+      "taxRates": "Tax rates",
+      "notifications": "Notifications"
+    },
+    "toggleGroup": "Show or hide {name}",
+    "navigation": "Main navigation"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -250,7 +358,32 @@
     "role": "Role",
     "permissions": "Permissions",
     "yourPermissions": "Your permissions",
-    "more": "+{count} more"
+    "more": "+{count} more",
+    "subtitle": "{workspace} · {role}",
+    "quickActions": "Quick actions",
+    "newInvoice": "New invoice",
+    "recordPayment": "Record payment",
+    "newBill": "New bill",
+    "newEntry": "Journal entry",
+    "receivable": "Receivables",
+    "payable": "Payables",
+    "overdueAmount": "{amount} overdue",
+    "nothingOverdue": "Nothing overdue",
+    "netIncome": "Net income this month",
+    "profit": "Profit",
+    "loss": "Loss",
+    "unavailable": "Not available",
+    "dueSoon": {
+      "ar": "Invoices due soon",
+      "ap": "Bills due soon"
+    },
+    "dueSoonEmpty": {
+      "ar": "No invoices due in the next two weeks.",
+      "ap": "No bills due in the next two weeks."
+    },
+    "viewAll": "View all",
+    "overdueBadge": "Overdue",
+    "dueIn": "Due {date}"
   },
   "workspaceSettings": {
     "title": "Workspace",
@@ -549,5 +682,603 @@
       "body": "Your subscription payment is overdue. Pay now to keep full access.",
       "cta": "Go to billing"
     }
+  },
+  "finance": {
+    "docStatus": {
+      "draft": "Draft",
+      "posted": "Posted",
+      "partially_paid": "Partly paid",
+      "paid": "Paid",
+      "void": "Void"
+    },
+    "recordStatus": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "periodStatus": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "journalStatus": {
+      "posted": "Posted",
+      "reversed": "Reversed"
+    },
+    "statusFilter": {
+      "active": "Active",
+      "archived": "Archived",
+      "all": "All"
+    }
+  },
+  "parties": {
+    "title": {
+      "customer": "Customers",
+      "vendor": "Vendors"
+    },
+    "description": {
+      "customer": "People and companies you sell to.",
+      "vendor": "Suppliers you buy from."
+    },
+    "create": {
+      "customer": "New customer",
+      "vendor": "New vendor"
+    },
+    "createTitle": {
+      "customer": "New customer",
+      "vendor": "New vendor"
+    },
+    "editTitle": {
+      "customer": "Edit customer",
+      "vendor": "Edit vendor"
+    },
+    "empty": {
+      "customer": "No customers yet",
+      "vendor": "No vendors yet"
+    },
+    "emptyBody": {
+      "customer": "Add a customer to start invoicing.",
+      "vendor": "Add a vendor to start recording bills."
+    },
+    "searchPlaceholder": "Search by code or name",
+    "code": "Code",
+    "codeHint": "Your own reference. Must be unique.",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "taxId": "Tax ID (NPWP)",
+    "terms": "Payment terms (days)",
+    "termsHint": "Sets the default due date on documents.",
+    "termsDays": "{days, plural, =0 {Due on receipt} one {# day} other {# days}}",
+    "address": "Address",
+    "line1": "Street address",
+    "line2": "Apartment, suite, etc.",
+    "city": "City",
+    "province": "Province",
+    "postalCode": "Postal code",
+    "country": "Country code",
+    "created": "{name} added",
+    "saved": "{name} updated",
+    "archiveTitle": "Archive {name}?",
+    "archiveBody": "It stops appearing in pickers. Existing documents keep it, and you can't archive someone with open documents.",
+    "archiveSubmit": "Archive",
+    "archived": "{name} archived",
+    "viewDocuments": {
+      "customer": "View invoices",
+      "vendor": "View bills"
+    },
+    "newDocument": {
+      "customer": "New invoice",
+      "vendor": "New bill"
+    }
+  },
+  "items": {
+    "title": "Items",
+    "description": "Products and services you sell or buy. Pick them on invoices and bills to fill in prices.",
+    "create": "New item",
+    "createTitle": "New item",
+    "editTitle": "Edit item",
+    "empty": "No items yet",
+    "emptyBody": "Items speed up invoices: price, tax and accounts fill in for you.",
+    "searchPlaceholder": "Search by SKU or name",
+    "sku": "SKU",
+    "skuHint": "Your own reference. Must be unique.",
+    "name": "Name",
+    "descriptionLabel": "Description",
+    "type": "Type",
+    "goods": "Goods",
+    "goodsBody": "Physical products",
+    "service": "Service",
+    "serviceBody": "Work or time",
+    "unit": "Unit",
+    "unitPlaceholder": "pcs, hour, kg…",
+    "salesPrice": "Sales price",
+    "purchasePrice": "Purchase price",
+    "priceIn": "In {currency}",
+    "salesAccount": "Sales account",
+    "purchaseAccount": "Purchase account",
+    "accountHint": "Used when this item is on a document.",
+    "taxRate": "Default tax",
+    "noTax": "No tax",
+    "noAccount": "Not set",
+    "created": "{name} added",
+    "saved": "{name} updated",
+    "archiveTitle": "Archive {name}?",
+    "archiveBody": "It stops appearing in pickers. Existing documents keep it.",
+    "archiveSubmit": "Archive",
+    "archived": "{name} archived"
+  },
+  "taxRates": {
+    "title": "Tax rates",
+    "description": "Taxes you add to invoice lines, such as PPN, and the ledger account each one posts to.",
+    "create": "New tax rate",
+    "createTitle": "New tax rate",
+    "editTitle": "Edit tax rate",
+    "empty": "No tax rates yet",
+    "emptyBody": "Add PPN (VAT) to charge it on invoices.",
+    "searchPlaceholder": "Search by code or name",
+    "code": "Code",
+    "codeHint": "For example PPN11.",
+    "name": "Name",
+    "rate": "Rate (%)",
+    "rateHint": "For 11% enter 11.",
+    "type": "Type",
+    "ppn_output": "PPN output (sales)",
+    "ppn_input": "PPN input (purchases)",
+    "other": "Other",
+    "account": "Posts to account",
+    "accountHint": "The ledger account that collects this tax.",
+    "created": "{name} added",
+    "saved": "{name} updated",
+    "archiveTitle": "Archive {name}?",
+    "archiveBody": "It stops appearing in pickers. Existing documents keep it.",
+    "archiveSubmit": "Archive",
+    "archived": "{name} archived"
+  },
+  "accounts": {
+    "title": "Chart of accounts",
+    "description": "The ledger accounts every transaction posts to.",
+    "create": "New account",
+    "createTitle": "New account",
+    "editTitle": "Edit account",
+    "empty": "No accounts yet",
+    "emptyBody": "Add accounts to start recording transactions.",
+    "types": {
+      "asset": "Assets",
+      "liability": "Liabilities",
+      "equity": "Equity",
+      "revenue": "Revenue",
+      "expense": "Expenses"
+    },
+    "typeSingle": {
+      "asset": "Asset",
+      "liability": "Liability",
+      "equity": "Equity",
+      "revenue": "Revenue",
+      "expense": "Expense"
+    },
+    "code": "Code",
+    "name": "Name",
+    "type": "Type",
+    "typeLocked": "The type can't be changed after creation.",
+    "parent": "Parent account",
+    "parentHint": "Group this account under a header account.",
+    "noParent": "No parent (top level)",
+    "postable": "Accepts postings",
+    "postableHint": "Turn off for header accounts that only group others.",
+    "header": "Header",
+    "normalBalance": "Normal balance",
+    "debit": "Debit",
+    "credit": "Credit",
+    "created": "{name} added",
+    "saved": "{name} updated",
+    "archiveTitle": "Archive {name}?",
+    "archiveBody": "It stops appearing in pickers. Accounts with a balance or open children can't be archived.",
+    "archiveSubmit": "Archive",
+    "archived": "{name} archived",
+    "viewEntries": "View entries",
+    "showArchived": "Show archived"
+  },
+  "periods": {
+    "title": "Accounting periods",
+    "description": "Close a period once its books are final, so nothing can be posted into it.",
+    "name": "Period",
+    "range": "Dates",
+    "status": "Status",
+    "closedOn": "Closed {date}",
+    "close": "Close period",
+    "closeTitle": "Close {name}?",
+    "closeBody": "Nothing can be posted with a date inside {start} to {end} afterwards. Check your reports first: this is meant to be final.",
+    "closeSubmit": "Close period",
+    "closed": "{name} closed",
+    "current": "Current",
+    "empty": "No periods yet",
+    "emptyBody": "Periods are created from your fiscal year settings."
+  },
+  "journal": {
+    "title": "Journal",
+    "description": "Every ledger entry, including those posted by invoices and payments.",
+    "create": "New entry",
+    "empty": "No journal entries yet",
+    "emptyBody": "Entries appear here as you post invoices and payments, or add your own.",
+    "number": "Entry",
+    "date": "Date",
+    "source": "Source",
+    "amount": "Amount",
+    "sources": {
+      "manual": "Manual",
+      "ar_invoice": "Sales invoice",
+      "ar_payment": "Customer payment",
+      "ap_invoice": "Purchase bill",
+      "ap_payment": "Vendor payment"
+    },
+    "allSources": "All sources",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "account": "Account",
+    "anyAccount": "Any account",
+    "newTitle": "New journal entry",
+    "newDescription": "Record a manual adjustment. Debits must equal credits.",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "What is this entry for?",
+    "currency": "Currency",
+    "lines": "Lines",
+    "line": "Account",
+    "lineDescription": "Line note",
+    "debit": "Debit",
+    "credit": "Credit",
+    "addLine": "Add line",
+    "removeLine": "Remove line",
+    "totalDebit": "Total debit",
+    "totalCredit": "Total credit",
+    "balanced": "Balanced",
+    "difference": "Out of balance by {amount}",
+    "postNote": "Posted entries can't be edited. To fix a mistake, reverse the entry.",
+    "submit": "Post entry",
+    "submitting": "Posting…",
+    "posted": "Entry {number} posted",
+    "detailTitle": "Entry {number}",
+    "period": "Period",
+    "sourceDocument": "Source document",
+    "openSource": "Open",
+    "reverse": "Reverse entry",
+    "reverseTitle": "Reverse {number}?",
+    "reverseBody": "A new entry with debits and credits swapped is posted. The original stays in the books, marked reversed.",
+    "reverseSubmit": "Reverse entry",
+    "reversed": "Entry reversed as {number}",
+    "reversalNote": "This entry was reversed.",
+    "filterByAccount": "Showing entries for {account}",
+    "clear": "Clear"
+  },
+  "documents": {
+    "title": {
+      "ar": "Sales invoices",
+      "ap": "Purchase bills"
+    },
+    "description": {
+      "ar": "Bill your customers and keep track of what they owe.",
+      "ap": "Record what you owe your vendors and when it's due."
+    },
+    "create": {
+      "ar": "New invoice",
+      "ap": "New bill"
+    },
+    "empty": {
+      "ar": "No invoices yet",
+      "ap": "No bills yet"
+    },
+    "emptyBody": {
+      "ar": "Create your first invoice. It stays a draft until you post it.",
+      "ap": "Record your first bill. It stays a draft until you post it."
+    },
+    "party": {
+      "ar": "Customer",
+      "ap": "Vendor"
+    },
+    "partyPlaceholder": {
+      "ar": "Choose a customer",
+      "ap": "Choose a vendor"
+    },
+    "anyParty": {
+      "ar": "All customers",
+      "ap": "All vendors"
+    },
+    "searchParty": {
+      "ar": "Search customers…",
+      "ap": "Search vendors…"
+    },
+    "noParty": {
+      "ar": "No customers found",
+      "ap": "No vendors found"
+    },
+    "number": {
+      "ar": "Invoice",
+      "ap": "Bill"
+    },
+    "invoiceDate": "Date",
+    "dueDate": "Due",
+    "total": "Total",
+    "amountDue": "Amount due",
+    "status": "Status",
+    "overdue": "Overdue",
+    "vendorInvoiceNumber": "Vendor's invoice number",
+    "vendorInvoiceNumberHint": "The number printed on the bill you received.",
+    "newTitle": {
+      "ar": "New invoice",
+      "ap": "New bill"
+    },
+    "newDescription": {
+      "ar": "Saved as a draft first. You'll post it to the ledger when it's ready.",
+      "ap": "Saved as a draft first. You'll post it to the ledger when it's ready."
+    },
+    "editTitle": {
+      "ar": "Edit invoice {number}",
+      "ap": "Edit bill {number}"
+    },
+    "onlyDrafts": "Only drafts can be edited. Posted documents are locked.",
+    "openDocument": "Open",
+    "dueDateLabel": "Due date",
+    "dueDateHint": "Leave empty to use the payment terms.",
+    "currency": "Currency",
+    "notes": "Notes",
+    "notesPlaceholder": "Shown on the document (optional)",
+    "lines": "Lines",
+    "item": "Item",
+    "itemPlaceholder": "Pick an item (optional)",
+    "searchItem": "Search items…",
+    "noItem": "No items found",
+    "lineDescription": "Description",
+    "quantity": "Qty",
+    "unitPrice": "Unit price",
+    "tax": "Tax",
+    "noTax": "No tax",
+    "lineAccount": {
+      "ar": "Revenue account",
+      "ap": "Expense account"
+    },
+    "accountDefault": "Default from item",
+    "lineTotal": "Line total",
+    "addLine": "Add line",
+    "removeLine": "Remove line",
+    "subtotal": "Subtotal",
+    "taxTotal": "Tax",
+    "estimateNote": "Totals are an estimate until you save.",
+    "saveDraft": "Save draft",
+    "saving": "Saving…",
+    "draftCreated": "Draft {number} saved",
+    "draftUpdated": "Draft {number} updated",
+    "draftNote": "Saved as a draft. Nothing reaches your books until you post it.",
+    "draftBannerTitle": "This is a draft",
+    "draftBannerBody": {
+      "ar": "It isn't in your books yet. Post it to record the sale and lock the invoice.",
+      "ap": "It isn't in your books yet. Post it to record the purchase and lock the bill."
+    },
+    "post": "Post",
+    "postTitle": "Post {number}?",
+    "postBody": "Posting writes the journal entry and locks the document. You can still void it until a payment is applied.",
+    "postSubmit": "Post to ledger",
+    "postedToast": "{number} posted",
+    "edit": "Edit",
+    "void": "Void",
+    "voidTitle": "Void {number}?",
+    "voidBody": "The journal entry is reversed and the document is cancelled. This can't be undone, and isn't allowed once a payment is applied.",
+    "voidSubmit": "Void document",
+    "voidedToast": "{number} voided",
+    "recordPayment": "Record payment",
+    "viewJournal": "View journal entry",
+    "paidProgress": "{paid} of {total} paid",
+    "overdueBy": "{days, plural, one {Overdue by # day} other {Overdue by # days}}",
+    "dueOn": "Due {date}",
+    "paidInFull": "Paid in full",
+    "voidedNote": "This document was voided.",
+    "issuedTo": {
+      "ar": "Billed to",
+      "ap": "From vendor"
+    },
+    "paymentsApplied": "Payments applied",
+    "noPayments": "No payments applied yet.",
+    "viewPayment": "View",
+    "filteringBy": {
+      "ar": "Showing invoices for {name}",
+      "ap": "Showing bills for {name}"
+    },
+    "clearFilter": "Show all",
+    "status_all": "All",
+    "backTo": {
+      "ar": "Sales invoices",
+      "ap": "Purchase bills"
+    },
+    "terms": "Payment terms"
+  },
+  "payments": {
+    "title": {
+      "ar": "Customer payments",
+      "ap": "Vendor payments"
+    },
+    "description": {
+      "ar": "Money received from customers and where it was applied.",
+      "ap": "Money paid to vendors and which bills it settled."
+    },
+    "create": "Record payment",
+    "empty": {
+      "ar": "No payments yet",
+      "ap": "No payments yet"
+    },
+    "emptyBody": {
+      "ar": "Record a payment when a customer pays an invoice.",
+      "ap": "Record a payment when you pay a vendor bill."
+    },
+    "date": "Date",
+    "party": {
+      "ar": "Customer",
+      "ap": "Vendor"
+    },
+    "method": "Method",
+    "reference": "Reference",
+    "amount": "Amount",
+    "applied": "Applied to",
+    "allocationsCount": "{count, plural, =0 {Nothing applied} one {# document} other {# documents}}",
+    "methods": {
+      "bank_transfer": "Bank transfer",
+      "cash": "Cash",
+      "card": "Card",
+      "other": "Other"
+    },
+    "newTitle": {
+      "ar": "Record customer payment",
+      "ap": "Record vendor payment"
+    },
+    "newDescription": {
+      "ar": "Choose the customer, then apply the money to their open invoices.",
+      "ap": "Choose the vendor, then apply the money to their open bills."
+    },
+    "paymentDate": "Payment date",
+    "referenceLabel": "Reference",
+    "referencePlaceholder": "Transfer number, receipt…",
+    "depositAccount": {
+      "ar": "Deposit to",
+      "ap": "Pay from"
+    },
+    "depositHint": "The bank or cash account the money goes through.",
+    "currency": "Currency",
+    "amountLabel": {
+      "ar": "Amount received",
+      "ap": "Amount paid"
+    },
+    "amountHint": "Fills in from what you apply below. Edit it if the payment was larger.",
+    "applyTitle": {
+      "ar": "Apply to invoices",
+      "ap": "Apply to bills"
+    },
+    "applyBody": "Tick the documents this payment settles. Partial amounts are fine.",
+    "noOpen": {
+      "ar": "This customer has no open invoices in {currency}.",
+      "ap": "This vendor has no open bills in {currency}."
+    },
+    "pickParty": {
+      "ar": "Choose a customer to see their open invoices.",
+      "ap": "Choose a vendor to see their open bills."
+    },
+    "document": "Document",
+    "due": "Due",
+    "owed": "Amount due",
+    "applyAmount": "Apply",
+    "payInFull": "Full amount",
+    "totalApplied": "Total applied",
+    "unapplied": "Unapplied: {amount}",
+    "unappliedNote": "The rest stays on account as an unapplied payment.",
+    "overApplied": "You've applied more than the payment amount.",
+    "submit": "Record payment",
+    "submitting": "Recording…",
+    "recorded": "Payment recorded",
+    "detailTitle": "Payment of {amount}",
+    "appliedTo": "Applied to",
+    "nothingApplied": "Nothing was applied to a document.",
+    "journalEntry": "Journal entry",
+    "viewJournal": "View journal entry",
+    "backTo": {
+      "ar": "Customer payments",
+      "ap": "Vendor payments"
+    },
+    "filteringBy": {
+      "ar": "Showing payments from {name}",
+      "ap": "Showing payments to {name}"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "description": "Your financial position and performance, straight from the ledger.",
+    "back": "Reports",
+    "open": "Open report",
+    "names": {
+      "trialBalance": "Trial balance",
+      "profitAndLoss": "Profit & loss",
+      "balanceSheet": "Balance sheet",
+      "arAging": "Receivables aging",
+      "apAging": "Payables aging"
+    },
+    "about": {
+      "trialBalance": "Every account's debit and credit total. The two sides must match.",
+      "profitAndLoss": "Revenue minus expenses over a period: did you make money?",
+      "balanceSheet": "What you own, owe and keep, as of a date.",
+      "arAging": "Who owes you money and how overdue it is.",
+      "apAging": "What you owe vendors and how overdue it is."
+    },
+    "groups": {
+      "accounting": "Accounting",
+      "receivables": "Receivables & payables"
+    },
+    "asOf": "As of",
+    "startDate": "From",
+    "endDate": "To",
+    "presets": {
+      "today": "Today",
+      "lastMonthEnd": "End of last month",
+      "lastYearEnd": "End of last year",
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisQuarter": "This quarter",
+      "thisYear": "This year",
+      "lastYear": "Last year"
+    },
+    "export": "Export CSV",
+    "updating": "Updating…",
+    "currencyNote": "Amounts in {currency}",
+    "account": "Account",
+    "code": "Code",
+    "debit": "Debit",
+    "credit": "Credit",
+    "amount": "Amount",
+    "total": "Total",
+    "balanced": "Debits and credits match",
+    "unbalanced": "Debits and credits differ by {amount}",
+    "netIncome": "Net income",
+    "netProfit": "Profit",
+    "netLoss": "Loss",
+    "totalAssets": "Total assets",
+    "totalLiabilitiesEquity": "Total liabilities and equity",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "equity": "Equity",
+    "bsBalanced": "Assets equal liabilities plus equity",
+    "bsUnbalanced": "Assets and liabilities plus equity differ by {amount}",
+    "noActivity": "Nothing to show",
+    "noActivityBody": "There are no posted entries for this date or range.",
+    "aging": {
+      "party": "Name",
+      "current": "Current",
+      "d1": "1–30 days",
+      "d2": "31–60 days",
+      "d3": "61–90 days",
+      "d4": "Over 90 days",
+      "total": "Total",
+      "customer": "Customer",
+      "vendor": "Vendor",
+      "overdueTotal": "Overdue",
+      "nothingOwedAr": "Nobody owes you anything as of this date.",
+      "nothingOwedAp": "You don't owe any vendor as of this date."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Choose which emails Zerpto sends and who receives them.",
+    "events": "What to email",
+    "eventsBody": "Turn on the events your team wants to hear about.",
+    "invoiceSent": "Invoice sent",
+    "invoiceSentBody": "When an invoice is posted and sent to a customer.",
+    "paymentReceived": "Payment received",
+    "paymentReceivedBody": "When a customer payment is recorded.",
+    "invoiceOverdue": "Invoice overdue",
+    "invoiceOverdueBody": "When an invoice passes its due date unpaid.",
+    "periodClosed": "Period closed",
+    "periodClosedBody": "When an accounting period is closed.",
+    "recipients": "Recipients",
+    "recipientsBody": "These addresses receive the emails above.",
+    "addPlaceholder": "name@company.com",
+    "addLabel": "Add a recipient",
+    "add": "Add",
+    "remove": "Remove {email}",
+    "noRecipients": "No recipients yet. Nobody will receive these emails.",
+    "invalid": "Enter a valid email address",
+    "duplicate": "That address is already on the list",
+    "saved": "Notification settings saved"
   }
 }

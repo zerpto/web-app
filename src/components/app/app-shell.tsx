@@ -1,14 +1,34 @@
 "use client";
 
-import { Dialog, DialogBackdrop, DialogPanel } from "@headlessui/react";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogPanel,
+  Disclosure,
+  DisclosureButton,
+  DisclosurePanel,
+} from "@headlessui/react";
+import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import {
   Bars3Icon,
+  BanknotesIcon,
+  BellIcon,
+  BookOpenIcon,
   BuildingOffice2Icon,
+  BuildingStorefrontIcon,
+  CalendarDaysIcon,
+  ChartBarIcon,
   CreditCardIcon,
+  CubeIcon,
+  DocumentTextIcon,
   HomeIcon,
   KeyIcon,
+  QueueListIcon,
+  ReceiptPercentIcon,
+  ReceiptRefundIcon,
   ShieldCheckIcon,
   UserGroupIcon,
+  UsersIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -26,20 +46,57 @@ import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
-type NavItem = {
-  href: string;
-  label: "dashboard" | "workspace" | "team" | "roles" | "apiKeys" | "billing";
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-};
+type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+type NavItem = { href: string; label: string; icon: Icon };
+type NavGroup = { id: "sales" | "purchases" | "accounting" | "catalog" | "settings"; items: NavItem[] };
 
-const mainNav: NavItem[] = [{ href: "/dashboard", label: "dashboard", icon: HomeIcon }];
+const topNav: NavItem[] = [{ href: "/dashboard", label: "dashboard", icon: HomeIcon }];
+const reportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
 
-const settingsNav: NavItem[] = [
-  { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
-  { href: "/settings/team", label: "team", icon: UserGroupIcon },
-  { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
-  { href: "/settings/api-keys", label: "apiKeys", icon: KeyIcon },
-  { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
+/** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
+const groups: NavGroup[] = [
+  {
+    id: "sales",
+    items: [
+      { href: "/sales/invoices", label: "nav.invoices", icon: DocumentTextIcon },
+      { href: "/sales/payments", label: "nav.customerPayments", icon: BanknotesIcon },
+      { href: "/sales/customers", label: "nav.customers", icon: UsersIcon },
+    ],
+  },
+  {
+    id: "purchases",
+    items: [
+      { href: "/purchases/bills", label: "nav.bills", icon: ReceiptRefundIcon },
+      { href: "/purchases/payments", label: "nav.vendorPayments", icon: BanknotesIcon },
+      { href: "/purchases/vendors", label: "nav.vendors", icon: BuildingStorefrontIcon },
+    ],
+  },
+  {
+    id: "accounting",
+    items: [
+      { href: "/accounting/journal", label: "nav.journal", icon: QueueListIcon },
+      { href: "/accounting/accounts", label: "nav.accounts", icon: BookOpenIcon },
+      { href: "/accounting/periods", label: "nav.periods", icon: CalendarDaysIcon },
+    ],
+  },
+  {
+    id: "catalog",
+    items: [
+      { href: "/catalog/items", label: "nav.items", icon: CubeIcon },
+      { href: "/catalog/tax-rates", label: "nav.taxRates", icon: ReceiptPercentIcon },
+    ],
+  },
+  {
+    id: "settings",
+    items: [
+      { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
+      { href: "/settings/team", label: "team", icon: UserGroupIcon },
+      { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
+      { href: "/settings/api-keys", label: "apiKeys", icon: KeyIcon },
+      { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
+      { href: "/settings/notifications", label: "nav.notifications", icon: BellIcon },
+    ],
+  },
 ];
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
@@ -100,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="lg:pl-72">
           <PastDueBanner />
-          <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+          <div className="mx-auto max-w-5xl has-[[data-wide]]:max-w-none px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         </main>
       </div>
     </RequireSession>
@@ -114,14 +171,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex grow flex-col gap-6 overflow-y-auto border-r border-zinc-200 bg-zinc-50 px-4 py-5 dark:border-white/10 dark:bg-zinc-900/50">
       <WorkspaceSwitcher />
 
-      <nav className="flex flex-1 flex-col gap-6">
-        <NavList items={mainNav} onNavigate={onNavigate} />
-        <div>
-          <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-            {t("settings")}
-          </p>
-          <NavList items={settingsNav} onNavigate={onNavigate} />
-        </div>
+      <nav aria-label={t("navigation")} className="flex flex-1 flex-col gap-5">
+        <NavList items={topNav} onNavigate={onNavigate} />
+        {groups.slice(0, 3).map((group) => (
+          <NavSection key={group.id} group={group} onNavigate={onNavigate} />
+        ))}
+        <NavList items={reportsNav} onNavigate={onNavigate} />
+        {groups.slice(3).map((group) => (
+          <NavSection key={group.id} group={group} onNavigate={onNavigate} />
+        ))}
       </nav>
 
       <div className="space-y-3">
@@ -135,6 +193,29 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <AccountMenu />
       </div>
     </div>
+  );
+}
+
+/** Collapsible group; open by default, and always open while one of its pages is active. */
+function NavSection({ group, onNavigate }: { group: NavGroup; onNavigate?: () => void }) {
+  const t = useTranslations("shell");
+  const pathname = usePathname();
+  const active = group.items.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
+  const name = t(`groups.${group.id}`);
+
+  return (
+    <Disclosure as="div" defaultOpen={group.id !== "settings" || active}>
+      <DisclosureButton
+        aria-label={t("toggleGroup", { name })}
+        className="group flex w-full items-center justify-between rounded-md px-3 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:text-zinc-200"
+      >
+        {name}
+        <ChevronDownIcon aria-hidden="true" className="size-4 transition-transform group-data-open:rotate-180" />
+      </DisclosureButton>
+      <DisclosurePanel>
+        <NavList items={group.items} onNavigate={onNavigate} />
+      </DisclosurePanel>
+    </Disclosure>
   );
 }
 
@@ -168,7 +249,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
                     : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
                 )}
               />
-              {t(label)}
+              {t(label as Parameters<typeof t>[0])}
             </Link>
           </li>
         );

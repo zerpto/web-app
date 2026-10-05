@@ -11,7 +11,7 @@ import { InvoiceSkeleton } from "@/components/ui/skeletons";
 import { Spinner } from "@/components/ui/spinner";
 import { $api } from "@/lib/api/query";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { useFormatMoney } from "@/lib/billing";
+import { useFormatMoney } from "@/lib/format";
 import { PayInvoiceDialog } from "./pay-invoice-dialog";
 import {
   BackToBilling,

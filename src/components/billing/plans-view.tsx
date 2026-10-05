@@ -20,8 +20,9 @@ import {
   subscribe,
   updateSubscription,
 } from "@/lib/api/billing-api";
+import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { estimateTotal, maxAnnualSavings, priceFor, useFormatMoney } from "@/lib/billing";
+import { estimateTotal, maxAnnualSavings, priceFor } from "@/lib/billing";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { PayInvoiceDialog } from "./pay-invoice-dialog";
 import {

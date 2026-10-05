@@ -1,52 +1,7 @@
-# Plans, subscriptions, checkout, subscription invoices and payments (Phase 0.1), and email
-# notification settings (Phase 1). Internal, except the public plan catalogue.
+# Plans, subscriptions, checkout, subscription invoices and payments. Phase 0.1, internal,
+# except the public plan catalogue.
 
 paths:
-  notificationSettings:
-    get:
-      operationId: getNotificationSettings
-      summary: Get email notification settings
-      tags:
-      - Notifications
-      x-visibility: internal
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/schemas/NotificationSettings'
-        '401':
-          $ref: ../common/responses.yaml#/Unauthorized
-        '429':
-          $ref: ../common/responses.yaml#/TooManyRequests
-    patch:
-      operationId: updateNotificationSettings
-      summary: Update email notification settings
-      tags:
-      - Notifications
-      x-visibility: internal
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/schemas/NotificationSettingsUpdate'
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/schemas/NotificationSettings'
-        '400':
-          $ref: ../common/responses.yaml#/BadRequest
-        '401':
-          $ref: ../common/responses.yaml#/Unauthorized
-        '403':
-          $ref: ../common/responses.yaml#/Forbidden
-        '429':
-          $ref: ../common/responses.yaml#/TooManyRequests
   subscription:
     get:
       operationId: getSubscription
@@ -69,8 +24,8 @@ paths:
       operationId: createSubscription
       summary: Subscribe to a plan
       description: 'Creates the subscription and its first invoice. Pay it with `POST /v1/billing/checkout`.
-        The tenant must not already have an active subscription (`subscription_exists`). Error codes: `subscription_exists`,
-        `unknown_plan`.'
+        The tenant must not already have an active subscription (`subscription_exists`). Error codes:
+        `subscription_exists`, `unknown_plan`.'
       tags:
       - Billing
       x-visibility: internal
@@ -165,8 +120,8 @@ paths:
     get:
       operationId: listPlans
       summary: List plans and prices
-      description: Public catalogue, no authentication. Each plan is a flat base package that includes a
-        number of users; additional users are charged per user.
+      description: Public catalogue, no authentication. Each plan is a flat base package that includes
+        a number of users; additional users are charged per user.
       tags:
       - Plans
       x-visibility: public
@@ -222,8 +177,8 @@ paths:
       operationId: createCheckout
       summary: Create a gateway payment for an invoice
       description: 'Returns a hosted payment page URL from the payment gateway; redirect the user to it.
-        No card data touches our servers. Payment is confirmed only by the gateway webhook, not by the redirect
-        back. Error codes: `invoice_not_payable` (already paid or void).'
+        No card data touches our servers. Payment is confirmed only by the gateway webhook, not by the
+        redirect back. Error codes: `invoice_not_payable` (already paid or void).'
       tags:
       - Billing
       x-visibility: internal
@@ -323,10 +278,10 @@ paths:
       operationId: receiveGatewayWebhook
       summary: Payment gateway callback
       description: 'Called by the payment gateway, not by clients. Not tenant-authenticated: the request
-        is verified with the gateway signature or callback token in the header, and rejected with 401 if
-        invalid. This is the source of truth for "paid". Handling is idempotent on the gateway payment ID,
-        so duplicate, late and out-of-order callbacks are safe. Return 200 for any verified callback, including
-        ones that change nothing, so the gateway stops retrying.'
+        is verified with the gateway signature or callback token in the header, and rejected with 401
+        if invalid. This is the source of truth for "paid". Handling is idempotent on the gateway payment
+        ID, so duplicate, late and out-of-order callbacks are safe. Return 200 for any verified callback,
+        including ones that change nothing, so the gateway stops retrying.'
       tags:
       - Billing
       x-visibility: internal
@@ -357,45 +312,6 @@ paths:
         '429':
           $ref: ../common/responses.yaml#/TooManyRequests
 schemas:
-  NotificationSettings:
-    type: object
-    required:
-    - invoice_sent
-    - payment_received
-    - invoice_overdue
-    - period_closed
-    - recipients
-    properties:
-      invoice_sent:
-        type: boolean
-      payment_received:
-        type: boolean
-      invoice_overdue:
-        type: boolean
-      period_closed:
-        type: boolean
-      recipients:
-        type: array
-        items:
-          type: string
-          format: email
-  NotificationSettingsUpdate:
-    type: object
-    description: All fields optional; only those sent are changed.
-    properties:
-      invoice_sent:
-        type: boolean
-      payment_received:
-        type: boolean
-      invoice_overdue:
-        type: boolean
-      period_closed:
-        type: boolean
-      recipients:
-        type: array
-        items:
-          type: string
-          format: email
   Subscription:
     type: object
     required:

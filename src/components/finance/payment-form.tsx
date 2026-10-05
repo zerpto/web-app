@@ -1,0 +1,415 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import Decimal from "decimal.js";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@headlessui/react";
+import { CheckIcon } from "@heroicons/react/16/solid";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { SelectField } from "@/components/ui/select-field";
+import { TextField } from "@/components/ui/text-field";
+import { createApPayment, createArPayment } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useAllRows } from "@/lib/api/use-cursor-list";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import {
+  accountOptions,
+  type AnyInvoice,
+  DOCS,
+  type DocKind,
+  dec,
+  isOverdue,
+  partyIdOf,
+  toApiDecimal,
+  useAccounts,
+  useBaseCurrency,
+} from "@/lib/finance";
+import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { createPaymentSchema, PAYMENT_METHODS, type PaymentValues } from "@/lib/validations/finance";
+import { useInvoice } from "./lookups";
+import { PartyField } from "./party-field";
+
+/** Record a customer/vendor payment and apply it to open documents. `?invoice=` prefills it. */
+export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvoice?: string }) {
+  const t = useTranslations("payments");
+  const doc = DOCS[kind];
+  const preset = useInvoice(kind, presetInvoice);
+  const baseCurrency = useBaseCurrency();
+
+  if (presetInvoice && preset.isPending) {
+    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  }
+  if (presetInvoice && preset.isError) {
+    return (
+      <div className="space-y-6">
+        <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
+        <Card>
+          <QueryError error={preset.error} onRetry={() => preset.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+  const invoice = preset.data;
+  return (
+    <PaymentFormBody
+      kind={kind}
+      initialParty={invoice ? partyIdOf(invoice) : ""}
+      initialCurrency={invoice?.currency ?? baseCurrency}
+      initialAllocations={invoice ? { [invoice.id]: invoice.amount_due } : {}}
+    />
+  );
+}
+
+function PaymentFormBody({
+  kind,
+  initialParty,
+  initialCurrency,
+  initialAllocations,
+}: {
+  kind: DocKind;
+  initialParty: string;
+  initialCurrency: string;
+  initialAllocations: Record<string, string>;
+}) {
+  const t = useTranslations("payments");
+  const td = useTranslations("documents");
+  const tc = useTranslations("common");
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const formatMoney = useFormatMoney();
+  const formatDay = useFormatDay();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const doc = DOCS[kind];
+  const { accounts } = useAccounts();
+  const currencies = useAllRows("/v1/currencies");
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [allocations, setAllocations] = useState<Record<string, string>>(initialAllocations);
+  const [amountOverride, setAmountOverride] = useState<string | null>(null);
+  const [rowErrors, setRowErrors] = useState<Record<string, boolean>>({});
+  const [pending, setPending] = useState(false);
+  const schema = useMemo(() => createPaymentSchema(tv), [tv]);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<PaymentValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      partyId: initialParty,
+      paymentDate: today(),
+      currency: initialCurrency,
+      method: "bank_transfer",
+      reference: "",
+      bankAccountId: "",
+    },
+  });
+  const partyId = useWatch({ control, name: "partyId" });
+  const currency = useWatch({ control, name: "currency" });
+
+  const invoices = useAllRows(doc.invoicesPath, {
+    filters: { [kind === "ar" ? "customer_id" : "vendor_id"]: partyId } as never,
+    enabled: Boolean(partyId),
+  });
+  const open = useMemo(
+    () =>
+      (invoices.rows as AnyInvoice[])
+        .filter(
+          (invoice) =>
+            (invoice.status === "posted" || invoice.status === "partially_paid") &&
+            invoice.currency === currency &&
+            dec(invoice.amount_due).gt(0),
+        )
+        .sort((a, b) => a.due_date.localeCompare(b.due_date)),
+    [invoices.rows, currency],
+  );
+
+  const totalApplied = useMemo(
+    () => Object.values(allocations).reduce((sum, value) => sum.plus(dec(value)), new Decimal(0)),
+    [allocations],
+  );
+  const amountText = amountOverride ?? (totalApplied.isZero() ? "" : totalApplied.toFixed(2));
+  const amount = dec(amountText);
+  const unapplied = amount.minus(totalApplied);
+
+  const bankOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
+  const currencyOptions = useMemo(
+    () =>
+      currencies.rows.length > 0
+        ? currencies.rows.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))
+        : [{ value: initialCurrency, label: initialCurrency }],
+    [currencies.rows, initialCurrency],
+  );
+
+  function toggle(invoice: AnyInvoice) {
+    setAllocations((current) => {
+      const next = { ...current };
+      if (invoice.id in next) delete next[invoice.id];
+      else next[invoice.id] = invoice.amount_due;
+      return next;
+    });
+    setAmountOverride(null);
+  }
+
+  async function onSubmit(values: PaymentValues) {
+    setFormError(null);
+    const applied = open.flatMap((invoice) => {
+      const raw = allocations[invoice.id];
+      return raw !== undefined && dec(raw).gt(0) ? [{ invoice, value: dec(raw) }] : [];
+    });
+    const tooMuch = Object.fromEntries(applied.filter(({ invoice, value }) => value.gt(dec(invoice.amount_due))).map(({ invoice }) => [invoice.id, true]));
+    setRowErrors(tooMuch);
+    if (Object.keys(tooMuch).length > 0) {
+      setFormError(t("applyBody"));
+      return;
+    }
+    if (applied.length === 0) {
+      setFormError(tv("allocationsRequired"));
+      return;
+    }
+    if (!amount.gt(0)) {
+      setFormError(tv("amountRequired"));
+      return;
+    }
+    if (totalApplied.gt(amount)) {
+      setFormError(t("overApplied"));
+      return;
+    }
+
+    setPending(true);
+    const common = {
+      payment_date: values.paymentDate,
+      currency: values.currency,
+      amount: toApiDecimal(amount),
+      method: values.method,
+      reference: values.reference || null,
+      bank_account_id: values.bankAccountId,
+      allocations: applied.map(({ invoice, value }) => ({ invoice_id: invoice.id, amount: toApiDecimal(value) })),
+    };
+    const result =
+      kind === "ar"
+        ? await createArPayment({ customer_id: values.partyId, ...common }, idempotencyKey)
+        : await createApPayment({ vendor_id: values.partyId, ...common }, idempotencyKey);
+    setPending(false);
+
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          customer_id: "partyId",
+          vendor_id: "partyId",
+          payment_date: "paymentDate",
+          bank_account_id: "bankAccountId",
+        }),
+      );
+      return;
+    }
+    await invalidateResource(queryClient, doc.invoicesPath, doc.paymentsPath, "/v1/gl/journal-entries", "/v1/reports");
+    toast.success(t("recorded"));
+    router.push(`${doc.paymentsHref}/${encodeURIComponent(result.data.id)}`);
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
+      <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
+      {formError && <Alert>{formError}</Alert>}
+
+      <Card className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <Controller
+            name="partyId"
+            control={control}
+            render={({ field }) => (
+              <PartyField
+                kind={kind}
+                label={t(`party.${kind}`)}
+                value={field.value}
+                onChange={(id) => {
+                  field.onChange(id);
+                  setAllocations({});
+                  setAmountOverride(null);
+                }}
+                error={errors.partyId?.message}
+              />
+            )}
+          />
+        </div>
+        <TextField label={t("paymentDate")} type="date" error={errors.paymentDate?.message} {...register("paymentDate")} />
+        <Controller
+          name="currency"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label={t("currency")}
+              value={field.value}
+              onChange={(code) => {
+                field.onChange(code);
+                setAllocations({});
+                setAmountOverride(null);
+              }}
+              options={currencyOptions}
+            />
+          )}
+        />
+        <Controller
+          name="method"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label={t("method")}
+              value={field.value}
+              onChange={field.onChange}
+              options={PAYMENT_METHODS.map((value) => ({ value, label: t(`methods.${value}`) }))}
+            />
+          )}
+        />
+        <Controller
+          name="bankAccountId"
+          control={control}
+          render={({ field }) => (
+            <ComboboxField
+              label={t(`depositAccount.${kind}`)}
+              hint={t("depositHint")}
+              value={field.value}
+              onChange={field.onChange}
+              options={bankOptions}
+              emptyText={tc("noResults")}
+              error={errors.bankAccountId?.message}
+            />
+          )}
+        />
+        <TextField
+          label={t("referenceLabel")}
+          placeholder={t("referencePlaceholder")}
+          {...register("reference")}
+        />
+        <div className="sm:col-span-2 lg:col-span-1">
+          <TextField
+            label={t(`amountLabel.${kind}`)}
+            hint={t("amountHint")}
+            inputMode="decimal"
+            align="right"
+            value={amountText}
+            onChange={(event) => setAmountOverride(event.target.value)}
+          />
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden">
+        <div className="p-6">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`applyTitle.${kind}`)}</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("applyBody")}</p>
+        </div>
+        {!partyId ? (
+          <p className="border-t border-zinc-200 px-6 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+            {t(`pickParty.${kind}`)}
+          </p>
+        ) : invoices.isPending || !invoices.isComplete ? (
+          <div className="h-24 animate-pulse border-t border-zinc-200 dark:border-white/10" aria-busy="true" />
+        ) : invoices.isError ? (
+          <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
+        ) : open.length === 0 ? (
+          <p className="border-t border-zinc-200 px-6 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+            {t(`noOpen.${kind}`, { currency })}
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-white/10 dark:border-white/10">
+            {open.map((invoice) => {
+              const selected = invoice.id in allocations;
+              return (
+                <li
+                  key={invoice.id}
+                  className={clsx(
+                    "flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4",
+                    selected && "bg-brand-50/40 dark:bg-brand-500/5",
+                  )}
+                >
+                  <Checkbox
+                    checked={selected}
+                    onChange={() => toggle(invoice)}
+                    aria-label={invoice.number}
+                    className="group grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-checked:bg-brand-600 data-checked:ring-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/5 dark:ring-white/20"
+                  >
+                    <CheckIcon aria-hidden="true" className="size-3.5 text-white opacity-0 group-data-checked:opacity-100" />
+                  </Checkbox>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white">
+                      {invoice.number}
+                      {isOverdue(invoice, today()) && <Badge tone="warning">{td("overdue")}</Badge>}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {t("due")} {formatDay(invoice.due_date)} · {t("owed")} {formatMoney(invoice.amount_due, invoice.currency)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-36">
+                      <TextField
+                        compact
+                        align="right"
+                        label={`${invoice.number} · ${t("applyAmount")}`}
+                        placeholder={t("applyAmount")}
+                        inputMode="decimal"
+                        disabled={!selected}
+                        value={selected ? allocations[invoice.id] : ""}
+                        error={rowErrors[invoice.id] ? t("owed") : undefined}
+                        onChange={(event) => {
+                          setAllocations((current) => ({ ...current, [invoice.id]: event.target.value }));
+                          setAmountOverride(null);
+                        }}
+                      />
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setAllocations((current) => ({ ...current, [invoice.id]: invoice.amount_due }));
+                        setAmountOverride(null);
+                      }}
+                    >
+                      {t("payInFull")}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 px-6 py-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+          <span className="font-semibold text-zinc-900 dark:text-white">
+            {t("totalApplied")}: <span className="tabular-nums">{formatMoney(totalApplied, currency)}</span>
+          </span>
+          {unapplied.gt(0) && (
+            <span className="text-zinc-600 dark:text-zinc-400">
+              {t("unapplied", { amount: formatMoney(unapplied, currency) })} · {t("unappliedNote")}
+            </span>
+          )}
+        </div>
+      </Card>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={() => router.push(doc.paymentsHref)} disabled={pending}>
+          {tc("cancel")}
+        </Button>
+        <Button type="submit" loading={pending}>
+          {pending ? t("submitting") : t("submit")}
+        </Button>
+      </div>
+    </form>
+  );
+}

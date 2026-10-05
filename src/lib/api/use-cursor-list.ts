@@ -1,39 +1,87 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useMemo } from "react";
 import { api } from "./client";
 import type { paths } from "./schema";
 
-/** List endpoints using the spec's `?limit=&cursor=` → `{ data, next_cursor }` pagination. */
-type ListPath = "/v1/users" | "/v1/api-keys" | "/v1/billing/invoices" | "/v1/billing/payments";
+type GetOperation<P> = P extends keyof paths
+  ? paths[P] extends { get: infer G }
+    ? G
+    : never
+  : never;
+
+type CursorPage = { data: unknown[]; next_cursor?: string | null };
+
+/** Every GET path that answers with the spec's `{ data, next_cursor }` pagination. */
+export type ListPath = {
+  [P in keyof paths]: GetOperation<P> extends {
+    responses: { 200: { content: { "application/json": CursorPage } } };
+  }
+    ? P
+    : never;
+}[keyof paths];
+
 type ListPage<P extends ListPath> =
-  paths[P]["get"]["responses"][200]["content"]["application/json"];
-/** Filters other than `limit`/`cursor` (e.g. `invoice_id` on payments). */
-type ListFilters<P extends ListPath> = Omit<
-  NonNullable<paths[P]["get"]["parameters"]["query"]>,
-  "limit" | "cursor"
->;
+  GetOperation<P> extends { responses: { 200: { content: { "application/json": infer R } } } }
+    ? R
+    : never;
+
+/** Query parameters other than `limit` / `cursor` (e.g. `status`, `customer_id`, `q`). */
+export type ListFilters<P extends ListPath> = GetOperation<P> extends {
+  parameters: { query?: infer Q };
+}
+  ? Omit<NonNullable<Q>, "limit" | "cursor">
+  : never;
+
+export type ListRow<P extends ListPath> = ListPage<P> extends { data: (infer R)[] } ? R : never;
 
 /**
  * Cursor pagination with TanStack Query. (openapi-react-query's `useInfiniteQuery` sends
  * `cursor=0` on the first page, which isn't a valid cursor.) The query key starts with
- * `["get", path]`, so `invalidateQueries({ queryKey: ["get", path] })` refreshes it.
+ * `["get", path]`, so `invalidateQueries({ queryKey: ["get", path] })` refreshes it. `rows`
+ * is every loaded page, flattened.
  */
 export function useCursorList<P extends ListPath>(
   path: P,
-  { limit = 25, filters }: { limit?: number; filters?: ListFilters<P> } = {},
+  {
+    limit = 25,
+    filters,
+    enabled = true,
+  }: { limit?: number; filters?: ListFilters<P>; enabled?: boolean } = {},
 ) {
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: ["get", path, { params: { query: { limit, ...filters } } }, "infinite"],
     initialPageParam: null as string | null,
+    enabled,
     queryFn: async ({ pageParam, signal }) => {
-      const query = { limit, ...filters, ...(pageParam ? { cursor: pageParam } : {}) };
-      // All list paths share `limit`/`cursor`; the cast picks one overload.
-      const { data, error } = await api.GET(path as "/v1/billing/payments", {
-        params: { query },
-        signal,
-      });
+      const params = { query: { limit, ...filters, ...(pageParam ? { cursor: pageParam } : {}) } };
+      // The path union can't satisfy openapi-fetch's overloads; every list path shares the shape.
+      const { data, error } = await api.GET(path as "/v1/users", { params, signal });
       if (error) throw error;
-      return data as ListPage<P>;
+      return data as unknown as ListPage<P>;
     },
-    getNextPageParam: (lastPage) => lastPage.next_cursor ?? null,
+    getNextPageParam: (lastPage) => (lastPage as CursorPage).next_cursor ?? null,
   });
+
+  const pages = query.data?.pages;
+  const rows = useMemo(
+    () => (pages?.flatMap((page) => (page as CursorPage).data) ?? []) as ListRow<P>[],
+    [pages],
+  );
+  return { ...query, rows };
+}
+
+/**
+ * Loads every page of a small lookup list (chart of accounts, tax rates, open invoices of one
+ * party…) at the API's maximum page size. `isComplete` is true once the last page arrived.
+ */
+export function useAllRows<P extends ListPath>(
+  path: P,
+  options: { filters?: ListFilters<P>; enabled?: boolean } = {},
+) {
+  const list = useCursorList(path, { limit: 100, ...options });
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  return { ...list, isComplete: !list.isPending && !hasNextPage };
 }

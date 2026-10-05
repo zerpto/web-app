@@ -1,100 +1,240 @@
 "use client";
 
-import { BuildingOffice2Icon, CheckBadgeIcon, KeyIcon } from "@heroicons/react/24/outline";
+import { ArrowTrendingDownIcon, ArrowTrendingUpIcon, BanknotesIcon, DocumentPlusIcon, QueueListIcon, ReceiptRefundIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { PartyName } from "@/components/finance/lookups";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { $api } from "@/lib/api/query";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { type AnyInvoice, DOCS, type DocKind, dec, isOverdue, partyIdOf } from "@/lib/finance";
+import { addDays, rangePreset, today, useFormatDay, useFormatMoney } from "@/lib/format";
 
-const MAX_PERMISSIONS_SHOWN = 12;
-
-/** GET /v1/auth/me, fetched in the browser. The app shell handles auth and navigation. */
+/** Finance overview: receivables, payables, this month's result and what's due soon. */
 export function DashboardView() {
   const t = useTranslations("dashboard");
-  const { data, isPending, isError, error, refetch } = $api.useQuery("get", "/v1/auth/me");
+  const me = $api.useQuery("get", "/v1/auth/me");
 
-  if (isPending) return <DashboardSkeleton />;
-  if (isError) {
+  if (me.isError) {
     return (
       <Card>
-        <QueryError error={error} onRetry={() => refetch()} />
+        <QueryError error={me.error} onRetry={() => me.refetch()} />
       </Card>
     );
   }
 
-  const { user, tenant, permissions } = data;
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="motion-safe:animate-fade-up">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {t("welcome", { name: user.name.split(" ")[0] })}
+          {me.data ? t("welcome", { name: me.data.user.name.split(" ")[0] }) : <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-zinc-200 align-middle dark:bg-white/10" />}
         </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{user.email}</p>
+        {me.data && (
+          <p className="mt-1 text-sm text-zinc-600 capitalize dark:text-zinc-400">
+            {t("subtitle", { workspace: me.data.tenant.name, role: me.data.tenant.role })}
+          </p>
+        )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <InfoCard icon={BuildingOffice2Icon} label={t("workspace")} value={tenant.name} />
-        <InfoCard icon={CheckBadgeIcon} label={t("role")} value={tenant.role} />
-        <InfoCard icon={KeyIcon} label={t("permissions")} value={String(permissions.length)} />
+      <section aria-label={t("quickActions")} className="flex flex-wrap gap-3">
+        <Link href="/sales/invoices/new" className={buttonStyles("primary")}>
+          <DocumentPlusIcon aria-hidden="true" className="size-5" />
+          {t("newInvoice")}
+        </Link>
+        <Link href="/sales/payments/new" className={buttonStyles("secondary")}>
+          <BanknotesIcon aria-hidden="true" className="size-5" />
+          {t("recordPayment")}
+        </Link>
+        <Link href="/purchases/bills/new" className={buttonStyles("secondary")}>
+          <ReceiptRefundIcon aria-hidden="true" className="size-5" />
+          {t("newBill")}
+        </Link>
+        <Link href="/accounting/journal/new" className={buttonStyles("secondary")}>
+          <QueueListIcon aria-hidden="true" className="size-5" />
+          {t("newEntry")}
+        </Link>
+      </section>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <AgingTile kind="ar" />
+        <AgingTile kind="ap" />
+        <NetIncomeTile />
       </div>
 
-      {permissions.length > 0 && (
-        <Card className="p-6">
-          <h2 className="text-sm font-semibold">{t("yourPermissions")}</h2>
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {permissions.slice(0, MAX_PERMISSIONS_SHOWN).map((permission) => (
-              <li
-                key={permission}
-                className="rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs text-zinc-700 dark:bg-white/10 dark:text-zinc-300"
-              >
-                {permission}
-              </li>
-            ))}
-            {permissions.length > MAX_PERMISSIONS_SHOWN && (
-              <li className="px-2 py-1 text-xs text-zinc-500">
-                {t("more", { count: permissions.length - MAX_PERMISSIONS_SHOWN })}
-              </li>
-            )}
-          </ul>
-        </Card>
-      )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DueSoon kind="ar" />
+        <DueSoon kind="ap" />
+      </div>
     </div>
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <div aria-busy="true" className="animate-pulse space-y-6">
-      <div className="space-y-2">
-        <div className="h-8 w-56 rounded-lg bg-zinc-200 dark:bg-white/10" />
-        <div className="h-4 w-40 rounded bg-zinc-200 dark:bg-white/10" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-24 rounded-2xl bg-zinc-200 dark:bg-white/10" />
-        ))}
-      </div>
-      <div className="h-32 rounded-2xl bg-zinc-200 dark:bg-white/10" />
-    </div>
-  );
-}
-
-function InfoCard({
-  icon: Icon,
+function Tile({
   label,
+  loading,
+  failed,
   value,
+  sub,
+  tone,
+  href,
+  icon: Icon,
 }: {
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   label: string;
+  loading: boolean;
+  failed: boolean;
   value: string;
+  sub?: string;
+  tone?: "good" | "bad" | "warn";
+  href?: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 }) {
-  return (
-    <Card className="motion-safe:animate-fade-up p-5">
+  const t = useTranslations("dashboard");
+  const body = (
+    <Card className="motion-safe:animate-fade-up h-full p-5 transition hover:shadow-lg hover:shadow-zinc-900/5">
       <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
         <Icon aria-hidden="true" className="size-5" />
         {label}
       </div>
-      <p className="mt-2 truncate text-lg font-semibold capitalize">{value}</p>
+      {loading ? (
+        <div className="mt-3 h-8 w-40 animate-pulse rounded bg-zinc-200 dark:bg-white/10" aria-busy="true" />
+      ) : failed ? (
+        <p className="mt-3 text-sm text-zinc-500">{t("unavailable")}</p>
+      ) : (
+        <>
+          <p
+            className={clsx(
+              "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
+              tone === "bad" ? "text-danger-700 dark:text-danger-400" : "text-zinc-900 dark:text-white",
+            )}
+          >
+            {value}
+          </p>
+          {sub && (
+            <p className={clsx("mt-1 text-sm", tone === "warn" ? "font-medium text-danger-700 dark:text-danger-400" : "text-zinc-500 dark:text-zinc-400")}>
+              {sub}
+            </p>
+          )}
+        </>
+      )}
     </Card>
+  );
+  return href ? (
+    <Link href={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-brand-600">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
+/** Total outstanding from the aging report, with how much of it is overdue. */
+function AgingTile({ kind }: { kind: DocKind }) {
+  const t = useTranslations("dashboard");
+  const formatMoney = useFormatMoney();
+  const params = { params: { query: { as_of: today() } } };
+  const ar = $api.useQuery("get", "/v1/reports/ar-aging", params, { enabled: kind === "ar", staleTime: 60_000 });
+  const ap = $api.useQuery("get", "/v1/reports/ap-aging", params, { enabled: kind === "ap", staleTime: 60_000 });
+  const query = kind === "ar" ? ar : ap;
+  const totals = query.data?.totals;
+  const overdue = totals
+    ? [totals.days_1_30, totals.days_31_60, totals.days_61_90, totals.days_over_90].reduce((sum, v) => sum.plus(dec(v ?? "0")), dec(0))
+    : dec(0);
+  const currency = query.data?.currency ?? "IDR";
+
+  return (
+    <Tile
+      icon={kind === "ar" ? ArrowTrendingUpIcon : ArrowTrendingDownIcon}
+      label={t(kind === "ar" ? "receivable" : "payable")}
+      loading={query.isPending}
+      failed={query.isError}
+      value={formatMoney(totals?.total ?? "0", currency)}
+      sub={overdue.gt(0) ? t("overdueAmount", { amount: formatMoney(overdue, currency) }) : t("nothingOverdue")}
+      tone={overdue.gt(0) ? "warn" : undefined}
+      href={kind === "ar" ? "/reports/ar-aging" : "/reports/ap-aging"}
+    />
+  );
+}
+
+function NetIncomeTile() {
+  const t = useTranslations("dashboard");
+  const formatMoney = useFormatMoney();
+  const { start } = rangePreset("thisMonth");
+  const query = $api.useQuery(
+    "get",
+    "/v1/reports/profit-and-loss",
+    { params: { query: { start_date: start, end_date: today() } } },
+    { staleTime: 60_000 },
+  );
+  const net = dec(query.data?.net_income ?? "0");
+
+  return (
+    <Tile
+      icon={ArrowTrendingUpIcon}
+      label={t("netIncome")}
+      loading={query.isPending}
+      failed={query.isError}
+      value={formatMoney(net, query.data?.currency ?? "IDR")}
+      sub={net.isZero() ? undefined : net.isNegative() ? t("loss") : t("profit")}
+      tone={net.isNegative() ? "bad" : undefined}
+      href="/reports/profit-and-loss"
+    />
+  );
+}
+
+/** Open documents due within two weeks (or already overdue), nearest first. */
+function DueSoon({ kind }: { kind: DocKind }) {
+  const t = useTranslations("dashboard");
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const doc = DOCS[kind];
+  const now = today();
+  const list = useCursorList(doc.invoicesPath, { limit: 50, filters: { due_before: addDays(now, 14) } });
+  const rows = (list.rows as AnyInvoice[])
+    .filter((invoice) => (invoice.status === "posted" || invoice.status === "partially_paid") && dec(invoice.amount_due).gt(0))
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .slice(0, 5);
+
+  return (
+    <section>
+      <div className="flex items-baseline justify-between">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`dueSoon.${kind}`)}</h2>
+        <Link href={doc.invoicesHref} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+          {t("viewAll")}
+        </Link>
+      </div>
+      <Card className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+        {list.isPending ? (
+          <div className="h-32 animate-pulse" aria-busy="true" />
+        ) : list.isError ? (
+          <p className="px-5 py-6 text-sm text-zinc-500">{t("unavailable")}</p>
+        ) : rows.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">{t(`dueSoonEmpty.${kind}`)}</p>
+        ) : (
+          rows.map((invoice) => (
+            <Link
+              key={invoice.id}
+              href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`}
+              className="flex items-center gap-4 px-5 py-3.5 text-sm hover:bg-zinc-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:hover:bg-white/[0.03]"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-zinc-900 dark:text-white">
+                  <PartyName kind={kind} id={partyIdOf(invoice)} />
+                </p>
+                <p className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  {invoice.number} · {t("dueIn", { date: formatDay(invoice.due_date) })}
+                  {isOverdue(invoice, now) && <Badge tone="warning">{t("overdueBadge")}</Badge>}
+                </p>
+              </div>
+              <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(invoice.amount_due, invoice.currency)}
+              </span>
+            </Link>
+          ))
+        )}
+      </Card>
+    </section>
   );
 }

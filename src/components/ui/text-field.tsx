@@ -12,6 +12,10 @@ export type TextFieldProps = Omit<React.ComponentProps<"input">, "className"> & 
   /** Rendered on the right of the label (e.g. a "Forgot password?" link). */
   labelAction?: React.ReactNode;
   children?: React.ReactNode;
+  /** Dense variant for table-like rows: label is screen-reader only, smaller padding. */
+  compact?: boolean;
+  /** Right-align the value (amounts). */
+  align?: "right";
 };
 
 export function TextField({
@@ -22,11 +26,13 @@ export function TextField({
   trailing,
   labelAction,
   children,
+  compact,
+  align,
   ...props
 }: TextFieldProps) {
   return (
-    <Field className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
+    <Field className={compact ? undefined : "space-y-1.5"}>
+      <div className={clsx("flex items-center justify-between gap-2", compact && "sr-only")}>
         <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
           {label}
         </Label>
@@ -44,10 +50,12 @@ export function TextField({
           {...props}
           invalid={Boolean(error)}
           className={clsx(
-            "block w-full rounded-lg bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
+            "block w-full rounded-lg bg-white px-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
             "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600",
             "data-invalid:ring-danger-500 data-invalid:data-focus:ring-danger-500",
             "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500 dark:data-focus:ring-brand-400 dark:data-invalid:ring-danger-400",
+            compact ? "py-2" : "py-2.5",
+            align === "right" && "text-right tabular-nums",
             Icon && "pl-11",
             trailing && "pr-11",
           )}

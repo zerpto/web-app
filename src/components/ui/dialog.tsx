@@ -17,7 +17,7 @@ type DialogProps = {
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   tone?: "brand" | "danger";
   children?: React.ReactNode;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 };
 
 const iconTones = {
@@ -48,7 +48,7 @@ export function Dialog({
           transition
           className={clsx(
             "w-full rounded-2xl bg-white p-6 shadow-xl ring-1 ring-zinc-900/5 transition duration-200 ease-out data-closed:translate-y-4 data-closed:opacity-0 sm:data-closed:translate-y-0 sm:data-closed:scale-95 dark:bg-zinc-900 dark:ring-white/10",
-            size === "sm" ? "max-w-md" : "max-w-lg",
+            { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl" }[size],
           )}
         >
           <div className="flex gap-4">

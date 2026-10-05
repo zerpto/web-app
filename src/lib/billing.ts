@@ -1,30 +1,8 @@
-import { useFormatter } from "next-intl";
-import { useCallback } from "react";
 import type { BillingCycle } from "@/lib/api/billing-api";
 import type { components } from "@/lib/api/schema";
 
 type Plan = components["schemas"]["Plan"];
 type PlanPrice = components["schemas"]["PlanPrice"];
-
-/**
- * Formats API money (decimal strings) for display, e.g. "Rp 1.500.000" or "Rp 12.500,50".
- * Whole amounts drop the ",00". Display only: never do arithmetic on the formatted value.
- */
-export function useFormatMoney() {
-  const format = useFormatter();
-  return useCallback(
-    (amount: string | number, currency: string) => {
-      const value = Number(amount);
-      return format.number(value, {
-        style: "currency",
-        currency,
-        minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-        maximumFractionDigits: 2,
-      });
-    },
-    [format],
-  );
-}
 
 export function priceFor(plan: Plan, cycle: BillingCycle): PlanPrice | undefined {
   return plan.prices.find((price) => price.billing_cycle === cycle);

@@ -1,0 +1,384 @@
+"use client";
+
+import { BanknotesIcon, CheckCircleIcon, NoSymbolIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Card, QueryError } from "@/components/ui/page";
+import { postApInvoice, postArInvoice, voidApInvoice, voidArInvoice } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { accountLabel, type AnyPayment, DOCS, type DocKind, dec, isOverdue, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
+import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { useInvoice, useParty } from "./lookups";
+import { DocStatusBadge } from "./status-badges";
+
+/** One AR invoice / AP bill: lines, totals, payments, and the draft → posted → paid actions. */
+export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
+  const t = useTranslations("documents");
+  const format = useFormatter();
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const doc = DOCS[kind];
+  const invoice = useInvoice(kind, id);
+  const data = invoice.data;
+  const party = useParty(kind, data ? (("customer_id" in data ? data.customer_id : data.vendor_id)) : undefined);
+  const { byId: accounts } = useAccounts();
+  const { byId: taxRates } = useTaxRates();
+  const [posting, setPosting] = useState(false);
+  const [voiding, setVoiding] = useState(false);
+  const [postKey, setPostKey] = useState(newIdempotencyKey);
+  const [voidKey, setVoidKey] = useState(newIdempotencyKey);
+
+  if (invoice.isPending) {
+    return <div aria-busy="true" className="h-[32rem] animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  }
+  if (invoice.isError) {
+    return (
+      <div className="space-y-6">
+        <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
+        <Card>
+          <QueryError error={invoice.error} onRetry={() => invoice.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+  const inv = invoice.data!;
+  const partyId = "customer_id" in inv ? inv.customer_id : inv.vendor_id;
+  const total = dec(inv.total);
+  const due = dec(inv.amount_due);
+  const paid = total.minus(due);
+  const open = inv.status === "posted" || inv.status === "partially_paid";
+  const overdue = isOverdue(inv, today());
+  const daysLate = overdue
+    ? Math.max(1, Math.round((Date.parse(today()) - Date.parse(inv.due_date)) / 86_400_000))
+    : 0;
+  const paidPercent = total.gt(0) ? Math.min(100, paid.div(total).times(100).toNumber()) : 0;
+
+  async function refresh() {
+    await invalidateResource(queryClient, doc.invoicesPath, doc.paymentsPath, "/v1/gl/journal-entries", "/v1/reports");
+  }
+
+  return (
+    <div className="space-y-6">
+      <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{inv.number}</h1>
+            <DocStatusBadge status={inv.status} />
+            {overdue && <Badge tone="warning">{t("overdueBy", { days: daysLate })}</Badge>}
+          </div>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {party.data?.name ?? "…"} · {t("dueOn", { date: formatDay(inv.due_date) })}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {inv.status === "draft" && (
+            <>
+              <Link href={`${doc.invoicesHref}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
+                <PencilSquareIcon aria-hidden="true" className="size-5" />
+                {t("edit")}
+              </Link>
+              <Button onClick={() => setPosting(true)}>
+                <CheckCircleIcon aria-hidden="true" className="size-5" />
+                {t("post")}
+              </Button>
+            </>
+          )}
+          {open && (
+            <>
+              {inv.status === "posted" && (
+                <Button variant="secondary" onClick={() => setVoiding(true)}>
+                  <NoSymbolIcon aria-hidden="true" className="size-5" />
+                  {t("void")}
+                </Button>
+              )}
+              <Link href={`${doc.paymentsHref}/new?invoice=${encodeURIComponent(id)}`} className={buttonStyles("primary")}>
+                <BanknotesIcon aria-hidden="true" className="size-5" />
+                {t("recordPayment")}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
+      {inv.status === "draft" && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-2xl bg-zinc-50 p-5 ring-1 ring-zinc-200 ring-inset sm:flex-row sm:items-center dark:bg-white/5 dark:ring-white/10"
+        >
+          <div className="flex-1 text-sm">
+            <p className="font-semibold text-zinc-900 dark:text-white">{t("draftBannerTitle")}</p>
+            <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{t(`draftBannerBody.${kind}`)}</p>
+          </div>
+        </div>
+      )}
+      {inv.status === "void" && <Alert tone="info">{t("voidedNote")}</Alert>}
+
+      {open && (
+        <Card className="p-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span className="font-medium text-zinc-900 dark:text-white">
+              {t("paidProgress", { paid: formatMoney(paid, inv.currency), total: formatMoney(total, inv.currency) })}
+            </span>
+            <span className="text-zinc-500 dark:text-zinc-400">
+              {t("amountDue")}: <span className="font-semibold text-zinc-900 dark:text-white">{formatMoney(due, inv.currency)}</span>
+            </span>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+            <div className="h-full rounded-full bg-accent-500" style={{ width: `${paidPercent}%` }} />
+          </div>
+        </Card>
+      )}
+      {inv.status === "paid" && (
+        <Alert tone="info">
+          <span className="font-medium">{t("paidInFull")}</span>
+        </Alert>
+      )}
+
+      <Card className="overflow-hidden">
+        <div className="grid gap-8 p-6 sm:grid-cols-2 sm:p-8">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+              {t(`issuedTo.${kind}`)}
+            </p>
+            {party.data ? (
+              <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
+                <Link
+                  href={`${doc.partiesHref}`}
+                  className="font-semibold text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                >
+                  {party.data.name}
+                </Link>
+                {party.data.tax_id && <p>NPWP {party.data.tax_id}</p>}
+                {party.data.email && <p>{party.data.email}</p>}
+                {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
+                {(party.data.address?.city || party.data.address?.postal_code) && (
+                  <p>
+                    {[party.data.address.city, party.data.address.province, party.data.address.postal_code]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="mt-2 h-10 w-40 animate-pulse rounded bg-zinc-100 dark:bg-white/10" />
+            )}
+          </div>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+            <Meta label={t("invoiceDate")}>{formatDay(inv.invoice_date)}</Meta>
+            <Meta label={t("dueDate")}>{formatDay(inv.due_date)}</Meta>
+            {"vendor_invoice_number" in inv && inv.vendor_invoice_number && (
+              <Meta label={t("vendorInvoiceNumber")}>{inv.vendor_invoice_number}</Meta>
+            )}
+            <Meta label={t("currency")}>{inv.currency}</Meta>
+          </dl>
+        </div>
+
+        <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
+          <table className="min-w-full text-sm">
+            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium sm:px-8">{t("lineDescription")}</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">{t("quantity")}</th>
+                <th scope="col" className="hidden px-4 py-3 text-right font-medium sm:table-cell">{t("unitPrice")}</th>
+                <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">{t("tax")}</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium sm:px-8">{t("lineTotal")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              {inv.lines.map((line) => {
+                const rate = line.tax_rate_id ? taxRates.get(line.tax_rate_id) : undefined;
+                const account = accounts.get(line.account_id);
+                return (
+                  <tr key={line.id}>
+                    <td className="px-4 py-3.5 sm:px-8">
+                      <p className="text-zinc-900 dark:text-white">{line.description}</p>
+                      {account && <p className="text-xs text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
+                    </td>
+                    <td className="px-4 py-3.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">
+                      {format.number(Number(line.quantity))}
+                    </td>
+                    <td className="hidden px-4 py-3.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                      {formatMoney(line.unit_price, inv.currency)}
+                    </td>
+                    <td className="hidden px-4 py-3.5 text-zinc-600 md:table-cell dark:text-zinc-300">
+                      {rate ? taxLabel(rate) : "—"}
+                    </td>
+                    <td className="px-4 py-3.5 text-right font-medium text-zinc-900 tabular-nums sm:px-8 dark:text-white">
+                      {formatMoney(line.line_subtotal, inv.currency)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col gap-6 border-t border-zinc-200 bg-zinc-50/60 px-6 py-6 sm:flex-row sm:justify-between sm:px-8 dark:border-white/10 dark:bg-white/[0.02]">
+          <div className="max-w-sm text-sm">
+            {inv.notes && (
+              <>
+                <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{t("notes")}</p>
+                <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">{inv.notes}</p>
+              </>
+            )}
+          </div>
+          <dl className="w-full max-w-xs space-y-2 text-sm">
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <dt>{t("subtotal")}</dt>
+              <dd className="tabular-nums">{formatMoney(inv.subtotal, inv.currency)}</dd>
+            </div>
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <dt>{t("taxTotal")}</dt>
+              <dd className="tabular-nums">{formatMoney(inv.tax_total, inv.currency)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
+              <dt>{t("total")}</dt>
+              <dd className="tabular-nums">{formatMoney(inv.total, inv.currency)}</dd>
+            </div>
+            {inv.status !== "draft" && inv.status !== "void" && (
+              <div className="flex justify-between font-medium text-zinc-900 dark:text-white">
+                <dt>{t("amountDue")}</dt>
+                <dd className="tabular-nums">{formatMoney(inv.amount_due, inv.currency)}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </Card>
+
+      {inv.status !== "draft" && (
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {inv.journal_entry_id && (
+            <Link
+              href={`/accounting/journal/${encodeURIComponent(inv.journal_entry_id)}`}
+              className="font-medium text-brand-700 hover:underline dark:text-brand-400"
+            >
+              {t("viewJournal")}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {inv.status !== "draft" && <AppliedPayments kind={kind} invoiceId={id} partyId={partyId} />}
+
+      <ConfirmDialog
+        open={posting}
+        onClose={() => setPosting(false)}
+        title={t("postTitle", { number: inv.number })}
+        description={t("postBody")}
+        confirmLabel={t("postSubmit")}
+        onConfirm={async () => {
+          const result = await (kind === "ar" ? postArInvoice : postApInvoice)(id, postKey);
+          if (!result.ok) {
+            if (shouldRotateIdempotencyKey(result)) setPostKey(newIdempotencyKey());
+            toast.error(errorMessage(result));
+            return false;
+          }
+          await refresh();
+          toast.success(t("postedToast", { number: inv.number }));
+          return true;
+        }}
+      />
+      <ConfirmDialog
+        open={voiding}
+        onClose={() => setVoiding(false)}
+        title={t("voidTitle", { number: inv.number })}
+        description={t("voidBody")}
+        confirmLabel={t("voidSubmit")}
+        onConfirm={async () => {
+          const result = await (kind === "ar" ? voidArInvoice : voidApInvoice)(id, voidKey);
+          if (!result.ok) {
+            if (shouldRotateIdempotencyKey(result)) setVoidKey(newIdempotencyKey());
+            toast.error(errorMessage(result));
+            return false;
+          }
+          await refresh();
+          toast.success(t("voidedToast", { number: inv.number }));
+          return true;
+        }}
+      />
+    </div>
+  );
+}
+
+function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
+    </div>
+  );
+}
+
+/** Payments of this party whose allocations include the invoice (the API filters by party only). */
+function AppliedPayments({
+  kind,
+  invoiceId,
+  partyId,
+}: {
+  kind: DocKind;
+  invoiceId: string;
+  partyId: string;
+}) {
+  const t = useTranslations("documents");
+  const tp = useTranslations("payments");
+  const format = useFormatter();
+  const formatMoney = useFormatMoney();
+  const doc = DOCS[kind];
+  const list = useCursorList(doc.paymentsPath, {
+    limit: 100,
+    filters: { [kind === "ar" ? "customer_id" : "vendor_id"]: partyId } as never,
+  });
+  const rows = (list.rows as AnyPayment[]).flatMap((payment) => {
+    const allocation = payment.allocations.find((a) => a.invoice_id === invoiceId);
+    return allocation ? [{ payment, allocation }] : [];
+  });
+
+  return (
+    <section>
+      <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("paymentsApplied")}</h2>
+      <Card className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+        {list.isPending ? (
+          <div className="h-16 animate-pulse" aria-busy="true" />
+        ) : rows.length === 0 ? (
+          <p className="px-6 py-5 text-sm text-zinc-500 dark:text-zinc-400">{t("noPayments")}</p>
+        ) : (
+          rows.map(({ payment, allocation }) => (
+            <div key={payment.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-6 py-4 text-sm">
+              <span className="min-w-32 text-zinc-900 dark:text-white">
+                {format.dateTime(new Date(payment.payment_date), { dateStyle: "medium", timeZone: "UTC" })}
+              </span>
+              <span className="flex-1 text-zinc-600 dark:text-zinc-300">
+                {payment.method ? tp(`methods.${payment.method}`) : ""}
+                {payment.reference ? ` · ${payment.reference}` : ""}
+              </span>
+              <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(allocation.amount, payment.currency)}
+              </span>
+              <Link
+                href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`}
+                className="font-medium text-brand-700 hover:underline dark:text-brand-400"
+              >
+                {t("viewPayment")}
+              </Link>
+            </div>
+          ))
+        )}
+      </Card>
+    </section>
+  );
+}

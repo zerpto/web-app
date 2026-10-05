@@ -589,6 +589,688 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List customers */
+        get: operations["listCustomers"];
+        put?: never;
+        /** Create customer */
+        post: operations["createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get Customer */
+        get: operations["getCustomer"];
+        put?: never;
+        post?: never;
+        /** Archive Customer */
+        delete: operations["archiveCustomer"];
+        options?: never;
+        head?: never;
+        /** Update Customer */
+        patch: operations["updateCustomer"];
+        trace?: never;
+    };
+    "/v1/vendors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List vendors */
+        get: operations["listVendors"];
+        put?: never;
+        /** Create vendor */
+        post: operations["createVendor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vendors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get Vendor */
+        get: operations["getVendor"];
+        put?: never;
+        post?: never;
+        /** Archive Vendor */
+        delete: operations["archiveVendor"];
+        options?: never;
+        head?: never;
+        /** Update Vendor */
+        patch: operations["updateVendor"];
+        trace?: never;
+    };
+    "/v1/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List items */
+        get: operations["listItems"];
+        put?: never;
+        /** Create item */
+        post: operations["createItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get Item */
+        get: operations["getItem"];
+        put?: never;
+        post?: never;
+        /** Archive Item */
+        delete: operations["archiveItem"];
+        options?: never;
+        head?: never;
+        /** Update Item */
+        patch: operations["updateItem"];
+        trace?: never;
+    };
+    "/v1/tax-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tax rates */
+        get: operations["listTaxRates"];
+        put?: never;
+        /** Create tax rate */
+        post: operations["createTaxRate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tax-rates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get TaxRate */
+        get: operations["getTaxRate"];
+        put?: never;
+        post?: never;
+        /** Archive TaxRate */
+        delete: operations["archiveTaxRate"];
+        options?: never;
+        head?: never;
+        /** Update TaxRate */
+        patch: operations["updateTaxRate"];
+        trace?: never;
+    };
+    "/v1/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List supported currencies */
+        get: operations["listCurrencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accounts */
+        get: operations["listAccounts"];
+        put?: never;
+        /** Create account */
+        post: operations["createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get Account */
+        get: operations["getAccount"];
+        put?: never;
+        post?: never;
+        /** Archive Account */
+        delete: operations["archiveAccount"];
+        options?: never;
+        head?: never;
+        /** Update Account */
+        patch: operations["updateAccount"];
+        trace?: never;
+    };
+    "/v1/gl/journal-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List journal entries */
+        get: operations["listJournalEntries"];
+        put?: never;
+        /**
+         * Post a manual journal entry
+         * @description Internal until the GL schema has survived real client usage.
+         */
+        post: operations["createJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gl/journal-entries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get journal entry */
+        get: operations["getJournalEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gl/journal-entries/{id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a journal entry
+         * @description Posted entries are never edited or deleted; a reversing entry is created. Internal until the GL schema has survived real client usage.
+         */
+        post: operations["reverseJournalEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gl/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accounting periods */
+        get: operations["listPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/gl/periods/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an accounting period
+         * @description Internal until the GL schema has survived real client usage.
+         */
+        post: operations["closePeriod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ar/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List invoices */
+        get: operations["listArInvoices"];
+        put?: never;
+        /** Create invoice */
+        post: operations["createArInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ar/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get ArInvoice */
+        get: operations["getArInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update ArInvoice
+         * @description Only draft invoices can be edited. Posted invoices return 409.
+         */
+        patch: operations["updateArInvoice"];
+        trace?: never;
+    };
+    "/v1/ar/invoices/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post invoice to the GL
+         * @description Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+         */
+        post: operations["postArInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ar/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void invoice
+         * @description Reverses the journal entry. Not allowed once payments are allocated.
+         */
+        post: operations["voidArInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ar/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payments */
+        get: operations["listArPayments"];
+        put?: never;
+        /**
+         * Record a payment
+         * @description Posts to the GL immediately and reduces `amount_due` on the allocated invoices.
+         */
+        post: operations["createArPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ar/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get payment */
+        get: operations["getArPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ap/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List invoices */
+        get: operations["listApInvoices"];
+        put?: never;
+        /** Create invoice */
+        post: operations["createApInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ap/invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get ApInvoice */
+        get: operations["getApInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update ApInvoice
+         * @description Only draft invoices can be edited. Posted invoices return 409.
+         */
+        patch: operations["updateApInvoice"];
+        trace?: never;
+    };
+    "/v1/ap/invoices/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post invoice to the GL
+         * @description Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+         */
+        post: operations["postApInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ap/invoices/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Void invoice
+         * @description Reverses the journal entry. Not allowed once payments are allocated.
+         */
+        post: operations["voidApInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ap/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List payments */
+        get: operations["listApPayments"];
+        put?: never;
+        /**
+         * Record a payment
+         * @description Posts to the GL immediately and reduces `amount_due` on the allocated invoices.
+         */
+        post: operations["createApPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ap/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get payment */
+        get: operations["getApPayment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/trial-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trial balance */
+        get: operations["getTrialBalance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/profit-and-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profit and loss */
+        get: operations["getProfitAndLoss"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/balance-sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Balance sheet */
+        get: operations["getBalanceSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/ar-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AR aging */
+        get: operations["getArAging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/ap-aging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AP aging */
+        get: operations["getApAging"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get email notification settings */
+        get: operations["getNotificationSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update email notification settings */
+        patch: operations["updateNotificationSettings"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -989,6 +1671,569 @@ export interface components {
             /** Format: date-time */
             paid_at?: string | null;
         };
+        Customer: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            /** @description Your own reference code. Unique per tenant. */
+            code: string;
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        CustomerInput: {
+            /** @description Your own reference code. Unique per tenant. */
+            code: string;
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        CustomerUpdate: {
+            /** @description Your own reference code. Unique per tenant. */
+            code?: string;
+            name?: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+        };
+        Vendor: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            /** @description Your own reference code. Unique per tenant. */
+            code: string;
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        VendorInput: {
+            /** @description Your own reference code. Unique per tenant. */
+            code: string;
+            name: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        VendorUpdate: {
+            /** @description Your own reference code. Unique per tenant. */
+            code?: string;
+            name?: string;
+            /** Format: email */
+            email?: string | null;
+            phone?: string | null;
+            /** @description NPWP. */
+            tax_id?: string | null;
+            address?: components["schemas"]["Address"];
+            /** @default 30 */
+            payment_terms_days: number;
+        };
+        Item: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            sku: string;
+            name: string;
+            description?: string | null;
+            /** @enum {string} */
+            type: "goods" | "service";
+            /** @example pcs */
+            unit?: string;
+            sales_price?: components["schemas"]["Money"];
+            purchase_price?: components["schemas"]["Money"];
+            sales_account_id?: string | null;
+            purchase_account_id?: string | null;
+            tax_rate_id?: string | null;
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        ItemInput: {
+            sku: string;
+            name: string;
+            description?: string | null;
+            /** @enum {string} */
+            type: "goods" | "service";
+            /** @example pcs */
+            unit?: string;
+            sales_price?: components["schemas"]["Money"];
+            purchase_price?: components["schemas"]["Money"];
+            sales_account_id?: string | null;
+            purchase_account_id?: string | null;
+            tax_rate_id?: string | null;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        ItemUpdate: {
+            sku?: string;
+            name?: string;
+            description?: string | null;
+            /** @enum {string} */
+            type?: "goods" | "service";
+            /** @example pcs */
+            unit?: string;
+            sales_price?: components["schemas"]["Money"];
+            purchase_price?: components["schemas"]["Money"];
+            sales_account_id?: string | null;
+            purchase_account_id?: string | null;
+            tax_rate_id?: string | null;
+        };
+        TaxRate: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            /** @example PPN11 */
+            code: string;
+            /** @example PPN 11% */
+            name: string;
+            rate: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            type: "ppn_output" | "ppn_input" | "other";
+            /** @description GL account the tax posts to. */
+            account_id: string;
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        TaxRateInput: {
+            /** @example PPN11 */
+            code: string;
+            /** @example PPN 11% */
+            name: string;
+            rate: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            type: "ppn_output" | "ppn_input" | "other";
+            /** @description GL account the tax posts to. */
+            account_id: string;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        TaxRateUpdate: {
+            /** @example PPN11 */
+            code?: string;
+            /** @example PPN 11% */
+            name?: string;
+            rate?: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            type?: "ppn_output" | "ppn_input" | "other";
+            /** @description GL account the tax posts to. */
+            account_id?: string;
+        };
+        Currency: {
+            code: components["schemas"]["CurrencyCode"];
+            name: string;
+            decimals: number;
+        };
+        Account: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            /** @example 1-1100 */
+            code: string;
+            /** @example Kas */
+            name: string;
+            /** @enum {string} */
+            type: "asset" | "liability" | "equity" | "revenue" | "expense";
+            parent_id?: string | null;
+            /** @description False for header/group accounts. */
+            is_postable: boolean;
+            /** @enum {string} */
+            normal_balance: "debit" | "credit";
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        AccountInput: {
+            /** @example 1-1100 */
+            code: string;
+            /** @example Kas */
+            name: string;
+            /** @enum {string} */
+            type: "asset" | "liability" | "equity" | "revenue" | "expense";
+            parent_id?: string | null;
+            /** @description False for header/group accounts. */
+            is_postable?: boolean;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        AccountUpdate: {
+            /** @example Kas */
+            name?: string;
+            parent_id?: string | null;
+            /** @description False for header/group accounts. */
+            is_postable?: boolean;
+        };
+        /** @description Exactly one of debit or credit is non-zero. */
+        JournalLine: {
+            account_id: string;
+            description?: string | null;
+            debit: components["schemas"]["Decimal"];
+            credit: components["schemas"]["Decimal"];
+        };
+        JournalEntry: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            readonly number: string;
+            /** Format: date */
+            date: string;
+            description?: string;
+            currency: components["schemas"]["CurrencyCode"];
+            lines: components["schemas"]["JournalLine"][];
+            period_id: string;
+            /** @enum {string} */
+            source: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment";
+            source_id?: string | null;
+            /** @enum {string} */
+            status: "posted" | "reversed";
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        /** @description Total debits must equal total credits. */
+        JournalEntryInput: {
+            /** Format: date */
+            date: string;
+            description: string;
+            currency: components["schemas"]["CurrencyCode"];
+            lines: components["schemas"]["JournalLine"][];
+        };
+        Period: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            /** @example 2026-10 */
+            name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** Format: date-time */
+            closed_at?: string | null;
+        };
+        InvoiceLine: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            item_id?: string | null;
+            description: string;
+            quantity: components["schemas"]["Decimal"];
+            unit_price: components["schemas"]["Decimal"];
+            tax_rate_id?: string | null;
+            /** @description Revenue (AR) or expense (AP) account. */
+            account_id: string;
+            line_subtotal: components["schemas"]["Decimal"];
+            line_tax: components["schemas"]["Decimal"];
+            line_total: components["schemas"]["Decimal"];
+        };
+        ArInvoice: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            readonly number: string;
+            customer_id: string;
+            /** @enum {string} */
+            status: "draft" | "posted" | "partially_paid" | "paid" | "void";
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines: components["schemas"]["InvoiceLine"][];
+            subtotal: components["schemas"]["Decimal"];
+            tax_total: components["schemas"]["Decimal"];
+            total: components["schemas"]["Decimal"];
+            amount_due: components["schemas"]["Decimal"];
+            /** @description Set once posted. */
+            journal_entry_id?: string | null;
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        InvoiceLineInput: {
+            item_id?: string | null;
+            description: string;
+            quantity: components["schemas"]["Decimal"];
+            unit_price: components["schemas"]["Decimal"];
+            /** @description Tax rate (e.g. PPN) applied to this line. */
+            tax_rate_id?: string | null;
+            /** @description Defaults from the item when omitted. */
+            account_id?: string;
+        };
+        ArInvoiceInput: {
+            customer_id: string;
+            /** Format: date */
+            invoice_date: string;
+            /**
+             * Format: date
+             * @description Defaults from payment terms.
+             */
+            due_date?: string;
+            currency: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        /** @description All fields optional; only those sent are changed. */
+        ArInvoiceUpdate: {
+            customer_id?: string;
+            /** Format: date */
+            invoice_date?: string;
+            /**
+             * Format: date
+             * @description Defaults from payment terms.
+             */
+            due_date?: string;
+            currency?: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines?: components["schemas"]["InvoiceLineInput"][];
+        };
+        PaymentAllocation: {
+            invoice_id: string;
+            amount: components["schemas"]["Decimal"];
+        };
+        ArPayment: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            customer_id: string;
+            /** Format: date */
+            payment_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            amount: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            method?: "bank_transfer" | "cash" | "card" | "other";
+            reference?: string | null;
+            /** @description GL cash/bank account. */
+            bank_account_id?: string;
+            allocations: components["schemas"]["PaymentAllocation"][];
+            journal_entry_id?: string;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        /** @description Sum of allocations must not exceed amount. */
+        ArPaymentInput: {
+            customer_id: string;
+            /** Format: date */
+            payment_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            amount: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            method?: "bank_transfer" | "cash" | "card" | "other";
+            reference?: string | null;
+            /** @description GL cash/bank account. */
+            bank_account_id: string;
+            allocations: components["schemas"]["PaymentAllocation"][];
+        };
+        ApInvoice: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            readonly number: string;
+            vendor_id: string;
+            /** @description The vendor's own invoice number. */
+            vendor_invoice_number?: string | null;
+            /** @enum {string} */
+            status: "draft" | "posted" | "partially_paid" | "paid" | "void";
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines: components["schemas"]["InvoiceLine"][];
+            subtotal: components["schemas"]["Decimal"];
+            tax_total: components["schemas"]["Decimal"];
+            total: components["schemas"]["Decimal"];
+            amount_due: components["schemas"]["Decimal"];
+            /** @description Set once posted. */
+            journal_entry_id?: string | null;
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        ApInvoiceInput: {
+            vendor_id: string;
+            /** @description The vendor's own invoice number. */
+            vendor_invoice_number?: string | null;
+            /** Format: date */
+            invoice_date: string;
+            /**
+             * Format: date
+             * @description Defaults from payment terms.
+             */
+            due_date?: string;
+            currency: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines: components["schemas"]["InvoiceLineInput"][];
+        };
+        /** @description All fields optional; only those sent are changed. */
+        ApInvoiceUpdate: {
+            vendor_id?: string;
+            /** @description The vendor's own invoice number. */
+            vendor_invoice_number?: string | null;
+            /** Format: date */
+            invoice_date?: string;
+            /**
+             * Format: date
+             * @description Defaults from payment terms.
+             */
+            due_date?: string;
+            currency?: components["schemas"]["CurrencyCode"];
+            notes?: string | null;
+            lines?: components["schemas"]["InvoiceLineInput"][];
+        };
+        ApPayment: {
+            /** @description Prefixed resource ID. */
+            readonly id: string;
+            vendor_id: string;
+            /** Format: date */
+            payment_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            amount: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            method?: "bank_transfer" | "cash" | "card" | "other";
+            reference?: string | null;
+            /** @description GL cash/bank account. */
+            bank_account_id?: string;
+            allocations: components["schemas"]["PaymentAllocation"][];
+            journal_entry_id?: string;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        /** @description Sum of allocations must not exceed amount. */
+        ApPaymentInput: {
+            vendor_id: string;
+            /** Format: date */
+            payment_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            amount: components["schemas"]["Decimal"];
+            /** @enum {string} */
+            method?: "bank_transfer" | "cash" | "card" | "other";
+            reference?: string | null;
+            /** @description GL cash/bank account. */
+            bank_account_id: string;
+            allocations: components["schemas"]["PaymentAllocation"][];
+        };
+        TrialBalance: {
+            /** Format: date */
+            as_of: string;
+            currency: components["schemas"]["CurrencyCode"];
+            rows: {
+                account_id?: string;
+                code?: string;
+                name?: string;
+                debit?: components["schemas"]["Decimal"];
+                credit?: components["schemas"]["Decimal"];
+            }[];
+            total_debit: components["schemas"]["Decimal"];
+            total_credit: components["schemas"]["Decimal"];
+        };
+        ReportSection: {
+            /** @example Revenue */
+            name: string;
+            rows: {
+                account_id?: string;
+                code?: string;
+                name?: string;
+                amount?: components["schemas"]["Decimal"];
+            }[];
+            total: components["schemas"]["Decimal"];
+        };
+        ProfitAndLoss: {
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            currency: components["schemas"]["CurrencyCode"];
+            sections: components["schemas"]["ReportSection"][];
+            net_income: components["schemas"]["Decimal"];
+        };
+        BalanceSheet: {
+            /** Format: date */
+            as_of: string;
+            currency: components["schemas"]["CurrencyCode"];
+            assets: components["schemas"]["ReportSection"][];
+            liabilities: components["schemas"]["ReportSection"][];
+            equity: components["schemas"]["ReportSection"][];
+            total_assets: components["schemas"]["Decimal"];
+            total_liabilities_and_equity: components["schemas"]["Decimal"];
+        };
+        AgingReport: {
+            /** Format: date */
+            as_of: string;
+            currency: components["schemas"]["CurrencyCode"];
+            rows: {
+                party_id?: string;
+                party_name?: string;
+                current?: components["schemas"]["Decimal"];
+                days_1_30?: components["schemas"]["Decimal"];
+                days_31_60?: components["schemas"]["Decimal"];
+                days_61_90?: components["schemas"]["Decimal"];
+                days_over_90?: components["schemas"]["Decimal"];
+                total?: components["schemas"]["Decimal"];
+            }[];
+            totals: {
+                current?: components["schemas"]["Decimal"];
+                days_1_30?: components["schemas"]["Decimal"];
+                days_31_60?: components["schemas"]["Decimal"];
+                days_61_90?: components["schemas"]["Decimal"];
+                days_over_90?: components["schemas"]["Decimal"];
+                total?: components["schemas"]["Decimal"];
+            };
+        };
+        NotificationSettings: {
+            invoice_sent: boolean;
+            payment_received: boolean;
+            invoice_overdue: boolean;
+            period_closed: boolean;
+            recipients: string[];
+        };
+        /** @description All fields optional; only those sent are changed. */
+        NotificationSettingsUpdate: {
+            invoice_sent?: boolean;
+            payment_received?: boolean;
+            invoice_overdue?: boolean;
+            period_closed?: boolean;
+            recipients?: string[];
+        };
     };
     responses: {
         /** @description Malformed request or invalid parameter. */
@@ -1078,6 +2323,12 @@ export interface components {
         CreatedBefore: string;
         /** @description Resource ID. */
         Id: string;
+        /** @description Report date. Defaults to today. */
+        AsOf: string;
+        /** @description Start of the reporting range. */
+        StartDate: string;
+        /** @description End of the reporting range. */
+        EndDate: string;
     };
     requestBodies: never;
     headers: never;
@@ -2063,6 +3314,1801 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listCustomers: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "active" | "archived";
+                /** @description Search by code or name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Customer"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createCustomer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    archiveCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listVendors: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "active" | "archived";
+                /** @description Search by code or name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Vendor"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createVendor: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vendor"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vendor"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    archiveVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateVendor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vendor"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listItems: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "active" | "archived";
+                /** @description Search by code or name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Item"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createItem: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    archiveItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Item"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listTaxRates: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "active" | "archived";
+                /** @description Search by code or name. */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TaxRate"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createTaxRate: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxRateInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getTaxRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRate"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    archiveTaxRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateTaxRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxRateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listCurrencies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Currency"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by account type. */
+                type?: "asset" | "liability" | "equity" | "revenue" | "expense";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Account"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    archiveAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listJournalEntries: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Entries touching this account. */
+                account_id?: string;
+                /** @description Filter by period. */
+                period_id?: string;
+                /** @description Entry date on or after. */
+                date_from?: string;
+                /** @description Entry date on or before. */
+                date_to?: string;
+                /** @description Filter by originating document type. */
+                source?: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["JournalEntry"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JournalEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reverseJournalEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalEntry"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listPeriods: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Period"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Period"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listArInvoices: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "draft" | "posted" | "partially_paid" | "paid" | "void";
+                /** @description Filter by customer. */
+                customer_id?: string;
+                /** @description Due on or before this date. */
+                due_before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArInvoice"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createArInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArInvoiceInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArInvoice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getArInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateArInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArInvoiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArInvoice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postArInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    voidArInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listArPayments: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by customer. */
+                customer_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ArPayment"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createArPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArPaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArPayment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getArPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArPayment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listApInvoices: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by status. */
+                status?: "draft" | "posted" | "partially_paid" | "paid" | "void";
+                /** @description Filter by vendor. */
+                vendor_id?: string;
+                /** @description Due on or before this date. */
+                due_before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApInvoice"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createApInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApInvoiceInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApInvoice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getApInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateApInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApInvoiceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApInvoice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    postApInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    voidApInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listApPayments: {
+        parameters: {
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Field to sort by. Prefix with `-` for descending. */
+                sort?: components["parameters"]["Sort"];
+                /** @description Only records created after this time. */
+                created_after?: components["parameters"]["CreatedAfter"];
+                /** @description Only records created before this time. */
+                created_before?: components["parameters"]["CreatedBefore"];
+                /** @description Filter by vendor. */
+                vendor_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ApPayment"][];
+                        next_cursor: components["schemas"]["NextCursor"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createApPayment: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Unique key (e.g. a UUID). Retrying with the same key returns the original result instead of creating a duplicate. Keys are kept for 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApPaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApPayment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getApPayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApPayment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getTrialBalance: {
+        parameters: {
+            query?: {
+                /** @description Report date. Defaults to today. */
+                as_of?: components["parameters"]["AsOf"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialBalance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getProfitAndLoss: {
+        parameters: {
+            query: {
+                /** @description Start of the reporting range. */
+                start_date: components["parameters"]["StartDate"];
+                /** @description End of the reporting range. */
+                end_date: components["parameters"]["EndDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfitAndLoss"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBalanceSheet: {
+        parameters: {
+            query?: {
+                /** @description Report date. Defaults to today. */
+                as_of?: components["parameters"]["AsOf"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceSheet"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getArAging: {
+        parameters: {
+            query?: {
+                /** @description Report date. Defaults to today. */
+                as_of?: components["parameters"]["AsOf"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgingReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getApAging: {
+        parameters: {
+            query?: {
+                /** @description Report date. Defaults to today. */
+                as_of?: components["parameters"]["AsOf"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgingReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };

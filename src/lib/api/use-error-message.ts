@@ -15,6 +15,9 @@ export function useApiErrorMessage() {
           ? t("rateLimited", { seconds: error.retryAfter })
           : t("rateLimitedGeneric");
       }
+      if (error.status === 403 && !codes.has(error.code as Parameters<typeof codes>[0])) {
+        return t("forbidden");
+      }
       // Codes come from the API at runtime; only those listed in `errors.codes` are translated.
       const code = error.code as Parameters<typeof codes>[0];
       if (codes.has(code)) return codes(code);

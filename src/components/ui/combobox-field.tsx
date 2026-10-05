@@ -1,0 +1,161 @@
+"use client";
+
+import {
+  Combobox,
+  ComboboxButton,
+  ComboboxInput,
+  ComboboxOption,
+  ComboboxOptions,
+  Description,
+  Field,
+  Label,
+} from "@headlessui/react";
+import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon } from "@heroicons/react/16/solid";
+import clsx from "clsx";
+import { useMemo, useState } from "react";
+
+export type ComboOption = { value: string; label: string; description?: string };
+
+type ComboboxFieldProps = {
+  label: string;
+  /** Selected id, or "" for none. */
+  value: string;
+  onChange: (value: string) => void;
+  options: ComboOption[];
+  /**
+   * The selected option when it may not be in `options` (remote search results). Without it,
+   * the label is looked up in `options`.
+   */
+  selected?: ComboOption | null;
+  /** Remote search: called with the typed text, and `options` are then used as-is (no local filter). */
+  onSearch?: (query: string) => void;
+  loading?: boolean;
+  placeholder?: string;
+  emptyText: string;
+  hint?: React.ReactNode;
+  error?: string;
+  disabled?: boolean;
+  /** Dense variant for table cells: the label becomes screen-reader only. */
+  compact?: boolean;
+};
+
+const MAX_LOCAL_RESULTS = 100;
+
+/** Searchable select (Headless UI Combobox), with local or remote filtering. */
+export function ComboboxField({
+  label,
+  value,
+  onChange,
+  options,
+  selected,
+  onSearch,
+  loading,
+  placeholder,
+  emptyText,
+  hint,
+  error,
+  disabled,
+  compact,
+}: ComboboxFieldProps) {
+  const [query, setQuery] = useState("");
+  const current = selected ?? options.find((option) => option.value === value) ?? null;
+
+  const results = useMemo(() => {
+    if (onSearch) return options;
+    const needle = query.trim().toLowerCase();
+    const matches = needle
+      ? options.filter((option) =>
+          `${option.label} ${option.description ?? ""}`.toLowerCase().includes(needle),
+        )
+      : options;
+    return matches.slice(0, MAX_LOCAL_RESULTS);
+  }, [options, query, onSearch]);
+
+  return (
+    <Field className={compact ? undefined : "space-y-1.5"} disabled={disabled}>
+      <Label
+        className={clsx(
+          "text-sm font-medium text-zinc-900 dark:text-zinc-100",
+          compact && "sr-only",
+        )}
+      >
+        {label}
+      </Label>
+      <Combobox
+        value={current}
+        by="value"
+        immediate
+        onChange={(option: ComboOption | null) => onChange(option?.value ?? "")}
+        onClose={() => {
+          setQuery("");
+          onSearch?.("");
+        }}
+      >
+        <div className="relative">
+          <ComboboxInput
+            aria-invalid={Boolean(error) || undefined}
+            placeholder={placeholder}
+            displayValue={(option: ComboOption | null) => option?.label ?? ""}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              onSearch?.(event.target.value);
+            }}
+            className={clsx(
+              "block w-full rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              compact ? "py-2" : "py-2.5 pl-3.5",
+              "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500 data-disabled:opacity-60",
+              "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+            )}
+          />
+          <ComboboxButton className="absolute inset-y-0 right-0 grid w-9 place-items-center">
+            <ChevronUpDownIcon aria-hidden="true" className="size-4 text-zinc-400" />
+          </ComboboxButton>
+        </div>
+        <ComboboxOptions
+          anchor="bottom start"
+          transition
+          className="z-50 max-h-64 w-(--input-width) min-w-56 overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 [--anchor-gap:6px] focus:outline-none data-closed:opacity-0 transition duration-100 ease-out dark:bg-zinc-900 dark:ring-white/10"
+        >
+          {results.length === 0 && (
+            <p className="px-2.5 py-2 text-sm text-zinc-500 dark:text-zinc-400">
+              {loading ? "…" : emptyText}
+            </p>
+          )}
+          {results.map((option) => (
+            <ComboboxOption
+              key={option.value}
+              value={option}
+              className="group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+            >
+              <CheckIcon
+                aria-hidden="true"
+                className="invisible mt-0.5 size-4 shrink-0 text-brand-600 group-data-selected:visible dark:text-brand-400"
+              />
+              <span className="min-w-0">
+                <span className="block truncate group-data-selected:font-medium">
+                  {option.label}
+                </span>
+                {option.description && (
+                  <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                    {option.description}
+                  </span>
+                )}
+              </span>
+            </ComboboxOption>
+          ))}
+        </ComboboxOptions>
+      </Combobox>
+      {error ? (
+        <Description
+          role="alert"
+          className="mt-1.5 flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+        >
+          <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
+          {error}
+        </Description>
+      ) : hint ? (
+        <Description className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">{hint}</Description>
+      ) : null}
+    </Field>
+  );
+}

@@ -1,0 +1,178 @@
+"use client";
+
+import { ArrowUturnLeftIcon } from "@heroicons/react/20/solid";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Card, QueryError } from "@/components/ui/page";
+import { reverseJournalEntry } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { $api } from "@/lib/api/query";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { accountLabel, useAccounts } from "@/lib/finance";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { entryTotal } from "./journal-page";
+import { JournalBadge } from "./status-badges";
+
+const sourceHref = {
+  ar_invoice: "/sales/invoices",
+  ar_payment: "/sales/payments",
+  ap_invoice: "/purchases/bills",
+  ap_payment: "/purchases/payments",
+} as const;
+
+/** GET /v1/gl/journal-entries/{id} with reverse. */
+export function JournalDetail({ id }: { id: string }) {
+  const t = useTranslations("journal");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const { byId: accounts } = useAccounts();
+  const [reversing, setReversing] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const entry = $api.useQuery("get", "/v1/gl/journal-entries/{id}", { params: { path: { id } } });
+
+  if (entry.isPending) {
+    return <div className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" aria-busy="true" />;
+  }
+  if (entry.isError) {
+    return (
+      <div className="space-y-6">
+        <BackLink href="/accounting/journal">{t("title")}</BackLink>
+        <Card>
+          <QueryError error={entry.error} onRetry={() => entry.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+
+  const data = entry.data;
+  const total = entryTotal(data);
+  const source = data.source !== "manual" && data.source_id ? `${sourceHref[data.source]}/${encodeURIComponent(data.source_id)}` : null;
+
+  return (
+    <div className="space-y-6">
+      <BackLink href="/accounting/journal">{t("title")}</BackLink>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+              {t("detailTitle", { number: data.number })}
+            </h1>
+            <JournalBadge status={data.status} />
+          </div>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{data.description}</p>
+        </div>
+        <div className="flex shrink-0 gap-3">
+          {source && (
+            <Link href={source} className={buttonStyles("secondary")}>
+              {t("openSource")}: {t(`sources.${data.source}`)}
+            </Link>
+          )}
+          {data.status === "posted" && (
+            <Button variant="secondary" onClick={() => setReversing(true)}>
+              <ArrowUturnLeftIcon aria-hidden="true" className="size-5" />
+              {t("reverse")}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {data.status === "reversed" && <Alert tone="info">{t("reversalNote")}</Alert>}
+
+      <Card className="overflow-hidden">
+        <dl className="grid gap-6 p-6 sm:grid-cols-4 sm:p-8">
+          <Meta label={tc("date")}>{formatDay(data.date)}</Meta>
+          <Meta label={t("source")}>{t(`sources.${data.source}`)}</Meta>
+          <Meta label={t("currency")}>{data.currency}</Meta>
+          <Meta label={t("amount")}>{formatMoney(total, data.currency)}</Meta>
+        </dl>
+        <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
+          <table className="min-w-full text-sm">
+            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-medium sm:px-8">{t("line")}</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">{t("debit")}</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium sm:px-8">{t("credit")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              {data.lines.map((line, index) => {
+                const account = accounts.get(line.account_id);
+                return (
+                  <tr key={index}>
+                    <td className="px-4 py-3.5 sm:px-8">
+                      <Link
+                        href={`/accounting/journal?account=${line.account_id}`}
+                        className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                      >
+                        {account ? accountLabel(account) : line.account_id}
+                      </Link>
+                      {line.description && (
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 dark:text-white">
+                      {Number(line.debit) !== 0 ? formatMoney(line.debit, data.currency) : ""}
+                    </td>
+                    <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 sm:px-8 dark:text-white">
+                      {Number(line.credit) !== 0 ? formatMoney(line.credit, data.currency) : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
+              <tr>
+                <td className="px-4 py-3.5 sm:px-8">{tc("total")}</td>
+                <td className="px-4 py-3.5 text-right tabular-nums">{formatMoney(total, data.currency)}</td>
+                <td className="px-4 py-3.5 text-right tabular-nums sm:px-8">{formatMoney(total, data.currency)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </Card>
+
+      <ConfirmDialog
+        open={reversing}
+        onClose={() => setReversing(false)}
+        title={t("reverseTitle", { number: data.number })}
+        description={t("reverseBody")}
+        confirmLabel={t("reverseSubmit")}
+        onConfirm={async () => {
+          const result = await reverseJournalEntry(id, idempotencyKey);
+          if (!result.ok) {
+            if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+            toast.error(errorMessage(result));
+            return false;
+          }
+          await invalidateResource(queryClient, "/v1/gl/journal-entries", "/v1/reports");
+          toast.success(t("reversed", { number: result.data.number }));
+          router.push(`/accounting/journal/${encodeURIComponent(result.data.id)}`);
+          return true;
+        }}
+      />
+    </div>
+  );
+}
+
+function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
+    </div>
+  );
+}

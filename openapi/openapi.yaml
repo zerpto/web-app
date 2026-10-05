@@ -153,23 +153,23 @@ paths:
   /v1/reports/ap-aging:
     $ref: phase-1/reports.yaml#/paths/apAging
   /v1/notification-settings:
-    $ref: phase-1/billing.yaml#/paths/notificationSettings
+    $ref: phase-1/notifications.yaml#/paths/notificationSettings
   /v1/plans:
-    $ref: phase-1/billing.yaml#/paths/plans
+    $ref: phase-0.1/billing.yaml#/paths/plans
   /v1/billing/subscription:
-    $ref: phase-1/billing.yaml#/paths/subscription
+    $ref: phase-0.1/billing.yaml#/paths/subscription
   /v1/billing/subscription/cancel:
-    $ref: phase-1/billing.yaml#/paths/subscriptionCancel
+    $ref: phase-0.1/billing.yaml#/paths/subscriptionCancel
   /v1/billing/checkout:
-    $ref: phase-1/billing.yaml#/paths/billingCheckout
+    $ref: phase-0.1/billing.yaml#/paths/billingCheckout
   /v1/billing/invoices:
-    $ref: phase-1/billing.yaml#/paths/billingInvoices
+    $ref: phase-0.1/billing.yaml#/paths/billingInvoices
   /v1/billing/invoices/{id}:
-    $ref: phase-1/billing.yaml#/paths/billingInvoice
+    $ref: phase-0.1/billing.yaml#/paths/billingInvoice
   /v1/billing/payments:
-    $ref: phase-1/billing.yaml#/paths/billingPayments
+    $ref: phase-0.1/billing.yaml#/paths/billingPayments
   /v1/billing/gateway-webhook:
-    $ref: phase-1/billing.yaml#/paths/gatewayWebhook
+    $ref: phase-0.1/billing.yaml#/paths/gatewayWebhook
 components:
   securitySchemes:
     UserJWT:

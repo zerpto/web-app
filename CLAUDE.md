@@ -27,12 +27,14 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Skip libraries that are unmaintained or unpopular.
 
 3. **API access goes through the generated client.**
-   - The OpenAPI spec is vendored in `openapi/` (all YAML files copied from the `com.zerpto.openapi` repo; don't edit them here). The client is generated from `openapi/openapi-app.yaml`, an app-owned entry that lists the paths this app calls (Phase 0 + billing). To use more endpoints, add their `$ref`s there. After any change, run `pnpm api:gen` to regenerate `src/lib/api/schema.d.ts`. Never edit that file by hand.
+   - The OpenAPI spec is vendored in `openapi/` (all YAML files copied from the `com.zerpto.openapi` repo; don't edit them here). The client is generated from `openapi/openapi-app.yaml`, an app-owned entry that lists the paths this app calls (Phase 0, billing and Phase 1). To use more endpoints, add their `$ref`s there. After any change, run `pnpm api:gen` to regenerate `src/lib/api/schema.d.ts`. Never edit that file by hand.
    - The browser calls the API directly via `api` (`src/lib/api/client.ts`) or the `$api` TanStack Query hooks (`src/lib/api/query.ts`). Don't call `fetch` by hand; the client's middleware attaches the Bearer token and handles refresh.
-   - Cursor-paginated lists (`{data, next_cursor}`) use `useCursorList` (`src/lib/api/use-cursor-list.ts`), not `$api.useInfiniteQuery` (it sends `cursor=0`).
+   - Cursor-paginated lists (`{data, next_cursor}`) use `useCursorList` (any list path, optional `filters`; returns `rows`) or `useAllRows` for small lookup lists (`src/lib/api/use-cursor-list.ts`), not `$api.useInfiniteQuery` (it sends `cursor=0`). Show them with `DataTable` (`components/ui/data-table.tsx`).
+   - After a mutation, refresh with `invalidateResource(queryClient, "/v1/...")` (`src/lib/api/invalidate.ts`); it covers the list, `{id}` details and sub-paths.
    - Mutations go in `src/lib/api/platform-api.ts`, `billing-api.ts` or `src/lib/auth/auth-api.ts` and return `ActionResult`. Show errors with `useApiErrorMessage()`; add new API error codes to `errors.codes`.
    - Operations with `security: []` must be listed in `PUBLIC_PATHS` (`client.ts`).
-   - Money is a decimal string: format it with `useFormatMoney()` (`src/lib/billing.ts`), never parse it for anything but display or estimates.
+   - Money is a decimal string: format it with `useFormatMoney()` (`src/lib/format.ts`) and do arithmetic with `Decimal` (`decimal.js`), never with `Number`/floats.
+   - Sales (AR) and purchases (AP) share components; the differences live in `DOCS` (`src/lib/finance.ts`). Finance screens are in `src/components/finance/`, reports in `src/components/reports/`.
    - Send `Idempotency-Key` where the spec lists it; rotate the key after a 4xx (`shouldRotateIdempotencyKey`).
    - Tokens live in Web Storage via `src/lib/auth/token-store.ts` only. Never read or write them anywhere else, and never log them.
    - Signed-in pages go under `src/app/(app)/` (the layout adds the sidebar shell and `<RequireSession>`); auth pages go under `src/app/(auth)/`.

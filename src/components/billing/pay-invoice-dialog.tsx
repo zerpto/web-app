@@ -12,8 +12,8 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { createCheckout, isSafePaymentUrl, type PaymentMethod } from "@/lib/api/billing-api";
+import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { useFormatMoney } from "@/lib/billing";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { type BillingInvoice, INVOICES_KEY, paymentMethods } from "./shared";
 

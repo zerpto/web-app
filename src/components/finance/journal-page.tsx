@@ -1,0 +1,159 @@
+"use client";
+
+import { PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
+import Decimal from "decimal.js";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { Card, EmptyState, PageHeader } from "@/components/ui/page";
+import { SelectField } from "@/components/ui/select-field";
+import { TextField } from "@/components/ui/text-field";
+import type { components } from "@/lib/api/schema";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { accountOptions, useAccounts } from "@/lib/finance";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { JournalBadge } from "./status-badges";
+
+type Entry = components["schemas"]["JournalEntry"];
+type Source = Entry["source"];
+const SOURCES: Source[] = ["manual", "ar_invoice", "ar_payment", "ap_invoice", "ap_payment"];
+
+export function entryTotal(entry: Pick<Entry, "lines">) {
+  return entry.lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0));
+}
+
+/** /v1/gl/journal-entries: every ledger entry, filterable. */
+export function JournalPage({ initialAccount = "" }: { initialAccount?: string }) {
+  const t = useTranslations("journal");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const { accounts } = useAccounts();
+  const [source, setSource] = useState<Source | "">("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [account, setAccount] = useState(initialAccount);
+
+  const accountChoices = useMemo(
+    () => [
+      { value: "", label: t("anyAccount") },
+      ...accountOptions(accounts, { postableOnly: false }),
+    ],
+    [accounts, t],
+  );
+
+  const filters = {
+    ...(source && { source }),
+    ...(dateFrom && { date_from: dateFrom }),
+    ...(dateTo && { date_to: dateTo }),
+    ...(account && { account_id: account }),
+  };
+  const list = useCursorList("/v1/gl/journal-entries", { filters });
+  const filtered = Object.keys(filters).length > 0;
+
+  const columns: Column<Entry>[] = [
+    {
+      id: "number",
+      header: t("number"),
+      cell: (entry) => (
+        <div className="min-w-0">
+          <Link
+            href={`/accounting/journal/${encodeURIComponent(entry.id)}`}
+            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+          >
+            {entry.number}
+          </Link>
+          <p className="max-w-xs truncate text-xs text-zinc-500 dark:text-zinc-400">{entry.description}</p>
+          <p className="text-xs text-zinc-500 sm:hidden dark:text-zinc-400">{formatDay(entry.date)}</p>
+        </div>
+      ),
+    },
+    { id: "date", header: t("date"), hideBelow: "sm", cell: (entry) => formatDay(entry.date) },
+    {
+      id: "source",
+      header: t("source"),
+      hideBelow: "md",
+      cell: (entry) => <Badge>{t(`sources.${entry.source}`)}</Badge>,
+    },
+    {
+      id: "amount",
+      header: t("amount"),
+      align: "right",
+      cell: (entry) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(entryTotal(entry), entry.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: tc("status"),
+      hideBelow: "sm",
+      cell: (entry) => <JournalBadge status={entry.status} />,
+    },
+  ];
+
+  const newButton = (
+    <Link href="/accounting/journal/new" className={buttonStyles("primary")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t("create")}
+    </Link>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t("title")} description={t("description")} actions={newButton} />
+
+      <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SelectField
+          label={t("source")}
+          value={source}
+          onChange={setSource}
+          options={[
+            { value: "", label: t("allSources") },
+            ...SOURCES.map((value) => ({ value, label: t(`sources.${value}`) })),
+          ]}
+        />
+        <TextField label={t("dateFrom")} type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+        <TextField label={t("dateTo")} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+        <ComboboxField
+          label={t("account")}
+          value={account}
+          onChange={setAccount}
+          options={accountChoices}
+          emptyText={tc("noResults")}
+        />
+        {filtered && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSource("");
+                setDateFrom("");
+                setDateTo("");
+                setAccount("");
+              }}
+            >
+              {tc("clearFilters")}
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(entry) => entry.id}
+        filtered={filtered}
+        empty={
+          <EmptyState icon={QueueListIcon} title={t("empty")} description={t("emptyBody")} action={newButton} />
+        }
+      />
+    </div>
+  );
+}

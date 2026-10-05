@@ -1,0 +1,130 @@
+"use client";
+
+import { DocumentTextIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { DataTable, type Column } from "@/components/ui/data-table";
+import { EmptyState, PageHeader } from "@/components/ui/page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { type AnyInvoice, DOCS, type DocKind, type InvoiceStatus, isOverdue, partyIdOf } from "@/lib/finance";
+import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { PartyName } from "./lookups";
+import { PartyField } from "./party-field";
+import { DocStatusBadge } from "./status-badges";
+
+const STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
+
+/** /v1/ar/invoices and /v1/ap/invoices: the document list. */
+export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initialParty?: string }) {
+  const t = useTranslations("documents");
+  const tc = useTranslations("common");
+  const tf = useTranslations("finance.docStatus");
+  const doc = DOCS[kind];
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
+  const [party, setParty] = useState(initialParty);
+  const now = today();
+
+  const filters = {
+    ...(status !== "all" && { status }),
+    ...(party && { [kind === "ar" ? "customer_id" : "vendor_id"]: party }),
+  };
+  const list = useCursorList(doc.invoicesPath, { filters: filters as never });
+
+  const columns: Column<AnyInvoice>[] = [
+    {
+      id: "number",
+      header: t(`number.${kind}`),
+      cell: (invoice) => (
+        <div className="min-w-0">
+          <Link
+            href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`}
+            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+          >
+            {invoice.number}
+          </Link>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <PartyName kind={kind} id={partyIdOf(invoice)} />
+          </p>
+        </div>
+      ),
+    },
+    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (invoice) => formatDay(invoice.invoice_date) },
+    {
+      id: "due",
+      header: t("dueDate"),
+      hideBelow: "md",
+      cell: (invoice) => (
+        <span className="flex items-center gap-2">
+          {formatDay(invoice.due_date)}
+          {isOverdue(invoice, now) && <Badge tone="warning">{t("overdue")}</Badge>}
+        </span>
+      ),
+    },
+    {
+      id: "total",
+      header: t("total"),
+      align: "right",
+      cell: (invoice) => (
+        <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(invoice.total, invoice.currency)}</span>
+      ),
+    },
+    {
+      id: "due-amount",
+      header: t("amountDue"),
+      align: "right",
+      hideBelow: "md",
+      cell: (invoice) =>
+        invoice.status === "draft" || invoice.status === "void" ? "—" : formatMoney(invoice.amount_due, invoice.currency),
+    },
+    { id: "status", header: t("status"), cell: (invoice) => <DocStatusBadge status={invoice.status} /> },
+  ];
+
+  const createButton = (
+    <Link href={`${doc.invoicesHref}/new${party ? `?${doc.partyParam}=${party}` : ""}`} className={buttonStyles("primary")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t(`create.${kind}`)}
+    </Link>
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={t(`title.${kind}`)} description={t(`description.${kind}`)} actions={createButton} />
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <SegmentedControl
+          label={t("status")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            ...STATUSES.map((value) => ({ value, label: tf(value) })),
+          ]}
+        />
+        <div className="w-full lg:max-w-xs">
+          <PartyField kind={kind} value={party} onChange={setParty} label={t(`party.${kind}`)} anyLabel={t(`anyParty.${kind}`)} />
+        </div>
+      </div>
+
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(invoice) => invoice.id}
+        filtered={status !== "all" || Boolean(party)}
+        empty={
+          <EmptyState
+            icon={DocumentTextIcon}
+            title={t(`empty.${kind}`)}
+            description={t(`emptyBody.${kind}`)}
+            action={createButton}
+          />
+        }
+      />
+    </div>
+  );
+}

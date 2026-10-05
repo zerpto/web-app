@@ -1,6 +1,8 @@
 # App-owned entry (not in com.zerpto.openapi): everything the web app calls.
-# Phase 0 (openapi-phase-0.yaml) plus billing (Phase 0.1, phase-1/billing.yaml). When the
-# upstream root files change, mirror their path list here, then run `pnpm api:gen`.
+# Phase 0 (openapi-phase-0.yaml) + billing (Phase 0.1) + Phase 1 (openapi-phase-1.yaml), merged.
+# When the upstream root files change, mirror their path lists here, then run `pnpm api:gen`.
+# The web app signs in with a user JWT, so every operation is also reachable with UserJWT
+# (the Phase 1 root file only lists ApiKeyAuth).
 
 openapi: 3.0.3
 info:
@@ -57,6 +59,18 @@ tags:
   description: Public plan catalogue. Phase 0.1.
 - name: Billing
   description: Subscription, checkout, invoices and payments. Phase 0.1.
+- name: Master Data
+  description: Customers, vendors, items, tax rates. Phase 1.
+- name: General Ledger
+  description: Chart of accounts, journal entries, periods. Phase 1.
+- name: Accounts Receivable
+  description: Sales invoices and customer payments. Phase 1.
+- name: Accounts Payable
+  description: Vendor bills and vendor payments. Phase 1.
+- name: Reports
+  description: Financial reports. Phase 1.
+- name: Notifications
+  description: Email notification settings. Phase 1.
 paths:
   /v1/auth/register:
     $ref: phase-0/auth.yaml#/paths/register
@@ -102,21 +116,90 @@ paths:
     $ref: phase-0/platform.yaml#/paths/apiKeyRotate
   /v1/usage:
     $ref: phase-0/platform.yaml#/paths/usage
-  /v1/plans:
-    $ref: phase-1/billing.yaml#/paths/plans
-  /v1/billing/subscription:
-    $ref: phase-1/billing.yaml#/paths/subscription
-  /v1/billing/subscription/cancel:
-    $ref: phase-1/billing.yaml#/paths/subscriptionCancel
-  /v1/billing/checkout:
-    $ref: phase-1/billing.yaml#/paths/billingCheckout
-  /v1/billing/invoices:
-    $ref: phase-1/billing.yaml#/paths/billingInvoices
-  /v1/billing/invoices/{id}:
-    $ref: phase-1/billing.yaml#/paths/billingInvoice
-  /v1/billing/payments:
-    $ref: phase-1/billing.yaml#/paths/billingPayments
   # /v1/billing/gateway-webhook is left out on purpose: only the payment gateway calls it.
+  /v1/plans:
+    $ref: phase-0.1/billing.yaml#/paths/plans
+  /v1/billing/subscription:
+    $ref: phase-0.1/billing.yaml#/paths/subscription
+  /v1/billing/subscription/cancel:
+    $ref: phase-0.1/billing.yaml#/paths/subscriptionCancel
+  /v1/billing/checkout:
+    $ref: phase-0.1/billing.yaml#/paths/billingCheckout
+  /v1/billing/invoices:
+    $ref: phase-0.1/billing.yaml#/paths/billingInvoices
+  /v1/billing/invoices/{id}:
+    $ref: phase-0.1/billing.yaml#/paths/billingInvoice
+  /v1/billing/payments:
+    $ref: phase-0.1/billing.yaml#/paths/billingPayments
+  /v1/customers:
+    $ref: phase-1/master-data.yaml#/paths/customers
+  /v1/customers/{id}:
+    $ref: phase-1/master-data.yaml#/paths/customer
+  /v1/vendors:
+    $ref: phase-1/master-data.yaml#/paths/vendors
+  /v1/vendors/{id}:
+    $ref: phase-1/master-data.yaml#/paths/vendor
+  /v1/items:
+    $ref: phase-1/master-data.yaml#/paths/items
+  /v1/items/{id}:
+    $ref: phase-1/master-data.yaml#/paths/item
+  /v1/tax-rates:
+    $ref: phase-1/master-data.yaml#/paths/taxRates
+  /v1/tax-rates/{id}:
+    $ref: phase-1/master-data.yaml#/paths/taxRate
+  /v1/currencies:
+    $ref: phase-1/master-data.yaml#/paths/currencies
+  /v1/accounts:
+    $ref: phase-1/gl.yaml#/paths/accounts
+  /v1/accounts/{id}:
+    $ref: phase-1/gl.yaml#/paths/account
+  /v1/gl/journal-entries:
+    $ref: phase-1/gl.yaml#/paths/journalEntries
+  /v1/gl/journal-entries/{id}:
+    $ref: phase-1/gl.yaml#/paths/journalEntry
+  /v1/gl/journal-entries/{id}/reverse:
+    $ref: phase-1/gl.yaml#/paths/journalEntryReverse
+  /v1/gl/periods:
+    $ref: phase-1/gl.yaml#/paths/periods
+  /v1/gl/periods/{id}/close:
+    $ref: phase-1/gl.yaml#/paths/periodClose
+  /v1/ar/invoices:
+    $ref: phase-1/ar.yaml#/paths/invoices
+  /v1/ar/invoices/{id}:
+    $ref: phase-1/ar.yaml#/paths/invoice
+  /v1/ar/invoices/{id}/post:
+    $ref: phase-1/ar.yaml#/paths/invoicePost
+  /v1/ar/invoices/{id}/void:
+    $ref: phase-1/ar.yaml#/paths/invoiceVoid
+  /v1/ar/payments:
+    $ref: phase-1/ar.yaml#/paths/payments
+  /v1/ar/payments/{id}:
+    $ref: phase-1/ar.yaml#/paths/payment
+  /v1/ap/invoices:
+    $ref: phase-1/ap.yaml#/paths/invoices
+  /v1/ap/invoices/{id}:
+    $ref: phase-1/ap.yaml#/paths/invoice
+  /v1/ap/invoices/{id}/post:
+    $ref: phase-1/ap.yaml#/paths/invoicePost
+  /v1/ap/invoices/{id}/void:
+    $ref: phase-1/ap.yaml#/paths/invoiceVoid
+  /v1/ap/payments:
+    $ref: phase-1/ap.yaml#/paths/payments
+  /v1/ap/payments/{id}:
+    $ref: phase-1/ap.yaml#/paths/payment
+  /v1/reports/trial-balance:
+    $ref: phase-1/reports.yaml#/paths/trialBalance
+  /v1/reports/profit-and-loss:
+    $ref: phase-1/reports.yaml#/paths/profitAndLoss
+  /v1/reports/balance-sheet:
+    $ref: phase-1/reports.yaml#/paths/balanceSheet
+  /v1/reports/ar-aging:
+    $ref: phase-1/reports.yaml#/paths/arAging
+  /v1/reports/ap-aging:
+    $ref: phase-1/reports.yaml#/paths/apAging
+  /v1/notification-settings:
+    $ref: phase-1/notifications.yaml#/paths/notificationSettings
+
 components:
   securitySchemes:
     UserJWT:

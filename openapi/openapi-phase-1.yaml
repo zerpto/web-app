@@ -1,0 +1,142 @@
+# Phase 1 only: finance core (master data, GL, AR, AP, reports, notifications). Same shared parts as
+# openapi.yaml.
+
+openapi: 3.0.3
+info:
+  title: Zerpto ERP API - Phase 1
+  version: 1.0.0-draft
+  description: 'Contract-first API for the ERP. This file is the single source of truth: the TypeScript
+    SDK is
+
+    generated from it and the Django backend is tested against it.
+
+
+    **Status: DRAFT.** Not yet reconciled with the earlier endpoint discussion.
+
+
+    ## Conventions
+
+    - **Auth:** `Authorization: Bearer <api key>`. The tenant comes from the key, so it never appears
+    in URLs.
+
+    - **Visibility:** each operation has `x-visibility: public` (paid API) or `internal` (web app only).
+
+    - **IDs:** prefixed strings such as `cus_...` and `inv_...`.
+
+    - **Money:** decimal strings, never floats. Documents carry one `currency`; standalone amounts use
+    `Money`.
+
+    - **Dates:** `YYYY-MM-DD`. Timestamps are ISO 8601 in UTC.
+
+    - **Pagination:** `?limit=&cursor=`, returning `{data, next_cursor}`.
+
+    - **Errors:** one envelope, `{error: {code, message, field, request_id}}`. Branch on `code`.
+
+    - **Idempotency:** send `Idempotency-Key` on POSTs that create or post financial records.
+
+    - **Rate limits:** every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.
+
+    - **Versioning:** `/v1` only gains optional fields. Removing or renaming anything needs `/v2`.
+
+    '
+servers:
+- url: https://api.example.com
+  description: Production (placeholder host)
+- url: https://api.staging.example.com
+  description: Staging (placeholder host)
+security:
+- ApiKeyAuth: []
+tags:
+- name: Master Data
+  description: Customers, vendors, items, tax rates. Phase 1.
+- name: General Ledger
+  description: Chart of accounts, journal entries, periods. Schema locked in Phase 0.
+- name: Accounts Receivable
+  description: Sales invoices and customer payments. Phase 1.
+- name: Accounts Payable
+  description: Vendor bills and vendor payments. Phase 1.
+- name: Reports
+  description: Financial reports. Phase 1.
+- name: Notifications
+  description: Email notification settings. Phase 1.
+paths:
+  /v1/customers:
+    $ref: phase-1/master-data.yaml#/paths/customers
+  /v1/customers/{id}:
+    $ref: phase-1/master-data.yaml#/paths/customer
+  /v1/vendors:
+    $ref: phase-1/master-data.yaml#/paths/vendors
+  /v1/vendors/{id}:
+    $ref: phase-1/master-data.yaml#/paths/vendor
+  /v1/items:
+    $ref: phase-1/master-data.yaml#/paths/items
+  /v1/items/{id}:
+    $ref: phase-1/master-data.yaml#/paths/item
+  /v1/tax-rates:
+    $ref: phase-1/master-data.yaml#/paths/taxRates
+  /v1/tax-rates/{id}:
+    $ref: phase-1/master-data.yaml#/paths/taxRate
+  /v1/currencies:
+    $ref: phase-1/master-data.yaml#/paths/currencies
+  /v1/accounts:
+    $ref: phase-1/gl.yaml#/paths/accounts
+  /v1/accounts/{id}:
+    $ref: phase-1/gl.yaml#/paths/account
+  /v1/gl/journal-entries:
+    $ref: phase-1/gl.yaml#/paths/journalEntries
+  /v1/gl/journal-entries/{id}:
+    $ref: phase-1/gl.yaml#/paths/journalEntry
+  /v1/gl/journal-entries/{id}/reverse:
+    $ref: phase-1/gl.yaml#/paths/journalEntryReverse
+  /v1/gl/periods:
+    $ref: phase-1/gl.yaml#/paths/periods
+  /v1/gl/periods/{id}/close:
+    $ref: phase-1/gl.yaml#/paths/periodClose
+  /v1/ar/invoices:
+    $ref: phase-1/ar.yaml#/paths/invoices
+  /v1/ar/invoices/{id}:
+    $ref: phase-1/ar.yaml#/paths/invoice
+  /v1/ar/invoices/{id}/post:
+    $ref: phase-1/ar.yaml#/paths/invoicePost
+  /v1/ar/invoices/{id}/void:
+    $ref: phase-1/ar.yaml#/paths/invoiceVoid
+  /v1/ar/payments:
+    $ref: phase-1/ar.yaml#/paths/payments
+  /v1/ar/payments/{id}:
+    $ref: phase-1/ar.yaml#/paths/payment
+  /v1/ap/invoices:
+    $ref: phase-1/ap.yaml#/paths/invoices
+  /v1/ap/invoices/{id}:
+    $ref: phase-1/ap.yaml#/paths/invoice
+  /v1/ap/invoices/{id}/post:
+    $ref: phase-1/ap.yaml#/paths/invoicePost
+  /v1/ap/invoices/{id}/void:
+    $ref: phase-1/ap.yaml#/paths/invoiceVoid
+  /v1/ap/payments:
+    $ref: phase-1/ap.yaml#/paths/payments
+  /v1/ap/payments/{id}:
+    $ref: phase-1/ap.yaml#/paths/payment
+  /v1/reports/trial-balance:
+    $ref: phase-1/reports.yaml#/paths/trialBalance
+  /v1/reports/profit-and-loss:
+    $ref: phase-1/reports.yaml#/paths/profitAndLoss
+  /v1/reports/balance-sheet:
+    $ref: phase-1/reports.yaml#/paths/balanceSheet
+  /v1/reports/ar-aging:
+    $ref: phase-1/reports.yaml#/paths/arAging
+  /v1/reports/ap-aging:
+    $ref: phase-1/reports.yaml#/paths/apAging
+  /v1/notification-settings:
+    $ref: phase-1/notifications.yaml#/paths/notificationSettings
+components:
+  securitySchemes:
+    UserJWT:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `role`
+        claims. Change tenant with `POST /v1/auth/switch-tenant`.
+    ApiKeyAuth:
+      type: http
+      scheme: bearer
+      description: Tenant API key, e.g. `erp_live_...` or `erp_test_...`.
