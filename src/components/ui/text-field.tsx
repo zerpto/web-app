@@ -1,0 +1,75 @@
+import { Description, Field, Input, Label } from "@headlessui/react";
+import { ExclamationCircleIcon } from "@heroicons/react/16/solid";
+import clsx from "clsx";
+
+export type TextFieldProps = Omit<React.ComponentProps<"input">, "className"> & {
+  label: string;
+  error?: string;
+  hint?: React.ReactNode;
+  icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  /** Rendered inside the input on the right (e.g. a show/hide toggle). */
+  trailing?: React.ReactNode;
+  /** Rendered on the right of the label (e.g. a "Forgot password?" link). */
+  labelAction?: React.ReactNode;
+  children?: React.ReactNode;
+};
+
+export function TextField({
+  label,
+  error,
+  hint,
+  icon: Icon,
+  trailing,
+  labelAction,
+  children,
+  ...props
+}: TextFieldProps) {
+  return (
+    <Field className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+          {label}
+        </Label>
+        {labelAction}
+      </div>
+
+      <div className="relative">
+        {Icon && (
+          <Icon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
+          />
+        )}
+        <Input
+          {...props}
+          invalid={Boolean(error)}
+          className={clsx(
+            "block w-full rounded-lg bg-white px-3.5 py-2.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
+            "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600",
+            "data-invalid:ring-danger-500 data-invalid:data-focus:ring-danger-500",
+            "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500 dark:data-focus:ring-brand-400 dark:data-invalid:ring-danger-400",
+            Icon && "pl-11",
+            trailing && "pr-11",
+          )}
+        />
+        {trailing && (
+          <div className="absolute inset-y-0 right-0 flex items-center pr-1.5">{trailing}</div>
+        )}
+      </div>
+
+      {children}
+
+      {error ? (
+        <Description
+          role="alert"
+          className="flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+        >
+          <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
+          {error}
+        </Description>
+      ) : hint ? (
+        <Description className="text-sm text-zinc-500 dark:text-zinc-400">{hint}</Description>
+      ) : null}
+    </Field>
+  );
+}

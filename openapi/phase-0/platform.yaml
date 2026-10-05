@@ -1,0 +1,686 @@
+# Platform: health, tenant, users, roles, API keys, usage. Built in Phase 0.
+
+paths:
+  health:
+    get:
+      operationId: getHealth
+      summary: Health check
+      tags:
+      - Platform
+      x-visibility: public
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Health'
+  tenant:
+    get:
+      operationId: getTenant
+      summary: Get current tenant
+      tags:
+      - Platform
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Tenant'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateTenant
+      summary: Update tenant settings
+      tags:
+      - Platform
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TenantUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Tenant'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  tenants:
+    post:
+      operationId: createTenant
+      summary: Create a tenant
+      description: |
+        Used by the web app during onboarding, after registration. The caller becomes the owner
+        of the new tenant and gets a new token pair scoped to it (as with
+        `POST /v1/auth/switch-tenant`); the previous refresh token is revoked.
+        Omitted `base_currency`, `timezone` and `fiscal_year_start_month` default to `IDR`,
+        `Asia/Jakarta` and `1`. Error codes: `invalid_timezone`, `tax_id_taken`.
+      tags:
+      - Platform
+      x-visibility: internal
+      security:
+      - UserJWT: []
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TenantInput'
+      responses:
+        '201':
+          description: Tenant created, tokens scoped to it
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TenantCreateResponse'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  users:
+    get:
+      operationId: listUsers
+      summary: List users
+      tags:
+      - Platform
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/User'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createUser
+      summary: Create user
+      tags:
+      - Platform
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/UserInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/User'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  user:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getUser
+      summary: Get User
+      tags:
+      - Platform
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/User'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateUser
+      summary: Update User
+      tags:
+      - Platform
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/User'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: deactivateUser
+      summary: Deactivate User
+      tags:
+      - Platform
+      x-visibility: internal
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  roles:
+    get:
+      operationId: listRoles
+      summary: List roles and permissions
+      tags:
+      - Platform
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Role'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apiKeys:
+    get:
+      operationId: listApiKeys
+      summary: List API keys (secrets masked)
+      tags:
+      - Platform
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/ApiKey'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createApiKey
+      summary: Create API key
+      tags:
+      - Platform
+      x-visibility: internal
+      description: The `secret` is shown once and cannot be retrieved later.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApiKeyInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApiKeyWithSecret'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apiKey:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    delete:
+      operationId: revokeApiKey
+      summary: Revoke API key
+      tags:
+      - Platform
+      x-visibility: internal
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apiKeyRotate:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: rotateApiKey
+      summary: Rotate API key
+      tags:
+      - Platform
+      x-visibility: internal
+      description: Issues a new secret and revokes the old one.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApiKeyWithSecret'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  usage:
+    get:
+      operationId: getUsage
+      summary: Usage and rate-limit status for the calling key
+      tags:
+      - Platform
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Usage'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  Health:
+    type: object
+    required:
+    - status
+    properties:
+      status:
+        type: string
+        enum:
+        - ok
+  Tenant:
+    type: object
+    required:
+    - id
+    - name
+    - base_currency
+    - timezone
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name:
+        type: string
+      legal_name:
+        type: string
+      tax_id:
+        type: string
+        description: NPWP.
+        nullable: true
+      address:
+        $ref: ../common/schemas.yaml#/Address
+      base_currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      timezone:
+        type: string
+        example: Asia/Jakarta
+      fiscal_year_start_month:
+        type: integer
+        minimum: 1
+        maximum: 12
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  TenantInput:
+    type: object
+    required:
+    - name
+    properties:
+      name:
+        type: string
+      legal_name:
+        type: string
+      tax_id:
+        type: string
+        description: NPWP.
+        nullable: true
+      address:
+        $ref: ../common/schemas.yaml#/Address
+      base_currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      timezone:
+        type: string
+        example: Asia/Jakarta
+      fiscal_year_start_month:
+        type: integer
+        minimum: 1
+        maximum: 12
+  TenantCreateResponse:
+    allOf:
+    - $ref: auth.yaml#/schemas/TokenPair
+    - type: object
+      required:
+      - tenant
+      properties:
+        tenant:
+          $ref: '#/schemas/Tenant'
+  TenantUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name:
+        type: string
+      legal_name:
+        type: string
+      tax_id:
+        type: string
+        description: NPWP.
+        nullable: true
+      address:
+        $ref: ../common/schemas.yaml#/Address
+      timezone:
+        type: string
+        example: Asia/Jakarta
+      fiscal_year_start_month:
+        type: integer
+        minimum: 1
+        maximum: 12
+  User:
+    type: object
+    required:
+    - id
+    - email
+    - name
+    - role_id
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      email:
+        type: string
+        format: email
+      name:
+        type: string
+      role_id:
+        type: string
+      status:
+        type: string
+        enum:
+        - invited
+        - active
+        - deactivated
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  UserInput:
+    type: object
+    required:
+    - email
+    - name
+    - role_id
+    properties:
+      email:
+        type: string
+        format: email
+      name:
+        type: string
+      role_id:
+        type: string
+  UserUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name:
+        type: string
+      role_id:
+        type: string
+  Role:
+    type: object
+    required:
+    - id
+    - name
+    - permissions
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name:
+        type: string
+        example: accountant
+      permissions:
+        type: array
+        items:
+          type: string
+          example: ar.invoices.post
+  ApiKey:
+    type: object
+    required:
+    - id
+    - name
+    - mode
+    - prefix
+    - last4
+    - created_at
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name:
+        type: string
+      mode:
+        type: string
+        enum:
+        - live
+        - test
+      prefix:
+        type: string
+        example: erp_live_
+      last4:
+        type: string
+        description: Last four characters of the secret.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      last_used_at:
+        type: string
+        format: date-time
+        nullable: true
+      revoked_at:
+        type: string
+        format: date-time
+        nullable: true
+  ApiKeyInput:
+    type: object
+    required:
+    - name
+    - mode
+    properties:
+      name:
+        type: string
+      mode:
+        type: string
+        enum:
+        - live
+        - test
+  ApiKeyWithSecret:
+    type: object
+    required:
+    - id
+    - name
+    - mode
+    - secret
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name:
+        type: string
+      mode:
+        type: string
+        enum:
+        - live
+        - test
+      prefix:
+        type: string
+        example: erp_live_
+      last4:
+        type: string
+        description: Last four characters of the secret.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      last_used_at:
+        type: string
+        format: date-time
+        nullable: true
+      revoked_at:
+        type: string
+        format: date-time
+        nullable: true
+      secret:
+        type: string
+        description: Full key. Returned only once, on create or rotate.
+  Usage:
+    type: object
+    required:
+    - period_start
+    - period_end
+    - request_count
+    - rate_limit
+    properties:
+      period_start:
+        type: string
+        format: date
+      period_end:
+        type: string
+        format: date
+      request_count:
+        type: integer
+      rate_limit:
+        type: object
+        properties:
+          limit:
+            type: integer
+          remaining:
+            type: integer
+          reset_at:
+            type: string
+            format: date-time

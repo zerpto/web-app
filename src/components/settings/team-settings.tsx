@@ -1,0 +1,482 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
+import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
+import {
+  EnvelopeIcon,
+  NoSymbolIcon,
+  PencilSquareIcon,
+  UserIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
+import { useFormatter, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { SelectField, type SelectOption } from "@/components/ui/select-field";
+import { TextField } from "@/components/ui/text-field";
+import { deactivateUser, inviteUser, updateUser } from "@/lib/api/platform-api";
+import { $api } from "@/lib/api/query";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import type { components } from "@/lib/api/schema";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { initials } from "@/lib/text";
+import {
+  createEditUserSchema,
+  createInviteUserSchema,
+  type EditUserValues,
+  type InviteUserValues,
+} from "@/lib/validations/platform";
+
+type User = components["schemas"]["User"];
+
+const PAGE_SIZE = 25;
+const USERS_KEY = ["get", "/v1/users"];
+
+const statusTones = {
+  active: "success",
+  invited: "brand",
+  deactivated: "neutral",
+} as const;
+
+const statusLabels = {
+  active: "statusActive",
+  invited: "statusInvited",
+  deactivated: "statusDeactivated",
+} as const;
+
+/** GET/POST /v1/users, PATCH/DELETE /v1/users/{id}, GET /v1/roles. */
+export function TeamSettings() {
+  const t = useTranslations("team");
+  const tc = useTranslations("common");
+  const format = useFormatter();
+  const me = $api.useQuery("get", "/v1/auth/me");
+  const roles = $api.useQuery("get", "/v1/roles");
+  const users = useCursorList("/v1/users", PAGE_SIZE);
+
+  const [inviting, setInviting] = useState(false);
+  const [editing, setEditing] = useState<User | null>(null);
+  const [deactivating, setDeactivating] = useState<User | null>(null);
+
+  const roleOptions: SelectOption<string>[] = useMemo(
+    () =>
+      (roles.data?.data ?? []).map((role) => ({
+        value: role.id,
+        // Role names come from the API in lowercase, e.g. "accountant".
+        label: role.name.charAt(0).toUpperCase() + role.name.slice(1),
+      })),
+    [roles.data],
+  );
+  const roleName = (id: string) => roleOptions.find((role) => role.value === id)?.label ?? id;
+  const rows = users.data?.pages.flatMap((page) => page.data) ?? [];
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Button onClick={() => setInviting(true)}>
+            <UserPlusIcon aria-hidden="true" className="size-5" />
+            {t("invite")}
+          </Button>
+        }
+      />
+
+      <Card className="overflow-hidden">
+        {users.isPending ? (
+          <TableSkeleton />
+        ) : users.isError ? (
+          <QueryError error={users.error} onRetry={() => users.refetch()} />
+        ) : rows.length === 0 ? (
+          <EmptyState icon={UsersIcon} title={t("empty")} description={t("emptyBody")} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
+              <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <tr>
+                  <th scope="col" className="px-6 py-3">{t("member")}</th>
+                  <th scope="col" className="px-6 py-3">{t("role")}</th>
+                  <th scope="col" className="hidden px-6 py-3 sm:table-cell">{t("status")}</th>
+                  <th scope="col" className="hidden px-6 py-3 md:table-cell">{t("joined")}</th>
+                  <th scope="col" className="px-6 py-3">
+                    <span className="sr-only">{tc("actions")}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                {rows.map((user) => {
+                  const isMe = user.id === me.data?.user.id;
+                  return (
+                    <tr key={user.id} className="hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
+                            {initials(user.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
+                              <span className="truncate">{user.name}</span>
+                              {isMe && <Badge>{tc("you")}</Badge>}
+                            </p>
+                            <p className="truncate text-zinc-500 dark:text-zinc-400">{user.email}</p>
+                            {/* On small screens the status column is hidden; show it here. */}
+                            <Badge tone={statusTones[user.status]} className="mt-1 sm:hidden">
+                              {t(statusLabels[user.status])}
+                            </Badge>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-zinc-700 capitalize dark:text-zinc-300">
+                        {roleName(user.role_id)}
+                      </td>
+                      <td className="hidden px-6 py-4 sm:table-cell">
+                        <Badge tone={statusTones[user.status]}>
+                          {t(statusLabels[user.status])}
+                        </Badge>
+                      </td>
+                      <td className="hidden px-6 py-4 text-zinc-500 md:table-cell dark:text-zinc-400">
+                        {user.created_at &&
+                          format.dateTime(new Date(user.created_at), { dateStyle: "medium" })}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {user.status !== "deactivated" && (
+                          <RowActions
+                            label={tc("actions")}
+                            onEdit={() => setEditing(user)}
+                            onDeactivate={isMe ? undefined : () => setDeactivating(user)}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {users.hasNextPage && (
+          <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={users.isFetchingNextPage}
+              onClick={() => users.fetchNextPage()}
+            >
+              {tc("loadMore")}
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <InviteDialog open={inviting} onClose={() => setInviting(false)} roleOptions={roleOptions} />
+      <EditDialog user={editing} onClose={() => setEditing(null)} roleOptions={roleOptions} />
+      <DeactivateDialog user={deactivating} onClose={() => setDeactivating(null)} />
+    </div>
+  );
+}
+
+function RowActions({
+  label,
+  onEdit,
+  onDeactivate,
+}: {
+  label: string;
+  onEdit: () => void;
+  onDeactivate?: () => void;
+}) {
+  const t = useTranslations("team");
+
+  return (
+    <Menu>
+      <MenuButton
+        aria-label={label}
+        className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+      >
+        <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
+      </MenuButton>
+      <MenuItems
+        anchor="bottom end"
+        transition
+        className="z-50 w-44 origin-top-right rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:4px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
+      >
+        <MenuItem>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+          >
+            <PencilSquareIcon aria-hidden="true" className="size-4 text-zinc-400" />
+            {t("edit")}
+          </button>
+        </MenuItem>
+        {onDeactivate && (
+          <MenuItem>
+            <button
+              type="button"
+              onClick={onDeactivate}
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10"
+            >
+              <NoSymbolIcon aria-hidden="true" className="size-4" />
+              {t("deactivate")}
+            </button>
+          </MenuItem>
+        )}
+      </MenuItems>
+    </Menu>
+  );
+}
+
+function InviteDialog({
+  open,
+  onClose,
+  roleOptions,
+}: {
+  open: boolean;
+  onClose: () => void;
+  roleOptions: SelectOption<string>[];
+}) {
+  const t = useTranslations();
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createInviteUserSchema(tv), [tv]);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { name: "", email: "", roleId: "" },
+  });
+
+  function close() {
+    reset();
+    setFormError(null);
+    onClose();
+  }
+
+  async function onSubmit(values: InviteUserValues) {
+    setFormError(null);
+    const result = await inviteUser(values, idempotencyKey);
+
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      const message = errorMessage(result);
+      if (result.code === "email_taken") {
+        setError("email", { type: "server", message }, { shouldFocus: true });
+        return;
+      }
+      setFormError(
+        applyActionError(result, message, setError, {
+          name: "name",
+          email: "email",
+          role_id: "roleId",
+        }),
+      );
+      return;
+    }
+
+    setIdempotencyKey(newIdempotencyKey()); // Next invitation is a new request.
+    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    toast.success(t("team.invited", { email: values.email }));
+    close();
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={isSubmitting ? () => {} : close}
+      icon={UserPlusIcon}
+      title={t("team.inviteTitle")}
+      description={t("team.inviteBody")}
+    >
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {formError && <Alert>{formError}</Alert>}
+        <TextField
+          label={t("fields.fullName")}
+          placeholder={t("fields.fullNamePlaceholder")}
+          icon={UserIcon}
+          error={errors.name?.message}
+          {...register("name")}
+        />
+        <TextField
+          label={t("fields.email")}
+          type="email"
+          placeholder={t("fields.emailPlaceholder")}
+          icon={EnvelopeIcon}
+          error={errors.email?.message}
+          {...register("email")}
+        />
+        <Controller
+          name="roleId"
+          control={control}
+          render={({ field }) => (
+            <SelectField
+              label={t("team.role")}
+              placeholder={t("team.rolePlaceholder")}
+              value={field.value || undefined}
+              onChange={field.onChange}
+              options={roleOptions}
+              error={errors.roleId?.message}
+            />
+          )}
+        />
+        <DialogActions>
+          <Button variant="secondary" onClick={close} disabled={isSubmitting}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? t("team.inviteSubmitting") : t("team.inviteSubmit")}
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
+
+function EditDialog({
+  user,
+  onClose,
+  roleOptions,
+}: {
+  user: User | null;
+  onClose: () => void;
+  roleOptions: SelectOption<string>[];
+}) {
+  const t = useTranslations();
+
+  return (
+    <Dialog
+      open={user !== null}
+      onClose={onClose}
+      icon={PencilSquareIcon}
+      title={user ? t("team.editTitle", { name: user.name }) : ""}
+      description={t("team.editBody")}
+    >
+      {/* Keyed so the form re-initializes for each user. */}
+      {user && <EditForm key={user.id} user={user} onClose={onClose} roleOptions={roleOptions} />}
+    </Dialog>
+  );
+}
+
+function EditForm({
+  user,
+  onClose,
+  roleOptions,
+}: {
+  user: User;
+  onClose: () => void;
+  roleOptions: SelectOption<string>[];
+}) {
+  const t = useTranslations();
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createEditUserSchema(tv), [tv]);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting, isDirty },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { name: user.name, roleId: user.role_id },
+  });
+
+  async function onSubmit(values: EditUserValues) {
+    setFormError(null);
+    const result = await updateUser(user.id, values);
+
+    if (!result.ok) {
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          name: "name",
+          role_id: "roleId",
+        }),
+      );
+      return;
+    }
+
+    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    toast.success(t("team.updated", { name: values.name }));
+    onClose();
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      {formError && <Alert>{formError}</Alert>}
+      <TextField
+        label={t("fields.fullName")}
+        icon={UserIcon}
+        error={errors.name?.message}
+        {...register("name")}
+      />
+      <Controller
+        name="roleId"
+        control={control}
+        render={({ field }) => (
+          <SelectField
+            label={t("team.role")}
+            value={field.value}
+            onChange={field.onChange}
+            options={roleOptions}
+            error={errors.roleId?.message}
+          />
+        )}
+      />
+      <DialogActions>
+        <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+          {t("common.cancel")}
+        </Button>
+        <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
+          {isSubmitting ? t("common.saving") : t("common.save")}
+        </Button>
+      </DialogActions>
+    </form>
+  );
+}
+
+function DeactivateDialog({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const t = useTranslations("team");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+
+  return (
+    <ConfirmDialog
+      open={user !== null}
+      onClose={onClose}
+      title={user ? t("deactivateTitle", { name: user.name }) : ""}
+      description={t("deactivateBody")}
+      confirmLabel={t("deactivateSubmit")}
+      onConfirm={async () => {
+        if (!user) return true;
+        const result = await deactivateUser(user.id);
+        if (!result.ok) {
+          toast.error(errorMessage(result));
+          return false;
+        }
+        await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+        toast.success(t("deactivated", { name: user.name }));
+        return true;
+      }}
+    />
+  );
+}

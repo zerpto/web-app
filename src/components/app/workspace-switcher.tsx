@@ -1,0 +1,125 @@
+"use client";
+
+import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from "@headlessui/react";
+import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
+import { PlusIcon } from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
+import { $api } from "@/lib/api/query";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { switchTenant } from "@/lib/auth/auth-api";
+import { ONBOARDING_PATH } from "@/lib/auth/constants";
+
+export function WorkspaceAvatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      className={
+        className ??
+        "grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-brand-700 text-sm font-semibold text-white shadow-sm"
+      }
+    >
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** GET /v1/auth/tenants + POST /v1/auth/switch-tenant. */
+export function WorkspaceSwitcher() {
+  const t = useTranslations("shell");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const me = $api.useQuery("get", "/v1/auth/me");
+  const tenants = $api.useQuery("get", "/v1/auth/tenants");
+  const [switching, setSwitching] = useState<string | null>(null);
+
+  async function select(tenantId: string) {
+    setSwitching(tenantId);
+    const result = await switchTenant(tenantId);
+    setSwitching(null);
+
+    if (!result.ok) {
+      toast.error(t("switchFailed"), { description: errorMessage(result) });
+      return;
+    }
+    // Everything cached belongs to the previous tenant: reset and refetch with the new token.
+    await queryClient.resetQueries();
+    toast.success(t("switched", { name: result.data.name }));
+  }
+
+  const tenant = me.data?.tenant;
+
+  return (
+    <Menu>
+      <MenuButton
+        aria-label={t("switchWorkspace")}
+        className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-zinc-200/60 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5"
+      >
+        {tenant ? (
+          <WorkspaceAvatar name={tenant.name} />
+        ) : (
+          <span className="size-8 animate-pulse rounded-lg bg-zinc-200 dark:bg-white/10" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">
+            {tenant?.name ?? " "}
+          </span>
+          <span className="block truncate text-xs text-zinc-500 capitalize dark:text-zinc-400">
+            {tenant?.role ?? " "}
+          </span>
+        </span>
+        <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+      </MenuButton>
+
+      <MenuItems
+        anchor="bottom start"
+        transition
+        className="z-50 w-(--button-width) min-w-64 origin-top-left rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
+      >
+        <p className="px-2.5 pt-2 pb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          {t("workspaces")}
+        </p>
+        {tenants.data?.data.map((membership) => (
+          <MenuItem key={membership.tenant_id} disabled={membership.is_active || switching !== null}>
+            <button
+              type="button"
+              onClick={() => select(membership.tenant_id)}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm data-disabled:cursor-default data-focus:bg-zinc-100 dark:data-focus:bg-white/5"
+            >
+              <WorkspaceAvatar
+                name={membership.name}
+                className="grid size-6 shrink-0 place-items-center rounded-md bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium text-zinc-900 dark:text-white">
+                  {membership.name}
+                </span>
+                <span className="block text-xs text-zinc-500 capitalize">{membership.role}</span>
+              </span>
+              {switching === membership.tenant_id ? (
+                <Spinner className="size-4 text-zinc-400" />
+              ) : (
+                membership.is_active && (
+                  <CheckIcon aria-hidden="true" className="size-4 text-brand-600 dark:text-brand-400" />
+                )
+              )}
+            </button>
+          </MenuItem>
+        ))}
+        <MenuSeparator className="my-1 h-px bg-zinc-200 dark:bg-white/10" />
+        <MenuItem>
+          <Link
+            href={ONBOARDING_PATH}
+            className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+          >
+            <PlusIcon aria-hidden="true" className="size-5 text-zinc-400" />
+            {t("createWorkspace")}
+          </Link>
+        </MenuItem>
+      </MenuItems>
+    </Menu>
+  );
+}

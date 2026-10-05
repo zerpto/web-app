@@ -1,1 +1,46 @@
 @AGENTS.md
+
+# Project Rules
+
+## Tech stack (mandatory)
+
+| Concern | Use |
+| --- | --- |
+| Framework | Next.js (latest, App Router) |
+| Styling | Tailwind CSS (latest version) |
+| UI primitives (dialogs, menus, tabs, etc.) | Headless UI (`@headlessui/react`) |
+| Icons | Heroicons (`@heroicons/react`) |
+| Package manager | pnpm (`pnpm add`, `pnpm dlx`, `pnpm dev`) |
+
+Do not substitute other frameworks, CSS libraries, component kits, icon sets, or package managers. Never use `npm install`/`npx`/`yarn`, and never commit a `package-lock.json` or `yarn.lock`.
+
+## Working rules
+
+1. **Prefer CLI over hand-writing boilerplate.**
+   - Scaffold projects, directories, and files with commands (e.g. `pnpm create next-app@latest`, `pnpm dlx <generator>`, `mkdir -p`).
+   - Only write files by hand when no command can produce them.
+
+2. **Don't reinvent the wheel.**
+   - Before writing custom code for a common problem (forms, validation, dates, data fetching, tables, auth, etc.), use a popular, actively maintained library.
+   - Install the latest stable version with `pnpm add` (`pnpm add -D` for dev tools).
+   - pnpm blocks dependency build scripts by default. If an install reports ignored builds, decide per package with `pnpm approve-builds` (recorded under `allowBuilds` in `pnpm-workspace.yaml`); don't approve all blindly.
+   - Skip libraries that are unmaintained or unpopular.
+
+3. **API access goes through the generated client.**
+   - The OpenAPI spec is vendored in `openapi/` (copied from the `com.zerpto.openapi` repo; generated from `openapi-phase-0.yaml`). After updating it, run `pnpm api:gen` to regenerate `src/lib/api/schema.d.ts`. Never edit that file by hand.
+   - The browser calls the API directly via `api` (`src/lib/api/client.ts`) or the `$api` TanStack Query hooks (`src/lib/api/query.ts`). Don't call `fetch` by hand; the client's middleware attaches the Bearer token and handles refresh.
+   - Cursor-paginated lists (`{data, next_cursor}`) use `useCursorList` (`src/lib/api/use-cursor-list.ts`), not `$api.useInfiniteQuery` (it sends `cursor=0`).
+   - Mutations go in `src/lib/api/platform-api.ts` / `src/lib/auth/auth-api.ts` and return `ActionResult`. Show errors with `useApiErrorMessage()`.
+   - Send `Idempotency-Key` where the spec lists it; rotate the key after a 4xx (`shouldRotateIdempotencyKey`).
+   - Tokens live in Web Storage via `src/lib/auth/token-store.ts` only. Never read or write them anywhere else, and never log them.
+   - Signed-in pages go under `src/app/(app)/` (the layout adds the sidebar shell and `<RequireSession>`); auth pages go under `src/app/(auth)/`.
+   - `NEXT_PUBLIC_API_BASE_URL` is set in `.env` (template: `.env.example`).
+
+4. **All UI text is translated (English + Bahasa Indonesia).**
+   - Uses next-intl. Never hard-code user-facing strings; add keys to both `messages/en.json` and `messages/id.json` (same keys; `en.json` is the type source, so missing keys fail `tsc`).
+   - Client: `useTranslations`; server: `getTranslations`; page titles: `export const generateMetadata = pageMetadata("key")`.
+   - Zod schemas are factories taking `t` (`createXSchema(tv)` in `src/lib/validations/`), so validation messages are translated.
+   - Format dates and numbers with next-intl's `useFormatter`; pass `useNow()` to `relativeTime`.
+
+5. **Check the latest docs.**
+   - Tailwind and Next.js APIs change between major versions. Follow the current docs, not older patterns.

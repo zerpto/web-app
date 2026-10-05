@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Class-based dark mode, toggled by next-themes on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /*
+   * Semantic palettes — change these to rebrand the whole app.
+   *   brand:  Indonesian red (merah). Primary actions, links, focus.
+   *   accent: green. Success states and highlights.
+   *   danger: amber. Errors and warnings, kept distinct from the red brand.
+   * White (putih) is the base surface.
+   */
+  --color-brand-50: oklch(97.1% 0.013 17.38);
+  --color-brand-100: oklch(93.6% 0.032 17.717);
+  --color-brand-200: oklch(88.5% 0.062 18.334);
+  --color-brand-300: oklch(80.8% 0.114 19.571);
+  --color-brand-400: oklch(70.4% 0.191 22.216);
+  --color-brand-500: oklch(63.7% 0.237 25.331);
+  --color-brand-600: oklch(57.7% 0.245 27.325);
+  --color-brand-700: oklch(50.5% 0.213 27.518);
+  --color-brand-800: oklch(44.4% 0.177 26.899);
+  --color-brand-900: oklch(39.6% 0.141 25.723);
+  --color-brand-950: oklch(25.8% 0.092 26.042);
+
+  --color-accent-50: oklch(97.9% 0.021 166.113);
+  --color-accent-100: oklch(95% 0.052 163.051);
+  --color-accent-200: oklch(90.5% 0.093 164.15);
+  --color-accent-300: oklch(84.5% 0.143 164.978);
+  --color-accent-400: oklch(76.5% 0.177 163.223);
+  --color-accent-500: oklch(69.6% 0.17 162.48);
+  --color-accent-600: oklch(59.6% 0.145 163.225);
+  --color-accent-700: oklch(50.8% 0.118 165.612);
+  --color-accent-800: oklch(43.2% 0.095 166.913);
+  --color-accent-900: oklch(37.8% 0.077 168.94);
+  --color-accent-950: oklch(26.2% 0.051 172.552);
+
+  --color-danger-50: oklch(98.7% 0.022 95.277);
+  --color-danger-100: oklch(96.2% 0.059 95.617);
+  --color-danger-200: oklch(92.4% 0.12 95.746);
+  --color-danger-300: oklch(87.9% 0.169 91.605);
+  --color-danger-400: oklch(82.8% 0.189 84.429);
+  --color-danger-500: oklch(76.9% 0.188 70.08);
+  --color-danger-600: oklch(66.6% 0.179 58.318);
+  --color-danger-700: oklch(55.5% 0.163 48.998);
+  --color-danger-800: oklch(47.3% 0.137 46.201);
+  --color-danger-900: oklch(41.4% 0.112 45.904);
+  --color-danger-950: oklch(27.9% 0.077 45.635);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  body {
+    @apply bg-white font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-brand-900 dark:bg-brand-500/30 dark:text-white;
+  }
 }

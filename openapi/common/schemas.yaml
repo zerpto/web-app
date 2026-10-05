@@ -1,0 +1,142 @@
+# Shared schemas. Referenced by every module.
+
+Decimal:
+  type: string
+  description: Decimal number as a string. Never a float.
+  pattern: ^-?\d+(\.\d+)?$
+  example: '1500000.00'
+CurrencyCode:
+  type: string
+  description: ISO 4217 currency code.
+  pattern: ^[A-Z]{3}$
+  example: IDR
+Money:
+  type: object
+  description: Standalone monetary amount. Inside documents that carry their own `currency`, amounts are
+    plain Decimal strings.
+  required:
+  - amount
+  - currency
+  properties:
+    amount:
+      $ref: '#/Decimal'
+    currency:
+      $ref: '#/CurrencyCode'
+NextCursor:
+  type: string
+  description: Pass as `cursor` to fetch the next page. Null on the last page.
+  nullable: true
+Address:
+  type: object
+  properties:
+    line1:
+      type: string
+    line2:
+      type: string
+      nullable: true
+    city:
+      type: string
+    province:
+      type: string
+    postal_code:
+      type: string
+    country:
+      type: string
+      description: ISO 3166-1 alpha-2.
+      example: ID
+Error:
+  type: object
+  required:
+  - error
+  properties:
+    error:
+      type: object
+      required:
+      - code
+      - message
+      - request_id
+      properties:
+        code:
+          type: string
+          description: Stable machine-readable code. Safe to branch on.
+          example: invoice_already_posted
+        message:
+          type: string
+          description: Human-readable explanation. May change; do not parse.
+        field:
+          type: string
+          description: Request field that caused the error, when applicable.
+          nullable: true
+        request_id:
+          type: string
+          description: Quote this when contacting support.
+InvoiceLine:
+  type: object
+  required:
+  - id
+  - description
+  - quantity
+  - unit_price
+  - account_id
+  - line_subtotal
+  - line_tax
+  - line_total
+  properties:
+    id:
+      type: string
+      description: Prefixed resource ID.
+      readOnly: true
+    item_id:
+      type: string
+      nullable: true
+    description:
+      type: string
+    quantity:
+      $ref: '#/Decimal'
+    unit_price:
+      $ref: '#/Decimal'
+    tax_rate_id:
+      type: string
+      nullable: true
+    account_id:
+      type: string
+      description: Revenue (AR) or expense (AP) account.
+    line_subtotal:
+      $ref: '#/Decimal'
+    line_tax:
+      $ref: '#/Decimal'
+    line_total:
+      $ref: '#/Decimal'
+InvoiceLineInput:
+  type: object
+  required:
+  - description
+  - quantity
+  - unit_price
+  properties:
+    item_id:
+      type: string
+      nullable: true
+    description:
+      type: string
+    quantity:
+      $ref: '#/Decimal'
+    unit_price:
+      $ref: '#/Decimal'
+    tax_rate_id:
+      type: string
+      description: Tax rate (e.g. PPN) applied to this line.
+      nullable: true
+    account_id:
+      type: string
+      description: Defaults from the item when omitted.
+PaymentAllocation:
+  type: object
+  required:
+  - invoice_id
+  - amount
+  properties:
+    invoice_id:
+      type: string
+    amount:
+      $ref: '#/Decimal'
