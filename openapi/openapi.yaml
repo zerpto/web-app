@@ -65,6 +65,22 @@ tags:
   description: Public plan catalogue. Phase 0.1.
 - name: Billing
   description: Subscription, checkout, invoices, payments and the gateway webhook. Phase 0.1.
+- name: Bank Reconciliation
+  description: Bank accounts, statement import, matching and reconciliation. Phase 2.
+- name: Webhooks
+  description: Signed event delivery to your endpoints. Phase 2.
+- name: Purchasing
+  description: Purchase orders, goods receipts and bills from PO. Phase 2.
+- name: Sales
+  description: Quotations, sales orders, deliveries and invoices from SO. Phase 2.
+- name: Inventory
+  description: Warehouses, stock, adjustments and transfers. Phase 2.
+- name: Approvals
+  description: Single-level approval by amount threshold. Phase 2.
+- name: Tax
+  description: Tax invoices, Coretax export, PPh 23 withholding. Phase 3.
+- name: Fixed Assets
+  description: Asset register, depreciation and disposal. Phase 3.
 paths:
   /v1/health:
     $ref: phase-0/platform.yaml#/paths/health
@@ -170,6 +186,150 @@ paths:
     $ref: phase-0.1/billing.yaml#/paths/billingPayments
   /v1/billing/gateway-webhook:
     $ref: phase-0.1/billing.yaml#/paths/gatewayWebhook
+  /v1/bank/accounts:
+    $ref: phase-2/bank.yaml#/paths/bankAccounts
+  /v1/bank/accounts/{id}:
+    $ref: phase-2/bank.yaml#/paths/bankAccount
+  /v1/bank/accounts/{id}/statements:
+    $ref: phase-2/bank.yaml#/paths/bankStatementUpload
+  /v1/bank/statements/{id}/lines:
+    $ref: phase-2/bank.yaml#/paths/bankStatementLines
+  /v1/bank/statement-lines/{id}/match:
+    $ref: phase-2/bank.yaml#/paths/bankStatementLineMatch
+  /v1/bank/statement-lines/{id}/unmatch:
+    $ref: phase-2/bank.yaml#/paths/bankStatementLineUnmatch
+  /v1/bank/reconciliations:
+    $ref: phase-2/bank.yaml#/paths/bankReconciliations
+  /v1/bank/reconciliations/{id}/complete:
+    $ref: phase-2/bank.yaml#/paths/bankReconciliationComplete
+  /v1/reports/bank-reconciliation:
+    $ref: phase-2/bank.yaml#/paths/bankReconciliationReport
+  /v1/webhooks:
+    $ref: phase-2/webhooks.yaml#/paths/webhooks
+  /v1/webhooks/{id}:
+    $ref: phase-2/webhooks.yaml#/paths/webhook
+  /v1/webhooks/{id}/rotate-secret:
+    $ref: phase-2/webhooks.yaml#/paths/webhookRotateSecret
+  /v1/webhooks/{id}/test:
+    $ref: phase-2/webhooks.yaml#/paths/webhookTest
+  /v1/webhooks/{id}/deliveries:
+    $ref: phase-2/webhooks.yaml#/paths/webhookDeliveries
+  /v1/webhook-event-types:
+    $ref: phase-2/webhooks.yaml#/paths/webhookEventTypes
+  /v1/purchasing/orders:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrders
+  /v1/purchasing/orders/{id}:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrder
+  /v1/purchasing/orders/{id}/submit:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrderSubmit
+  /v1/purchasing/orders/{id}/cancel:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrderCancel
+  /v1/purchasing/orders/{id}/close:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrderClose
+  /v1/purchasing/orders/{id}/bill:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseOrderBill
+  /v1/purchasing/receipts:
+    $ref: phase-2/purchasing.yaml#/paths/goodsReceipts
+  /v1/purchasing/receipts/{id}:
+    $ref: phase-2/purchasing.yaml#/paths/goodsReceipt
+  /v1/purchasing/receipts/{id}/post:
+    $ref: phase-2/purchasing.yaml#/paths/goodsReceiptPost
+  /v1/sales/quotations:
+    $ref: phase-2/sales.yaml#/paths/quotations
+  /v1/sales/quotations/{id}:
+    $ref: phase-2/sales.yaml#/paths/quotation
+  /v1/sales/quotations/{id}/convert:
+    $ref: phase-2/sales.yaml#/paths/quotationConvert
+  /v1/sales/orders:
+    $ref: phase-2/sales.yaml#/paths/salesOrders
+  /v1/sales/orders/{id}:
+    $ref: phase-2/sales.yaml#/paths/salesOrder
+  /v1/sales/orders/{id}/confirm:
+    $ref: phase-2/sales.yaml#/paths/salesOrderConfirm
+  /v1/sales/orders/{id}/cancel:
+    $ref: phase-2/sales.yaml#/paths/salesOrderCancel
+  /v1/sales/orders/{id}/invoice:
+    $ref: phase-2/sales.yaml#/paths/salesOrderInvoice
+  /v1/sales/deliveries:
+    $ref: phase-2/sales.yaml#/paths/deliveries
+  /v1/sales/deliveries/{id}/post:
+    $ref: phase-2/sales.yaml#/paths/deliveryPost
+  /v1/inventory/warehouses:
+    $ref: phase-2/inventory.yaml#/paths/warehouses
+  /v1/inventory/warehouses/{id}:
+    $ref: phase-2/inventory.yaml#/paths/warehouse
+  /v1/inventory/stock:
+    $ref: phase-2/inventory.yaml#/paths/stock
+  /v1/inventory/movements:
+    $ref: phase-2/inventory.yaml#/paths/stockMovements
+  /v1/inventory/adjustments:
+    $ref: phase-2/inventory.yaml#/paths/stockAdjustments
+  /v1/inventory/adjustments/{id}/post:
+    $ref: phase-2/inventory.yaml#/paths/stockAdjustmentPost
+  /v1/inventory/transfers:
+    $ref: phase-2/inventory.yaml#/paths/stockTransfers
+  /v1/inventory/transfers/{id}/post:
+    $ref: phase-2/inventory.yaml#/paths/stockTransferPost
+  /v1/reports/stock-card:
+    $ref: phase-2/inventory.yaml#/paths/stockCardReport
+  /v1/reports/inventory-valuation:
+    $ref: phase-2/inventory.yaml#/paths/inventoryValuationReport
+  /v1/approval-rules:
+    $ref: phase-2/approvals.yaml#/paths/approvalRules
+  /v1/approval-rules/{id}:
+    $ref: phase-2/approvals.yaml#/paths/approvalRule
+  /v1/approvals:
+    $ref: phase-2/approvals.yaml#/paths/approvals
+  /v1/approvals/{id}/approve:
+    $ref: phase-2/approvals.yaml#/paths/approvalApprove
+  /v1/approvals/{id}/reject:
+    $ref: phase-2/approvals.yaml#/paths/approvalReject
+  /v1/tax/settings:
+    $ref: phase-3/tax.yaml#/paths/taxSettings
+  /v1/tax/invoices:
+    $ref: phase-3/tax.yaml#/paths/taxInvoices
+  /v1/tax/invoices/{id}:
+    $ref: phase-3/tax.yaml#/paths/taxInvoice
+  /v1/tax/exports:
+    $ref: phase-3/tax.yaml#/paths/taxExports
+  /v1/tax/exports/{id}:
+    $ref: phase-3/tax.yaml#/paths/taxExport
+  /v1/tax/withholdings:
+    $ref: phase-3/tax.yaml#/paths/taxWithholdings
+  /v1/reports/ppn:
+    $ref: phase-3/tax.yaml#/paths/ppnReport
+  /v1/reports/pph-withholding:
+    $ref: phase-3/tax.yaml#/paths/pphWithholdingReport
+  /v1/assets/categories:
+    $ref: phase-3/assets.yaml#/paths/assetCategories
+  /v1/assets/categories/{id}:
+    $ref: phase-3/assets.yaml#/paths/assetCategory
+  /v1/assets:
+    $ref: phase-3/assets.yaml#/paths/assets
+  /v1/assets/{id}:
+    $ref: phase-3/assets.yaml#/paths/asset
+  /v1/assets/from-bill:
+    $ref: phase-3/assets.yaml#/paths/assetFromBill
+  /v1/assets/{id}/schedule:
+    $ref: phase-3/assets.yaml#/paths/assetSchedule
+  /v1/assets/depreciation-runs:
+    $ref: phase-3/assets.yaml#/paths/depreciationRuns
+  /v1/assets/depreciation-runs/{id}:
+    $ref: phase-3/assets.yaml#/paths/depreciationRun
+  /v1/assets/{id}/dispose:
+    $ref: phase-3/assets.yaml#/paths/assetDispose
+  /v1/reports/asset-register:
+    $ref: phase-3/assets.yaml#/paths/assetRegisterReport
+  /v1/billing/usage:
+    $ref: phase-3/usage-billing.yaml#/paths/billingUsage
+  /v1/billing/usage/history:
+    $ref: phase-3/usage-billing.yaml#/paths/billingUsageHistory
+  /v1/billing/api-plans:
+    $ref: phase-3/usage-billing.yaml#/paths/apiPlans
+  /v1/billing/api-plan:
+    $ref: phase-3/usage-billing.yaml#/paths/apiPlan
+  /v1/billing/usage-alerts:
+    $ref: phase-3/usage-billing.yaml#/paths/usageAlerts
 components:
   securitySchemes:
     UserJWT:

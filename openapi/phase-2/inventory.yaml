@@ -1,0 +1,850 @@
+# Inventory: warehouses, stock, movements, adjustments, transfers, valuation. Phase 2, internal at launch.
+# Items stay in Master Data; Phase 2 adds is_stocked and default_warehouse_id there.
+
+paths:
+  warehouses:
+    get:
+      operationId: listWarehouses
+      summary: List warehouses
+      tags:
+      - Inventory
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Warehouse'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createWarehouse
+      summary: Create warehouse
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: 'Error code: `code_taken`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/WarehouseInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Warehouse'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  warehouse:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getWarehouse
+      summary: Get warehouse
+      tags:
+      - Inventory
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Warehouse'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateWarehouse
+      summary: Update warehouse
+      tags:
+      - Inventory
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/WarehouseUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Warehouse'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: archiveWarehouse
+      summary: Archive warehouse
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: Archives instead of deleting. Not allowed while stock remains (`warehouse_not_empty`).
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stock:
+    get:
+      operationId: listStock
+      summary: Stock on hand
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: Quantity per item and warehouse.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: item_id
+        in: query
+        required: false
+        description: Filter by item.
+        schema: &id001
+          type: string
+      - name: warehouse_id
+        in: query
+        required: false
+        description: Filter by warehouse.
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/StockLevel'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockMovements:
+    get:
+      operationId: listStockMovements
+      summary: Stock movement ledger
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: Read-only, append-only. Every movement comes from a posted document.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: item_id
+        in: query
+        required: false
+        description: Filter by item.
+        schema: *id001
+      - name: warehouse_id
+        in: query
+        required: false
+        description: Filter by warehouse.
+        schema: *id001
+      - name: type
+        in: query
+        required: false
+        description: Filter by movement type.
+        schema:
+          type: string
+          enum:
+          - receipt
+          - delivery
+          - adjustment
+          - transfer_in
+          - transfer_out
+      - name: date_from
+        in: query
+        required: false
+        description: On or after this date.
+        schema: &id002
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        description: On or before this date.
+        schema: *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/StockMovement'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockAdjustments:
+    get:
+      operationId: listStockAdjustments
+      summary: List stock adjustments
+      tags:
+      - Inventory
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - draft
+          - posted
+      - name: warehouse_id
+        in: query
+        required: false
+        description: Filter by warehouse.
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/StockAdjustment'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createStockAdjustment
+      summary: Create stock adjustment (stock opname)
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: Enter counted quantities; differences are computed against the system quantity at posting
+        time.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/StockAdjustmentInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/StockAdjustment'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockAdjustmentPost:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: postStockAdjustment
+      summary: Post adjustment to stock and GL
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: Updates stock and posts the difference between inventory and the adjustment account.
+        Fails with 422 if the period is closed.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/StockAdjustment'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockTransfers:
+    get:
+      operationId: listStockTransfers
+      summary: List warehouse transfers
+      tags:
+      - Inventory
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - draft
+          - posted
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/StockTransfer'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createStockTransfer
+      summary: Create warehouse transfer
+      tags:
+      - Inventory
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/StockTransferInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/StockTransfer'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockTransferPost:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: postStockTransfer
+      summary: Post transfer
+      tags:
+      - Inventory
+      x-visibility: internal
+      description: 'Moves stock between warehouses at the current average cost. No GL entry. Error code:
+        `insufficient_stock`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/StockTransfer'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  stockCardReport:
+    get:
+      operationId: getStockCard
+      summary: Stock card per item
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - name: item_id
+        in: query
+        required: true
+        description: Item.
+        schema: *id001
+      - name: warehouse_id
+        in: query
+        required: false
+        description: Limit to one warehouse. Defaults to all.
+        schema: *id001
+      - $ref: ../common/parameters.yaml#/StartDate
+      - $ref: ../common/parameters.yaml#/EndDate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/StockCard'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  inventoryValuationReport:
+    get:
+      operationId: getInventoryValuation
+      summary: Inventory valuation
+      tags:
+      - Reports
+      x-visibility: internal
+      description: Moving-average valuation. Its total equals the GL inventory account balance.
+      parameters:
+      - $ref: ../common/parameters.yaml#/AsOf
+      - name: warehouse_id
+        in: query
+        required: false
+        description: Limit to one warehouse.
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/InventoryValuation'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  Warehouse:
+    type: object
+    required:
+    - id
+    - code
+    - name
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      code: *id001
+      name: *id001
+      address:
+        $ref: ../common/schemas.yaml#/Address
+      status:
+        type: string
+        enum:
+        - active
+        - archived
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  WarehouseInput:
+    type: object
+    required:
+    - code
+    - name
+    properties:
+      code: *id001
+      name: *id001
+      address:
+        $ref: ../common/schemas.yaml#/Address
+  WarehouseUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name: *id001
+      address:
+        $ref: ../common/schemas.yaml#/Address
+  StockLevel:
+    type: object
+    required:
+    - item_id
+    - warehouse_id
+    - quantity
+    properties:
+      item_id: *id001
+      warehouse_id: *id001
+      quantity: &id003
+        $ref: ../common/schemas.yaml#/Decimal
+      average_cost:
+        allOf:
+        - *id003
+        description: Moving average. Absent until valuation is enabled.
+      value:
+        allOf:
+        - *id003
+        description: Quantity times average cost.
+  StockMovement:
+    type: object
+    required:
+    - id
+    - item_id
+    - warehouse_id
+    - date
+    - type
+    - quantity
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      item_id: *id001
+      warehouse_id: *id001
+      date: *id002
+      type:
+        type: string
+        enum:
+        - receipt
+        - delivery
+        - adjustment
+        - transfer_in
+        - transfer_out
+      quantity:
+        allOf:
+        - *id003
+        description: 'Signed: positive adds stock.'
+      unit_cost: *id003
+      value: *id003
+      running_quantity: *id003
+      source_type:
+        type: string
+        enum:
+        - goods_receipt
+        - delivery
+        - stock_adjustment
+        - stock_transfer
+      source_id: *id001
+  StockAdjustment:
+    type: object
+    required:
+    - id
+    - number
+    - warehouse_id
+    - date
+    - status
+    - lines
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      warehouse_id: *id001
+      date: *id002
+      reason:
+        type: string
+        nullable: true
+      status:
+        type: string
+        enum:
+        - draft
+        - posted
+      adjustment_account_id:
+        type: string
+        description: GL account for the difference. Defaults from tenant settings.
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - id
+          - item_id
+          - counted_quantity
+          properties:
+            id:
+              type: string
+              description: Prefixed resource ID.
+              readOnly: true
+            item_id: *id001
+            counted_quantity: *id003
+            system_quantity:
+              allOf:
+              - *id003
+              description: Set when posted.
+            difference: *id003
+            unit_cost: *id003
+      journal_entry_id:
+        type: string
+        nullable: true
+        description: Set once posted.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  StockAdjustmentInput:
+    type: object
+    required:
+    - warehouse_id
+    - date
+    - lines
+    properties:
+      warehouse_id: *id001
+      date: *id002
+      reason:
+        type: string
+        nullable: true
+      adjustment_account_id: *id001
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - item_id
+          - counted_quantity
+          properties:
+            item_id: *id001
+            counted_quantity: *id003
+  StockTransfer:
+    type: object
+    required:
+    - id
+    - number
+    - from_warehouse_id
+    - to_warehouse_id
+    - date
+    - status
+    - lines
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      from_warehouse_id: *id001
+      to_warehouse_id: *id001
+      date: *id002
+      status:
+        type: string
+        enum:
+        - draft
+        - posted
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - item_id
+          - quantity
+          properties:
+            item_id: *id001
+            quantity: *id003
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  StockTransferInput:
+    type: object
+    required:
+    - from_warehouse_id
+    - to_warehouse_id
+    - date
+    - lines
+    properties:
+      from_warehouse_id: *id001
+      to_warehouse_id: *id001
+      date: *id002
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - item_id
+          - quantity
+          properties:
+            item_id: *id001
+            quantity: *id003
+  StockCard:
+    type: object
+    required:
+    - item_id
+    - start_date
+    - end_date
+    - opening_quantity
+    - closing_quantity
+    - lines
+    properties:
+      item_id: *id001
+      start_date: *id002
+      end_date: *id002
+      opening_quantity: *id003
+      closing_quantity: *id003
+      lines:
+        type: array
+        items:
+          $ref: '#/schemas/StockMovement'
+  InventoryValuation:
+    type: object
+    required:
+    - as_of
+    - currency
+    - total
+    - lines
+    properties:
+      as_of: *id002
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      total: *id003
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - item_id
+          - warehouse_id
+          - quantity
+          - average_cost
+          - value
+          properties:
+            item_id: *id001
+            warehouse_id: *id001
+            quantity: *id003
+            average_cost: *id003
+            value: *id003

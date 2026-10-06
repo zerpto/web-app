@@ -15,7 +15,7 @@ export function PastDueBanner() {
 
   return (
     <div className="border-b border-danger-200 bg-danger-50 dark:border-danger-500/20 dark:bg-danger-500/10">
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-10">
+      <div className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-10">
         <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0 text-danger-600 dark:text-danger-400" />
         <p className="flex-1 text-danger-900 dark:text-danger-200">{t("body")}</p>
         <Link

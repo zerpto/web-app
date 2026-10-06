@@ -80,3 +80,18 @@ export function isSafePaymentUrl(url: string) {
     return false;
   }
 }
+
+/** POST /v1/billing/api-plan. Upgrades apply now; downgrades at the end of the period. */
+export function changeApiPlan(planId: string, idempotencyKey: string) {
+  return callApi(() =>
+    api.POST("/v1/billing/api-plan", {
+      params: { header: { "Idempotency-Key": idempotencyKey } },
+      body: { plan_id: planId },
+    }),
+  );
+}
+
+/** PATCH /v1/billing/usage-alerts. Only the fields passed are changed. */
+export function updateUsageAlerts(body: Schemas["UsageAlertSettingsUpdate"]) {
+  return callApi(() => api.PATCH("/v1/billing/usage-alerts", { body }));
+}

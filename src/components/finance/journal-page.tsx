@@ -20,7 +20,20 @@ import { JournalBadge } from "./status-badges";
 
 type Entry = components["schemas"]["JournalEntry"];
 type Source = Entry["source"];
-const SOURCES: Source[] = ["manual", "ar_invoice", "ar_payment", "ap_invoice", "ap_payment"];
+const SOURCES: Source[] = [
+  "manual",
+  "ar_invoice",
+  "ar_payment",
+  "ap_invoice",
+  "ap_payment",
+  "goods_receipt",
+  "delivery",
+  "stock_adjustment",
+  "bank_adjustment",
+  "asset_depreciation",
+  "asset_disposal",
+  "tax_withholding",
+];
 
 export function entryTotal(entry: Pick<Entry, "lines">) {
   return entry.lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0));

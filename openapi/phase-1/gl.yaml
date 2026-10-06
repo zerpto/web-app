@@ -208,6 +208,13 @@ paths:
           - ar_payment
           - ap_invoice
           - ap_payment
+          - goods_receipt
+          - delivery
+          - stock_adjustment
+          - bank_adjustment
+          - asset_depreciation
+          - asset_disposal
+          - tax_withholding
       responses:
         '200':
           description: Success
@@ -524,6 +531,13 @@ schemas:
         - ar_payment
         - ap_invoice
         - ap_payment
+        - goods_receipt
+        - delivery
+        - stock_adjustment
+        - bank_adjustment
+        - asset_depreciation
+        - asset_disposal
+        - tax_withholding
       source_id:
         type: string
         nullable: true

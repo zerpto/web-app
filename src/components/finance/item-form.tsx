@@ -1,0 +1,244 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { useItem } from "@/components/inventory/lookups";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { RadioCards } from "@/components/ui/radio-cards";
+import { SelectField } from "@/components/ui/select-field";
+import { SwitchField } from "@/components/ui/switch-field";
+import { TextAreaField } from "@/components/ui/textarea-field";
+import { TextField } from "@/components/ui/text-field";
+import { createItem, updateItem } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { accountOptions, taxLabel, useAccounts, useBaseCurrency, useTaxRates } from "@/lib/finance";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { useWarehouses } from "@/lib/inventory";
+import { createItemSchema, emptyItem, itemToBody, itemToValues, type ItemValues } from "@/lib/validations/finance";
+
+/** Create (no id) or edit an item on its own page. */
+export function ItemForm({ itemId }: { itemId?: string }) {
+  const t = useTranslations("items");
+  const existing = useItem(itemId);
+
+  if (itemId && existing.isPending) {
+    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  }
+  if (itemId && existing.isError) {
+    return (
+      <div className="space-y-6">
+        <BackLink href="/catalog/items">{t("title")}</BackLink>
+        <Card>
+          <QueryError error={existing.error} onRetry={() => existing.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+  return <ItemFormBody itemId={itemId} initial={existing.data ? itemToValues(existing.data) : emptyItem} />;
+}
+
+function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValues }) {
+  const t = useTranslations("items");
+  const tc = useTranslations("common");
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const currency = useBaseCurrency();
+  const { accounts } = useAccounts();
+  const { taxRates } = useTaxRates();
+  const { options: warehouseOptions } = useWarehouses();
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createItemSchema(tv), [tv]);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<ItemValues>({ resolver: zodResolver(schema), defaultValues: initial });
+  const type = useWatch({ control, name: "type" });
+  const isStocked = useWatch({ control, name: "isStocked" });
+
+  const noneLabel = t("noAccount");
+  const salesAccounts = useMemo(
+    () => [{ value: "", label: noneLabel }, ...accountOptions(accounts, { types: ["revenue"] })],
+    [accounts, noneLabel],
+  );
+  const purchaseAccounts = useMemo(
+    () => [{ value: "", label: noneLabel }, ...accountOptions(accounts, { types: ["expense", "asset"] })],
+    [accounts, noneLabel],
+  );
+  const taxOptions = useMemo(
+    () => [
+      { value: "", label: t("noTax") },
+      ...taxRates.filter((rate) => rate.status === "active").map((rate) => ({ value: rate.id, label: taxLabel(rate) })),
+    ],
+    [taxRates, t],
+  );
+  const warehouseChoices = useMemo(
+    () => [{ value: "", label: t("noWarehouse") }, ...warehouseOptions],
+    [warehouseOptions, t],
+  );
+
+  async function onSubmit(values: ItemValues) {
+    setFormError(null);
+    const body = itemToBody(values, currency);
+    const result = itemId ? await updateItem(itemId, body) : await createItem(body, idempotencyKey);
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          sku: "sku",
+          name: "name",
+          unit: "unit",
+          tax_rate_id: "taxRateId",
+          sales_account_id: "salesAccountId",
+          purchase_account_id: "purchaseAccountId",
+        }),
+      );
+      return;
+    }
+    await invalidateResource(queryClient, "/v1/items");
+    toast.success(t(itemId ? "saved" : "created", { name: result.data.name }));
+    router.push("/catalog/items");
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <BackLink href="/catalog/items">{t("title")}</BackLink>
+      <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
+      {formError && <Alert>{formError}</Alert>}
+
+      <Card className="space-y-5 p-6">
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <RadioCards
+              label={t("type")}
+              value={field.value}
+              onChange={field.onChange}
+              options={[
+                { value: "goods", label: t("goods"), description: t("goodsBody") },
+                { value: "service", label: t("service"), description: t("serviceBody") },
+              ]}
+            />
+          )}
+        />
+        <div className="grid gap-5 sm:grid-cols-2">
+          <TextField label={t("sku")} hint={t("skuHint")} autoFocus error={errors.sku?.message} {...register("sku")} />
+          <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+        </div>
+        <TextAreaField label={t("descriptionLabel")} rows={2} {...register("description")} />
+        <div className="grid gap-5 sm:grid-cols-3">
+          <TextField label={t("unit")} placeholder={t("unitPlaceholder")} {...register("unit")} />
+          <TextField
+            label={t("salesPrice")}
+            hint={t("priceIn", { currency })}
+            inputMode="decimal"
+            error={errors.salesPrice?.message}
+            {...register("salesPrice")}
+          />
+          <TextField
+            label={t("purchasePrice")}
+            hint={t("priceIn", { currency })}
+            inputMode="decimal"
+            error={errors.purchasePrice?.message}
+            {...register("purchasePrice")}
+          />
+        </div>
+      </Card>
+
+      <Card className="grid gap-5 p-6 sm:grid-cols-2">
+        <Controller
+          name="salesAccountId"
+          control={control}
+          render={({ field }) => (
+            <ComboboxField
+              label={t("salesAccount")}
+              hint={t("accountHint")}
+              value={field.value}
+              onChange={field.onChange}
+              options={salesAccounts}
+              emptyText={tc("noResults")}
+            />
+          )}
+        />
+        <Controller
+          name="purchaseAccountId"
+          control={control}
+          render={({ field }) => (
+            <ComboboxField
+              label={t("purchaseAccount")}
+              value={field.value}
+              onChange={field.onChange}
+              options={purchaseAccounts}
+              emptyText={tc("noResults")}
+            />
+          )}
+        />
+        <Controller
+          name="taxRateId"
+          control={control}
+          render={({ field }) => (
+            <SelectField label={t("taxRate")} value={field.value} onChange={field.onChange} options={taxOptions} />
+          )}
+        />
+      </Card>
+
+      {type === "goods" && (
+        <Card className="space-y-4 p-6">
+          <Controller
+            name="isStocked"
+            control={control}
+            render={({ field }) => (
+              <SwitchField
+                label={t("isStocked")}
+                description={t("isStockedBody")}
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          {isStocked && (
+            <div className="sm:max-w-sm">
+              <Controller
+                name="defaultWarehouseId"
+                control={control}
+                render={({ field }) => (
+                  <SelectField
+                    label={t("defaultWarehouse")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={warehouseChoices}
+                  />
+                )}
+              />
+            </div>
+          )}
+        </Card>
+      )}
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={() => router.push("/catalog/items")} disabled={isSubmitting}>
+          {tc("cancel")}
+        </Button>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? tc("saving") : tc("save")}
+        </Button>
+      </div>
+    </form>
+  );
+}

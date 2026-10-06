@@ -212,6 +212,7 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
                 options={[
                   { value: "ppn_output", label: t("ppn_output") },
                   { value: "ppn_input", label: t("ppn_input") },
+                  { value: "pph_23", label: t("pph_23") },
                   { value: "other", label: t("other") },
                 ]}
               />

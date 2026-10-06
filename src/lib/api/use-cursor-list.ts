@@ -46,16 +46,31 @@ export function useCursorList<P extends ListPath>(
     limit = 25,
     filters,
     enabled = true,
-  }: { limit?: number; filters?: ListFilters<P>; enabled?: boolean } = {},
+    pathParams,
+  }: {
+    limit?: number;
+    filters?: ListFilters<P>;
+    enabled?: boolean;
+    /** Values for `{id}`-style segments, e.g. `/v1/bank/statements/{id}/lines`. */
+    pathParams?: Record<string, string>;
+  } = {},
 ) {
   const query = useInfiniteQuery({
-    queryKey: ["get", path, { params: { query: { limit, ...filters } } }, "infinite"],
+    queryKey: [
+      "get",
+      path,
+      { params: { ...(pathParams && { path: pathParams }), query: { limit, ...filters } } },
+      "infinite",
+    ],
     initialPageParam: null as string | null,
     enabled,
     queryFn: async ({ pageParam, signal }) => {
-      const params = { query: { limit, ...filters, ...(pageParam ? { cursor: pageParam } : {}) } };
+      const params = {
+        ...(pathParams && { path: pathParams }),
+        query: { limit, ...filters, ...(pageParam ? { cursor: pageParam } : {}) },
+      };
       // The path union can't satisfy openapi-fetch's overloads; every list path shares the shape.
-      const { data, error } = await api.GET(path as "/v1/users", { params, signal });
+      const { data, error } = await api.GET(path as "/v1/users", { params: params as never, signal });
       if (error) throw error;
       return data as unknown as ListPage<P>;
     },
@@ -76,7 +91,7 @@ export function useCursorList<P extends ListPath>(
  */
 export function useAllRows<P extends ListPath>(
   path: P,
-  options: { filters?: ListFilters<P>; enabled?: boolean } = {},
+  options: { filters?: ListFilters<P>; enabled?: boolean; pathParams?: Record<string, string> } = {},
 ) {
   const list = useCursorList(path, { limit: 100, ...options });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;

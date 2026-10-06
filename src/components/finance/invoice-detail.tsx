@@ -1,6 +1,6 @@
 "use client";
 
-import { BanknotesIcon, CheckCircleIcon, NoSymbolIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
+import { BanknotesIcon, CheckCircleIcon, NoSymbolIcon, PencilSquareIcon, ReceiptPercentIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -20,6 +20,7 @@ import { accountLabel, type AnyPayment, DOCS, type DocKind, dec, isOverdue, taxL
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useInvoice, useParty } from "./lookups";
+import { WithholdingDialog } from "@/components/tax/withholding-dialog";
 import { DocStatusBadge } from "./status-badges";
 
 /** One AR invoice / AP bill: lines, totals, payments, and the draft → posted → paid actions. */
@@ -38,6 +39,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   const { byId: taxRates } = useTaxRates();
   const [posting, setPosting] = useState(false);
   const [voiding, setVoiding] = useState(false);
+  const [withholding, setWithholding] = useState(false);
   const [postKey, setPostKey] = useState(newIdempotencyKey);
   const [voidKey, setVoidKey] = useState(newIdempotencyKey);
 
@@ -97,6 +99,12 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
                 {t("post")}
               </Button>
             </>
+          )}
+          {kind === "ap" && (inv.status === "posted" || inv.status === "partially_paid" || inv.status === "paid") && (
+            <Button variant="secondary" onClick={() => setWithholding(true)}>
+              <ReceiptPercentIcon aria-hidden="true" className="size-5" />
+              {t("withholdPph")}
+            </Button>
           )}
           {open && (
             <>
@@ -208,6 +216,14 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
                     <td className="px-4 py-3.5 sm:px-8">
                       <p className="text-zinc-900 dark:text-white">{line.description}</p>
                       {account && <p className="text-xs text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
+                      {kind === "ap" && inv.status !== "draft" && inv.status !== "void" && account?.type === "asset" && (
+                        <Link
+                          href={`/accounting/assets/new?bill=${encodeURIComponent(id)}&line=${encodeURIComponent(line.id)}`}
+                          className="mt-0.5 inline-block text-xs font-medium text-brand-700 hover:underline dark:text-brand-400"
+                        >
+                          {t("registerAsset")}
+                        </Link>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">
                       {format.number(Number(line.quantity))}
@@ -270,10 +286,17 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
               {t("viewJournal")}
             </Link>
           )}
+          {kind === "ar" && inv.status !== "void" && dec(inv.tax_total).gt(0) && (
+            <Link href="/accounting/tax-invoices" className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+              {t("viewTaxInvoice")}
+            </Link>
+          )}
         </div>
       )}
 
       {inv.status !== "draft" && <AppliedPayments kind={kind} invoiceId={id} partyId={partyId} />}
+
+      {withholding && <WithholdingDialog invoiceId={id} onClose={() => setWithholding(false)} />}
 
       <ConfirmDialog
         open={posting}

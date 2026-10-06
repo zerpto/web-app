@@ -3,7 +3,10 @@
 import {
   ArrowTrendingUpIcon,
   BanknotesIcon,
+  BuildingOffice2Icon,
   CalendarDaysIcon,
+  ReceiptPercentIcon,
+  CubeIcon,
   ScaleIcon,
   TableCellsIcon,
 } from "@heroicons/react/24/outline";
@@ -25,6 +28,21 @@ const groups = [
     reports: [
       { id: "arAging", href: "/reports/ar-aging", icon: BanknotesIcon },
       { id: "apAging", href: "/reports/ap-aging", icon: CalendarDaysIcon },
+    ],
+  },
+  {
+    id: "inventory",
+    reports: [
+      { id: "stockCard", href: "/reports/stock-card", icon: ArrowTrendingUpIcon },
+      { id: "inventoryValuation", href: "/reports/inventory-valuation", icon: CubeIcon },
+    ],
+  },
+  {
+    id: "taxAssets",
+    reports: [
+      { id: "ppn", href: "/reports/ppn", icon: ReceiptPercentIcon },
+      { id: "pphWithholding", href: "/reports/pph-withholding", icon: BanknotesIcon },
+      { id: "assetRegister", href: "/reports/asset-register", icon: BuildingOffice2Icon },
     ],
   },
 ] as const;

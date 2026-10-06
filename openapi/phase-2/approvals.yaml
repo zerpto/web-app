@@ -1,0 +1,399 @@
+# Simple approval workflow: single-level, by amount threshold. Phase 2, internal.
+
+paths:
+  approvalRules:
+    get:
+      operationId: listApprovalRules
+      summary: List approval rules
+      tags:
+      - Approvals
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: document_type
+        in: query
+        required: false
+        description: Filter by document type.
+        schema: &id001
+          type: string
+          enum:
+          - purchase_order
+          - ap_invoice
+          - ap_payment
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/ApprovalRule'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createApprovalRule
+      summary: Create approval rule
+      tags:
+      - Approvals
+      x-visibility: internal
+      description: 'Single-level: a document at or above `threshold_amount` needs one approval from a
+        user with `approver_role_id`. One active rule per document type (`rule_exists`).'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApprovalRuleInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApprovalRule'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  approvalRule:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getApprovalRule
+      summary: Get approval rule
+      tags:
+      - Approvals
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApprovalRule'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateApprovalRule
+      summary: Update approval rule
+      tags:
+      - Approvals
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApprovalRuleUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApprovalRule'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: deleteApprovalRule
+      summary: Remove approval rule
+      tags:
+      - Approvals
+      x-visibility: internal
+      description: Pending approvals created under the rule stay open.
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  approvals:
+    get:
+      operationId: listApprovals
+      summary: List approval requests
+      tags:
+      - Approvals
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+      - name: mine
+        in: query
+        required: false
+        description: True returns requests the caller can approve.
+        schema: &id002
+          type: boolean
+      - name: document_type
+        in: query
+        required: false
+        description: Filter by document type.
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Approval'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  approvalApprove:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: approveApproval
+      summary: Approve
+      tags:
+      - Approvals
+      x-visibility: internal
+      description: 'The requester cannot approve their own request (`self_approval`). Error codes: `already_decided`,
+        `not_an_approver`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApprovalDecisionInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Approval'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+  approvalReject:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: rejectApproval
+      summary: Reject
+      tags:
+      - Approvals
+      x-visibility: internal
+      description: 'Returns the document to `draft`. Error codes: `already_decided`, `not_an_approver`,
+        `self_approval`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApprovalRejectInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Approval'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+schemas:
+  ApprovalRule:
+    type: object
+    required:
+    - id
+    - document_type
+    - threshold_amount
+    - currency
+    - approver_role_id
+    - is_active
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      document_type: *id001
+      threshold_amount:
+        allOf:
+        - &id003
+          $ref: ../common/schemas.yaml#/Decimal
+        description: Documents at or above this amount need approval.
+      currency: &id005
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      approver_role_id:
+        type: string
+        description: Role (see `GET /v1/roles`) allowed to approve.
+      is_active: *id002
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  ApprovalRuleInput:
+    type: object
+    required:
+    - document_type
+    - threshold_amount
+    - approver_role_id
+    properties:
+      document_type: *id001
+      threshold_amount: *id003
+      approver_role_id: &id004
+        type: string
+      is_active: *id002
+  ApprovalRuleUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      threshold_amount: *id003
+      approver_role_id: *id004
+      is_active: *id002
+  Approval:
+    type: object
+    required:
+    - id
+    - document_type
+    - document_id
+    - amount
+    - currency
+    - status
+    - requested_by
+    - approver_role_id
+    - created_at
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      document_type: *id001
+      document_id: *id004
+      document_number: *id004
+      amount: *id003
+      currency: *id005
+      status:
+        type: string
+        enum:
+        - pending
+        - approved
+        - rejected
+      requested_by:
+        type: string
+        description: User ID.
+      approver_role_id: *id004
+      decided_by:
+        type: string
+        description: User ID.
+        nullable: true
+      decided_at:
+        type: string
+        format: date-time
+        nullable: true
+      reason:
+        type: string
+        nullable: true
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  ApprovalDecisionInput:
+    type: object
+    properties:
+      comment:
+        type: string
+        nullable: true
+  ApprovalRejectInput:
+    type: object
+    required:
+    - reason
+    properties:
+      reason: *id004

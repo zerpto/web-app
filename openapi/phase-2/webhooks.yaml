@@ -1,0 +1,447 @@
+# Webhooks: endpoints, signing, delivery log. Phase 2, public.
+
+paths:
+  webhooks:
+    get:
+      operationId: listWebhooks
+      summary: List webhook endpoints
+      tags:
+      - Webhooks
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Webhook'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createWebhook
+      summary: Register a webhook endpoint
+      tags:
+      - Webhooks
+      x-visibility: public
+      description: 'The `secret` is shown once. Every delivery is a POST of a `WebhookEvent` signed with
+        HMAC-SHA256: the `X-Webhook-Signature` header is `t=<unix time>,v1=<hex>`, where the digest is
+        over `<t>.<raw body>` using the secret. Reject deliveries with a stale `t`. Respond with any 2xx
+        within 10 seconds; otherwise the delivery is retried with exponential backoff and marked `failed`
+        after the last attempt. Event ordering is not guaranteed; use `WebhookEvent.id` to deduplicate.
+        Error codes: `invalid_url` (must be https), `unknown_event_type`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/WebhookInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/WebhookWithSecret'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  webhook:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getWebhook
+      summary: Get webhook endpoint
+      tags:
+      - Webhooks
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Webhook'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateWebhook
+      summary: Update webhook endpoint
+      tags:
+      - Webhooks
+      x-visibility: public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/WebhookUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Webhook'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: deleteWebhook
+      summary: Remove webhook endpoint
+      tags:
+      - Webhooks
+      x-visibility: public
+      description: Pending deliveries are dropped. The delivery log is kept for 30 days.
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  webhookRotateSecret:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: rotateWebhookSecret
+      summary: Rotate signing secret
+      tags:
+      - Webhooks
+      x-visibility: public
+      description: The old secret stops working immediately.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/WebhookWithSecret'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  webhookTest:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: testWebhook
+      summary: Send a test event
+      tags:
+      - Webhooks
+      x-visibility: public
+      description: 'Sends one synthetic event, synchronously, and returns the delivery result. Test events
+        carry `"test": true`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/WebhookTestInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/WebhookDelivery'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  webhookDeliveries:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: listWebhookDeliveries
+      summary: List deliveries
+      tags:
+      - Webhooks
+      x-visibility: public
+      description: Delivery log with status and attempts.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - pending
+          - succeeded
+          - failed
+      - name: event_type
+        in: query
+        required: false
+        description: Filter by event type.
+        schema: &id001
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/WebhookDelivery'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  webhookEventTypes:
+    get:
+      operationId: listWebhookEventTypes
+      summary: List event types
+      tags:
+      - Webhooks
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/WebhookEventType'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  Webhook:
+    type: object
+    required:
+    - id
+    - url
+    - event_types
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      url:
+        type: string
+        format: uri
+      description:
+        type: string
+        nullable: true
+      event_types:
+        type: array
+        items: *id001
+        description: Event types to receive, e.g. `invoice.posted`. `*` receives all.
+      status:
+        type: string
+        enum:
+        - enabled
+        - disabled
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  WebhookWithSecret:
+    allOf:
+    - $ref: '#/schemas/Webhook'
+    - type: object
+      required:
+      - secret
+      properties:
+        secret:
+          type: string
+          description: Signing secret. Returned only on create and rotate.
+  WebhookInput:
+    type: object
+    required:
+    - url
+    - event_types
+    properties:
+      url:
+        type: string
+        format: uri
+        description: Must be https.
+      description:
+        type: string
+        nullable: true
+      event_types:
+        type: array
+        items: *id001
+  WebhookUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      url:
+        type: string
+        format: uri
+      description:
+        type: string
+        nullable: true
+      event_types:
+        type: array
+        items: *id001
+      status:
+        type: string
+        enum:
+        - enabled
+        - disabled
+  WebhookTestInput:
+    type: object
+    properties:
+      event_type:
+        type: string
+        description: Defaults to the first subscribed event type.
+  WebhookEventType:
+    type: object
+    required:
+    - type
+    - description
+    properties:
+      type:
+        type: string
+        example: invoice.posted
+      description: *id001
+  WebhookEvent:
+    type: object
+    description: Payload POSTed to your endpoint.
+    required:
+    - id
+    - type
+    - created_at
+    - data
+    properties:
+      id:
+        type: string
+        description: Unique per event. Same across retries.
+      type: *id001
+      created_at:
+        type: string
+        format: date-time
+      test:
+        type: boolean
+      data:
+        type: object
+        description: The resource as the API returns it, e.g. an `ArInvoice` for `invoice.posted`.
+        additionalProperties: true
+  WebhookDelivery:
+    type: object
+    required:
+    - id
+    - event_id
+    - event_type
+    - status
+    - attempts
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      event_id: *id001
+      event_type: *id001
+      status:
+        type: string
+        enum:
+        - pending
+        - succeeded
+        - failed
+      attempts:
+        type: integer
+      response_status:
+        type: integer
+        nullable: true
+      error:
+        type: string
+        nullable: true
+      last_attempt_at:
+        type: string
+        format: date-time
+        nullable: true
+      next_attempt_at:
+        type: string
+        format: date-time
+        nullable: true

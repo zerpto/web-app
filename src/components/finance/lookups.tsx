@@ -46,3 +46,8 @@ export function useInvoice(kind: DocKind, id: string | undefined) {
   );
   return kind === "ar" ? ar : ap;
 }
+
+/** One AP bill by id (typed as a bill, unlike the shared `useInvoice`). */
+export function useBill(id: string | undefined) {
+  return $api.useQuery("get", "/v1/ap/invoices/{id}", { params: { path: { id: id ?? "" } } }, { enabled: Boolean(id) });
+}

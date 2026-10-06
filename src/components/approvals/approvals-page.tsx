@@ -1,0 +1,167 @@
+"use client";
+
+import { CheckBadgeIcon } from "@heroicons/react/24/outline";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import {
+  type Approval,
+  APPROVAL_DOC_HREF,
+  APPROVAL_DOC_TYPES,
+  type ApprovalDocType,
+  useMyPendingApprovals,
+  useRoleNames,
+  useUserNames,
+} from "@/lib/approvals";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { ApproveDialog, RejectDialog } from "./approval-dialogs";
+
+type Tab = "mine" | "pending" | "approved" | "rejected";
+const TABS: Tab[] = ["mine", "pending", "approved", "rejected"];
+
+const statusTone = { pending: "warning", approved: "success", rejected: "neutral" } as const;
+
+/** /v1/approvals: the inbox of requests waiting for a decision, and the history. */
+export function ApprovalsPage() {
+  const t = useTranslations("approvals");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const roles = useRoleNames();
+  const users = useUserNames();
+  const mine = useMyPendingApprovals();
+  const [tab, setTab] = useState<Tab>("mine");
+  const [docType, setDocType] = useState<ApprovalDocType | "">("");
+  const [deciding, setDeciding] = useState<{ approval: Approval; action: "approve" | "reject" } | null>(null);
+
+  const filters = {
+    ...(tab === "mine" ? { mine: true, status: "pending" as const } : { status: tab }),
+    ...(docType && { document_type: docType }),
+  };
+  const list = useCursorList("/v1/approvals", { filters });
+  const mineIds = useMemo(() => new Set(mine.rows.map((row) => row.id)), [mine.rows]);
+
+  const columns: Column<Approval>[] = [
+    {
+      id: "document",
+      header: t("document"),
+      cell: (approval) => (
+        <div className="min-w-0">
+          <Link
+            href={`${APPROVAL_DOC_HREF[approval.document_type]}/${encodeURIComponent(approval.document_id)}`}
+            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+          >
+            {approval.document_number ?? approval.document_id}
+          </Link>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`types.${approval.document_type}`)}</p>
+        </div>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("amount"),
+      align: "right",
+      cell: (approval) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(approval.amount, approval.currency)}</span>,
+    },
+    {
+      id: "requested",
+      header: t("requestedBy"),
+      hideBelow: "md",
+      cell: (approval) => (
+        <div>
+          <p className="text-zinc-900 dark:text-white">{users.names.get(approval.requested_by) ?? "…"}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(approval.created_at.slice(0, 10))}</p>
+        </div>
+      ),
+    },
+    {
+      id: "approver",
+      header: t("approverRole"),
+      hideBelow: "lg",
+      cell: (approval) => <span className="text-zinc-600 dark:text-zinc-300">{roles.names.get(approval.approver_role_id) ?? approval.approver_role_id}</span>,
+    },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (approval) => (
+        <div>
+          <Badge tone={statusTone[approval.status]}>{t(`statuses.${approval.status}`)}</Badge>
+          {approval.status !== "pending" && approval.decided_by && (
+            <p className="mt-1 max-w-48 truncate text-xs text-zinc-500 dark:text-zinc-400" title={approval.reason ?? undefined}>
+              {users.names.get(approval.decided_by) ?? "…"}
+              {approval.reason ? ` · ${approval.reason}` : ""}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (approval) =>
+        approval.status === "pending" && mineIds.has(approval.id) ? (
+          <span className="inline-flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setDeciding({ approval, action: "reject" })}>{t("reject")}</Button>
+            <Button size="sm" onClick={() => setDeciding({ approval, action: "approve" })}>{t("approve")}</Button>
+          </span>
+        ) : null,
+    },
+  ];
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <Link href="/settings/approvals" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+            {t("manageRules")}
+          </Link>
+        }
+      />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <SegmentedControl
+          label={t("status")}
+          value={tab}
+          onChange={setTab}
+          options={TABS.map((value) => ({
+            value,
+            label: value === "mine" && mine.count > 0 ? `${t(`tabs.${value}`)} (${mine.count}${mine.more ? "+" : ""})` : t(`tabs.${value}`),
+          }))}
+        />
+        <div className="w-full lg:max-w-xs">
+          <SelectField
+            label={t("documentType")}
+            value={docType}
+            onChange={setDocType}
+            options={[{ value: "", label: t("allTypes") }, ...APPROVAL_DOC_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))]}
+          />
+        </div>
+      </div>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(approval) => approval.id}
+        filtered={Boolean(docType)}
+        empty={
+          <EmptyState
+            icon={CheckBadgeIcon}
+            title={t(`empty.${tab}`)}
+            description={t(`emptyBody.${tab}`)}
+          />
+        }
+      />
+      {deciding?.action === "approve" && <ApproveDialog approval={deciding.approval} onClose={() => setDeciding(null)} />}
+      {deciding?.action === "reject" && <RejectDialog approval={deciding.approval} onClose={() => setDeciding(null)} />}
+    </PageContainer>
+  );
+}

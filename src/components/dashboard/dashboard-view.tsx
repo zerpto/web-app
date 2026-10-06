@@ -1,6 +1,16 @@
 "use client";
 
-import { ArrowTrendingDownIcon, ArrowTrendingUpIcon, BanknotesIcon, DocumentPlusIcon, QueueListIcon, ReceiptRefundIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowRightIcon,
+  ArrowTrendingDownIcon,
+  ArrowTrendingUpIcon,
+  BanknotesIcon,
+  CheckBadgeIcon,
+  ClipboardDocumentCheckIcon,
+  DocumentPlusIcon,
+  QueueListIcon,
+  ReceiptRefundIcon,
+} from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -10,8 +20,10 @@ import { buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { $api } from "@/lib/api/query";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useMyPendingApprovals } from "@/lib/approvals";
 import { type AnyInvoice, DOCS, type DocKind, dec, isOverdue, partyIdOf } from "@/lib/finance";
 import { addDays, rangePreset, today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { FeatureMap } from "./feature-map";
 
 /** Finance overview: receivables, payables, this month's result and what's due soon. */
 export function DashboardView() {
@@ -44,6 +56,10 @@ export function DashboardView() {
           <DocumentPlusIcon aria-hidden="true" className="size-5" />
           {t("newInvoice")}
         </Link>
+        <Link href="/sales/orders/new" className={buttonStyles("secondary")}>
+          <ClipboardDocumentCheckIcon aria-hidden="true" className="size-5" />
+          {t("newOrder")}
+        </Link>
         <Link href="/sales/payments/new" className={buttonStyles("secondary")}>
           <BanknotesIcon aria-hidden="true" className="size-5" />
           {t("recordPayment")}
@@ -58,6 +74,8 @@ export function DashboardView() {
         </Link>
       </section>
 
+      <ApprovalsNotice />
+
       <div className="grid gap-4 md:grid-cols-3">
         <AgingTile kind="ar" />
         <AgingTile kind="ap" />
@@ -68,7 +86,31 @@ export function DashboardView() {
         <DueSoon kind="ar" />
         <DueSoon kind="ap" />
       </div>
+
+      <FeatureMap />
     </div>
+  );
+}
+
+/** Shown only when requests wait for the signed-in user's decision. */
+function ApprovalsNotice() {
+  const t = useTranslations("dashboard");
+  const { count, more } = useMyPendingApprovals();
+  if (count === 0) return null;
+  return (
+    <Link
+      href="/approvals"
+      className="group flex items-center gap-4 rounded-2xl bg-danger-50/60 p-5 ring-1 ring-danger-200 ring-inset transition hover:bg-danger-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:bg-danger-500/10 dark:ring-danger-500/20"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-danger-600 ring-1 ring-danger-200 dark:bg-white/5 dark:text-danger-400 dark:ring-danger-500/20">
+        <CheckBadgeIcon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="flex-1 text-sm">
+        <p className="font-semibold text-zinc-900 dark:text-white">{t("approvalsTitle", { count: more ? `${count}+` : count })}</p>
+        <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">{t("approvalsBody")}</p>
+      </div>
+      <ArrowRightIcon aria-hidden="true" className="size-5 text-zinc-400 transition group-hover:translate-x-0.5" />
+    </Link>
   );
 }
 

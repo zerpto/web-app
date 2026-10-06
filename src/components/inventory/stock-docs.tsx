@@ -1,0 +1,340 @@
+"use client";
+
+import { AdjustmentsHorizontalIcon, ArrowsRightLeftIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { PostStatusBadge } from "@/components/orders/status-badges";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { invalidateOperations } from "@/lib/api/invalidate";
+import { postStockAdjustment, postStockTransfer } from "@/lib/api/operations-api";
+import type { components } from "@/lib/api/schema";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useFormatDay } from "@/lib/format";
+import { useDocActions } from "@/lib/use-doc-actions";
+import { ItemName, WarehouseName } from "./lookups";
+
+type Adjustment = components["schemas"]["StockAdjustment"];
+type Transfer = components["schemas"]["StockTransfer"];
+
+function usePostStock() {
+  const queryClient = useQueryClient();
+  const { run, busy } = useDocActions();
+  async function post(kind: "adjustment" | "transfer", doc: { id: string; number: string }, message: string) {
+    const result = await run<unknown>(`post:${doc.id}`, (key) =>
+      kind === "adjustment" ? postStockAdjustment(doc.id, key) : postStockTransfer(doc.id, key),
+    );
+    if (!result.ok) return false;
+    await invalidateOperations(queryClient);
+    toast.success(message);
+    return true;
+  }
+  return { post, busy };
+}
+
+// ---- Adjustments ----
+
+/** /v1/inventory/adjustments: counted-stock corrections. */
+export function AdjustmentsPage() {
+  const t = useTranslations("adjustments");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [open, setOpen] = useState<Adjustment | null>(null);
+  const { post, busy } = usePostStock();
+  const list = useCursorList("/v1/inventory/adjustments", { filters: status === "all" ? {} : { status } });
+
+  const columns: Column<Adjustment>[] = [
+    {
+      id: "number",
+      header: t("number"),
+      cell: (doc) => (
+        <button
+          type="button"
+          onClick={() => setOpen(doc)}
+          className="rounded text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+        >
+          {doc.number}
+        </button>
+      ),
+    },
+    { id: "date", header: t("date"), hideBelow: "sm", cell: (doc) => formatDay(doc.date) },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "md", cell: (doc) => <WarehouseName id={doc.warehouse_id} /> },
+    { id: "reason", header: t("reason"), hideBelow: "lg", cell: (doc) => <span className="text-zinc-600 dark:text-zinc-300">{doc.reason || "—"}</span> },
+    { id: "lines", header: t("lines"), align: "right", hideBelow: "md", cell: (doc) => doc.lines.length },
+    { id: "status", header: tc("status"), cell: (doc) => <PostStatusBadge status={doc.status} /> },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (doc) =>
+        doc.status === "draft" ? (
+          <Button size="sm" variant="secondary" loading={busy === `post:${doc.id}`} onClick={() => post("adjustment", doc, t("postedToast", { number: doc.number }))}>
+            {t("post")}
+          </Button>
+        ) : null,
+    },
+  ];
+
+  const createButton = (
+    <Link href="/inventory/adjustments/new" className={buttonStyles("primary")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t("create")}
+    </Link>
+  );
+
+  return (
+    <PageContainer>
+      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
+      <SegmentedControl
+        label={tc("status")}
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "all", label: tc("all") },
+          { value: "draft", label: t("draft") },
+          { value: "posted", label: t("posted") },
+        ]}
+      />
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(doc) => doc.id}
+        filtered={status !== "all"}
+        empty={<EmptyState icon={AdjustmentsHorizontalIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+      />
+      {open && <AdjustmentDialog doc={open} onClose={() => setOpen(null)} />}
+    </PageContainer>
+  );
+}
+
+function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => void }) {
+  const t = useTranslations("adjustments");
+  const tc = useTranslations("common");
+  const format = useFormatter();
+  const formatDay = useFormatDay();
+  const { post, busy } = usePostStock();
+
+  return (
+    <Dialog open onClose={onClose} icon={AdjustmentsHorizontalIcon} title={doc.number} description={t("dialogBody", { date: formatDay(doc.date) })} size="lg">
+      <div className="space-y-5">
+        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("warehouse")}</dt>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.warehouse_id} /></dd>
+          </div>
+          <div>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
+            <dd className="mt-0.5"><PostStatusBadge status={doc.status} /></dd>
+          </div>
+          {doc.reason && (
+            <div className="col-span-2 sm:col-span-1">
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("reason")}</dt>
+              <dd className="mt-0.5 text-zinc-900 dark:text-white">{doc.reason}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="overflow-hidden rounded-xl ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
+          <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
+            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 font-medium">{t("item")}</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("counted")}</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("system")}</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("difference")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              {doc.lines.map((line) => {
+                const diff = line.difference === undefined ? null : Number(line.difference);
+                return (
+                  <tr key={line.id}>
+                    <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.item_id} showSku /></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{format.number(Number(line.counted_quantity))}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{line.system_quantity === undefined ? "—" : format.number(Number(line.system_quantity))}</td>
+                    <td className={clsx("px-4 py-2.5 text-right font-medium tabular-nums", diff === null ? "text-zinc-400" : diff < 0 ? "text-danger-700 dark:text-danger-400" : diff > 0 ? "text-accent-700 dark:text-accent-400" : "text-zinc-700 dark:text-zinc-300")}>
+                      {diff === null ? "—" : `${diff > 0 ? "+" : ""}${format.number(diff)}`}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {doc.status === "draft" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("draftNote")}</p>}
+        {doc.journal_entry_id && (
+          <Link href={`/accounting/journal/${encodeURIComponent(doc.journal_entry_id)}`} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+            {t("viewJournal")}
+          </Link>
+        )}
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose}>{tc("close")}</Button>
+          {doc.status === "draft" && (
+            <Button
+              loading={busy === `post:${doc.id}`}
+              onClick={async () => {
+                if (await post("adjustment", doc, t("postedToast", { number: doc.number }))) onClose();
+              }}
+            >
+              {t("post")}
+            </Button>
+          )}
+        </DialogActions>
+      </div>
+    </Dialog>
+  );
+}
+
+// ---- Transfers ----
+
+/** /v1/inventory/transfers: moving stock between warehouses. */
+export function TransfersPage() {
+  const t = useTranslations("transfers");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [open, setOpen] = useState<Transfer | null>(null);
+  const { post, busy } = usePostStock();
+  const list = useCursorList("/v1/inventory/transfers", { filters: status === "all" ? {} : { status } });
+
+  const columns: Column<Transfer>[] = [
+    {
+      id: "number",
+      header: t("number"),
+      cell: (doc) => (
+        <button
+          type="button"
+          onClick={() => setOpen(doc)}
+          className="rounded text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+        >
+          {doc.number}
+        </button>
+      ),
+    },
+    { id: "date", header: t("date"), hideBelow: "sm", cell: (doc) => formatDay(doc.date) },
+    {
+      id: "route",
+      header: t("route"),
+      hideBelow: "md",
+      cell: (doc) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          <WarehouseName id={doc.from_warehouse_id} /> → <WarehouseName id={doc.to_warehouse_id} />
+        </span>
+      ),
+    },
+    { id: "lines", header: t("lines"), align: "right", hideBelow: "md", cell: (doc) => doc.lines.length },
+    { id: "status", header: tc("status"), cell: (doc) => <PostStatusBadge status={doc.status} /> },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (doc) =>
+        doc.status === "draft" ? (
+          <Button size="sm" variant="secondary" loading={busy === `post:${doc.id}`} onClick={() => post("transfer", doc, t("postedToast", { number: doc.number }))}>
+            {t("post")}
+          </Button>
+        ) : null,
+    },
+  ];
+
+  const createButton = (
+    <Link href="/inventory/transfers/new" className={buttonStyles("primary")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t("create")}
+    </Link>
+  );
+
+  return (
+    <PageContainer>
+      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
+      <SegmentedControl
+        label={tc("status")}
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "all", label: tc("all") },
+          { value: "draft", label: t("draft") },
+          { value: "posted", label: t("posted") },
+        ]}
+      />
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(doc) => doc.id}
+        filtered={status !== "all"}
+        empty={<EmptyState icon={ArrowsRightLeftIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+      />
+      {open && <TransferDialog doc={open} onClose={() => setOpen(null)} />}
+    </PageContainer>
+  );
+}
+
+function TransferDialog({ doc, onClose }: { doc: Transfer; onClose: () => void }) {
+  const t = useTranslations("transfers");
+  const tc = useTranslations("common");
+  const format = useFormatter();
+  const formatDay = useFormatDay();
+  const { post, busy } = usePostStock();
+
+  return (
+    <Dialog open onClose={onClose} icon={ArrowsRightLeftIcon} title={doc.number} description={t("dialogBody", { date: formatDay(doc.date) })} size="lg">
+      <div className="space-y-5">
+        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("from")}</dt>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.from_warehouse_id} /></dd>
+          </div>
+          <div>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("to")}</dt>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.to_warehouse_id} /></dd>
+          </div>
+          <div>
+            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
+            <dd className="mt-0.5"><PostStatusBadge status={doc.status} /></dd>
+          </div>
+        </dl>
+        <div className="overflow-hidden rounded-xl ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
+          <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
+            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+              <tr>
+                <th scope="col" className="px-4 py-2.5 font-medium">{t("item")}</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("quantity")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              {doc.lines.map((line) => (
+                <tr key={line.item_id}>
+                  <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.item_id} showSku /></td>
+                  <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {doc.status === "draft" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("draftNote")}</p>}
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose}>{tc("close")}</Button>
+          {doc.status === "draft" && (
+            <Button
+              loading={busy === `post:${doc.id}`}
+              onClick={async () => {
+                if (await post("transfer", doc, t("postedToast", { number: doc.number }))) onClose();
+              }}
+            >
+              {t("post")}
+            </Button>
+          )}
+        </DialogActions>
+      </div>
+    </Dialog>
+  );
+}

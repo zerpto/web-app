@@ -1,0 +1,625 @@
+# Purchasing: purchase orders, goods receipts, bill from PO with three-way match. Phase 2, internal at launch.
+
+paths:
+  purchaseOrders:
+    get:
+      operationId: listPurchaseOrders
+      summary: List purchase orders
+      tags:
+      - Purchasing
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - draft
+          - pending_approval
+          - approved
+          - partially_received
+          - received
+          - closed
+          - cancelled
+      - name: vendor_id
+        in: query
+        required: false
+        description: Filter by vendor.
+        schema: &id001
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/PurchaseOrder'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createPurchaseOrder
+      summary: Create purchase order
+      tags:
+      - Purchasing
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/PurchaseOrderInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  purchaseOrder:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getPurchaseOrder
+      summary: Get purchase order
+      tags:
+      - Purchasing
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updatePurchaseOrder
+      summary: Update purchase order
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: Only draft orders can be edited. Others return 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/PurchaseOrderUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  purchaseOrderSubmit:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: submitPurchaseOrder
+      summary: Submit for approval
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: If an active approval rule covers the total, the order moves to `pending_approval`
+        and an approval request is created; otherwise it goes straight to `approved`. Emits `purchase_order.approved`
+        once approved.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  purchaseOrderCancel:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: cancelPurchaseOrder
+      summary: Cancel purchase order
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: Not allowed once any goods receipt is posted (`has_receipts`); close the order instead.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  purchaseOrderClose:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: closePurchaseOrder
+      summary: Close purchase order
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: No further receipts can be made. Quantity not yet received is released.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PurchaseOrder'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  purchaseOrderBill:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: createBillFromPurchaseOrder
+      summary: Create AP bill from a PO
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: 'Creates a draft AP bill from the received quantities (all unbilled receipts, or the
+        listed ones). Applies three-way match: bill quantity and price must agree with the PO and the
+        receipts within tolerance. Error codes: `three_way_mismatch`, `nothing_to_bill`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/BillFromPurchaseOrderInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: ../phase-1/ap.yaml#/schemas/ApInvoice
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+  goodsReceipts:
+    get:
+      operationId: listGoodsReceipts
+      summary: List goods receipts
+      tags:
+      - Purchasing
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - $ref: ../common/parameters.yaml#/Sort
+      - $ref: ../common/parameters.yaml#/CreatedAfter
+      - $ref: ../common/parameters.yaml#/CreatedBefore
+      - name: purchase_order_id
+        in: query
+        required: false
+        description: Filter by purchase order.
+        schema: *id001
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - draft
+          - posted
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/GoodsReceipt'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createGoodsReceipt
+      summary: Create goods receipt
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: Against an approved PO. Cannot receive more than ordered (`over_receipt`).
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/GoodsReceiptInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/GoodsReceipt'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  goodsReceipt:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getGoodsReceipt
+      summary: Get goods receipt
+      tags:
+      - Purchasing
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/GoodsReceipt'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  goodsReceiptPost:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: postGoodsReceipt
+      summary: Post goods receipt
+      tags:
+      - Purchasing
+      x-visibility: internal
+      description: Moves stock in and posts GRNI accrual (debit inventory, credit goods-received-not-invoiced).
+        Until Inventory valuation is enabled, only quantities are updated. Fails with 422 if the period
+        is closed.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/GoodsReceipt'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  PurchaseOrder:
+    type: object
+    required:
+    - id
+    - number
+    - vendor_id
+    - status
+    - order_date
+    - currency
+    - lines
+    - subtotal
+    - tax_total
+    - total
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      vendor_id: *id001
+      status:
+        type: string
+        enum:
+        - draft
+        - pending_approval
+        - approved
+        - partially_received
+        - received
+        - closed
+        - cancelled
+      order_date: &id003
+        type: string
+        format: date
+      expected_date:
+        type: string
+        format: date
+        nullable: true
+      currency: &id004
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items:
+          $ref: '#/schemas/PurchaseOrderLine'
+      subtotal: &id002
+        $ref: ../common/schemas.yaml#/Decimal
+      tax_total: *id002
+      total: *id002
+      approval_id:
+        type: string
+        nullable: true
+        description: Set while or after the order is in approval.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      updated_at:
+        type: string
+        format: date-time
+        readOnly: true
+  PurchaseOrderLine:
+    allOf:
+    - $ref: ../common/schemas.yaml#/InvoiceLine
+    - type: object
+      properties:
+        received_quantity: *id002
+        billed_quantity: *id002
+  PurchaseOrderInput:
+    type: object
+    required:
+    - vendor_id
+    - order_date
+    - currency
+    - lines
+    properties:
+      vendor_id: *id001
+      order_date: *id003
+      expected_date: *id003
+      currency: *id004
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items: &id005
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
+  PurchaseOrderUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      vendor_id: *id001
+      order_date: *id003
+      expected_date:
+        type: string
+        format: date
+        nullable: true
+      currency: *id004
+      notes:
+        type: string
+        nullable: true
+      lines:
+        type: array
+        items: *id005
+  GoodsReceipt:
+    type: object
+    required:
+    - id
+    - number
+    - purchase_order_id
+    - warehouse_id
+    - received_date
+    - status
+    - lines
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      number:
+        type: string
+        readOnly: true
+      purchase_order_id: *id001
+      warehouse_id: *id001
+      received_date: *id003
+      status:
+        type: string
+        enum:
+        - draft
+        - posted
+      lines:
+        type: array
+        items:
+          $ref: '#/schemas/GoodsReceiptLine'
+      journal_entry_id:
+        type: string
+        nullable: true
+        description: Set once posted.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  GoodsReceiptLine:
+    type: object
+    required:
+    - id
+    - po_line_id
+    - item_id
+    - quantity
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      po_line_id: *id001
+      item_id: *id001
+      quantity: *id002
+  GoodsReceiptInput:
+    type: object
+    required:
+    - purchase_order_id
+    - warehouse_id
+    - received_date
+    - lines
+    properties:
+      purchase_order_id: *id001
+      warehouse_id: *id001
+      received_date: *id003
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - po_line_id
+          - quantity
+          properties:
+            po_line_id: *id001
+            quantity:
+              allOf:
+              - *id002
+              description: Quantity received now.
+  BillFromPurchaseOrderInput:
+    type: object
+    required:
+    - invoice_date
+    properties:
+      invoice_date: *id003
+      due_date:
+        type: string
+        format: date
+        description: Defaults from payment terms.
+      vendor_invoice_number:
+        type: string
+        nullable: true
+      receipt_ids:
+        type: array
+        items: *id001
+        description: Receipts to bill. Defaults to all posted, unbilled receipts.

@@ -99,13 +99,15 @@ export function createItemSchema(t: ValidationT) {
     salesAccountId: z.string(),
     purchaseAccountId: z.string(),
     taxRateId: z.string(),
+    isStocked: z.boolean(),
+    defaultWarehouseId: z.string(),
   });
 }
 export type ItemValues = z.infer<ReturnType<typeof createItemSchema>>;
 
 export const emptyItem: ItemValues = {
   sku: "", name: "", description: "", type: "goods", unit: "", salesPrice: "", purchasePrice: "",
-  salesAccountId: "", purchaseAccountId: "", taxRateId: "",
+  salesAccountId: "", purchaseAccountId: "", taxRateId: "", isStocked: false, defaultWarehouseId: "",
 };
 
 export function itemToValues(item: S["Item"]): ItemValues {
@@ -120,6 +122,8 @@ export function itemToValues(item: S["Item"]): ItemValues {
     salesAccountId: item.sales_account_id ?? "",
     purchaseAccountId: item.purchase_account_id ?? "",
     taxRateId: item.tax_rate_id ?? "",
+    isStocked: item.is_stocked ?? false,
+    defaultWarehouseId: item.default_warehouse_id ?? "",
   };
 }
 
@@ -137,6 +141,9 @@ export function itemToBody(v: ItemValues, currency: string): S["ItemInput"] {
     sales_account_id: v.salesAccountId || null,
     purchase_account_id: v.purchaseAccountId || null,
     tax_rate_id: v.taxRateId || null,
+    // Only goods can be stocked.
+    is_stocked: v.type === "goods" && v.isStocked,
+    default_warehouse_id: v.type === "goods" && v.isStocked ? v.defaultWarehouseId || null : null,
   };
 }
 
@@ -147,7 +154,7 @@ export function createTaxRateSchema(t: ValidationT) {
     code: text.min(1, t("codeRequired")),
     name: text.min(1, t("nameRequiredShort")),
     rate: decimalText(t, { required: true, max: 100 }).refine((v) => v !== "", t("rateInvalid")),
-    type: z.enum(["ppn_output", "ppn_input", "other"]),
+    type: z.enum(["ppn_output", "ppn_input", "pph_23", "other"]),
     accountId: z.string().min(1, t("accountRequired")),
   });
 }
@@ -239,11 +246,27 @@ export function journalToBody(v: JournalValues): S["JournalEntryInput"] {
 
 type AnyInvoiceRecord = S["ArInvoice"] | S["ApInvoice"];
 
-export function createInvoiceSchema(t: ValidationT) {
+/** Line items shared by invoices, bills, quotations and orders. */
+export function createLinesSchema(t: ValidationT) {
   const quantity = text.refine(
     (v) => /^\d+(\.\d{1,4})?$/.test(v.replace(",", ".")) && Number(v.replace(",", ".")) > 0,
     t("quantityInvalid"),
   );
+  return z
+    .array(
+      z.object({
+        itemId: z.string(),
+        description: text.min(1, t("lineDescriptionRequired")),
+        quantity,
+        unitPrice: decimalText(t, { required: true }).refine((v) => v !== "", t("amountInvalid")),
+        taxRateId: z.string(),
+        accountId: z.string(),
+      }),
+    )
+    .min(1, t("linesRequired"));
+}
+
+export function createInvoiceSchema(t: ValidationT) {
   return z.object({
     partyId: z.string().min(1, t("partyRequired")),
     vendorInvoiceNumber: text,
@@ -251,18 +274,7 @@ export function createInvoiceSchema(t: ValidationT) {
     dueDate: z.string(),
     currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
     notes: text,
-    lines: z
-      .array(
-        z.object({
-          itemId: z.string(),
-          description: text.min(1, t("lineDescriptionRequired")),
-          quantity,
-          unitPrice: decimalText(t, { required: true }).refine((v) => v !== "", t("amountInvalid")),
-          taxRateId: z.string(),
-          accountId: z.string(),
-        }),
-      )
-      .min(1, t("linesRequired")),
+    lines: createLinesSchema(t),
   });
 }
 export type InvoiceValues = z.infer<ReturnType<typeof createInvoiceSchema>>;
@@ -290,7 +302,7 @@ export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
   };
 }
 
-function invoiceLinesBody(lines: InvoiceValues["lines"]): S["InvoiceLineInput"][] {
+export function invoiceLinesBody(lines: InvoiceValues["lines"]): S["InvoiceLineInput"][] {
   return lines.map((line) => ({
     item_id: line.itemId || null,
     description: line.description,
@@ -339,3 +351,76 @@ export function createPaymentSchema(t: ValidationT) {
   });
 }
 export type PaymentValues = z.infer<ReturnType<typeof createPaymentSchema>>;
+
+// ---- Quotations, sales orders and purchase orders ----
+
+export function createOrderSchema(t: ValidationT) {
+  return z.object({
+    partyId: z.string().min(1, t("partyRequired")),
+    date: z.string().min(1, t("dateRequired")),
+    secondDate: z.string(),
+    currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
+    notes: text,
+    lines: createLinesSchema(t),
+  });
+}
+export type OrderValues = z.infer<ReturnType<typeof createOrderSchema>>;
+
+type OrderRecord = {
+  currency: string;
+  notes?: string | null;
+  lines: S["InvoiceLine"][];
+};
+
+export function orderToValues(
+  order: OrderRecord & { partyId: string; date: string; secondDate?: string | null },
+): OrderValues {
+  return {
+    partyId: order.partyId,
+    date: order.date,
+    secondDate: order.secondDate ?? "",
+    currency: order.currency,
+    notes: order.notes ?? "",
+    lines: order.lines.map((line) => ({
+      itemId: line.item_id ?? "",
+      description: line.description,
+      quantity: new Decimal(line.quantity).toString(),
+      unitPrice: line.unit_price,
+      taxRateId: line.tax_rate_id ?? "",
+      accountId: line.account_id,
+    })),
+  };
+}
+
+export function quotationBody(v: OrderValues): S["QuotationInput"] {
+  return {
+    customer_id: v.partyId,
+    quote_date: v.date,
+    valid_until: v.secondDate || undefined,
+    currency: v.currency,
+    notes: v.notes || null,
+    lines: invoiceLinesBody(v.lines),
+  };
+}
+
+export function salesOrderBody(v: OrderValues): S["SalesOrderInput"] {
+  return {
+    customer_id: v.partyId,
+    order_date: v.date,
+    delivery_date: v.secondDate || undefined,
+    currency: v.currency,
+    notes: v.notes || null,
+    lines: invoiceLinesBody(v.lines),
+  };
+}
+
+export function purchaseOrderBody(v: OrderValues): S["PurchaseOrderInput"] {
+  return {
+    vendor_id: v.partyId,
+    order_date: v.date,
+    expected_date: v.secondDate || undefined,
+    currency: v.currency,
+    notes: v.notes || null,
+    lines: invoiceLinesBody(v.lines),
+  };
+}

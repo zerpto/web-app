@@ -892,6 +892,13 @@ schemas:
       unit:
         type: string
         example: pcs
+      is_stocked:
+        type: boolean
+        description: Track stock for this item (Phase 2). Only goods can be stocked.
+      default_warehouse_id:
+        type: string
+        description: Warehouse used when none is given on receipts and deliveries (Phase 2).
+        nullable: true
       sales_price:
         $ref: ../common/schemas.yaml#/Money
       purchase_price:
@@ -940,6 +947,13 @@ schemas:
       unit:
         type: string
         example: pcs
+      is_stocked:
+        type: boolean
+        description: Track stock for this item (Phase 2). Only goods can be stocked.
+      default_warehouse_id:
+        type: string
+        description: Warehouse used when none is given on receipts and deliveries (Phase 2).
+        nullable: true
       sales_price:
         $ref: ../common/schemas.yaml#/Money
       purchase_price:
@@ -972,6 +986,13 @@ schemas:
       unit:
         type: string
         example: pcs
+      is_stocked:
+        type: boolean
+        description: Track stock for this item (Phase 2). Only goods can be stocked.
+      default_warehouse_id:
+        type: string
+        description: Warehouse used when none is given on receipts and deliveries (Phase 2).
+        nullable: true
       sales_price:
         $ref: ../common/schemas.yaml#/Money
       purchase_price:
@@ -1013,6 +1034,7 @@ schemas:
         enum:
         - ppn_output
         - ppn_input
+        - pph_23
         - other
       account_id:
         type: string
@@ -1052,6 +1074,7 @@ schemas:
         enum:
         - ppn_output
         - ppn_input
+        - pph_23
         - other
       account_id:
         type: string
@@ -1073,6 +1096,7 @@ schemas:
         enum:
         - ppn_output
         - ppn_input
+        - pph_23
         - other
       account_id:
         type: string

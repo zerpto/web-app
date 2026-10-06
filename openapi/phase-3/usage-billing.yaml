@@ -1,0 +1,386 @@
+# Usage-based API billing: usage, history, API plans, usage alerts. Phase 3, internal.
+# Starts only when paying API users hit rate limits; run metering in shadow mode for one cycle first.
+
+paths:
+  billingUsage:
+    get:
+      operationId: getBillingUsage
+      summary: Usage for the current period
+      tags:
+      - Billing
+      x-visibility: internal
+      description: Metered from usage logs. Per-call quota and rate-limit state is also in the `X-RateLimit-*`
+        response headers; for the calling key only, see `GET /v1/usage`.
+      parameters:
+      - name: group_by
+        in: query
+        required: false
+        description: Break usage down by API key or by OAuth app. Defaults to `key`.
+        schema:
+          type: string
+          enum:
+          - key
+          - app
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/UsageSummary'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  billingUsageHistory:
+    get:
+      operationId: listBillingUsageHistory
+      summary: Past usage periods
+      tags:
+      - Billing
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/UsagePeriod'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apiPlans:
+    get:
+      operationId: listApiPlans
+      summary: List API quota plans
+      tags:
+      - Billing
+      x-visibility: internal
+      description: Quota tiers and overage rates. Requires the Paid API add-on to subscribe.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/ApiPlan'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  apiPlan:
+    post:
+      operationId: changeApiPlan
+      summary: Change API plan
+      tags:
+      - Billing
+      x-visibility: internal
+      description: 'Upgrades take effect immediately; downgrades at the end of the current period, and
+        fail if current-period usage already exceeds the new quota only when `effective` is `immediate`.
+        Error codes: `api_addon_required` (enable it with `PATCH /v1/billing/subscription`), `unknown_plan`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/ApiPlanChangeInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/ApiPlanChange'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  usageAlerts:
+    get:
+      operationId: getUsageAlerts
+      summary: Get usage alert settings
+      tags:
+      - Billing
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/UsageAlertSettings'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateUsageAlerts
+      summary: Update usage alert settings
+      tags:
+      - Billing
+      x-visibility: internal
+      description: An email is sent to `recipients` the first time usage crosses each threshold in a period.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/UsageAlertSettingsUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/UsageAlertSettings'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  UsageSummary:
+    type: object
+    required:
+    - period_start
+    - period_end
+    - metering_mode
+    - plan_id
+    - quota
+    - used
+    - remaining
+    - overage
+    - breakdown
+    properties:
+      period_start:
+        type: string
+        format: date
+      period_end:
+        type: string
+        format: date
+      metering_mode:
+        type: string
+        enum:
+        - shadow
+        - live
+        description: In `shadow` mode usage is measured but not charged.
+      plan_id:
+        type: string
+      quota:
+        type: integer
+        description: Requests included in the plan this period.
+      used:
+        type: integer
+      remaining:
+        type: integer
+        description: Zero once the quota is exceeded.
+      overage:
+        type: integer
+        description: Requests above the quota.
+      estimated_overage_charge:
+        $ref: ../common/schemas.yaml#/Money
+      group_by:
+        type: string
+        enum:
+        - key
+        - app
+      breakdown:
+        type: array
+        items:
+          type: object
+          required:
+          - source_type
+          - source_id
+          - request_count
+          properties:
+            source_type:
+              type: string
+              enum:
+              - key
+              - app
+            source_id:
+              type: string
+            name:
+              type: string
+            request_count:
+              type: integer
+  UsagePeriod:
+    type: object
+    required:
+    - period_start
+    - period_end
+    - plan_id
+    - quota
+    - used
+    - overage
+    properties:
+      period_start:
+        type: string
+        format: date
+      period_end:
+        type: string
+        format: date
+      plan_id:
+        type: string
+      quota:
+        type: integer
+      used:
+        type: integer
+      overage:
+        type: integer
+      overage_charge:
+        $ref: ../common/schemas.yaml#/Money
+      invoice_id:
+        type: string
+        nullable: true
+        description: Billing invoice that charged the overage, if any.
+  ApiPlan:
+    type: object
+    required:
+    - id
+    - name
+    - monthly_quota
+    - price
+    - overage_price_per_1000
+    properties:
+      id:
+        type: string
+        example: api_growth
+      name:
+        type: string
+      monthly_quota:
+        type: integer
+      price:
+        allOf:
+        - $ref: ../common/schemas.yaml#/Money
+        description: Per month.
+      overage_price_per_1000:
+        allOf:
+        - $ref: ../common/schemas.yaml#/Money
+        description: Per 1,000 requests above the quota.
+      rate_limit_per_minute:
+        type: integer
+      is_current:
+        type: boolean
+  ApiPlanChangeInput:
+    type: object
+    required:
+    - plan_id
+    properties:
+      plan_id:
+        type: string
+        description: From `GET /v1/billing/api-plans`.
+  ApiPlanChange:
+    type: object
+    required:
+    - plan_id
+    - effective
+    - effective_from
+    properties:
+      plan_id:
+        type: string
+      effective:
+        type: string
+        enum:
+        - immediate
+        - period_end
+      effective_from:
+        type: string
+        format: date
+      previous_plan_id:
+        type: string
+        nullable: true
+  UsageAlertSettings:
+    type: object
+    required:
+    - enabled
+    - thresholds_percent
+    - recipients
+    properties:
+      enabled:
+        type: boolean
+      thresholds_percent:
+        type: array
+        items:
+          type: integer
+          minimum: 1
+          maximum: 200
+        description: Percent of quota, e.g. `[80, 100]`.
+      recipients:
+        type: array
+        items:
+          type: string
+          format: email
+  UsageAlertSettingsUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      enabled:
+        type: boolean
+      thresholds_percent:
+        type: array
+        items:
+          type: integer
+          minimum: 1
+          maximum: 200
+      recipients:
+        type: array
+        items:
+          type: string
+          format: email

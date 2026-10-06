@@ -16,11 +16,19 @@ export function ItemField({
   onChange,
   onSelect,
   label,
+  stockedOnly = false,
+  compact = true,
+  error,
 }: {
   value: string;
   onChange: (id: string) => void;
   onSelect?: (item: Item | null) => void;
   label: string;
+  /** Only items that track stock (for receipts, adjustments and transfers). */
+  stockedOnly?: boolean;
+  /** Dense variant for table rows (default); pass false in filters and forms. */
+  compact?: boolean;
+  error?: string;
 }) {
   const t = useTranslations("documents");
   const [query, setQuery] = useState("");
@@ -36,9 +44,11 @@ export function ItemField({
   const options = useMemo(
     () => [
       { value: "", label: t("itemPlaceholder") },
-      ...list.rows.map((item) => ({ value: item.id, label: item.name, description: item.sku })),
+      ...list.rows
+        .filter((item) => !stockedOnly || item.is_stocked)
+        .map((item) => ({ value: item.id, label: item.name, description: item.sku })),
     ],
-    [list.rows, t],
+    [list.rows, stockedOnly, t],
   );
   const selectedOption = value
     ? { value, label: selected.data?.name ?? "…", description: selected.data?.sku }
@@ -46,7 +56,8 @@ export function ItemField({
 
   return (
     <ComboboxField
-      compact
+      compact={compact}
+      error={error}
       label={label}
       value={value}
       onChange={(id) => {

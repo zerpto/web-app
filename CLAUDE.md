@@ -27,14 +27,15 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Skip libraries that are unmaintained or unpopular.
 
 3. **API access goes through the generated client.**
-   - The OpenAPI spec is vendored in `openapi/` (all YAML files copied from the `com.zerpto.openapi` repo; don't edit them here). The client is generated from `openapi/openapi-app.yaml`, an app-owned entry that lists the paths this app calls (Phase 0, billing and Phase 1). To use more endpoints, add their `$ref`s there. After any change, run `pnpm api:gen` to regenerate `src/lib/api/schema.d.ts`. Never edit that file by hand.
+   - The OpenAPI spec is vendored in `openapi/` (all YAML files copied from the `com.zerpto.openapi` repo; don't edit them here). The client is generated from `openapi/openapi-app.yaml`, an app-owned entry that lists the paths this app calls (Phase 0, billing, Phase 1, 2 and 3). To use more endpoints, add their `$ref`s there. After any change, run `pnpm api:gen` to regenerate `src/lib/api/schema.d.ts`. Never edit that file by hand.
    - The browser calls the API directly via `api` (`src/lib/api/client.ts`) or the `$api` TanStack Query hooks (`src/lib/api/query.ts`). Don't call `fetch` by hand; the client's middleware attaches the Bearer token and handles refresh.
    - Cursor-paginated lists (`{data, next_cursor}`) use `useCursorList` (any list path, optional `filters`; returns `rows`) or `useAllRows` for small lookup lists (`src/lib/api/use-cursor-list.ts`), not `$api.useInfiniteQuery` (it sends `cursor=0`). Show them with `DataTable` (`components/ui/data-table.tsx`).
    - After a mutation, refresh with `invalidateResource(queryClient, "/v1/...")` (`src/lib/api/invalidate.ts`); it covers the list, `{id}` details and sub-paths.
-   - Mutations go in `src/lib/api/platform-api.ts`, `billing-api.ts` or `src/lib/auth/auth-api.ts` and return `ActionResult`. Show errors with `useApiErrorMessage()`; add new API error codes to `errors.codes`.
+   - Mutations go in `src/lib/api/platform-api.ts`, `billing-api.ts`, `finance-api.ts`, `operations-api.ts` (Phase 2: orders, stock, bank, approvals, webhooks), `tax-api.ts` and `assets-api.ts` (Phase 3; API plan and usage-alert calls are in `billing-api.ts`) or `src/lib/auth/auth-api.ts` and return `ActionResult`. Show errors with `useApiErrorMessage()`; add new API error codes to `errors.codes`.
    - Operations with `security: []` must be listed in `PUBLIC_PATHS` (`client.ts`).
    - Money is a decimal string: format it with `useFormatMoney()` (`src/lib/format.ts`) and do arithmetic with `Decimal` (`decimal.js`), never with `Number`/floats.
    - Sales (AR) and purchases (AP) share components; the differences live in `DOCS` (`src/lib/finance.ts`). Finance screens are in `src/components/finance/`, reports in `src/components/reports/`.
+   - Document actions (post, confirm, cancel…) run through `useDocActions` (`src/lib/use-doc-actions.ts`); after posting stock or order documents call `invalidateOperations`. Line items use `LineItemsEditor`; page bodies use `PageContainer` (full width by default).
    - Send `Idempotency-Key` where the spec lists it; rotate the key after a 4xx (`shouldRotateIdempotencyKey`).
    - Tokens live in Web Storage via `src/lib/auth/token-store.ts` only. Never read or write them anywhere else, and never log them.
    - Signed-in pages go under `src/app/(app)/` (the layout adds the sidebar shell and `<RequireSession>`); auth pages go under `src/app/(auth)/`.
@@ -46,5 +47,10 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Zod schemas are factories taking `t` (`createXSchema(tv)` in `src/lib/validations/`), so validation messages are translated.
    - Format dates and numbers with next-intl's `useFormatter`; pass `useNow()` to `relativeTime`.
 
-5. **Check the latest docs.**
+5. **Form layout: modal or page, by field count.**
+   - A form with 5 or fewer fields opens in a modal (`Dialog`).
+   - A form with more than 5 fields gets its own page (`/…/new`, `/…/[id]/edit`), like the invoice and order forms.
+   - Count the inputs the user fills in (selects, switches and each line-item row's inputs count; hidden fields and a fixed line-item table count as one).
+
+6. **Check the latest docs.**
    - Tailwind and Next.js APIs change between major versions. Follow the current docs, not older patterns.

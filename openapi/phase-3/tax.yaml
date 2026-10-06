@@ -1,0 +1,754 @@
+# Tax: tax invoice (faktur pajak) data, Coretax export, PPh 23 withholding, PPN and withholding reports.
+# Phase 3. Reads are public; writes are internal. Formats and rates are configuration, not yet verified
+# against current DJP rules.
+
+paths:
+  taxSettings:
+    get:
+      operationId: getTaxSettings
+      summary: Get tenant tax profile
+      tags:
+      - Tax
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxSettings'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateTaxSettings
+      summary: Update tenant tax profile
+      tags:
+      - Tax
+      x-visibility: internal
+      description: 'Changing `pkp_status` or `npwp` affects tax invoices created afterwards only. Error
+        codes: `invalid_npwp`, `pkp_since_required`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TaxSettingsUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxSettings'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  taxInvoices:
+    get:
+      operationId: listTaxInvoices
+      summary: List tax invoices (faktur pajak)
+      tags:
+      - Tax
+      x-visibility: public
+      description: Derived from posted AR invoices that carry PPN. A tax invoice appears when the AR invoice
+        is posted, and becomes `cancelled` if that invoice is voided.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - pending
+          - exported
+          - issued
+          - cancelled
+      - name: customer_id
+        in: query
+        required: false
+        description: Filter by customer.
+        schema:
+          type: string
+      - name: date_from
+        in: query
+        required: false
+        description: On or after this date.
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        description: On or before this date.
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/TaxInvoice'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  taxInvoice:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getTaxInvoice
+      summary: Get tax invoice
+      tags:
+      - Tax
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxInvoice'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateTaxInvoice
+      summary: Record the tax invoice number
+      tags:
+      - Tax
+      x-visibility: internal
+      description: 'Records the number returned after the exported file is uploaded to the tax portal,
+        and moves the invoice to `issued`. Error codes: `tax_invoice_number_taken`, `not_exported` (export
+        it first).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TaxInvoiceUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxInvoice'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  taxExports:
+    post:
+      operationId: createTaxExport
+      summary: Generate an export file for a period
+      tags:
+      - Tax
+      x-visibility: internal
+      description: 'Builds the file in the Coretax import format in the background; poll `GET /v1/tax/exports/{id}`
+        until `ready`. Includes `pending` tax invoices in the period, which become `exported`. Error codes:
+        `pkp_required` (tenant is not PKP), `missing_customer_tax_id` (the message lists the customers),
+        `nothing_to_export`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TaxExportInput'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxExport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  taxExport:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getTaxExport
+      summary: Export status and download link
+      tags:
+      - Tax
+      x-visibility: internal
+      description: '`download_url` is set once `ready` and expires after `expires_at`.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxExport'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  taxWithholdings:
+    get:
+      operationId: listTaxWithholdings
+      summary: List PPh 23 withholdings
+      tags:
+      - Tax
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: vendor_id
+        in: query
+        required: false
+        description: Filter by vendor.
+        schema:
+          type: string
+      - name: ap_invoice_id
+        in: query
+        required: false
+        description: Filter by bill.
+        schema:
+          type: string
+      - name: date_from
+        in: query
+        required: false
+        description: On or after this date.
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        description: On or before this date.
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/TaxWithholding'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createTaxWithholding
+      summary: Record PPh 23 withholding on a bill
+      tags:
+      - Tax
+      x-visibility: internal
+      description: 'Reduces the amount payable to the vendor and posts the withheld tax to the PPh 23
+        payable account. Fails with 422 if the period is closed. Error codes: `bill_not_posted`, `already_withheld`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/TaxWithholdingInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/TaxWithholding'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  ppnReport:
+    get:
+      operationId: getPpnReport
+      summary: PPN input vs output per period
+      tags:
+      - Reports
+      x-visibility: public
+      description: Output PPN from posted AR invoices, input PPN from posted AP bills. `net_payable` is
+        output minus input; negative means a credit.
+      parameters:
+      - $ref: ../common/parameters.yaml#/StartDate
+      - $ref: ../common/parameters.yaml#/EndDate
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PpnReport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  pphWithholdingReport:
+    get:
+      operationId: getPphWithholdingReport
+      summary: Withholding report per period
+      tags:
+      - Reports
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/StartDate
+      - $ref: ../common/parameters.yaml#/EndDate
+      - name: vendor_id
+        in: query
+        required: false
+        description: Limit to one vendor.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/WithholdingReport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  TaxSettings:
+    type: object
+    required:
+    - pkp_status
+    properties:
+      npwp:
+        type: string
+        nullable: true
+        description: Company tax ID.
+      pkp_status:
+        type: boolean
+        description: Registered as a taxable entrepreneur (PKP). Only PKP tenants issue tax invoices.
+      pkp_since:
+        type: string
+        format: date
+        nullable: true
+      default_ppn_rate_id:
+        type: string
+        nullable: true
+        description: Tax rate applied when an item has none.
+      default_pph23_rate_id:
+        type: string
+        nullable: true
+  TaxSettingsUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      npwp:
+        type: string
+        nullable: true
+      pkp_status:
+        type: boolean
+      pkp_since:
+        type: string
+        format: date
+        nullable: true
+      default_ppn_rate_id:
+        type: string
+        nullable: true
+      default_pph23_rate_id:
+        type: string
+        nullable: true
+  TaxInvoice:
+    type: object
+    required:
+    - id
+    - ar_invoice_id
+    - date
+    - customer_id
+    - customer_name
+    - dpp
+    - ppn
+    - currency
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      ar_invoice_id:
+        type: string
+      tax_invoice_number:
+        type: string
+        nullable: true
+        description: Faktur pajak number. Set once `issued`.
+      date:
+        type: string
+        format: date
+      customer_id:
+        type: string
+      customer_name:
+        type: string
+      customer_tax_id:
+        type: string
+        nullable: true
+        description: Customer NPWP at the time of posting.
+      dpp:
+        allOf:
+        - $ref: ../common/schemas.yaml#/Decimal
+        description: Taxable base.
+      ppn:
+        $ref: ../common/schemas.yaml#/Decimal
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      status:
+        type: string
+        enum:
+        - pending
+        - exported
+        - issued
+        - cancelled
+      export_id:
+        type: string
+        nullable: true
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      updated_at:
+        type: string
+        format: date-time
+        readOnly: true
+  TaxInvoiceUpdate:
+    type: object
+    required:
+    - tax_invoice_number
+    properties:
+      tax_invoice_number:
+        type: string
+      issued_date:
+        type: string
+        format: date
+  TaxExportInput:
+    type: object
+    required:
+    - start_date
+    - end_date
+    properties:
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      format:
+        type: string
+        enum:
+        - coretax
+        default: coretax
+  TaxExport:
+    type: object
+    required:
+    - id
+    - start_date
+    - end_date
+    - format
+    - status
+    - invoice_count
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      format:
+        type: string
+        enum:
+        - coretax
+      status:
+        type: string
+        enum:
+        - pending
+        - ready
+        - failed
+      invoice_count:
+        type: integer
+      download_url:
+        type: string
+        format: uri
+        nullable: true
+      expires_at:
+        type: string
+        format: date-time
+        nullable: true
+      error:
+        type: string
+        nullable: true
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  TaxWithholding:
+    type: object
+    required:
+    - id
+    - ap_invoice_id
+    - vendor_id
+    - tax_rate_id
+    - withholding_date
+    - base_amount
+    - amount
+    - currency
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      ap_invoice_id:
+        type: string
+      vendor_id:
+        type: string
+      tax_rate_id:
+        type: string
+      withholding_date:
+        type: string
+        format: date
+      base_amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      amount:
+        allOf:
+        - $ref: ../common/schemas.yaml#/Decimal
+        description: Base times the tax rate.
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      certificate_number:
+        type: string
+        nullable: true
+        description: Bukti potong number given to the vendor.
+      journal_entry_id:
+        type: string
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  TaxWithholdingInput:
+    type: object
+    required:
+    - ap_invoice_id
+    - tax_rate_id
+    properties:
+      ap_invoice_id:
+        type: string
+      tax_rate_id:
+        type: string
+        description: A tax rate of type `pph_23`.
+      base_amount:
+        allOf:
+        - $ref: ../common/schemas.yaml#/Decimal
+        description: Defaults to the bill subtotal.
+      withholding_date:
+        type: string
+        format: date
+        description: Defaults to the bill date.
+      certificate_number:
+        type: string
+        nullable: true
+  PpnReport:
+    type: object
+    required:
+    - start_date
+    - end_date
+    - currency
+    - output_ppn
+    - input_ppn
+    - net_payable
+    - lines
+    properties:
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      output_dpp:
+        $ref: ../common/schemas.yaml#/Decimal
+      output_ppn:
+        $ref: ../common/schemas.yaml#/Decimal
+      input_dpp:
+        $ref: ../common/schemas.yaml#/Decimal
+      input_ppn:
+        $ref: ../common/schemas.yaml#/Decimal
+      net_payable:
+        $ref: ../common/schemas.yaml#/Decimal
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - direction
+          - document_type
+          - document_id
+          - date
+          - dpp
+          - ppn
+          properties:
+            direction:
+              type: string
+              enum:
+              - output
+              - input
+            document_type:
+              type: string
+              enum:
+              - ar_invoice
+              - ap_invoice
+            document_id:
+              type: string
+            number:
+              type: string
+            date:
+              type: string
+              format: date
+            counterparty_name:
+              type: string
+            counterparty_tax_id:
+              type: string
+              nullable: true
+            dpp:
+              $ref: ../common/schemas.yaml#/Decimal
+            ppn:
+              $ref: ../common/schemas.yaml#/Decimal
+  WithholdingReport:
+    type: object
+    required:
+    - start_date
+    - end_date
+    - currency
+    - total_base
+    - total_withheld
+    - lines
+    properties:
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      total_base:
+        $ref: ../common/schemas.yaml#/Decimal
+      total_withheld:
+        $ref: ../common/schemas.yaml#/Decimal
+      lines:
+        type: array
+        items:
+          type: object
+          required:
+          - withholding_id
+          - vendor_id
+          - withholding_date
+          - base_amount
+          - amount
+          properties:
+            withholding_id:
+              type: string
+            vendor_id:
+              type: string
+            vendor_name:
+              type: string
+            vendor_tax_id:
+              type: string
+              nullable: true
+            withholding_date:
+              type: string
+              format: date
+            base_amount:
+              $ref: ../common/schemas.yaml#/Decimal
+            amount:
+              $ref: ../common/schemas.yaml#/Decimal
+            certificate_number:
+              type: string
+              nullable: true

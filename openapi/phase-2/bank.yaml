@@ -1,0 +1,744 @@
+# Bank reconciliation: bank accounts, statement import, matching, reconciliation. Phase 2.
+# Reads are public; writes are internal.
+
+paths:
+  bankAccounts:
+    get:
+      operationId: listBankAccounts
+      summary: List bank accounts
+      tags:
+      - Bank Reconciliation
+      x-visibility: public
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/BankAccount'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createBankAccount
+      summary: Create bank account
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: Links a bank account to a GL cash/bank account. A GL account can be linked to one bank
+        account only (`gl_account_already_linked`).
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/BankAccountInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankAccount'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankAccount:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getBankAccount
+      summary: Get bank account
+      tags:
+      - Bank Reconciliation
+      x-visibility: public
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankAccount'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateBankAccount
+      summary: Update bank account
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/BankAccountUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankAccount'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankStatementUpload:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: uploadBankStatement
+      summary: Upload a statement file
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: 'Parses the file and creates statement lines, then runs auto-match on amount, date
+        and reference. Error codes: `unsupported_format`, `parse_error` (the message names the row), `duplicate_statement`
+        (same bank account and period already imported), `statement_gap` (opening balance does not equal
+        the previous closing balance).'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              - format
+              properties:
+                file:
+                  type: string
+                  format: binary
+                format:
+                  type: string
+                  enum:
+                  - csv
+                  - mt940
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankStatement'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankStatementLines:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: listBankStatementLines
+      summary: List statement lines
+      tags:
+      - Bank Reconciliation
+      x-visibility: public
+      description: '`suggested` means auto-match found a candidate that still needs confirmation.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: match_status
+        in: query
+        required: false
+        description: Filter by match status.
+        schema:
+          type: string
+          enum:
+          - unmatched
+          - suggested
+          - matched
+      - name: date_from
+        in: query
+        required: false
+        description: On or after this date.
+        schema: &id001
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        description: On or before this date.
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/BankStatementLine'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankStatementLineMatch:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: matchBankStatementLine
+      summary: Match a line
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: Matches the line to one or more payments or journal entries, or posts an adjustment
+        (bank fee, interest) to the GL. Matched amounts must sum to the line amount (`match_amount_mismatch`).
+        Fails with 422 if the period is closed or the reconciliation is completed.
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/BankMatchInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankStatementLine'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+  bankStatementLineUnmatch:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: unmatchBankStatementLine
+      summary: Remove a match
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: Reverses any adjustment journal entry the match created. Not allowed once the reconciliation
+        is completed (`reconciliation_locked`).
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankStatementLine'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankReconciliations:
+    get:
+      operationId: listBankReconciliations
+      summary: List reconciliations
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: bank_account_id
+        in: query
+        required: false
+        description: Filter by bank account.
+        schema: &id002
+          type: string
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema:
+          type: string
+          enum:
+          - in_progress
+          - completed
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - next_cursor
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/BankReconciliation'
+                  next_cursor:
+                    $ref: ../common/schemas.yaml#/NextCursor
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createBankReconciliation
+      summary: Start a reconciliation
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: One in-progress reconciliation per bank account (`reconciliation_in_progress`).
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/BankReconciliationInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankReconciliation'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankReconciliationComplete:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    post:
+      operationId: completeBankReconciliation
+      summary: Complete and lock a reconciliation
+      tags:
+      - Bank Reconciliation
+      x-visibility: internal
+      description: 'Requires every statement line in the period to be matched and the difference to be
+        zero. Error codes: `unmatched_lines`, `difference_not_zero`.'
+      parameters:
+      - $ref: ../common/parameters.yaml#/IdempotencyKey
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankReconciliation'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  bankReconciliationReport:
+    get:
+      operationId: getBankReconciliationReport
+      summary: Bank reconciliation report
+      tags:
+      - Reports
+      x-visibility: internal
+      parameters:
+      - name: reconciliation_id
+        in: query
+        required: true
+        description: Reconciliation to report on.
+        schema: *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/BankReconciliationReport'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+schemas:
+  BankAccount:
+    type: object
+    required:
+    - id
+    - name
+    - bank_name
+    - account_number
+    - currency
+    - gl_account_id
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      name: *id002
+      bank_name: *id002
+      account_number: *id002
+      currency: &id003
+        $ref: ../common/schemas.yaml#/CurrencyCode
+      gl_account_id:
+        type: string
+        description: Linked GL cash/bank account.
+      status:
+        type: string
+        enum:
+        - active
+        - archived
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  BankAccountInput:
+    type: object
+    required:
+    - name
+    - bank_name
+    - account_number
+    - gl_account_id
+    properties:
+      name: *id002
+      bank_name: *id002
+      account_number: *id002
+      currency:
+        allOf:
+        - *id003
+        description: Defaults to the GL account currency.
+      gl_account_id: *id002
+  BankAccountUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name: *id002
+      bank_name: *id002
+      account_number: *id002
+      status:
+        type: string
+        enum:
+        - active
+        - archived
+  BankStatement:
+    type: object
+    required:
+    - id
+    - bank_account_id
+    - filename
+    - format
+    - period_start
+    - period_end
+    - opening_balance
+    - closing_balance
+    - line_count
+    - matched_count
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      bank_account_id: *id002
+      filename: *id002
+      format:
+        type: string
+        enum:
+        - csv
+        - mt940
+      period_start: *id002
+      period_end: *id002
+      opening_balance: &id004
+        $ref: ../common/schemas.yaml#/Decimal
+      closing_balance: *id004
+      line_count: &id005
+        type: integer
+      matched_count: *id005
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  BankStatementLine:
+    type: object
+    required:
+    - id
+    - statement_id
+    - date
+    - description
+    - amount
+    - match_status
+    - matches
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      statement_id: *id002
+      date: *id001
+      description: *id002
+      reference:
+        type: string
+        nullable: true
+      amount:
+        allOf:
+        - *id004
+        description: 'Signed: positive is money in, negative is money out.'
+      match_status:
+        type: string
+        enum:
+        - unmatched
+        - suggested
+        - matched
+      matches:
+        type: array
+        items:
+          $ref: '#/schemas/BankMatch'
+  BankMatch:
+    type: object
+    required:
+    - type
+    - id
+    - amount
+    properties:
+      type:
+        type: string
+        enum:
+        - ar_payment
+        - ap_payment
+        - journal_entry
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      amount: *id004
+      auto:
+        type: boolean
+        description: True when created by auto-match and not yet edited.
+  BankMatchInput:
+    type: object
+    required:
+    - targets
+    properties:
+      targets:
+        type: array
+        items:
+          $ref: '#/schemas/BankMatchTarget'
+  BankMatchTarget:
+    type: object
+    required:
+    - type
+    properties:
+      type:
+        type: string
+        enum:
+        - ar_payment
+        - ap_payment
+        - journal_entry
+        - adjustment
+        description: '`adjustment` posts a new journal entry between the bank account and `account_id`.'
+      id:
+        type: string
+        description: Payment or journal entry ID. Omit for `adjustment`.
+      account_id:
+        type: string
+        description: GL account for an `adjustment`, e.g. bank fees or interest income.
+      amount:
+        allOf:
+        - *id004
+        description: Defaults to the full line amount.
+  BankReconciliation:
+    type: object
+    required:
+    - id
+    - bank_account_id
+    - period_start
+    - period_end
+    - statement_balance
+    - book_balance
+    - difference
+    - status
+    properties:
+      id:
+        type: string
+        description: Prefixed resource ID.
+        readOnly: true
+      bank_account_id: *id002
+      period_start: *id002
+      period_end: *id002
+      statement_balance: *id004
+      book_balance: *id004
+      difference:
+        allOf:
+        - *id004
+        description: Statement balance minus reconciled book balance.
+      status:
+        type: string
+        enum:
+        - in_progress
+        - completed
+      completed_at:
+        type: string
+        format: date-time
+        nullable: true
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+  BankReconciliationInput:
+    type: object
+    required:
+    - bank_account_id
+    - period_start
+    - period_end
+    properties:
+      bank_account_id: *id002
+      period_start: *id002
+      period_end: *id002
+      statement_id:
+        type: string
+        description: Defaults to the statement covering the period.
+  BankReconciliationReport:
+    type: object
+    required:
+    - reconciliation_id
+    - bank_account_id
+    - period_start
+    - period_end
+    - statement_balance
+    - book_balance
+    - difference
+    - unmatched_statement_lines
+    - unreconciled_book_items
+    properties:
+      reconciliation_id: *id002
+      bank_account_id: *id002
+      period_start: *id001
+      period_end: *id001
+      statement_balance: *id004
+      book_balance: *id004
+      difference: *id004
+      unmatched_statement_lines:
+        type: array
+        items:
+          $ref: '#/schemas/BankStatementLine'
+      unreconciled_book_items:
+        type: array
+        items:
+          type: object
+          required:
+          - type
+          - id
+          - date
+          - amount
+          properties:
+            type:
+              type: string
+              enum:
+              - ar_payment
+              - ap_payment
+              - journal_entry
+            id: *id002
+            date: *id001
+            amount: *id004
+            description: *id002

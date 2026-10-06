@@ -1,0 +1,258 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Controller, FormProvider, type UseFormReturn, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { LineItemsEditor, type LinesFormValues } from "@/components/finance/line-items-editor";
+import { PartyField } from "@/components/finance/party-field";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { SelectField } from "@/components/ui/select-field";
+import { TextAreaField } from "@/components/ui/textarea-field";
+import { TextField } from "@/components/ui/text-field";
+import { invalidateResource } from "@/lib/api/invalidate";
+import {
+  createPurchaseOrder,
+  createQuotation,
+  createSalesOrder,
+  updatePurchaseOrder,
+  updateQuotation,
+  updateSalesOrder,
+} from "@/lib/api/operations-api";
+import { useAllRows } from "@/lib/api/use-cursor-list";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useBaseCurrency } from "@/lib/finance";
+import { today } from "@/lib/format";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import {
+  type AnyOrder,
+  ORDERS,
+  type OrderKind,
+  orderDate,
+  orderPartyId,
+  orderSecondDate,
+  useOrder,
+} from "@/lib/orders";
+import {
+  blankInvoiceLine,
+  createOrderSchema,
+  orderToValues,
+  type OrderValues,
+  purchaseOrderBody,
+  quotationBody,
+  salesOrderBody,
+} from "@/lib/validations/finance";
+
+/** Create (no id) or edit (draft id) a quotation, sales order or purchase order. */
+export function OrderForm({
+  kind,
+  orderId,
+  presetParty = "",
+}: {
+  kind: OrderKind;
+  orderId?: string;
+  presetParty?: string;
+}) {
+  const t = useTranslations("orders");
+  const baseCurrency = useBaseCurrency();
+  const config = ORDERS[kind];
+  const existing = useOrder(kind, orderId);
+
+  if (orderId) {
+    if (existing.isPending) {
+      return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    }
+    if (existing.isError) {
+      return (
+        <div className="space-y-6">
+          <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
+          <Card>
+            <QueryError error={existing.error} onRetry={() => existing.refetch()} />
+          </Card>
+        </div>
+      );
+    }
+    if (existing.data.status !== "draft") {
+      return (
+        <div className="space-y-6">
+          <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
+          <Alert tone="info">{t("onlyDrafts")}</Alert>
+          <Link href={`${config.href}/${orderId}`} className={buttonStyles("secondary")}>
+            {t("openOrder")} {existing.data.number}
+          </Link>
+        </div>
+      );
+    }
+  }
+
+  const order = existing.data as AnyOrder | undefined;
+  const initial: OrderValues = order
+    ? orderToValues({
+        ...order,
+        partyId: orderPartyId(order),
+        date: orderDate(order),
+        secondDate: orderSecondDate(order),
+      })
+    : { partyId: presetParty, date: today(), secondDate: "", currency: baseCurrency, notes: "", lines: [{ ...blankInvoiceLine }] };
+
+  return <OrderFormBody kind={kind} orderId={orderId} number={order?.number} initial={initial} />;
+}
+
+function OrderFormBody({
+  kind,
+  orderId,
+  number,
+  initial,
+}: {
+  kind: OrderKind;
+  orderId?: string;
+  number?: string;
+  initial: OrderValues;
+}) {
+  const t = useTranslations("orders");
+  const td = useTranslations("documents");
+  const tc = useTranslations("common");
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const config = ORDERS[kind];
+  const currencies = useAllRows("/v1/currencies");
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createOrderSchema(tv), [tv]);
+  const form = useForm<OrderValues>({ resolver: zodResolver(schema), defaultValues: initial });
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = form;
+
+  const currencyOptions = useMemo(
+    () =>
+      currencies.rows.length > 0
+        ? currencies.rows.map((c) => ({ value: c.code, label: `${c.code} · ${c.name}` }))
+        : [{ value: initial.currency, label: initial.currency }],
+    [currencies.rows, initial.currency],
+  );
+
+  async function onSubmit(values: OrderValues) {
+    setFormError(null);
+    const result =
+      kind === "quotation"
+        ? orderId
+          ? await updateQuotation(orderId, quotationBody(values))
+          : await createQuotation(quotationBody(values), idempotencyKey)
+        : kind === "sales_order"
+          ? orderId
+            ? await updateSalesOrder(orderId, salesOrderBody(values))
+            : await createSalesOrder(salesOrderBody(values), idempotencyKey)
+          : orderId
+            ? await updatePurchaseOrder(orderId, purchaseOrderBody(values))
+            : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          customer_id: "partyId",
+          vendor_id: "partyId",
+          quote_date: "date",
+          order_date: "date",
+          valid_until: "secondDate",
+          delivery_date: "secondDate",
+          expected_date: "secondDate",
+          currency: "currency",
+        }),
+      );
+      return;
+    }
+    await invalidateResource(queryClient, config.path);
+    toast.success(t(orderId ? "draftUpdated" : "draftCreated", { number: result.data.number }));
+    router.push(`${config.href}/${encodeURIComponent(result.data.id)}`);
+  }
+
+  return (
+    <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
+          {orderId && number ? number : t(`backTo.${kind}`)}
+        </BackLink>
+        <PageHeader
+          title={orderId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
+          description={t(`newDescription.${kind}`)}
+        />
+        {formError && <Alert>{formError}</Alert>}
+
+        <Card className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2">
+            <Controller
+              name="partyId"
+              control={control}
+              render={({ field }) => (
+                <PartyField
+                  kind={config.party}
+                  label={td(`party.${config.party}`)}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.partyId?.message}
+                />
+              )}
+            />
+          </div>
+          <TextField label={t(`date.${kind}`)} type="date" error={errors.date?.message} {...register("date")} />
+          <TextField
+            label={t(`secondDate.${kind}`)}
+            type="date"
+            hint={t(`secondDateHint.${kind}`)}
+            error={errors.secondDate?.message}
+            {...register("secondDate")}
+          />
+          <Controller
+            name="currency"
+            control={control}
+            render={({ field }) => (
+              <SelectField
+                label={td("currency")}
+                value={field.value}
+                onChange={field.onChange}
+                options={currencyOptions}
+                error={errors.currency?.message}
+              />
+            )}
+          />
+        </Card>
+
+        <LineItemsEditor kind={config.party} />
+
+        <Card className="p-6">
+          <TextAreaField label={td("notes")} placeholder={td("notesPlaceholder")} {...register("notes")} />
+        </Card>
+
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <Button
+              variant="secondary"
+              onClick={() => router.push(orderId ? `${config.href}/${orderId}` : config.href)}
+              disabled={isSubmitting}
+            >
+              {tc("cancel")}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {isSubmitting ? td("saving") : td("saveDraft")}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}

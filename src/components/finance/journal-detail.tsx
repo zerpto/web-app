@@ -22,11 +22,19 @@ import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { entryTotal } from "./journal-page";
 import { JournalBadge } from "./status-badges";
 
+/** Where a journal entry's source document lives; `list` sources have no detail page by id. */
 const sourceHref = {
-  ar_invoice: "/sales/invoices",
-  ar_payment: "/sales/payments",
-  ap_invoice: "/purchases/bills",
-  ap_payment: "/purchases/payments",
+  ar_invoice: { href: "/sales/invoices" },
+  ar_payment: { href: "/sales/payments" },
+  ap_invoice: { href: "/purchases/bills" },
+  ap_payment: { href: "/purchases/payments" },
+  goods_receipt: { href: "/purchases/receipts", list: true },
+  delivery: { href: "/sales/deliveries", list: true },
+  stock_adjustment: { href: "/inventory/adjustments", list: true },
+  bank_adjustment: { href: "/accounting/bank", list: true },
+  asset_depreciation: { href: "/accounting/depreciation", list: true },
+  asset_disposal: { href: "/accounting/assets" },
+  tax_withholding: { href: "/accounting/withholdings", list: true },
 } as const;
 
 /** GET /v1/gl/journal-entries/{id} with reverse. */
@@ -59,7 +67,13 @@ export function JournalDetail({ id }: { id: string }) {
 
   const data = entry.data;
   const total = entryTotal(data);
-  const source = data.source !== "manual" && data.source_id ? `${sourceHref[data.source]}/${encodeURIComponent(data.source_id)}` : null;
+  const target = data.source !== "manual" && data.source_id ? sourceHref[data.source] : null;
+  const source =
+    target && data.source_id
+      ? "list" in target
+        ? target.href
+        : `${target.href}/${encodeURIComponent(data.source_id)}`
+      : null;
 
   return (
     <div className="space-y-6">

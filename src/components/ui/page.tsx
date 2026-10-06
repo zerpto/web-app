@@ -6,11 +6,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "./button";
 
 /**
- * Page body wrapper. `wide` lets the app shell drop its max-width so table-heavy pages use the
- * full content area (the shell detects the marker with `has-[[data-wide]]`).
+ * Page body wrapper. Every page is full width now, so `wide` is on by default and the app shell
+ * no longer caps the content width; pass `wide={false}` only to opt a page into a narrow column.
  */
 export function PageContainer({
-  wide = false,
+  wide = true,
   className,
   children,
 }: {
@@ -19,7 +19,7 @@ export function PageContainer({
   children: React.ReactNode;
 }) {
   return (
-    <div data-wide={wide || undefined} className={clsx("space-y-6", className)}>
+    <div className={clsx("space-y-6", !wide && "mx-auto max-w-5xl", className)}>
       {children}
     </div>
   );

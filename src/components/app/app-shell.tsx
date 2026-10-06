@@ -17,16 +17,35 @@ import {
   BuildingOffice2Icon,
   BuildingStorefrontIcon,
   CalendarDaysIcon,
+  AdjustmentsHorizontalIcon,
+  ArchiveBoxIcon,
+  ArrowTrendingDownIcon,
+  ChartBarSquareIcon,
+  DocumentCheckIcon,
+  IdentificationIcon,
+  Squares2X2Icon,
+  ArrowPathRoundedSquareIcon,
+  ArrowsRightLeftIcon,
+  BoltIcon,
+  BuildingLibraryIcon,
+  CheckBadgeIcon,
   ChartBarIcon,
+  ClipboardDocumentCheckIcon,
+  ClipboardDocumentListIcon,
   CreditCardIcon,
   CubeIcon,
+  CubeTransparentIcon,
   DocumentTextIcon,
   HomeIcon,
+  HomeModernIcon,
+  InboxArrowDownIcon,
   KeyIcon,
   QueueListIcon,
   ReceiptPercentIcon,
   ReceiptRefundIcon,
+  ScaleIcon,
   ShieldCheckIcon,
+  TruckIcon,
   UserGroupIcon,
   UsersIcon,
   XMarkIcon,
@@ -42,22 +61,35 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Spinner } from "@/components/ui/spinner";
 import { $api } from "@/lib/api/query";
+import { useMyPendingApprovals } from "@/lib/approvals";
 import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
-type NavItem = { href: string; label: string; icon: Icon };
-type NavGroup = { id: "sales" | "purchases" | "accounting" | "catalog" | "settings"; items: NavItem[] };
+type NavItem = { href: string; label: string; icon: Icon; badge?: "approvals" };
+type NavGroup = {
+  id: "sales" | "purchases" | "inventory" | "accounting" | "taxAssets" | "catalog" | "settings";
+  items: NavItem[];
+  /** Placed above the Reports link (the day-to-day groups); the rest go below it. */
+  daily?: boolean;
+};
 
-const topNav: NavItem[] = [{ href: "/dashboard", label: "dashboard", icon: HomeIcon }];
+const topNav: NavItem[] = [
+  { href: "/dashboard", label: "dashboard", icon: HomeIcon },
+  { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon, badge: "approvals" },
+];
 const reportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
 
 /** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
 const groups: NavGroup[] = [
   {
     id: "sales",
+    daily: true,
     items: [
+      { href: "/sales/quotations", label: "nav.quotations", icon: ClipboardDocumentListIcon },
+      { href: "/sales/orders", label: "nav.salesOrders", icon: ClipboardDocumentCheckIcon },
+      { href: "/sales/deliveries", label: "nav.deliveries", icon: TruckIcon },
       { href: "/sales/invoices", label: "nav.invoices", icon: DocumentTextIcon },
       { href: "/sales/payments", label: "nav.customerPayments", icon: BanknotesIcon },
       { href: "/sales/customers", label: "nav.customers", icon: UsersIcon },
@@ -65,18 +97,44 @@ const groups: NavGroup[] = [
   },
   {
     id: "purchases",
+    daily: true,
     items: [
+      { href: "/purchases/orders", label: "nav.purchaseOrders", icon: ClipboardDocumentCheckIcon },
+      { href: "/purchases/receipts", label: "nav.receipts", icon: InboxArrowDownIcon },
       { href: "/purchases/bills", label: "nav.bills", icon: ReceiptRefundIcon },
       { href: "/purchases/payments", label: "nav.vendorPayments", icon: BanknotesIcon },
       { href: "/purchases/vendors", label: "nav.vendors", icon: BuildingStorefrontIcon },
     ],
   },
   {
-    id: "accounting",
+    id: "inventory",
+    daily: true,
     items: [
+      { href: "/inventory/stock", label: "nav.stock", icon: CubeTransparentIcon },
+      { href: "/inventory/movements", label: "nav.movements", icon: ArrowsRightLeftIcon },
+      { href: "/inventory/adjustments", label: "nav.adjustments", icon: AdjustmentsHorizontalIcon },
+      { href: "/inventory/transfers", label: "nav.transfers", icon: ArrowPathRoundedSquareIcon },
+      { href: "/inventory/warehouses", label: "nav.warehouses", icon: HomeModernIcon },
+    ],
+  },
+  {
+    id: "accounting",
+    daily: true,
+    items: [
+      { href: "/accounting/bank", label: "nav.bank", icon: BuildingLibraryIcon },
       { href: "/accounting/journal", label: "nav.journal", icon: QueueListIcon },
       { href: "/accounting/accounts", label: "nav.accounts", icon: BookOpenIcon },
       { href: "/accounting/periods", label: "nav.periods", icon: CalendarDaysIcon },
+    ],
+  },
+  {
+    id: "taxAssets",
+    daily: true,
+    items: [
+      { href: "/accounting/tax-invoices", label: "nav.taxInvoices", icon: DocumentCheckIcon },
+      { href: "/accounting/withholdings", label: "nav.withholdings", icon: ReceiptPercentIcon },
+      { href: "/accounting/assets", label: "nav.fixedAssets", icon: ArchiveBoxIcon },
+      { href: "/accounting/depreciation", label: "nav.depreciation", icon: ArrowTrendingDownIcon },
     ],
   },
   {
@@ -84,6 +142,7 @@ const groups: NavGroup[] = [
     items: [
       { href: "/catalog/items", label: "nav.items", icon: CubeIcon },
       { href: "/catalog/tax-rates", label: "nav.taxRates", icon: ReceiptPercentIcon },
+      { href: "/catalog/asset-categories", label: "nav.assetCategories", icon: Squares2X2Icon },
     ],
   },
   {
@@ -92,8 +151,12 @@ const groups: NavGroup[] = [
       { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
       { href: "/settings/team", label: "team", icon: UserGroupIcon },
       { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
+      { href: "/settings/approvals", label: "nav.approvalRules", icon: ScaleIcon },
       { href: "/settings/api-keys", label: "apiKeys", icon: KeyIcon },
+      { href: "/settings/webhooks", label: "nav.webhooks", icon: BoltIcon },
+      { href: "/settings/tax", label: "nav.taxProfile", icon: IdentificationIcon },
       { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
+      { href: "/settings/usage", label: "nav.apiUsage", icon: ChartBarSquareIcon },
       { href: "/settings/notifications", label: "nav.notifications", icon: BellIcon },
     ],
   },
@@ -157,7 +220,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="lg:pl-72">
           <PastDueBanner />
-          <div className="mx-auto max-w-5xl has-[[data-wide]]:max-w-none px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+          <div className="mx-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
         </main>
       </div>
     </RequireSession>
@@ -173,11 +236,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav aria-label={t("navigation")} className="flex flex-1 flex-col gap-5">
         <NavList items={topNav} onNavigate={onNavigate} />
-        {groups.slice(0, 3).map((group) => (
+        {groups.filter((group) => group.daily).map((group) => (
           <NavSection key={group.id} group={group} onNavigate={onNavigate} />
         ))}
         <NavList items={reportsNav} onNavigate={onNavigate} />
-        {groups.slice(3).map((group) => (
+        {groups.filter((group) => !group.daily).map((group) => (
           <NavSection key={group.id} group={group} onNavigate={onNavigate} />
         ))}
       </nav>
@@ -225,7 +288,7 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
 
   return (
     <ul className="space-y-1">
-      {items.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon, badge }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <li key={href}>
@@ -249,12 +312,28 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
                     : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
                 )}
               />
-              {t(label as Parameters<typeof t>[0])}
+              <span className="flex-1">{t(label as Parameters<typeof t>[0])}</span>
+              {badge === "approvals" && <ApprovalsBadge />}
             </Link>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** How many approval requests wait for the signed-in user (hidden at zero). */
+function ApprovalsBadge() {
+  const t = useTranslations("shell");
+  const { count, more } = useMyPendingApprovals();
+  if (count === 0) return null;
+  return (
+    <span
+      aria-label={t("pendingApprovals", { count })}
+      className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums"
+    >
+      {more ? `${count}+` : count}
+    </span>
   );
 }
 

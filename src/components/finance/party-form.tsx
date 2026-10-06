@@ -1,0 +1,143 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Button } from "@/components/ui/button";
+import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { TextField } from "@/components/ui/text-field";
+import { createCustomer, createVendor, updateCustomer, updateVendor } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { DOCS, type DocKind } from "@/lib/finance";
+import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { createPartySchema, emptyParty, partyToBody, partyToValues, type PartyValues } from "@/lib/validations/finance";
+import { useParty } from "./lookups";
+
+/** Create (no id) or edit a customer / vendor on its own page. */
+export function PartyForm({ kind, partyId }: { kind: DocKind; partyId?: string }) {
+  const doc = DOCS[kind];
+  const noun = kind === "ar" ? "customer" : "vendor";
+  const t = useTranslations("parties");
+  const existing = useParty(kind, partyId);
+
+  if (partyId && existing.isPending) {
+    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  }
+  if (partyId && existing.isError) {
+    return (
+      <div className="space-y-6">
+        <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
+        <Card>
+          <QueryError error={existing.error} onRetry={() => existing.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+  return (
+    <PartyFormBody
+      kind={kind}
+      partyId={partyId}
+      initial={existing.data ? partyToValues(existing.data) : emptyParty}
+    />
+  );
+}
+
+function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: string; initial: PartyValues }) {
+  const noun = kind === "ar" ? "customer" : "vendor";
+  const t = useTranslations("parties");
+  const tc = useTranslations("common");
+  const tv = useTranslations("validation");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const doc = DOCS[kind];
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [formError, setFormError] = useState<string | null>(null);
+  const schema = useMemo(() => createPartySchema(tv), [tv]);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<PartyValues>({ resolver: zodResolver(schema), defaultValues: initial });
+
+  async function onSubmit(values: PartyValues) {
+    setFormError(null);
+    const body = partyToBody(values);
+    const result = partyId
+      ? await (kind === "ar" ? updateCustomer : updateVendor)(partyId, body)
+      : await (kind === "ar" ? createCustomer : createVendor)(body, idempotencyKey);
+    if (!result.ok) {
+      if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          code: "code",
+          name: "name",
+          email: "email",
+          phone: "phone",
+          tax_id: "taxId",
+          payment_terms_days: "paymentTermsDays",
+        }),
+      );
+      return;
+    }
+    await invalidateResource(queryClient, doc.partyPath);
+    toast.success(t(partyId ? "saved" : "created", { name: result.data.name }));
+    router.push(doc.partiesHref);
+  }
+
+  return (
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
+      <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
+      {formError && <Alert>{formError}</Alert>}
+
+      <Card className="grid gap-5 p-6 sm:grid-cols-2">
+        <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
+        <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+        <TextField label={t("email")} type="email" autoComplete="off" error={errors.email?.message} {...register("email")} />
+        <TextField label={t("phone")} type="tel" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
+        <TextField label={t("taxId")} inputMode="numeric" error={errors.taxId?.message} {...register("taxId")} />
+        <TextField
+          label={t("terms")}
+          hint={t("termsHint")}
+          inputMode="numeric"
+          error={errors.paymentTermsDays?.message}
+          {...register("paymentTermsDays")}
+        />
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("address")}</h2>
+        <TextField label={t("line1")} autoComplete="off" {...register("line1")} />
+        <TextField label={t("line2")} autoComplete="off" {...register("line2")} />
+        <div className="grid gap-4 sm:grid-cols-4">
+          <div className="sm:col-span-2">
+            <TextField label={t("city")} autoComplete="off" {...register("city")} />
+          </div>
+          <TextField label={t("province")} autoComplete="off" {...register("province")} />
+          <TextField label={t("postalCode")} autoComplete="off" {...register("postalCode")} />
+        </div>
+        <div className="sm:w-1/4">
+          <TextField label={t("country")} maxLength={2} error={errors.country?.message} {...register("country")} />
+        </div>
+      </Card>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button variant="secondary" onClick={() => router.push(doc.partiesHref)} disabled={isSubmitting}>
+          {tc("cancel")}
+        </Button>
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? tc("saving") : tc("save")}
+        </Button>
+      </div>
+    </form>
+  );
+}
