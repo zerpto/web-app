@@ -182,7 +182,7 @@ function OrderFormBody({
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
           {orderId && number ? number : t(`backTo.${kind}`)}
         </BackLink>
@@ -192,7 +192,7 @@ function OrderFormBody({
         />
         {formError && <Alert>{formError}</Alert>}
 
-        <Card className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <Controller
               name="partyId"

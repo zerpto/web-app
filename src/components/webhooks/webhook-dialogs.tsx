@@ -156,7 +156,7 @@ export function WebhookDialog({
       description={webhook ? undefined : t("createBody")}
       size="lg"
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField
           label={t("url")}

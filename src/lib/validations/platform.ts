@@ -11,9 +11,10 @@ const optionalText = z.string().trim();
 export function createTenantSchema(t: ValidationT) {
   return z.object({
     name: z.string().trim().min(2, t("workspaceNameRequired")),
-    baseCurrency: z.string().regex(/^[A-Z]{3}$/),
-    timezone: z.string().min(1),
-    fiscalYearStartMonth: z.number().int().min(1).max(12),
+    baseCurrency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
+    timezone: z.string().min(1, t("timezoneRequired")),
+    // 0 = not chosen yet.
+    fiscalYearStartMonth: z.number().int().min(1, t("fiscalMonthRequired")).max(12),
   });
 }
 
@@ -46,14 +47,24 @@ export function createInviteUserSchema(t: ValidationT) {
       .trim()
       .min(1, t("emailRequired"))
       .pipe(z.email(t("emailInvalid"))),
-    roleId: z.string().min(1, t("roleRequired")),
+    roleIds: z.array(z.string()).min(1, t("roleRequired")),
   });
 }
 
 export function createEditUserSchema(t: ValidationT) {
   return z.object({
     name: z.string().trim().min(2, t("nameRequired")),
-    roleId: z.string().min(1, t("roleRequired")),
+    roleIds: z.array(z.string()).min(1, t("roleRequired")),
+  });
+}
+
+/** Custom role: name, description and the permission keys picked on the page. */
+export function createRoleSchema(t: ValidationT) {
+  return z.object({
+    name: z.string().trim().min(2, t("roleNameRequired")),
+    description: z.string().trim(),
+    cloneFrom: z.string(),
+    permissions: z.array(z.string()),
   });
 }
 
@@ -66,6 +77,7 @@ export function createApiKeySchema(t: ValidationT) {
 
 export type TenantValues = z.infer<ReturnType<typeof createTenantSchema>>;
 export type WorkspaceValues = z.infer<ReturnType<typeof createWorkspaceSchema>>;
+export type RoleValues = z.infer<ReturnType<typeof createRoleSchema>>;
 export type InviteUserValues = z.infer<ReturnType<typeof createInviteUserSchema>>;
 export type EditUserValues = z.infer<ReturnType<typeof createEditUserSchema>>;
 export type ApiKeyValues = z.infer<ReturnType<typeof createApiKeySchema>>;

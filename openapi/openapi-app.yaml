@@ -124,6 +124,12 @@ paths:
     $ref: phase-0/platform.yaml#/paths/user
   /v1/roles:
     $ref: phase-0/platform.yaml#/paths/roles
+  /v1/roles/{id}:
+    $ref: phase-0/platform.yaml#/paths/role
+  /v1/permissions:
+    $ref: phase-0/platform.yaml#/paths/permissions
+  /v1/users/{id}/permissions:
+    $ref: phase-0/platform.yaml#/paths/userPermissions
   /v1/api-keys:
     $ref: phase-0/platform.yaml#/paths/apiKeys
   /v1/api-keys/{id}:

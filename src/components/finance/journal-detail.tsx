@@ -35,6 +35,9 @@ const sourceHref = {
   asset_depreciation: { href: "/accounting/depreciation", list: true },
   asset_disposal: { href: "/accounting/assets" },
   tax_withholding: { href: "/accounting/withholdings", list: true },
+  purchase_return: { href: "/purchases/bills", list: true },
+  ap_credit_note: { href: "/purchases/bills", list: true },
+  ap_credit_note_refund: { href: "/purchases/bills", list: true },
 } as const;
 
 /** GET /v1/gl/journal-entries/{id} with reverse. */

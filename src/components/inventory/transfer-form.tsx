@@ -71,12 +71,12 @@ export function TransferForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href="/inventory/transfers">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-3">
+      <Card className="grid gap-3.5 p-6 sm:grid-cols-3">
         <Controller
           name="fromWarehouseId"
           control={control}

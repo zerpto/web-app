@@ -108,7 +108,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href={LIST}>{t("title")}</BackLink>
       <PageHeader title={t(categoryId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
@@ -132,7 +132,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
             />
           )}
         />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField
             label={t("life")}
             hint={t("lifeHint")}

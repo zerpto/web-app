@@ -44,9 +44,9 @@ export function DashboardView() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {me.data ? t("welcome", { name: me.data.user.name.split(" ")[0] }) : <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-zinc-200 align-middle dark:bg-white/10" />}
         </h1>
-        {me.data && (
+        {me.data?.tenant && (
           <p className="mt-1 text-sm text-zinc-600 capitalize dark:text-zinc-400">
-            {t("subtitle", { workspace: me.data.tenant.name, role: me.data.tenant.role })}
+            {t("subtitle", { workspace: me.data.tenant.name, role: me.data.tenant.roles.join(", ") })}
           </p>
         )}
       </div>

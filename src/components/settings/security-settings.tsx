@@ -75,7 +75,7 @@ export function SecuritySettings() {
         title={t("security.changePassword")}
         description={t("security.changePasswordBody")}
       >
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
           {formError && <Alert>{formError}</Alert>}
           <PasswordField
             label={t("security.currentPassword")}

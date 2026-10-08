@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { Card, PageHeader, QueryError , SettingsSection } from "@/components/ui/page";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -87,10 +87,6 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     ],
     [taxRates, t],
   );
-  const warehouseChoices = useMemo(
-    () => [{ value: "", label: t("noWarehouse") }, ...warehouseOptions],
-    [warehouseOptions, t],
-  );
 
   async function onSubmit(values: ItemValues) {
     setFormError(null);
@@ -116,120 +112,131 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href="/catalog/items">{t("title")}</BackLink>
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="space-y-5 p-6">
-        <Controller
-          name="type"
-          control={control}
-          render={({ field }) => (
-            <RadioCards
-              label={t("type")}
-              value={field.value}
-              onChange={field.onChange}
-              options={[
-                { value: "goods", label: t("goods"), description: t("goodsBody") },
-                { value: "service", label: t("service"), description: t("serviceBody") },
-              ]}
-            />
-          )}
-        />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label={t("sku")} hint={t("skuHint")} autoFocus error={errors.sku?.message} {...register("sku")} />
-          <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-        </div>
-        <TextAreaField label={t("descriptionLabel")} rows={2} {...register("description")} />
-        <div className="grid gap-5 sm:grid-cols-3">
-          <TextField label={t("unit")} placeholder={t("unitPlaceholder")} {...register("unit")} />
-          <TextField
-            label={t("salesPrice")}
-            hint={t("priceIn", { currency })}
-            inputMode="decimal"
-            error={errors.salesPrice?.message}
-            {...register("salesPrice")}
-          />
-          <TextField
-            label={t("purchasePrice")}
-            hint={t("priceIn", { currency })}
-            inputMode="decimal"
-            error={errors.purchasePrice?.message}
-            {...register("purchasePrice")}
-          />
-        </div>
-      </Card>
-
-      <Card className="grid gap-5 p-6 sm:grid-cols-2">
-        <Controller
-          name="salesAccountId"
-          control={control}
-          render={({ field }) => (
-            <ComboboxField
-              label={t("salesAccount")}
-              hint={t("accountHint")}
-              value={field.value}
-              onChange={field.onChange}
-              options={salesAccounts}
-              emptyText={tc("noResults")}
-            />
-          )}
-        />
-        <Controller
-          name="purchaseAccountId"
-          control={control}
-          render={({ field }) => (
-            <ComboboxField
-              label={t("purchaseAccount")}
-              value={field.value}
-              onChange={field.onChange}
-              options={purchaseAccounts}
-              emptyText={tc("noResults")}
-            />
-          )}
-        />
-        <Controller
-          name="taxRateId"
-          control={control}
-          render={({ field }) => (
-            <SelectField label={t("taxRate")} value={field.value} onChange={field.onChange} options={taxOptions} />
-          )}
-        />
-      </Card>
-
-      {type === "goods" && (
-        <Card className="space-y-4 p-6">
+      <div className="space-y-8">
+        <SettingsSection title={t("general")} description={t("generalBody")}>
           <Controller
-            name="isStocked"
+            name="type"
             control={control}
             render={({ field }) => (
-              <SwitchField
-                label={t("isStocked")}
-                description={t("isStockedBody")}
-                checked={field.value}
+              <RadioCards
+                label={t("type")}
+                value={field.value}
                 onChange={field.onChange}
+                options={[
+                  { value: "goods", label: t("goods"), description: t("goodsBody") },
+                  { value: "service", label: t("service"), description: t("serviceBody") },
+                ]}
               />
             )}
           />
-          {isStocked && (
-            <div className="sm:max-w-sm">
-              <Controller
-                name="defaultWarehouseId"
-                control={control}
-                render={({ field }) => (
-                  <SelectField
-                    label={t("defaultWarehouse")}
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={warehouseChoices}
-                  />
-                )}
-              />
-            </div>
-          )}
-        </Card>
-      )}
+          <div className="grid gap-3.5 sm:grid-cols-2">
+              <TextField label={t("sku")} hint={t("skuHint")} autoFocus error={errors.sku?.message} {...register("sku")} />
+              <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+          </div>
+          <TextAreaField label={t("descriptionLabel")} rows={2} {...register("description")} />
+          <div className="sm:max-w-xs">
+            <TextField label={t("unit")} placeholder={t("unitPlaceholder")} {...register("unit")} />
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title={t("pricing")} description={t("pricingBody")}>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <TextField
+              label={t("salesPrice")}
+              hint={t("priceIn", { currency })}
+              inputMode="decimal"
+              error={errors.salesPrice?.message}
+              {...register("salesPrice")}
+            />
+            <TextField
+              label={t("purchasePrice")}
+              hint={t("priceIn", { currency })}
+              inputMode="decimal"
+              error={errors.purchasePrice?.message}
+              {...register("purchasePrice")}
+            />
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title={t("accounting")} description={t("accountingBody")}>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <Controller
+              name="salesAccountId"
+              control={control}
+              render={({ field }) => (
+                <ComboboxField
+                  label={t("salesAccount")}
+                  hint={t("accountHint")}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={salesAccounts}
+                  emptyText={tc("noResults")}
+                />
+              )}
+            />
+            <Controller
+              name="purchaseAccountId"
+              control={control}
+              render={({ field }) => (
+                <ComboboxField
+                  label={t("purchaseAccount")}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={purchaseAccounts}
+                  emptyText={tc("noResults")}
+                />
+              )}
+            />
+            <Controller
+              name="taxRateId"
+              control={control}
+              render={({ field }) => (
+                <SelectField label={t("taxRate")} value={field.value} onChange={field.onChange} options={taxOptions} />
+              )}
+            />
+          </div>
+        </SettingsSection>
+
+        {type === "goods" && (
+          <SettingsSection title={t("inventory")} description={t("inventoryBody")}>
+            <Controller
+              name="isStocked"
+              control={control}
+              render={({ field }) => (
+                <SwitchField
+                  label={t("isStocked")}
+                  description={t("isStockedBody")}
+                  checked={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+            {isStocked && (
+              <div className="sm:max-w-sm">
+                <Controller
+                  name="defaultWarehouseId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("defaultWarehouse")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={warehouseOptions}
+                      placeholder={t("defaultWarehousePlaceholder")}
+                      error={errors.defaultWarehouseId?.message}
+                    />
+                  )}
+                />
+              </div>
+            )}
+          </SettingsSection>
+        )}
+      </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={() => router.push("/catalog/items")} disabled={isSubmitting}>

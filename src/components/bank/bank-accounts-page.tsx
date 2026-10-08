@@ -70,7 +70,7 @@ export function BankAccountsPage() {
       />
 
       {list.isPending ? (
-        <div aria-busy="true" className="grid animate-pulse gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div aria-busy="true" className="grid animate-pulse gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-44 rounded-2xl bg-zinc-100 dark:bg-white/5" />
           ))}
@@ -87,7 +87,7 @@ export function BankAccountsPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.rows.map((account) => {
             const open = inProgress.get(account.id);
             const gl = ledger.get(account.gl_account_id);
@@ -207,10 +207,10 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
       title={t(account ? "editTitle" : "createTitle")}
       description={account ? undefined : t("createBody")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField label={t("name")} hint={t("nameHint")} autoFocus error={errors.name?.message} {...register("name")} />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("bankName")} error={errors.bankName?.message} {...register("bankName")} />
           <TextField label={t("accountNumber")} inputMode="numeric" error={errors.accountNumber?.message} {...register("accountNumber")} />
         </div>

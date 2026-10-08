@@ -26,8 +26,8 @@ export function StepperField({
     "grid size-10 place-items-center text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white";
 
   return (
-    <Field className="space-y-1.5">
-      <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
+    <Field className="space-y-1">
+      <Label className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
       <div className="flex w-fit items-stretch overflow-hidden rounded-lg bg-white shadow-xs ring-1 ring-zinc-300 ring-inset focus-within:ring-2 focus-within:ring-brand-600 dark:bg-white/5 dark:ring-white/10">
         <button
           type="button"

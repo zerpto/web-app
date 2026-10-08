@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { createCustomer, createVendor, updateCustomer, updateVendor } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
@@ -94,41 +94,44 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
       <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-2">
-        <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
-        <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-        <TextField label={t("email")} type="email" autoComplete="off" error={errors.email?.message} {...register("email")} />
-        <TextField label={t("phone")} type="tel" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
-        <TextField label={t("taxId")} inputMode="numeric" error={errors.taxId?.message} {...register("taxId")} />
-        <TextField
-          label={t("terms")}
-          hint={t("termsHint")}
-          inputMode="numeric"
-          error={errors.paymentTermsDays?.message}
-          {...register("paymentTermsDays")}
-        />
-      </Card>
-
-      <Card className="space-y-4 p-6">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("address")}</h2>
-        <TextField label={t("line1")} autoComplete="off" {...register("line1")} />
-        <TextField label={t("line2")} autoComplete="off" {...register("line2")} />
-        <div className="grid gap-4 sm:grid-cols-4">
-          <div className="sm:col-span-2">
-            <TextField label={t("city")} autoComplete="off" {...register("city")} />
+      <div className="space-y-8">
+        <SettingsSection title={t("details")} description={t(`detailsBody.${noun}`)}>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
+            <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+            <TextField label={t("email")} type="email" autoComplete="off" error={errors.email?.message} {...register("email")} />
+            <TextField label={t("phone")} type="tel" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
+            <TextField label={t("taxId")} inputMode="numeric" error={errors.taxId?.message} {...register("taxId")} />
+            <TextField
+              label={t("terms")}
+              hint={t("termsHint")}
+              inputMode="numeric"
+              error={errors.paymentTermsDays?.message}
+              {...register("paymentTermsDays")}
+            />
           </div>
-          <TextField label={t("province")} autoComplete="off" {...register("province")} />
-          <TextField label={t("postalCode")} autoComplete="off" {...register("postalCode")} />
-        </div>
-        <div className="sm:w-1/4">
-          <TextField label={t("country")} maxLength={2} error={errors.country?.message} {...register("country")} />
-        </div>
-      </Card>
+        </SettingsSection>
+
+        <SettingsSection title={t("address")} description={t(`addressBody.${noun}`)}>
+          <TextField label={t("line1")} autoComplete="off" {...register("line1")} />
+          <TextField label={t("line2")} autoComplete="off" {...register("line2")} />
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div className="sm:col-span-2">
+              <TextField label={t("city")} autoComplete="off" {...register("city")} />
+            </div>
+            <TextField label={t("province")} autoComplete="off" {...register("province")} />
+            <TextField label={t("postalCode")} autoComplete="off" {...register("postalCode")} />
+          </div>
+          <div className="sm:w-1/4">
+            <TextField label={t("country")} maxLength={2} error={errors.country?.message} {...register("country")} />
+          </div>
+        </SettingsSection>
+      </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={() => router.push(doc.partiesHref)} disabled={isSubmitting}>

@@ -88,6 +88,12 @@ paths:
     $ref: phase-0/platform.yaml#/paths/user
   /v1/roles:
     $ref: phase-0/platform.yaml#/paths/roles
+  /v1/roles/{id}:
+    $ref: phase-0/platform.yaml#/paths/role
+  /v1/permissions:
+    $ref: phase-0/platform.yaml#/paths/permissions
+  /v1/users/{id}/permissions:
+    $ref: phase-0/platform.yaml#/paths/userPermissions
   /v1/api-keys:
     $ref: phase-0/platform.yaml#/paths/apiKeys
   /v1/api-keys/{id}:
@@ -102,7 +108,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `role`
+      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `roles`
         claims. Change tenant with `POST /v1/auth/switch-tenant`.
     ApiKeyAuth:
       type: http

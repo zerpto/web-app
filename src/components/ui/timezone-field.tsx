@@ -14,14 +14,11 @@ import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon } from "@heroicons/
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 
-/** Indonesia's three zones first; the rest from the browser's IANA list. */
-const PREFERRED = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura"];
 const MAX_RESULTS = 50;
 
+/** The browser's IANA list as is, in its own order (no region is favoured). */
 function allTimezones() {
-  const supported =
-    typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  return [...PREFERRED, ...supported.filter((zone) => !PREFERRED.includes(zone))];
+  return typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
 }
 
 type TimezoneFieldProps = {
@@ -44,8 +41,8 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
   }, [query, zones]);
 
   return (
-    <Field className="space-y-1.5">
-      <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
+    <Field className="space-y-1 loose:space-y-1.5">
+      <Label className="text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
       <Combobox
         value={value}
         onChange={(zone: string | null) => zone && onChange(zone)}
@@ -58,7 +55,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
             displayValue={(zone: string) => zone?.replaceAll("_", " ") ?? ""}
             onChange={(event) => setQuery(event.target.value)}
             className={clsx(
-              "block w-full rounded-lg bg-white py-2.5 pr-10 pl-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              "block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
               "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500",
               "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
             )}
@@ -76,7 +73,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
             <ComboboxOption
               key={zone}
               value={zone}
-              className="group flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+              className="group flex cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
             >
               <CheckIcon
                 aria-hidden="true"

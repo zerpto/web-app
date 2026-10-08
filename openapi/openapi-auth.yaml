@@ -80,7 +80,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `role`
+      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `roles`
         claims. Change tenant with `POST /v1/auth/switch-tenant`.
     ApiKeyAuth:
       type: http

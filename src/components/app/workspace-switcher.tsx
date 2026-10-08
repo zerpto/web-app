@@ -2,7 +2,7 @@
 
 import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from "@headlessui/react";
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
-import { PlusIcon } from "@heroicons/react/24/outline";
+import { Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -23,6 +23,24 @@ export function WorkspaceAvatar({ name, className }: { name: string; className?:
       }
     >
       {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** The active workspace as the brand mark of signed-in pages: its avatar and name. */
+export function WorkspaceBrand({ className }: { className?: string }) {
+  const me = $api.useQuery("get", "/v1/auth/me");
+  const tenant = me.data?.tenant;
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-2.5 ${className ?? ""}`}>
+      {tenant ? (
+        <WorkspaceAvatar name={tenant.name} />
+      ) : (
+        <span className="size-8 shrink-0 animate-pulse rounded-lg bg-zinc-200 dark:bg-white/10" />
+      )}
+      <span className="truncate text-base font-semibold tracking-tight text-zinc-900 dark:text-white">
+        {tenant?.name ?? " "}
+      </span>
     </span>
   );
 }
@@ -68,7 +86,7 @@ export function WorkspaceSwitcher() {
             {tenant?.name ?? " "}
           </span>
           <span className="block truncate text-xs text-zinc-500 capitalize dark:text-zinc-400">
-            {tenant?.role ?? " "}
+            {tenant?.roles.join(", ") ?? " "}
           </span>
         </span>
         <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
@@ -77,38 +95,62 @@ export function WorkspaceSwitcher() {
       <MenuItems
         anchor="bottom start"
         transition
-        className="z-50 w-(--button-width) min-w-64 origin-top-left rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
+        className="z-50 w-(--button-width) min-w-64 origin-top-left rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur-xl ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] max-h-(--anchor-max-height) overflow-y-auto focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
       >
         <p className="px-2.5 pt-2 pb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
           {t("workspaces")}
         </p>
-        {tenants.data?.data.map((membership) => (
-          <MenuItem key={membership.tenant_id} disabled={membership.is_active || switching !== null}>
-            <button
-              type="button"
-              onClick={() => select(membership.tenant_id)}
-              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm data-disabled:cursor-default data-focus:bg-zinc-100 dark:data-focus:bg-white/5"
-            >
-              <WorkspaceAvatar
-                name={membership.name}
-                className="grid size-6 shrink-0 place-items-center rounded-md bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-zinc-900 dark:text-white">
-                  {membership.name}
-                </span>
-                <span className="block text-xs text-zinc-500 capitalize">{membership.role}</span>
-              </span>
-              {switching === membership.tenant_id ? (
-                <Spinner className="size-4 text-zinc-400" />
-              ) : (
-                membership.is_active && (
-                  <CheckIcon aria-hidden="true" className="size-4 text-brand-600 dark:text-brand-400" />
-                )
-              )}
-            </button>
-          </MenuItem>
-        ))}
+        {tenants.data?.data.map((membership) => {
+          const avatar = (
+            <WorkspaceAvatar
+              name={membership.name}
+              className="grid size-6 shrink-0 place-items-center rounded-md bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200"
+            />
+          );
+          const label = (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium text-zinc-900 dark:text-white">{membership.name}</span>
+              <span className="block text-xs text-zinc-500 capitalize">{membership.roles.join(", ")}</span>
+            </span>
+          );
+
+          // The workspace you are in: marked with a check, and a gear that opens its settings.
+          if (membership.is_active) {
+            return (
+              <div key={membership.tenant_id} className="flex items-center gap-1 rounded-lg py-1 pr-1 pl-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3 py-1">
+                  {avatar}
+                  {label}
+                  <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-brand-600 dark:text-brand-400" />
+                </div>
+                <MenuItem>
+                  <Link
+                    href="/settings/workspace"
+                    aria-label={t("workspaceSettings")}
+                    title={t("workspaceSettings")}
+                    className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 data-focus:bg-zinc-100 data-focus:text-zinc-900 dark:text-zinc-400 dark:data-focus:bg-white/10 dark:data-focus:text-white"
+                  >
+                    <Cog6ToothIcon aria-hidden="true" className="size-5" />
+                  </Link>
+                </MenuItem>
+              </div>
+            );
+          }
+
+          return (
+            <MenuItem key={membership.tenant_id} disabled={switching !== null}>
+              <button
+                type="button"
+                onClick={() => select(membership.tenant_id)}
+                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm data-disabled:cursor-default data-focus:bg-zinc-100 dark:data-focus:bg-white/5"
+              >
+                {avatar}
+                {label}
+                {switching === membership.tenant_id && <Spinner className="size-4 text-zinc-400" />}
+              </button>
+            </MenuItem>
+          );
+        })}
         <MenuSeparator className="my-1 h-px bg-zinc-200 dark:bg-white/10" />
         <MenuItem>
           <Link

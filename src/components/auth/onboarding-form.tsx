@@ -10,6 +10,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ComboboxField } from "@/components/ui/combobox-field";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TimezoneField } from "@/components/ui/timezone-field";
@@ -18,9 +19,6 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DEFAULT_REDIRECT } from "@/lib/auth/constants";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
-  DEFAULT_CURRENCY,
-  DEFAULT_FISCAL_MONTH,
-  DEFAULT_TIMEZONE,
   useCurrencyOptions,
   useMonthOptions,
 } from "@/lib/use-intl-options";
@@ -30,6 +28,7 @@ import { createTenantSchema, type TenantValues } from "@/lib/validations/platfor
 export function OnboardingForm() {
   const t = useTranslations("onboarding");
   const tv = useTranslations("validation");
+  const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -49,9 +48,10 @@ export function OnboardingForm() {
     resolver: zodResolver(schema),
     defaultValues: {
       name: "",
-      baseCurrency: DEFAULT_CURRENCY,
-      timezone: DEFAULT_TIMEZONE,
-      fiscalYearStartMonth: DEFAULT_FISCAL_MONTH,
+      // Nothing preselected: the user chooses, since the currency can't be changed later.
+      baseCurrency: "",
+      timezone: "",
+      fiscalYearStartMonth: 0,
     },
   });
 
@@ -78,7 +78,7 @@ export function OnboardingForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5 loose:space-y-5">
       {formError && <Alert>{formError}</Alert>}
 
       <TextField
@@ -96,12 +96,16 @@ export function OnboardingForm() {
         name="baseCurrency"
         control={control}
         render={({ field }) => (
-          <SelectField
+          <ComboboxField
             label={t("currency")}
             hint={t("currencyHint")}
             value={field.value}
             onChange={field.onChange}
             options={currencyOptions}
+            placeholder={t("currencyPlaceholder")}
+            error={errors.baseCurrency?.message}
+            emptyText={tc("noResults")}
+            maxResults={currencyOptions.length}
           />
         )}
       />
@@ -129,6 +133,8 @@ export function OnboardingForm() {
             value={field.value}
             onChange={field.onChange}
             options={monthOptions}
+            placeholder={t("fiscalYearPlaceholder")}
+            error={errors.fiscalYearStartMonth?.message}
           />
         )}
       />

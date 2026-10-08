@@ -271,9 +271,9 @@ function AccountDialog({
       icon={BookOpenIcon}
       title={t(account ? "editTitle" : "createTitle")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-3.5 sm:grid-cols-3">
           <TextField
             label={t("code")}
             autoFocus

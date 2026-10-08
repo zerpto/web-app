@@ -2,6 +2,8 @@
 
 /* Class-based dark mode, toggled by next-themes on <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Roomier form density, used by the auth and onboarding pages. */
+@custom-variant loose (&:where(.loose, .loose *));
 
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;

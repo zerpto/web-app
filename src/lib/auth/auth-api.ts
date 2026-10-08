@@ -15,14 +15,16 @@ export async function login({
   email,
   password,
   remember,
-}: LoginValues): Promise<ActionResult<{ name: string }>> {
+}: LoginValues): Promise<ActionResult<{ name: string; hasTenant: boolean }>> {
   const result = await callApi(() =>
     api.POST("/v1/auth/login", { body: { email, password } }),
   );
   if (!result.ok) return result;
 
   saveTokens(result.data, remember);
-  return { ok: true, data: { name: result.data.user.name } };
+  // A user who registered but never finished onboarding (or left every workspace) has no
+  // tenant. The spec marks it required, so don't trust the type: check the value.
+  return { ok: true, data: { name: result.data.user.name, hasTenant: Boolean(result.data.tenant) } };
 }
 
 /**

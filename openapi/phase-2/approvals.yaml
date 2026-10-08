@@ -15,7 +15,7 @@ paths:
         in: query
         required: false
         description: Filter by document type.
-        schema: &id001
+        schema:
           type: string
           enum:
           - purchase_order
@@ -51,7 +51,7 @@ paths:
       - Approvals
       x-visibility: internal
       description: 'Single-level: a document at or above `threshold_amount` needs one approval from a
-        user with `approver_role_id`. One active rule per document type (`rule_exists`).'
+        user who holds the role `approver_role_id` (among any of their roles). One active rule per document type (`rule_exists`).'
       parameters:
       - $ref: ../common/parameters.yaml#/IdempotencyKey
       requestBody:
@@ -178,13 +178,18 @@ paths:
         in: query
         required: false
         description: True returns requests the caller can approve.
-        schema: &id002
+        schema:
           type: boolean
       - name: document_type
         in: query
         required: false
         description: Filter by document type.
-        schema: *id001
+        schema:
+          type: string
+          enum:
+          - purchase_order
+          - ap_invoice
+          - ap_payment
       responses:
         '200':
           description: Success
@@ -303,18 +308,23 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      document_type: *id001
+      document_type:
+        type: string
+        enum:
+        - purchase_order
+        - ap_invoice
+        - ap_payment
       threshold_amount:
         allOf:
-        - &id003
-          $ref: ../common/schemas.yaml#/Decimal
+        - $ref: ../common/schemas.yaml#/Decimal
         description: Documents at or above this amount need approval.
-      currency: &id005
+      currency:
         $ref: ../common/schemas.yaml#/CurrencyCode
       approver_role_id:
         type: string
         description: Role (see `GET /v1/roles`) allowed to approve.
-      is_active: *id002
+      is_active:
+        type: boolean
       created_at:
         type: string
         format: date-time
@@ -326,18 +336,28 @@ schemas:
     - threshold_amount
     - approver_role_id
     properties:
-      document_type: *id001
-      threshold_amount: *id003
-      approver_role_id: &id004
+      document_type:
         type: string
-      is_active: *id002
+        enum:
+        - purchase_order
+        - ap_invoice
+        - ap_payment
+      threshold_amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      approver_role_id:
+        type: string
+      is_active:
+        type: boolean
   ApprovalRuleUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
-      threshold_amount: *id003
-      approver_role_id: *id004
-      is_active: *id002
+      threshold_amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      approver_role_id:
+        type: string
+      is_active:
+        type: boolean
   Approval:
     type: object
     required:
@@ -355,11 +375,20 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      document_type: *id001
-      document_id: *id004
-      document_number: *id004
-      amount: *id003
-      currency: *id005
+      document_type:
+        type: string
+        enum:
+        - purchase_order
+        - ap_invoice
+        - ap_payment
+      document_id:
+        type: string
+      document_number:
+        type: string
+      amount:
+        $ref: ../common/schemas.yaml#/Decimal
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       status:
         type: string
         enum:
@@ -369,7 +398,8 @@ schemas:
       requested_by:
         type: string
         description: User ID.
-      approver_role_id: *id004
+      approver_role_id:
+        type: string
       decided_by:
         type: string
         description: User ID.
@@ -396,4 +426,5 @@ schemas:
     required:
     - reason
     properties:
-      reason: *id004
+      reason:
+        type: string

@@ -15,6 +15,7 @@ import { TextField } from "@/components/ui/text-field";
 import { TextLink } from "@/components/ui/text-link";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { login } from "@/lib/auth/auth-api";
+import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { applyActionError } from "@/lib/forms";
 import { createLoginSchema, type LoginValues } from "@/lib/validations/auth";
 
@@ -51,11 +52,11 @@ export function LoginForm({ next }: { next: string }) {
     }
 
     toast.success(t("login.welcome", { name: result.data.name }));
-    router.replace(next);
+    router.replace(result.data.hasTenant ? next : ONBOARDING_PATH);
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5 loose:space-y-5">
       {formError && <Alert>{formError}</Alert>}
 
       <TextField

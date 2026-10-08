@@ -236,7 +236,7 @@ paths:
         in: query
         required: false
         description: Filter by event type.
-        schema: &id001
+        schema:
           type: string
       responses:
         '200':
@@ -315,7 +315,8 @@ schemas:
         nullable: true
       event_types:
         type: array
-        items: *id001
+        items:
+          type: string
         description: Event types to receive, e.g. `invoice.posted`. `*` receives all.
       status:
         type: string
@@ -351,7 +352,8 @@ schemas:
         nullable: true
       event_types:
         type: array
-        items: *id001
+        items:
+          type: string
   WebhookUpdate:
     type: object
     description: All fields optional; only those sent are changed.
@@ -364,7 +366,8 @@ schemas:
         nullable: true
       event_types:
         type: array
-        items: *id001
+        items:
+          type: string
       status:
         type: string
         enum:
@@ -385,7 +388,8 @@ schemas:
       type:
         type: string
         example: invoice.posted
-      description: *id001
+      description:
+        type: string
   WebhookEvent:
     type: object
     description: Payload POSTed to your endpoint.
@@ -398,7 +402,8 @@ schemas:
       id:
         type: string
         description: Unique per event. Same across retries.
-      type: *id001
+      type:
+        type: string
       created_at:
         type: string
         format: date-time
@@ -421,8 +426,10 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      event_id: *id001
-      event_type: *id001
+      event_id:
+        type: string
+      event_type:
+        type: string
       status:
         type: string
         enum:

@@ -115,7 +115,7 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
       description={t("createBody")}
       size="lg"
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <Controller
           name="apInvoiceId"
@@ -133,7 +133,7 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
             />
           )}
         />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <Controller
             name="taxRateId"
             control={control}

@@ -70,7 +70,7 @@ function Body({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }
       title={t("numberTitle")}
       description={t("numberBody", { name: invoice.customer_name })}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField
           label={t("taxNumber")}

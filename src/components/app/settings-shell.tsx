@@ -1,0 +1,89 @@
+"use client";
+
+import { ArrowLeftIcon } from "@heroicons/react/20/solid";
+import clsx from "clsx";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { RequireSession } from "@/components/auth/require-session";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Spinner } from "@/components/ui/spinner";
+import { PastDueBanner } from "./past-due-banner";
+import { settingsNav } from "./settings-nav";
+import { WorkspaceBrand } from "./workspace-switcher";
+
+/**
+ * Settings area: its own layout with the settings pages as a left menu, and a way back to the
+ * app. On narrow screens the menu becomes a scrollable strip above the page.
+ */
+export function SettingsShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("shell");
+  const pathname = usePathname();
+
+  const items = settingsNav.map(({ href, label, icon: Icon }) => {
+    const active = pathname === href || pathname.startsWith(`${href}/`);
+    return { href, active, Icon, text: t(label as Parameters<typeof t>[0]) };
+  });
+
+  return (
+    <RequireSession
+      fallback={
+        <div className="grid min-h-dvh place-items-center">
+          <Spinner className="size-6 text-zinc-400" />
+        </div>
+      }
+    >
+      <div className="min-h-dvh bg-white dark:bg-zinc-950">
+        <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
+          <Link href="/dashboard" aria-label={t("backToApp")} className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
+            <WorkspaceBrand />
+          </Link>
+          <div className="flex items-center gap-1">
+            <LocaleSwitcher />
+            <ThemeToggle />
+          </div>
+        </header>
+        <PastDueBanner />
+
+        <div className="lg:grid lg:grid-cols-[16rem_1fr]">
+          <aside className="border-b border-zinc-200 bg-zinc-50 lg:sticky lg:top-[57px] lg:h-[calc(100dvh-57px)] lg:overflow-y-auto lg:border-r lg:border-b-0 dark:border-white/10 dark:bg-zinc-900/50">
+            <Link
+              href="/dashboard"
+              className="mx-3 mt-3 inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 lg:mt-4 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              <ArrowLeftIcon aria-hidden="true" className="size-4 text-zinc-400" />
+              {t("backToApp")}
+            </Link>
+            <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
+              {t("workspaceSettings")}
+            </p>
+            <nav aria-label={t("workspaceSettings")} className="flex overflow-x-auto px-3 py-2 lg:flex-col lg:pt-1">
+              {items.map(({ href, active, Icon, text }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={clsx(
+                    "group flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-brand-600",
+                    active
+                      ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10"
+                      : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
+                  )}
+                >
+                  <Icon
+                    aria-hidden="true"
+                    className={clsx("size-4 shrink-0", active ? "text-brand-600 dark:text-brand-400" : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300")}
+                  />
+                  {text}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+
+          <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+        </div>
+      </div>
+    </RequireSession>
+  );
+}

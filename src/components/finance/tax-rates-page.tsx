@@ -195,9 +195,9 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
       icon={ReceiptPercentIcon}
       title={t(rate ? "editTitle" : "createTitle")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
           <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
           <TextField label={t("rate")} hint={t("rateHint")} inputMode="decimal" error={errors.rate?.message} {...register("rate")} />

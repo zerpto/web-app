@@ -225,12 +225,12 @@ function PaymentFormBody({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+      <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-1">
           <Controller
             name="partyId"

@@ -2,9 +2,6 @@ import { useFormatter, useLocale } from "next-intl";
 import { useMemo } from "react";
 import type { SelectOption } from "@/components/ui/select-field";
 
-/** IDR first (the spec's default); common trading currencies after. */
-const CURRENCIES = ["IDR", "USD", "SGD", "MYR", "EUR", "JPY", "CNY", "AUD", "GBP"];
-
 export const DEFAULT_CURRENCY = "IDR";
 export const DEFAULT_TIMEZONE = "Asia/Jakarta";
 export const DEFAULT_FISCAL_MONTH = 1;
@@ -22,11 +19,18 @@ export function useMonthOptions(): SelectOption<number>[] {
   );
 }
 
-/** Localized currency names, e.g. "IDR · Indonesian Rupiah". */
+/** Used if the browser can't list currencies (very old engines). */
+const FALLBACK_CURRENCIES = ["AUD", "CNY", "EUR", "GBP", "IDR", "JPY", "MYR", "SGD", "USD"];
+
+/**
+ * Every ISO 4217 currency the browser knows, by code, with localized names:
+ * "IDR · Indonesian Rupiah". The API accepts any three-letter code.
+ */
 export function useCurrencyOptions(): SelectOption<string>[] {
   const locale = useLocale();
   return useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: "currency" });
-    return CURRENCIES.map((code) => ({ value: code, label: `${code} · ${names.of(code) ?? code}` }));
+    const codes = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : FALLBACK_CURRENCIES;
+    return codes.map((code) => ({ value: code, label: `${code} · ${names.of(code) ?? code}` }));
   }, [locale]);
 }

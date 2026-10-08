@@ -101,6 +101,11 @@ export function createItemSchema(t: ValidationT) {
     taxRateId: z.string(),
     isStocked: z.boolean(),
     defaultWarehouseId: z.string(),
+  }).superRefine((value, ctx) => {
+    // Stock has to be somewhere: a tracked item needs its default warehouse.
+    if (value.type === "goods" && value.isStocked && !value.defaultWarehouseId) {
+      ctx.addIssue({ code: "custom", path: ["defaultWarehouseId"], message: t("warehouseRequired") });
+    }
   });
 }
 export type ItemValues = z.infer<ReturnType<typeof createItemSchema>>;

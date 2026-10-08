@@ -160,7 +160,9 @@ paths:
       tags:
       - Accounts Payable
       x-visibility: public
-      description: Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+      description: |
+        Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+        For a bill created from goods receipts (`receipt_ids` is set), posting runs the three-way match against the PO and receipts, using the tolerances in `GET /v1/purchasing/settings`, and fails with 422 `three_way_mismatch` if any line exceeds tolerance. Check it beforehand with `GET /v1/ap/invoices/{id}/match` and fix the draft bill. Differences within tolerance post to the variance account.
       parameters:
       - $ref: ../common/parameters.yaml#/IdempotencyKey
       responses:
@@ -232,6 +234,18 @@ paths:
         description: Filter by vendor.
         schema:
           type: string
+      - name: purchase_order_id
+        in: query
+        required: false
+        description: Only payments made against this purchase order (down payments).
+        schema:
+          type: string
+      - name: has_unallocated
+        in: query
+        required: false
+        description: True returns payments with an unallocated balance.
+        schema:
+          type: boolean
       responses:
         '200':
           description: Success
@@ -261,7 +275,10 @@ paths:
       tags:
       - Accounts Payable
       x-visibility: public
-      description: Posts to the GL immediately and reduces `amount_due` on the allocated invoices.
+      description: |
+        Posts to the GL immediately and reduces `amount_due` on the allocated invoices. Allocations are optional:
+        a payment with none, usually with `purchase_order_id`, is a down payment (DP) held as a vendor advance.
+        Apply it to bills later with `POST /v1/ap/payments/{id}/allocations`, or set `apply_down_payments` on the bill.
       parameters:
       - $ref: ../common/parameters.yaml#/IdempotencyKey
       requestBody:
@@ -374,6 +391,28 @@ schemas:
         type: string
         description: Set once posted.
         nullable: true
+      receipt_ids:
+        type: array
+        description: Goods receipts this bill covers (Phase 2). Empty for bills not created from receipts.
+        items:
+          type: string
+        readOnly: true
+      document_id:
+        type: string
+        description: Uploaded vendor invoice file backing this bill (Phase 2).
+        nullable: true
+      apply_down_payments:
+        type: boolean
+        description: Apply unapplied down payments of the related POs when the bill is posted, up to its amount due.
+      match_status:
+        type: string
+        description: Three-way match result for bills created from receipts. See `GET /v1/ap/invoices/{id}/match`.
+        enum:
+        - not_applicable
+        - matched
+        - within_tolerance
+        - exceeds_tolerance
+        readOnly: true
       created_at:
         type: string
         format: date-time
@@ -408,6 +447,13 @@ schemas:
       notes:
         type: string
         nullable: true
+      apply_down_payments:
+        type: boolean
+        description: Apply unapplied down payments of the related POs when the bill is posted, up to its amount due.
+      document_id:
+        type: string
+        description: Uploaded vendor invoice file (Phase 2), from `POST /v1/purchasing/invoice-documents`. One file backs one bill.
+        nullable: true
       lines:
         type: array
         items:
@@ -433,6 +479,13 @@ schemas:
         $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
+        nullable: true
+      apply_down_payments:
+        type: boolean
+        description: Apply unapplied down payments of the related POs when the bill is posted, up to its amount due.
+      document_id:
+        type: string
+        description: Uploaded vendor invoice file (Phase 2), from `POST /v1/purchasing/invoice-documents`. One file backs one bill.
         nullable: true
       lines:
         type: array
@@ -478,6 +531,15 @@ schemas:
         type: array
         items:
           $ref: ../common/schemas.yaml#/PaymentAllocation
+      purchase_order_id:
+        type: string
+        description: Set for a down payment against a purchase order.
+        nullable: true
+      unallocated_amount:
+        type: string
+        description: Amount minus allocations. A balance above zero is a vendor advance.
+        pattern: ^-?\d+(\.\d+)?$
+        readOnly: true
       journal_entry_id:
         type: string
       created_at:
@@ -486,14 +548,16 @@ schemas:
         readOnly: true
   ApPaymentInput:
     type: object
-    description: Sum of allocations must not exceed amount.
+    description: |
+      Sum of allocations must not exceed amount; any remainder stays as an unallocated balance. A payment is not tied to one bill: one payment can pay
+      several bills with different amounts (for example 70%, 20% and 10% of the payment), each allocation
+      an amount in `allocations`.
     required:
     - vendor_id
     - payment_date
     - currency
     - amount
     - bank_account_id
-    - allocations
     properties:
       vendor_id:
         type: string
@@ -517,7 +581,12 @@ schemas:
       bank_account_id:
         type: string
         description: GL cash/bank account.
+      purchase_order_id:
+        type: string
+        description: Marks the payment as a down payment against this purchase order. Its vendor must match.
+        nullable: true
       allocations:
         type: array
+        description: Optional. Leave empty for a down payment.
         items:
           $ref: ../common/schemas.yaml#/PaymentAllocation

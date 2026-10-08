@@ -9,8 +9,8 @@ const base =
   "relative inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150 data-disabled:cursor-not-allowed data-disabled:opacity-60 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:data-focus:outline-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400";
 
 const sizes: Record<Size, string> = {
-  md: "px-4 py-2.5 text-sm",
-  sm: "px-3 py-1.5 text-sm",
+  md: "px-3.5 py-1.5 text-sm loose:px-4 loose:py-2.5",
+  sm: "px-2.5 py-1 text-[13px]",
 };
 
 const variants: Record<Variant, string> = {

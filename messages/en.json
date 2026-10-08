@@ -146,7 +146,10 @@
     "apiUsage": "API usage",
     "ppn": "PPN report",
     "pphWithholding": "PPh withholding report",
-    "assetRegister": "Asset register"
+    "assetRegister": "Asset register",
+    "newRole": "New role",
+    "editRole": "Role",
+    "userPermissions": "Member permissions"
   },
   "theme": {
     "label": "Change theme",
@@ -261,7 +264,10 @@
     "costInvalid": "Enter a cost above zero.",
     "openingTooHigh": "Opening depreciation can't be more than the cost.",
     "proceedsRequired": "Enter what the sale brought in.",
-    "proceedsAccountRequired": "Choose the account that receives the proceeds."
+    "proceedsAccountRequired": "Choose the account that receives the proceeds.",
+    "timezoneRequired": "Choose a timezone.",
+    "fiscalMonthRequired": "Choose the month your fiscal year starts.",
+    "roleNameRequired": "Enter a role name"
   },
   "errors": {
     "network": "We couldn't reach the server. Check your connection and try again.",
@@ -326,7 +332,13 @@
       "run_exists": "Depreciation already ran for this period. Reverse its journal entry to run it again.",
       "depreciation_pending": "Run depreciation up to the month before disposal first.",
       "already_disposed": "This asset has already been disposed of.",
-      "api_addon_required": "Turn on the Paid API add-on in Billing before choosing an API plan."
+      "api_addon_required": "Turn on the Paid API add-on in Billing before choosing an API plan.",
+      "role_name_taken": "A role with this name already exists.",
+      "unknown_permission": "One of the permissions doesn't exist.",
+      "cannot_grant": "You can only grant permissions you hold yourself.",
+      "role_is_system": "System roles can't be changed or deleted.",
+      "role_in_use": "This role is still assigned to people or used by an approval rule.",
+      "last_owner": "A workspace needs at least one owner."
     },
     "forbidden": "Your role doesn't allow this action. Ask a workspace admin if you need access."
   },
@@ -422,7 +434,11 @@
     "submitting": "Creating workspace…",
     "created": "Workspace “{name}” is ready",
     "joiningTeam": "Joining a team instead?",
-    "joiningTeamBody": "Open the invitation link from your email to join your team's existing workspace."
+    "joiningTeamBody": "Open the invitation link from your email to join your team's existing workspace.",
+    "signOut": "Sign out",
+    "account": "Account",
+    "currencyPlaceholder": "Search currencies…",
+    "fiscalYearPlaceholder": "Choose a month"
   },
   "shell": {
     "dashboard": "Dashboard",
@@ -441,6 +457,11 @@
     "switched": "Switched to {name}",
     "switchFailed": "Couldn't switch workspace",
     "accountMenu": "Account menu",
+    "searchMenu": "Search menu",
+    "searchPlaceholder": "Search menu…",
+    "noMenuMatch": "No matching pages",
+    "theme": "Theme",
+    "language": "Language",
     "apiOperational": "API operational",
     "apiDown": "API unreachable",
     "billing": "Billing",
@@ -449,8 +470,8 @@
       "purchases": "Purchases",
       "accounting": "Accounting",
       "catalog": "Catalog",
-      "settings": "Settings",
       "inventory": "Inventory",
+      "settings": "Settings",
       "taxAssets": "Tax & assets"
     },
     "nav": {
@@ -491,7 +512,9 @@
     },
     "toggleGroup": "Show or hide {name}",
     "navigation": "Main navigation",
-    "pendingApprovals": "{count} waiting for your approval"
+    "pendingApprovals": "{count} waiting for your approval",
+    "workspaceSettings": "Workspace settings",
+    "backToApp": "Back to app"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -578,19 +601,57 @@
     "inviteSubmitting": "Sending…",
     "invited": "Invitation sent to {email}",
     "editTitle": "Edit {name}",
-    "editBody": "Change their name or role in this workspace.",
+    "editBody": "Change their name or roles in this workspace.",
     "updated": "{name} updated",
     "deactivateTitle": "Deactivate {name}?",
     "deactivateBody": "They'll lose access to this workspace immediately. Their past work stays.",
     "deactivateSubmit": "Deactivate",
     "deactivated": "{name} deactivated",
-    "rolePlaceholder": "Choose a role"
+    "rolePlaceholder": "Choose a role",
+    "roles": "Roles",
+    "rolesHint": "Pick one or more. Their permissions combine.",
+    "permissions": "Permissions"
   },
   "roles": {
     "title": "Roles",
-    "description": "What each role can do in this workspace.",
+    "description": "Roles bundle permissions. Give people one or more roles, or create your own.",
+    "create": "New role",
+    "custom": "Custom roles",
+    "customHint": "Created for this workspace. Edit them any time.",
+    "noCustom": "No custom roles yet. Create one, or clone a system role to start from it.",
+    "system": "System roles",
+    "systemHint": "Built in and read-only. Clone one to adjust it.",
     "permissionCount": "{count, plural, =0 {No permissions} one {# permission} other {# permissions}}",
-    "empty": "No roles defined"
+    "userCount": "{count, plural, =0 {No users} one {# user} other {# users}}",
+    "empty": "No roles defined",
+    "clone": "Clone",
+    "delete": "Delete",
+    "actions": "Actions for {name}",
+    "deleteTitle": "Delete {name}?",
+    "deleteBody": "This can't be undone. A role that people hold, or that an approval rule uses, can't be deleted.",
+    "deleted": "{name} deleted",
+    "createTitle": "New role",
+    "editTitle": "Edit {name}",
+    "details": "Details",
+    "name": "Name",
+    "nameHint": "Lowercase, e.g. ap-clerk.",
+    "startFrom": "Start from",
+    "startBlank": "Blank role",
+    "descriptionLabel": "Description (optional)",
+    "permissions": "Permissions",
+    "permissionsHint": "Choose what this role can do. You can only include permissions you hold yourself.",
+    "permissionsReadOnly": "What this system role allows.",
+    "searchPermissions": "Search permissions",
+    "selectedCount": "{count} of {total} selected",
+    "noPermissionMatch": "No permissions match your search.",
+    "toggleModule": "Select all {module} permissions",
+    "systemNote": "System roles are built in and can't be edited. Clone it to make your own version.",
+    "systemBadge": "System",
+    "editNote": "{count, plural, =0 {No one holds this role yet.} one {# person holds this role.} other {# people hold this role.}} Changes apply on their next request.",
+    "createSubmit": "Create role",
+    "created": "Role {name} created",
+    "saved": "Role {name} saved",
+    "notFound": "This role no longer exists."
   },
   "apiKeys": {
     "title": "API keys",
@@ -912,6 +973,15 @@
     "newDocument": {
       "customer": "New invoice",
       "vendor": "New bill"
+    },
+    "details": "Details",
+    "detailsBody": {
+      "customer": "Who the customer is and how to reach them. The payment terms set the default due date on their invoices.",
+      "vendor": "Who the vendor is and how to reach them. The payment terms set the default due date on their bills."
+    },
+    "addressBody": {
+      "customer": "Where invoices and deliveries go.",
+      "vendor": "Where the vendor is based."
     }
   },
   "items": {
@@ -953,7 +1023,15 @@
     "isStocked": "Track stock",
     "isStockedBody": "Count this item in your warehouses. Receipts, deliveries and adjustments will update its quantity.",
     "defaultWarehouse": "Default warehouse",
-    "noWarehouse": "No default"
+    "defaultWarehousePlaceholder": "Choose a warehouse",
+    "general": "General",
+    "generalBody": "What the item is and how you refer to it.",
+    "pricing": "Pricing",
+    "pricingBody": "Default prices, filled in when you add this item to a document.",
+    "accounting": "Accounting",
+    "accountingBody": "The accounts and tax used when this item is on a document.",
+    "inventory": "Inventory",
+    "inventoryBody": "Whether this item is counted in your warehouses."
   },
   "taxRates": {
     "title": "Tax rates",
@@ -1065,7 +1143,10 @@
       "bank_adjustment": "Bank adjustment",
       "asset_depreciation": "Asset depreciation",
       "asset_disposal": "Asset disposal",
-      "tax_withholding": "PPh 23 withholding"
+      "tax_withholding": "PPh 23 withholding",
+      "purchase_return": "Purchase return",
+      "ap_credit_note": "Vendor credit note",
+      "ap_credit_note_refund": "Vendor refund"
     },
     "allSources": "All sources",
     "dateFrom": "From",
@@ -1846,7 +1927,10 @@
     "archiveTitle": "Archive {name}?",
     "archiveBody": "Archived warehouses can't receive or deliver goods. This is refused while stock remains in it.",
     "archiveSubmit": "Archive",
-    "archivedToast": "{name} archived."
+    "archivedToast": "{name} archived.",
+    "details": "Details",
+    "detailsBody": "A short code and a name to tell your warehouses apart.",
+    "addressBody": "Where the stock is kept."
   },
   "stock": {
     "title": "Stock on hand",
@@ -2771,5 +2855,23 @@
       "apPayments": "Vendor payments",
       "bank": "Bank accounts"
     }
+  },
+  "userPermissions": {
+    "title": "{name}: permissions",
+    "description": "{email}. Roles give a base set; direct grants add more.",
+    "back": "Team",
+    "fromRoles": "From roles",
+    "rolesLine": "Roles:",
+    "direct": "Direct permissions",
+    "directHint": "Extra permissions for this person only. They add to their roles and can't remove anything.",
+    "noDirect": "No direct permissions.",
+    "expires": "Expires",
+    "expiresHint": "Leave the date empty for no expiry. You can only grant permissions you hold.",
+    "add": "Add a permission",
+    "addPlaceholder": "Search permissions",
+    "noMatch": "No permissions match",
+    "remove": "Remove {permission}",
+    "unsaved": "Unsaved changes",
+    "saved": "Permissions updated for {name}"
   }
 }

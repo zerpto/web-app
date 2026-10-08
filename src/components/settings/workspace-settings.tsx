@@ -143,7 +143,7 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {formError && <Alert>{formError}</Alert>}
 
       <SettingsSection title={t("general")} description={t("generalBody")}>
@@ -172,7 +172,7 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
       <SettingsSection title={t("address")} description={t("addressBody")}>
         <TextField label={t("line1")} autoComplete="address-line1" {...register("address.line1")} />
         <TextField label={t("line2")} autoComplete="address-line2" {...register("address.line2")} />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("city")} autoComplete="address-level2" {...register("address.city")} />
           <TextField
             label={t("province")}

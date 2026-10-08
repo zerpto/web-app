@@ -46,7 +46,7 @@ export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
   return callApi(() =>
     api.POST("/v1/users", {
       params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: { name: values.name, email: values.email, role_id: values.roleId },
+      body: { name: values.name, email: values.email, role_ids: values.roleIds },
     }),
   );
 }
@@ -56,7 +56,7 @@ export function updateUser(id: string, values: EditUserValues) {
   return callApi(() =>
     api.PATCH("/v1/users/{id}", {
       params: { path: { id } },
-      body: { name: values.name, role_id: values.roleId },
+      body: { name: values.name, role_ids: values.roleIds },
     }),
   );
 }
@@ -79,4 +79,26 @@ export function rotateApiKey(id: string) {
 /** DELETE /v1/api-keys/{id} */
 export function revokeApiKey(id: string) {
   return callApi(() => api.DELETE("/v1/api-keys/{id}", { params: { path: { id } } }));
+}
+
+/** POST /v1/roles. Pass `clone_from_role_id` instead of `permissions` to copy another role. */
+export function createRole(body: Schemas["RoleInput"]) {
+  return callApi(() => api.POST("/v1/roles", { body }));
+}
+
+/** PATCH /v1/roles/{id}. `permissions` replaces the whole set; system roles are rejected. */
+export function updateRole(id: string, body: Schemas["RoleUpdate"]) {
+  return callApi(() => api.PATCH("/v1/roles/{id}", { params: { path: { id } }, body }));
+}
+
+/** DELETE /v1/roles/{id}. Fails with `role_in_use` while someone holds it. */
+export function deleteRole(id: string) {
+  return callApi(() => api.DELETE("/v1/roles/{id}", { params: { path: { id } } }));
+}
+
+/** PUT /v1/users/{id}/permissions. Replaces the user's whole set of direct grants. */
+export function setUserPermissions(id: string, grants: Schemas["UserPermissionsInput"]["grants"]) {
+  return callApi(() =>
+    api.PUT("/v1/users/{id}/permissions", { params: { path: { id } }, body: { grants } }),
+  );
 }

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createWarehouse, updateWarehouse } from "@/lib/api/operations-api";
@@ -90,33 +90,36 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href="/inventory/warehouses">{t("title")}</BackLink>
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-2">
-        <TextField
-          label={t("code")}
-          hint={warehouseId ? t("codeLocked") : t("codeHint")}
-          autoFocus={!warehouseId}
-          disabled={Boolean(warehouseId)}
-          error={errors.code?.message}
-          {...register("code")}
-        />
-        <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-      </Card>
+      <div className="space-y-8">
+        <SettingsSection title={t("details")} description={t("detailsBody")}>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <TextField
+              label={t("code")}
+              hint={warehouseId ? t("codeLocked") : t("codeHint")}
+              autoFocus={!warehouseId}
+              disabled={Boolean(warehouseId)}
+              error={errors.code?.message}
+              {...register("code")}
+            />
+            <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+          </div>
+        </SettingsSection>
 
-      <Card className="space-y-5 p-6">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("address")}</h2>
-        <TextField label={t("line1")} {...register("line1")} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField label={t("city")} {...register("city")} />
-          <TextField label={t("province")} {...register("province")} />
-          <TextField label={t("postalCode")} {...register("postalCode")} />
-          <TextField label={t("country")} hint={t("countryHint")} maxLength={2} error={errors.country?.message} {...register("country")} />
-        </div>
-      </Card>
+        <SettingsSection title={t("address")} description={t("addressBody")}>
+          <TextField label={t("line1")} {...register("line1")} />
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <TextField label={t("city")} {...register("city")} />
+            <TextField label={t("province")} {...register("province")} />
+            <TextField label={t("postalCode")} {...register("postalCode")} />
+            <TextField label={t("country")} hint={t("countryHint")} maxLength={2} error={errors.country?.message} {...register("country")} />
+          </div>
+        </SettingsSection>
+      </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={() => router.push("/inventory/warehouses")} disabled={isSubmitting}>

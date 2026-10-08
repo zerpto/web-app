@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { $api } from "@/lib/api/query";
 import type { components } from "@/lib/api/schema";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 
@@ -18,12 +17,9 @@ export const APPROVAL_DOC_HREF: Record<ApprovalDocType, string> = {
 
 /** Roles by id (small list), for rule and approval labels. */
 export function useRoleNames() {
-  const roles = $api.useQuery("get", "/v1/roles", {}, { staleTime: 5 * 60_000 });
-  const names = useMemo(
-    () => new Map((roles.data?.data ?? []).map((role) => [role.id, role.name])),
-    [roles.data],
-  );
-  return { ...roles, roles: roles.data?.data ?? [], names };
+  const list = useAllRows("/v1/roles");
+  const names = useMemo(() => new Map(list.rows.map((role) => [role.id, role.name])), [list.rows]);
+  return { ...list, roles: list.rows, names };
 }
 
 /** Users by id, for "requested by" labels. */

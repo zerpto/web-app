@@ -253,6 +253,19 @@ paths:
       tags:
       - Platform
       x-visibility: internal
+      description: System roles and this tenant's custom roles.
+      parameters:
+      - $ref: ../common/parameters.yaml#/Limit
+      - $ref: ../common/parameters.yaml#/Cursor
+      - name: type
+        in: query
+        required: false
+        description: Filter by role type.
+        schema:
+          type: string
+          enum:
+          - system
+          - custom
       responses:
         '200':
           description: Success
@@ -272,6 +285,204 @@ paths:
                     $ref: ../common/schemas.yaml#/NextCursor
         '401':
           $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    post:
+      operationId: createRole
+      summary: Create a custom role
+      tags:
+      - Platform
+      x-visibility: internal
+      description: 'Custom roles are tenant-specific. Pass `clone_from_role_id` to start from an existing
+        role (system roles cannot be edited, but can be cloned). The caller can only include permissions they
+        hold themselves (`cannot_grant`). Error codes: `role_name_taken`, `unknown_permission`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/RoleInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Role'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  role:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getRole
+      summary: Get role
+      tags:
+      - Platform
+      x-visibility: internal
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Role'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    patch:
+      operationId: updateRole
+      summary: Update a custom role
+      tags:
+      - Platform
+      x-visibility: internal
+      description: '`permissions` replaces the whole set. Changes take effect for users holding the role
+        on their next request; access tokens stay valid until they expire. System roles return 409 `role_is_system`.
+        Error codes: `role_name_taken`, `unknown_permission`, `cannot_grant`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/RoleUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Role'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    delete:
+      operationId: deleteRole
+      summary: Delete a custom role
+      tags:
+      - Platform
+      x-visibility: internal
+      description: Not allowed while the role is assigned to a user or used as an approver role (409 `role_in_use`).
+        System roles return 409 `role_is_system`.
+      responses:
+        '204':
+          description: No content
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '409':
+          $ref: ../common/responses.yaml#/Conflict
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  permissions:
+    get:
+      operationId: listPermissions
+      summary: List the permission catalogue
+      tags:
+      - Platform
+      x-visibility: internal
+      description: Every permission the system enforces, grouped by `module`. Roles and direct user grants
+        are built from these; custom permission names are not supported. Not paginated.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Permission'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+  userPermissions:
+    parameters:
+    - $ref: ../common/parameters.yaml#/Id
+    get:
+      operationId: getUserPermissions
+      summary: Get a user's direct and effective permissions
+      tags:
+      - Platform
+      x-visibility: internal
+      description: '`direct` lists grants made to this user; `effective` is the union of the permissions
+        of all the user''s roles and their unexpired direct grants.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/UserPermissions'
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '429':
+          $ref: ../common/responses.yaml#/TooManyRequests
+    put:
+      operationId: setUserPermissions
+      summary: Replace a user's direct permissions
+      tags:
+      - Platform
+      x-visibility: internal
+      description: 'Direct grants add to what the roles give; they cannot remove anything. The call replaces
+        the whole direct set, so send an empty `grants` to clear it. The caller can only grant permissions
+        they hold themselves (`cannot_grant`). Error code: `unknown_permission`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/UserPermissionsInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/UserPermissions'
+        '400':
+          $ref: ../common/responses.yaml#/BadRequest
+        '401':
+          $ref: ../common/responses.yaml#/Unauthorized
+        '403':
+          $ref: ../common/responses.yaml#/Forbidden
+        '404':
+          $ref: ../common/responses.yaml#/NotFound
+        '422':
+          $ref: ../common/responses.yaml#/Unprocessable
         '429':
           $ref: ../common/responses.yaml#/TooManyRequests
   apiKeys:
@@ -501,7 +712,7 @@ schemas:
     - id
     - email
     - name
-    - role_id
+    - role_ids
     - status
     properties:
       id:
@@ -513,8 +724,12 @@ schemas:
         format: email
       name:
         type: string
-      role_id:
-        type: string
+      role_ids:
+        type: array
+        minItems: 1
+        description: Roles the user holds in this tenant. Permissions are the union of all of them, plus direct grants (see `GET /v1/users/{id}/permissions`).
+        items:
+          type: string
       status:
         type: string
         enum:
@@ -530,28 +745,36 @@ schemas:
     required:
     - email
     - name
-    - role_id
+    - role_ids
     properties:
       email:
         type: string
         format: email
       name:
         type: string
-      role_id:
-        type: string
+      role_ids:
+        type: array
+        minItems: 1
+        items:
+          type: string
   UserUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
       name:
         type: string
-      role_id:
-        type: string
+      role_ids:
+        type: array
+        minItems: 1
+        description: Replaces the user's roles. Removing the last `owner` role from the last owner returns 409 `last_owner`.
+        items:
+          type: string
   Role:
     type: object
     required:
     - id
     - name
+    - type
     - permissions
     properties:
       id:
@@ -561,11 +784,132 @@ schemas:
       name:
         type: string
         example: accountant
+      type:
+        type: string
+        enum:
+        - system
+        - custom
+        description: System roles are built in and read-only. Custom roles belong to the tenant.
+      description:
+        type: string
+        nullable: true
       permissions:
         type: array
         items:
           type: string
-          example: ar.invoices.post
+        description: Permission keys, see `GET /v1/permissions`.
+      user_count:
+        type: integer
+        description: Users currently holding the role.
+      created_at:
+        type: string
+        format: date-time
+        readOnly: true
+      updated_at:
+        type: string
+        format: date-time
+        readOnly: true
+  Permission:
+    type: object
+    required:
+    - key
+    - module
+    - description
+    properties:
+      key:
+        type: string
+        example: ar.invoices.post
+      module:
+        type: string
+        example: ar
+      description:
+        type: string
+  RoleInput:
+    type: object
+    required:
+    - name
+    properties:
+      name:
+        type: string
+        example: ap-clerk
+      description:
+        type: string
+        nullable: true
+      permissions:
+        type: array
+        items:
+          type: string
+        description: Permission keys from `GET /v1/permissions`. Required unless `clone_from_role_id` is
+          set.
+      clone_from_role_id:
+        type: string
+        nullable: true
+        description: Copy the permissions of this role.
+  RoleUpdate:
+    type: object
+    description: All fields optional; only those sent are changed.
+    properties:
+      name:
+        type: string
+      description:
+        type: string
+        nullable: true
+      permissions:
+        type: array
+        items:
+          type: string
+  UserPermissionGrant:
+    type: object
+    required:
+    - permission
+    properties:
+      permission:
+        type: string
+        example: ap.payments.approve
+      expires_at:
+        type: string
+        format: date-time
+        nullable: true
+        description: Grant stops applying at this time. Omit for no expiry.
+      granted_by:
+        type: string
+        description: User ID.
+      granted_at:
+        type: string
+        format: date-time
+  UserPermissions:
+    type: object
+    required:
+    - direct
+    - effective
+    properties:
+      direct:
+        type: array
+        items:
+          $ref: '#/schemas/UserPermissionGrant'
+      effective:
+        type: array
+        items:
+          type: string
+        description: Union of all roles and unexpired direct grants.
+  UserPermissionsInput:
+    type: object
+    required:
+    - grants
+    properties:
+      grants:
+        type: array
+        items:
+          type: object
+          required:
+          - permission
+          properties:
+            permission:
+              type: string
+            expires_at:
+              type: string
+              format: date-time
+              nullable: true
   ApiKey:
     type: object
     required:

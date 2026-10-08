@@ -33,6 +33,9 @@ const SOURCES: Source[] = [
   "asset_depreciation",
   "asset_disposal",
   "tax_withholding",
+  "purchase_return",
+  "ap_credit_note",
+  "ap_credit_note_refund",
 ];
 
 export function entryTotal(entry: Pick<Entry, "lines">) {

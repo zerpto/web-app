@@ -37,6 +37,8 @@ type ComboboxFieldProps = {
   disabled?: boolean;
   /** Dense variant for table cells: the label becomes screen-reader only. */
   compact?: boolean;
+  /** Cap on locally filtered options shown at once (default 100); raise it for short fixed lists. */
+  maxResults?: number;
 };
 
 const MAX_LOCAL_RESULTS = 100;
@@ -56,6 +58,7 @@ export function ComboboxField({
   error,
   disabled,
   compact,
+  maxResults = MAX_LOCAL_RESULTS,
 }: ComboboxFieldProps) {
   const [query, setQuery] = useState("");
   const current = selected ?? options.find((option) => option.value === value) ?? null;
@@ -68,14 +71,14 @@ export function ComboboxField({
           `${option.label} ${option.description ?? ""}`.toLowerCase().includes(needle),
         )
       : options;
-    return matches.slice(0, MAX_LOCAL_RESULTS);
-  }, [options, query, onSearch]);
+    return matches.slice(0, maxResults);
+  }, [options, query, onSearch, maxResults]);
 
   return (
-    <Field className={compact ? undefined : "space-y-1.5"} disabled={disabled}>
+    <Field className={compact ? undefined : "space-y-1 loose:space-y-1.5"} disabled={disabled}>
       <Label
         className={clsx(
-          "text-sm font-medium text-zinc-900 dark:text-zinc-100",
+          "text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100",
           compact && "sr-only",
         )}
       >
@@ -102,7 +105,7 @@ export function ComboboxField({
             }}
             className={clsx(
               "block w-full rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
-              compact ? "py-2" : "py-2.5 pl-3.5",
+              compact ? "py-1" : "py-1.5 pl-3 loose:py-2.5 loose:pl-3.5",
               "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500 data-disabled:opacity-60",
               "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
             )}
@@ -125,7 +128,7 @@ export function ComboboxField({
             <ComboboxOption
               key={option.value}
               value={option}
-              className="group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+              className="group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-1.5 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
             >
               <CheckIcon
                 aria-hidden="true"

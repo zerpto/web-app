@@ -1,0 +1,205 @@
+"use client";
+
+import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Alert } from "@/components/ui/alert";
+import { BackLink } from "@/components/ui/back-link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { TextField } from "@/components/ui/text-field";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { setUserPermissions } from "@/lib/api/platform-api";
+import { $api } from "@/lib/api/query";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useMyPermissions, usePermissionCatalog, useRoles } from "@/lib/roles";
+
+const LIST = "/settings/team";
+
+type Grant = { permission: string; expiresAt: string };
+
+/**
+ * One member's access: their roles, the permissions those give, and direct grants on top
+ * (optionally expiring). GET/PUT /v1/users/{id}/permissions.
+ */
+export function UserPermissions({ userId }: { userId: string }) {
+  const t = useTranslations("userPermissions");
+  const params = { params: { path: { id: userId } } };
+  const user = $api.useQuery("get", "/v1/users/{id}", params);
+  const access = $api.useQuery("get", "/v1/users/{id}/permissions", params);
+
+  const failed = user.isError ? user : access.isError ? access : null;
+  if (failed) {
+    return (
+      <div className="space-y-6">
+        <BackLink href={LIST}>{t("back")}</BackLink>
+        <Card>
+          <QueryError error={failed.error} onRetry={() => failed.refetch()} />
+        </Card>
+      </div>
+    );
+  }
+  if (!user.data || !access.data) {
+    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  }
+  return <Body key={access.dataUpdatedAt} userId={userId} user={user.data} access={access.data} />;
+}
+
+function Body({
+  userId,
+  user,
+  access,
+}: {
+  userId: string;
+  user: { name: string; email: string; role_ids: string[] };
+  access: { direct: { permission: string; expires_at?: string | null }[]; effective: string[] };
+}) {
+  const t = useTranslations("userPermissions");
+  const tc = useTranslations("common");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const catalog = usePermissionCatalog();
+  const { roles } = useRoles();
+  const mine = useMyPermissions();
+  const [grants, setGrants] = useState<Grant[]>(() =>
+    access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expires_at?.slice(0, 10) ?? "" })),
+  );
+  const [adding, setAdding] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const descriptions = useMemo(() => new Map(catalog.permissions.map((p) => [p.key, p.description])), [catalog.permissions]);
+  const roleNames = roles.filter((r) => user.role_ids.includes(r.id)).map((r) => r.name);
+  const directKeys = new Set(grants.map((g) => g.permission));
+  const fromRoles = access.effective.filter((key) => !access.direct.some((g) => g.permission === key));
+  const options = catalog.permissions
+    .filter((p) => !directKeys.has(p.key) && mine.has(p.key))
+    .map((p) => ({ value: p.key, label: p.key, description: p.description }));
+  const dirty =
+    JSON.stringify(grants) !==
+    JSON.stringify(access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expires_at?.slice(0, 10) ?? "" })));
+
+  async function save() {
+    setSaving(true);
+    setFormError(null);
+    const result = await setUserPermissions(
+      userId,
+      grants.map((g) => ({
+        permission: g.permission,
+        expires_at: g.expiresAt ? new Date(`${g.expiresAt}T23:59:59`).toISOString() : null,
+      })),
+    );
+    setSaving(false);
+    if (!result.ok) {
+      setFormError(errorMessage(result));
+      return;
+    }
+    await invalidateResource(queryClient, "/v1/users");
+    toast.success(t("saved", { name: user.name }));
+    router.push(LIST);
+  }
+
+  return (
+    <div className="space-y-4">
+      <BackLink href={LIST}>{t("back")}</BackLink>
+      <PageHeader title={t("title", { name: user.name })} description={t("description", { email: user.email })} />
+      {formError && <Alert>{formError}</Alert>}
+
+      <Card className="space-y-3 p-6">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("fromRoles")}</h2>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+          {t("rolesLine")}
+          {roleNames.map((name) => (
+            <Badge key={name} tone="brand">{name}</Badge>
+          ))}
+        </p>
+        <ul className="flex flex-wrap gap-2">
+          {fromRoles.sort().map((key) => (
+            <li key={key} title={descriptions.get(key)} className="rounded-md bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10">
+              {key}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <Card className="space-y-4 p-6">
+        <div>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("direct")}</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("directHint")}</p>
+        </div>
+
+        {grants.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-white/15 dark:text-zinc-400">
+            {t("noDirect")}
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-200 rounded-xl ring-1 ring-zinc-200 dark:divide-white/10 dark:ring-white/10">
+            {grants.map((grant) => (
+              <li key={grant.permission} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-xs text-zinc-900 dark:text-white">{grant.permission}</p>
+                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{descriptions.get(grant.permission)}</p>
+                </div>
+                <div className="w-40">
+                  <TextField
+                    compact
+                    label={t("expires")}
+                    type="date"
+                    value={grant.expiresAt}
+                    min={new Date().toISOString().slice(0, 10)}
+                    onChange={(event) =>
+                      setGrants((rows) => rows.map((r) => (r.permission === grant.permission ? { ...r, expiresAt: event.target.value } : r)))
+                    }
+                  />
+                </div>
+                <button
+                  type="button"
+                  aria-label={t("remove", { permission: grant.permission })}
+                  onClick={() => setGrants((rows) => rows.filter((r) => r.permission !== grant.permission))}
+                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10"
+                >
+                  <TrashIcon aria-hidden="true" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("expiresHint")}</p>
+
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <ComboboxField
+              label={t("add")}
+              value={adding}
+              onChange={(key) => {
+                if (!key) return;
+                setGrants((rows) => [...rows, { permission: key, expiresAt: "" }]);
+                setAdding("");
+              }}
+              options={options}
+              placeholder={t("addPlaceholder")}
+              emptyText={t("noMatch")}
+            />
+          </div>
+          <PlusIcon aria-hidden="true" className="mb-2.5 size-5 text-zinc-400" />
+        </div>
+      </Card>
+
+      <div className="flex items-center justify-end gap-3">
+        {dirty && <span className="text-sm text-zinc-500 dark:text-zinc-400">{t("unsaved")}</span>}
+        <Button variant="secondary" onClick={() => router.push(LIST)} disabled={saving}>
+          {tc("cancel")}
+        </Button>
+        <Button onClick={save} loading={saving} disabled={!dirty}>
+          {saving ? tc("saving") : tc("save")}
+        </Button>
+      </div>
+    </div>
+  );
+}

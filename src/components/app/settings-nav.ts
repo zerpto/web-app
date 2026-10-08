@@ -1,0 +1,26 @@
+import {
+  BellIcon,
+  BoltIcon,
+  BuildingOffice2Icon,
+  ChartBarSquareIcon,
+  CreditCardIcon,
+  IdentificationIcon,
+  KeyIcon,
+  ScaleIcon,
+  ShieldCheckIcon,
+  UserGroupIcon,
+} from "@heroicons/react/24/outline";
+
+/** Workspace settings pages, listed in the workspace menu. Labels are keys under `shell`. */
+export const settingsNav = [
+  { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
+  { href: "/settings/team", label: "team", icon: UserGroupIcon },
+  { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
+  { href: "/settings/approvals", label: "nav.approvalRules", icon: ScaleIcon },
+  { href: "/settings/api-keys", label: "apiKeys", icon: KeyIcon },
+  { href: "/settings/webhooks", label: "nav.webhooks", icon: BoltIcon },
+  { href: "/settings/tax", label: "nav.taxProfile", icon: IdentificationIcon },
+  { href: "/settings/billing", label: "billing", icon: CreditCardIcon },
+  { href: "/settings/usage", label: "nav.apiUsage", icon: ChartBarSquareIcon },
+  { href: "/settings/notifications", label: "nav.notifications", icon: BellIcon },
+] as const;

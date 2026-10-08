@@ -31,9 +31,9 @@ export function TextField({
   ...props
 }: TextFieldProps) {
   return (
-    <Field className={compact ? undefined : "space-y-1.5"}>
+    <Field className={compact ? undefined : "space-y-1 loose:space-y-1.5"}>
       <div className={clsx("flex items-center justify-between gap-2", compact && "sr-only")}>
-        <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <Label className="text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100">
           {label}
         </Label>
         {labelAction}
@@ -43,21 +43,21 @@ export function TextField({
         {Icon && (
           <Icon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
+            className="pointer-events-none absolute top-1/2 left-3 loose:left-3.5 size-4 loose:size-5 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
           />
         )}
         <Input
           {...props}
           invalid={Boolean(error)}
           className={clsx(
-            "block w-full rounded-lg bg-white px-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
+            "block w-full rounded-lg bg-white px-3 loose:px-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
             "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600",
             "data-invalid:ring-danger-500 data-invalid:data-focus:ring-danger-500",
             "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500 dark:data-focus:ring-brand-400 dark:data-invalid:ring-danger-400",
-            compact ? "py-2" : "py-2.5",
+            compact ? "py-1" : "py-1.5 loose:py-2.5",
             align === "right" && "text-right tabular-nums",
-            Icon && "pl-11",
-            trailing && "pr-11",
+            Icon && "pl-9 loose:pl-11",
+            trailing && "pr-10 loose:pr-11",
           )}
         />
         {trailing && (

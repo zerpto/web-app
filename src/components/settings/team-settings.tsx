@@ -5,6 +5,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import {
   EnvelopeIcon,
+  KeyIcon,
   NoSymbolIcon,
   PencilSquareIcon,
   UserIcon,
@@ -15,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +24,13 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
-import { SelectField, type SelectOption } from "@/components/ui/select-field";
+import { CheckboxField } from "@/components/ui/checkbox-field";
+import { type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { deactivateUser, inviteUser, updateUser } from "@/lib/api/platform-api";
 import { $api } from "@/lib/api/query";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useRoles } from "@/lib/roles";
 import type { components } from "@/lib/api/schema";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
@@ -61,7 +65,7 @@ export function TeamSettings() {
   const tc = useTranslations("common");
   const format = useFormatter();
   const me = $api.useQuery("get", "/v1/auth/me");
-  const roles = $api.useQuery("get", "/v1/roles");
+  const roles = useRoles();
   const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
 
   const [inviting, setInviting] = useState(false);
@@ -70,12 +74,12 @@ export function TeamSettings() {
 
   const roleOptions: SelectOption<string>[] = useMemo(
     () =>
-      (roles.data?.data ?? []).map((role) => ({
+      roles.roles.map((role) => ({
         value: role.id,
         // Role names come from the API in lowercase, e.g. "accountant".
         label: role.name.charAt(0).toUpperCase() + role.name.slice(1),
       })),
-    [roles.data],
+    [roles.roles],
   );
   const roleName = (id: string) => roleOptions.find((role) => role.value === id)?.label ?? id;
   const rows = users.data?.pages.flatMap((page) => page.data) ?? [];
@@ -137,8 +141,12 @@ export function TeamSettings() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-zinc-700 capitalize dark:text-zinc-300">
-                        {roleName(user.role_id)}
+                      <td className="px-6 py-4">
+                        <div className="flex flex-wrap gap-1.5">
+                          {user.role_ids.map((id) => (
+                            <Badge key={id} className="capitalize">{roleName(id)}</Badge>
+                          ))}
+                        </div>
                       </td>
                       <td className="hidden px-6 py-4 sm:table-cell">
                         <Badge tone={statusTones[user.status]}>
@@ -154,6 +162,7 @@ export function TeamSettings() {
                           <RowActions
                             label={tc("actions")}
                             onEdit={() => setEditing(user)}
+                            permissionsHref={`/settings/team/${encodeURIComponent(user.id)}/permissions`}
                             onDeactivate={isMe ? undefined : () => setDeactivating(user)}
                           />
                         )}
@@ -189,10 +198,12 @@ export function TeamSettings() {
 function RowActions({
   label,
   onEdit,
+  permissionsHref,
   onDeactivate,
 }: {
   label: string;
   onEdit: () => void;
+  permissionsHref: string;
   onDeactivate?: () => void;
 }) {
   const t = useTranslations("team");
@@ -219,6 +230,15 @@ function RowActions({
             <PencilSquareIcon aria-hidden="true" className="size-4 text-zinc-400" />
             {t("edit")}
           </button>
+        </MenuItem>
+        <MenuItem>
+          <Link
+            href={permissionsHref}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+          >
+            <KeyIcon aria-hidden="true" className="size-4 text-zinc-400" />
+            {t("permissions")}
+          </Link>
         </MenuItem>
         {onDeactivate && (
           <MenuItem>
@@ -262,7 +282,7 @@ function InviteDialog({
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", roleId: "" },
+    defaultValues: { name: "", email: "", roleIds: [] as string[] },
   });
 
   function close() {
@@ -286,7 +306,7 @@ function InviteDialog({
         applyActionError(result, message, setError, {
           name: "name",
           email: "email",
-          role_id: "roleId",
+          role_ids: "roleIds",
         }),
       );
       return;
@@ -306,7 +326,7 @@ function InviteDialog({
       title={t("team.inviteTitle")}
       description={t("team.inviteBody")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField
           label={t("fields.fullName")}
@@ -324,16 +344,14 @@ function InviteDialog({
           {...register("email")}
         />
         <Controller
-          name="roleId"
+          name="roleIds"
           control={control}
           render={({ field }) => (
-            <SelectField
-              label={t("team.role")}
-              placeholder={t("team.rolePlaceholder")}
-              value={field.value || undefined}
+            <RoleChecklist
+              value={field.value}
               onChange={field.onChange}
               options={roleOptions}
-              error={errors.roleId?.message}
+              error={errors.roleIds?.message}
             />
           )}
         />
@@ -398,7 +416,7 @@ function EditForm({
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: user.name, roleId: user.role_id },
+    defaultValues: { name: user.name, roleIds: user.role_ids },
   });
 
   async function onSubmit(values: EditUserValues) {
@@ -409,7 +427,7 @@ function EditForm({
       setFormError(
         applyActionError(result, errorMessage(result), setError, {
           name: "name",
-          role_id: "roleId",
+          role_ids: "roleIds",
         }),
       );
       return;
@@ -421,7 +439,7 @@ function EditForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
       {formError && <Alert>{formError}</Alert>}
       <TextField
         label={t("fields.fullName")}
@@ -430,18 +448,17 @@ function EditForm({
         {...register("name")}
       />
       <Controller
-        name="roleId"
-        control={control}
-        render={({ field }) => (
-          <SelectField
-            label={t("team.role")}
-            value={field.value}
-            onChange={field.onChange}
-            options={roleOptions}
-            error={errors.roleId?.message}
-          />
-        )}
-      />
+          name="roleIds"
+          control={control}
+          render={({ field }) => (
+            <RoleChecklist
+              value={field.value}
+              onChange={field.onChange}
+              options={roleOptions}
+              error={errors.roleIds?.message}
+            />
+          )}
+        />
       <DialogActions>
         <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
           {t("common.cancel")}
@@ -478,5 +495,37 @@ function DeactivateDialog({ user, onClose }: { user: User | null; onClose: () =>
         return true;
       }}
     />
+  );
+}
+
+/** Pick one or more roles; a member's permissions are the union of their roles. */
+function RoleChecklist({
+  value,
+  onChange,
+  options,
+  error,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+  options: SelectOption<string>[];
+  error?: string;
+}) {
+  const t = useTranslations("team");
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-[13px] font-medium text-zinc-900 loose:text-sm dark:text-zinc-100">{t("roles")}</legend>
+      <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg p-3 ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
+        {options.map((option) => (
+          <CheckboxField
+            key={option.value}
+            checked={value.includes(option.value)}
+            onChange={(on) => onChange(on ? [...value, option.value] : value.filter((id) => id !== option.value))}
+            label={option.label}
+          />
+        ))}
+      </div>
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("rolesHint")}</p>
+      {error && <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{error}</p>}
+    </fieldset>
   );
 }

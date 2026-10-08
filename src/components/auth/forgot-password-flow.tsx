@@ -78,7 +78,7 @@ function RequestStep({ onSent }: { onSent: (email: string) => void }) {
         description={t("forgotPassword.description")}
       />
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-3.5 loose:space-y-5">
         {formError && <Alert>{formError}</Alert>}
 
         <TextField

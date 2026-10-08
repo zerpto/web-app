@@ -12,7 +12,7 @@ type CheckboxFieldProps = {
 
 export function CheckboxField({ checked, onChange, label, error, name }: CheckboxFieldProps) {
   return (
-    <Field className="space-y-1.5">
+    <Field className="space-y-1 loose:space-y-1.5">
       <div className="flex items-start gap-3">
         <Checkbox
           name={name}

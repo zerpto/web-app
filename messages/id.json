@@ -146,7 +146,10 @@
     "apiUsage": "Penggunaan API",
     "ppn": "Laporan PPN",
     "pphWithholding": "Laporan pemotongan PPh",
-    "assetRegister": "Daftar aset"
+    "assetRegister": "Daftar aset",
+    "newRole": "Peran baru",
+    "editRole": "Peran",
+    "userPermissions": "Izin anggota"
   },
   "theme": {
     "label": "Ganti tema",
@@ -261,7 +264,10 @@
     "costInvalid": "Isi harga perolehan di atas nol.",
     "openingTooHigh": "Penyusutan awal tidak boleh melebihi harga perolehan.",
     "proceedsRequired": "Isi hasil penjualan.",
-    "proceedsAccountRequired": "Pilih akun penerima hasil penjualan."
+    "proceedsAccountRequired": "Pilih akun penerima hasil penjualan.",
+    "timezoneRequired": "Pilih zona waktu.",
+    "fiscalMonthRequired": "Pilih bulan awal tahun fiskal.",
+    "roleNameRequired": "Masukkan nama peran"
   },
   "errors": {
     "network": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
@@ -326,7 +332,13 @@
       "run_exists": "Penyusutan sudah dijalankan untuk periode ini. Balik jurnalnya jika ingin menjalankan ulang.",
       "depreciation_pending": "Jalankan penyusutan sampai bulan sebelum pelepasan terlebih dahulu.",
       "already_disposed": "Aset ini sudah dilepas.",
-      "api_addon_required": "Aktifkan add-on API Berbayar di Penagihan sebelum memilih paket API."
+      "api_addon_required": "Aktifkan add-on API Berbayar di Penagihan sebelum memilih paket API.",
+      "role_name_taken": "Peran dengan nama ini sudah ada.",
+      "unknown_permission": "Salah satu izin tidak ada.",
+      "cannot_grant": "Anda hanya bisa memberi izin yang Anda miliki.",
+      "role_is_system": "Peran sistem tidak bisa diubah atau dihapus.",
+      "role_in_use": "Peran ini masih dipakai anggota atau aturan persetujuan.",
+      "last_owner": "Workspace butuh minimal satu pemilik."
     },
     "forbidden": "Peran Anda tidak mengizinkan tindakan ini. Hubungi admin ruang kerja jika Anda memerlukan akses."
   },
@@ -422,7 +434,11 @@
     "submitting": "Membuat workspace…",
     "created": "Workspace “{name}” siap digunakan",
     "joiningTeam": "Ingin bergabung ke tim?",
-    "joiningTeamBody": "Buka tautan undangan dari email Anda untuk bergabung ke workspace tim yang sudah ada."
+    "joiningTeamBody": "Buka tautan undangan dari email Anda untuk bergabung ke workspace tim yang sudah ada.",
+    "signOut": "Keluar",
+    "account": "Akun",
+    "currencyPlaceholder": "Cari mata uang…",
+    "fiscalYearPlaceholder": "Pilih bulan"
   },
   "shell": {
     "dashboard": "Dasbor",
@@ -441,6 +457,11 @@
     "switched": "Beralih ke {name}",
     "switchFailed": "Gagal mengganti workspace",
     "accountMenu": "Menu akun",
+    "searchMenu": "Cari menu",
+    "searchPlaceholder": "Cari menu…",
+    "noMenuMatch": "Tidak ada halaman yang cocok",
+    "theme": "Tema",
+    "language": "Bahasa",
     "apiOperational": "API berjalan normal",
     "apiDown": "API tidak dapat dijangkau",
     "billing": "Tagihan",
@@ -449,8 +470,8 @@
       "purchases": "Pembelian",
       "accounting": "Akuntansi",
       "catalog": "Katalog",
-      "settings": "Pengaturan",
       "inventory": "Persediaan",
+      "settings": "Pengaturan",
       "taxAssets": "Pajak & aset"
     },
     "nav": {
@@ -491,7 +512,9 @@
     },
     "toggleGroup": "Tampilkan atau sembunyikan {name}",
     "navigation": "Navigasi utama",
-    "pendingApprovals": "{count} menunggu persetujuan Anda"
+    "pendingApprovals": "{count} menunggu persetujuan Anda",
+    "workspaceSettings": "Pengaturan workspace",
+    "backToApp": "Kembali ke aplikasi"
   },
   "dashboard": {
     "welcome": "Selamat datang, {name}",
@@ -584,13 +607,51 @@
     "deactivateBody": "Akses mereka ke workspace ini akan langsung dicabut. Pekerjaan sebelumnya tetap tersimpan.",
     "deactivateSubmit": "Nonaktifkan",
     "deactivated": "{name} dinonaktifkan",
-    "rolePlaceholder": "Pilih peran"
+    "rolePlaceholder": "Pilih peran",
+    "roles": "Peran",
+    "rolesHint": "Pilih satu atau lebih. Izinnya digabung.",
+    "permissions": "Izin"
   },
   "roles": {
     "title": "Peran",
-    "description": "Apa saja yang dapat dilakukan setiap peran di workspace ini.",
+    "description": "Peran mengelompokkan izin. Beri anggota satu peran atau lebih, atau buat peran sendiri.",
+    "create": "Peran baru",
+    "custom": "Peran kustom",
+    "customHint": "Dibuat untuk workspace ini. Bisa diubah kapan saja.",
+    "noCustom": "Belum ada peran kustom. Buat baru, atau duplikat peran sistem sebagai awal.",
+    "system": "Peran sistem",
+    "systemHint": "Bawaan dan hanya-baca. Duplikat untuk menyesuaikan.",
     "permissionCount": "{count, plural, =0 {Tanpa izin} other {# izin}}",
-    "empty": "Belum ada peran"
+    "userCount": "{count, plural, =0 {Tanpa pengguna} other {# pengguna}}",
+    "empty": "Belum ada peran",
+    "clone": "Duplikat",
+    "delete": "Hapus",
+    "actions": "Aksi untuk {name}",
+    "deleteTitle": "Hapus {name}?",
+    "deleteBody": "Tidak dapat dibatalkan. Peran yang dipegang anggota atau dipakai aturan persetujuan tidak bisa dihapus.",
+    "deleted": "{name} dihapus",
+    "createTitle": "Peran baru",
+    "editTitle": "Ubah {name}",
+    "details": "Detail",
+    "name": "Nama",
+    "nameHint": "Huruf kecil, mis. ap-clerk.",
+    "startFrom": "Mulai dari",
+    "startBlank": "Peran kosong",
+    "descriptionLabel": "Deskripsi (opsional)",
+    "permissions": "Izin",
+    "permissionsHint": "Pilih apa yang boleh dilakukan peran ini. Anda hanya bisa menyertakan izin yang Anda miliki.",
+    "permissionsReadOnly": "Yang diizinkan peran sistem ini.",
+    "searchPermissions": "Cari izin",
+    "selectedCount": "{count} dari {total} dipilih",
+    "noPermissionMatch": "Tidak ada izin yang cocok.",
+    "toggleModule": "Pilih semua izin {module}",
+    "systemNote": "Peran sistem bawaan dan tidak bisa diubah. Duplikat untuk membuat versi Anda sendiri.",
+    "systemBadge": "Sistem",
+    "editNote": "{count, plural, =0 {Belum ada yang memegang peran ini.} other {# orang memegang peran ini.}} Perubahan berlaku pada permintaan berikutnya.",
+    "createSubmit": "Buat peran",
+    "created": "Peran {name} dibuat",
+    "saved": "Peran {name} disimpan",
+    "notFound": "Peran ini sudah tidak ada."
   },
   "apiKeys": {
     "title": "Kunci API",
@@ -912,6 +973,15 @@
     "newDocument": {
       "customer": "Faktur baru",
       "vendor": "Faktur pembelian baru"
+    },
+    "details": "Detail",
+    "detailsBody": {
+      "customer": "Siapa pelanggan dan cara menghubunginya. Termin pembayaran menentukan jatuh tempo bawaan di faktur mereka.",
+      "vendor": "Siapa vendor dan cara menghubunginya. Termin pembayaran menentukan jatuh tempo bawaan di tagihannya."
+    },
+    "addressBody": {
+      "customer": "Tujuan faktur dan pengiriman.",
+      "vendor": "Lokasi vendor."
     }
   },
   "items": {
@@ -953,7 +1023,15 @@
     "isStocked": "Lacak stok",
     "isStockedBody": "Hitung barang ini di gudang Anda. Penerimaan, pengiriman, dan penyesuaian akan memperbarui jumlahnya.",
     "defaultWarehouse": "Gudang default",
-    "noWarehouse": "Tanpa default"
+    "defaultWarehousePlaceholder": "Pilih gudang",
+    "general": "Umum",
+    "generalBody": "Apa item ini dan bagaimana Anda menyebutnya.",
+    "pricing": "Harga",
+    "pricingBody": "Harga bawaan, terisi saat item ini ditambahkan ke dokumen.",
+    "accounting": "Akuntansi",
+    "accountingBody": "Akun dan pajak yang dipakai saat item ini ada di dokumen.",
+    "inventory": "Persediaan",
+    "inventoryBody": "Apakah item ini dihitung di gudang Anda."
   },
   "taxRates": {
     "title": "Tarif pajak",
@@ -1065,7 +1143,10 @@
       "bank_adjustment": "Penyesuaian bank",
       "asset_depreciation": "Penyusutan aset",
       "asset_disposal": "Pelepasan aset",
-      "tax_withholding": "Pemotongan PPh 23"
+      "tax_withholding": "Pemotongan PPh 23",
+      "purchase_return": "Retur pembelian",
+      "ap_credit_note": "Nota kredit vendor",
+      "ap_credit_note_refund": "Pengembalian dana vendor"
     },
     "allSources": "Semua sumber",
     "dateFrom": "Dari",
@@ -1846,7 +1927,10 @@
     "archiveTitle": "Arsipkan {name}?",
     "archiveBody": "Gudang yang diarsipkan tidak bisa menerima atau mengirim barang. Ditolak selama masih ada stok di dalamnya.",
     "archiveSubmit": "Arsipkan",
-    "archivedToast": "{name} diarsipkan."
+    "archivedToast": "{name} diarsipkan.",
+    "details": "Detail",
+    "detailsBody": "Kode singkat dan nama untuk membedakan gudang Anda.",
+    "addressBody": "Lokasi penyimpanan stok."
   },
   "stock": {
     "title": "Stok tersedia",
@@ -2771,5 +2855,23 @@
       "apPayments": "Pembayaran vendor",
       "bank": "Rekening bank"
     }
+  },
+  "userPermissions": {
+    "title": "{name}: izin",
+    "description": "{email}. Peran memberi izin dasar; izin langsung menambah.",
+    "back": "Tim",
+    "fromRoles": "Dari peran",
+    "rolesLine": "Peran:",
+    "direct": "Izin langsung",
+    "directHint": "Izin tambahan khusus orang ini. Menambah izin dari perannya dan tidak bisa mengurangi.",
+    "noDirect": "Tidak ada izin langsung.",
+    "expires": "Berakhir",
+    "expiresHint": "Kosongkan tanggal agar tidak berakhir. Anda hanya bisa memberi izin yang Anda miliki.",
+    "add": "Tambah izin",
+    "addPlaceholder": "Cari izin",
+    "noMatch": "Tidak ada izin yang cocok",
+    "remove": "Hapus {permission}",
+    "unsaved": "Perubahan belum disimpan",
+    "saved": "Izin {name} diperbarui"
   }
 }

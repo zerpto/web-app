@@ -47,7 +47,7 @@ export function Dialog({
         <DialogPanel
           transition
           className={clsx(
-            "w-full rounded-2xl bg-white p-6 shadow-xl ring-1 ring-zinc-900/5 transition duration-200 ease-out data-closed:translate-y-4 data-closed:opacity-0 sm:data-closed:translate-y-0 sm:data-closed:scale-95 dark:bg-zinc-900 dark:ring-white/10",
+            "w-full rounded-2xl bg-white p-5 shadow-xl ring-1 ring-zinc-900/5 transition duration-200 ease-out data-closed:translate-y-4 data-closed:opacity-0 sm:data-closed:translate-y-0 sm:data-closed:scale-95 dark:bg-zinc-900 dark:ring-white/10",
             { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl" }[size],
           )}
         >
@@ -73,7 +73,7 @@ export function Dialog({
               )}
             </div>
           </div>
-          {children && <div className="mt-6">{children}</div>}
+          {children && <div className="mt-4">{children}</div>}
         </DialogPanel>
       </div>
     </HeadlessDialog>
@@ -83,6 +83,6 @@ export function Dialog({
 /** Right-aligned action row for dialog footers. */
 export function DialogActions({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{children}</div>
+    <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{children}</div>
   );
 }

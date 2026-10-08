@@ -89,9 +89,9 @@ export function EditAssetDialog({ asset, onClose }: { asset: Asset; onClose: () 
       description={t("editBody")}
       size="lg"
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
           <Controller
             name="categoryId"
@@ -182,7 +182,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: Asset; onClose: 
       description={t("disposeBody")}
       size="lg"
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && (
           <Alert>
             {formError.message}
@@ -196,7 +196,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: Asset; onClose: 
             )}
           </Alert>
         )}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("disposalDate")} type="date" error={errors.date?.message} {...register("date")} />
           <Controller
             name="type"

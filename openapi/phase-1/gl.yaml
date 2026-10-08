@@ -212,6 +212,9 @@ paths:
           - delivery
           - stock_adjustment
           - bank_adjustment
+          - purchase_return
+          - ap_credit_note
+          - ap_credit_note_refund
           - asset_depreciation
           - asset_disposal
           - tax_withholding
@@ -535,6 +538,9 @@ schemas:
         - delivery
         - stock_adjustment
         - bank_adjustment
+        - purchase_return
+        - ap_credit_note
+        - ap_credit_note_refund
         - asset_depreciation
         - asset_disposal
         - tax_withholding

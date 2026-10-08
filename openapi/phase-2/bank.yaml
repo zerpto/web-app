@@ -215,14 +215,16 @@ paths:
         in: query
         required: false
         description: On or after this date.
-        schema: &id001
+        schema:
           type: string
           format: date
       - name: date_to
         in: query
         required: false
         description: On or before this date.
-        schema: *id001
+        schema:
+          type: string
+          format: date
       responses:
         '200':
           description: Success
@@ -333,7 +335,7 @@ paths:
         in: query
         required: false
         description: Filter by bank account.
-        schema: &id002
+        schema:
           type: string
       - name: status
         in: query
@@ -445,7 +447,8 @@ paths:
         in: query
         required: true
         description: Reconciliation to report on.
-        schema: *id002
+        schema:
+          type: string
       responses:
         '200':
           description: Success
@@ -477,10 +480,13 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      name: *id002
-      bank_name: *id002
-      account_number: *id002
-      currency: &id003
+      name:
+        type: string
+      bank_name:
+        type: string
+      account_number:
+        type: string
+      currency:
         $ref: ../common/schemas.yaml#/CurrencyCode
       gl_account_id:
         type: string
@@ -502,21 +508,28 @@ schemas:
     - account_number
     - gl_account_id
     properties:
-      name: *id002
-      bank_name: *id002
-      account_number: *id002
+      name:
+        type: string
+      bank_name:
+        type: string
+      account_number:
+        type: string
       currency:
         allOf:
-        - *id003
+        - $ref: ../common/schemas.yaml#/CurrencyCode
         description: Defaults to the GL account currency.
-      gl_account_id: *id002
+      gl_account_id:
+        type: string
   BankAccountUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
-      name: *id002
-      bank_name: *id002
-      account_number: *id002
+      name:
+        type: string
+      bank_name:
+        type: string
+      account_number:
+        type: string
       status:
         type: string
         enum:
@@ -540,21 +553,27 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      bank_account_id: *id002
-      filename: *id002
+      bank_account_id:
+        type: string
+      filename:
+        type: string
       format:
         type: string
         enum:
         - csv
         - mt940
-      period_start: *id002
-      period_end: *id002
-      opening_balance: &id004
+      period_start:
+        type: string
+      period_end:
+        type: string
+      opening_balance:
         $ref: ../common/schemas.yaml#/Decimal
-      closing_balance: *id004
-      line_count: &id005
+      closing_balance:
+        $ref: ../common/schemas.yaml#/Decimal
+      line_count:
         type: integer
-      matched_count: *id005
+      matched_count:
+        type: integer
       created_at:
         type: string
         format: date-time
@@ -574,15 +593,19 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      statement_id: *id002
-      date: *id001
-      description: *id002
+      statement_id:
+        type: string
+      date:
+        type: string
+        format: date
+      description:
+        type: string
       reference:
         type: string
         nullable: true
       amount:
         allOf:
-        - *id004
+        - $ref: ../common/schemas.yaml#/Decimal
         description: 'Signed: positive is money in, negative is money out.'
       match_status:
         type: string
@@ -611,7 +634,8 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      amount: *id004
+      amount:
+        $ref: ../common/schemas.yaml#/Decimal
       auto:
         type: boolean
         description: True when created by auto-match and not yet edited.
@@ -645,7 +669,7 @@ schemas:
         description: GL account for an `adjustment`, e.g. bank fees or interest income.
       amount:
         allOf:
-        - *id004
+        - $ref: ../common/schemas.yaml#/Decimal
         description: Defaults to the full line amount.
   BankReconciliation:
     type: object
@@ -663,14 +687,19 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      bank_account_id: *id002
-      period_start: *id002
-      period_end: *id002
-      statement_balance: *id004
-      book_balance: *id004
+      bank_account_id:
+        type: string
+      period_start:
+        type: string
+      period_end:
+        type: string
+      statement_balance:
+        $ref: ../common/schemas.yaml#/Decimal
+      book_balance:
+        $ref: ../common/schemas.yaml#/Decimal
       difference:
         allOf:
-        - *id004
+        - $ref: ../common/schemas.yaml#/Decimal
         description: Statement balance minus reconciled book balance.
       status:
         type: string
@@ -692,9 +721,12 @@ schemas:
     - period_start
     - period_end
     properties:
-      bank_account_id: *id002
-      period_start: *id002
-      period_end: *id002
+      bank_account_id:
+        type: string
+      period_start:
+        type: string
+      period_end:
+        type: string
       statement_id:
         type: string
         description: Defaults to the statement covering the period.
@@ -711,13 +743,22 @@ schemas:
     - unmatched_statement_lines
     - unreconciled_book_items
     properties:
-      reconciliation_id: *id002
-      bank_account_id: *id002
-      period_start: *id001
-      period_end: *id001
-      statement_balance: *id004
-      book_balance: *id004
-      difference: *id004
+      reconciliation_id:
+        type: string
+      bank_account_id:
+        type: string
+      period_start:
+        type: string
+        format: date
+      period_end:
+        type: string
+        format: date
+      statement_balance:
+        $ref: ../common/schemas.yaml#/Decimal
+      book_balance:
+        $ref: ../common/schemas.yaml#/Decimal
+      difference:
+        $ref: ../common/schemas.yaml#/Decimal
       unmatched_statement_lines:
         type: array
         items:
@@ -738,7 +779,12 @@ schemas:
               - ar_payment
               - ap_payment
               - journal_entry
-            id: *id002
-            date: *id001
-            amount: *id004
-            description: *id002
+            id:
+              type: string
+            date:
+              type: string
+              format: date
+            amount:
+              $ref: ../common/schemas.yaml#/Decimal
+            description:
+              type: string

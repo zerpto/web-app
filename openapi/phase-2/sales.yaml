@@ -30,7 +30,7 @@ paths:
         in: query
         required: false
         description: Filter by customer.
-        schema: &id001
+        schema:
           type: string
       responses:
         '200':
@@ -206,7 +206,8 @@ paths:
         in: query
         required: false
         description: Filter by customer.
-        schema: *id001
+        schema:
+          type: string
       responses:
         '200':
           description: Success
@@ -439,7 +440,8 @@ paths:
         in: query
         required: false
         description: Filter by sales order.
-        schema: *id001
+        schema:
+          type: string
       - name: status
         in: query
         required: false
@@ -562,7 +564,8 @@ schemas:
       number:
         type: string
         readOnly: true
-      customer_id: *id001
+      customer_id:
+        type: string
       status:
         type: string
         enum:
@@ -571,26 +574,28 @@ schemas:
         - accepted
         - expired
         - converted
-      quote_date: &id003
+      quote_date:
         type: string
         format: date
       valid_until:
         type: string
         format: date
         nullable: true
-      currency: &id004
+      currency:
         $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
       lines:
         type: array
-        items: &id006
+        items:
           $ref: ../common/schemas.yaml#/InvoiceLine
-      subtotal: &id002
+      subtotal:
         $ref: ../common/schemas.yaml#/Decimal
-      tax_total: *id002
-      total: *id002
+      tax_total:
+        $ref: ../common/schemas.yaml#/Decimal
+      total:
+        $ref: ../common/schemas.yaml#/Decimal
       sales_order_id:
         type: string
         nullable: true
@@ -611,28 +616,38 @@ schemas:
     - currency
     - lines
     properties:
-      customer_id: *id001
-      quote_date: *id003
-      valid_until: *id003
-      currency: *id004
+      customer_id:
+        type: string
+      quote_date:
+        type: string
+        format: date
+      valid_until:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
       lines:
         type: array
-        items: &id005
+        items:
           $ref: ../common/schemas.yaml#/InvoiceLineInput
   QuotationUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
-      customer_id: *id001
-      quote_date: *id003
+      customer_id:
+        type: string
+      quote_date:
+        type: string
+        format: date
       valid_until:
         type: string
         format: date
         nullable: true
-      currency: *id004
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
@@ -644,7 +659,8 @@ schemas:
         - accepted
       lines:
         type: array
-        items: *id005
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
   SalesOrder:
     type: object
     required:
@@ -666,7 +682,8 @@ schemas:
       number:
         type: string
         readOnly: true
-      customer_id: *id001
+      customer_id:
+        type: string
       status:
         type: string
         enum:
@@ -676,12 +693,15 @@ schemas:
         - delivered
         - invoiced
         - cancelled
-      order_date: *id003
+      order_date:
+        type: string
+        format: date
       delivery_date:
         type: string
         format: date
         nullable: true
-      currency: *id004
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
@@ -692,9 +712,12 @@ schemas:
         type: array
         items:
           $ref: '#/schemas/SalesOrderLine'
-      subtotal: *id002
-      tax_total: *id002
-      total: *id002
+      subtotal:
+        $ref: ../common/schemas.yaml#/Decimal
+      tax_total:
+        $ref: ../common/schemas.yaml#/Decimal
+      total:
+        $ref: ../common/schemas.yaml#/Decimal
       created_at:
         type: string
         format: date-time
@@ -705,11 +728,13 @@ schemas:
         readOnly: true
   SalesOrderLine:
     allOf:
-    - *id006
+    - $ref: ../common/schemas.yaml#/InvoiceLine
     - type: object
       properties:
-        delivered_quantity: *id002
-        invoiced_quantity: *id002
+        delivered_quantity:
+          $ref: ../common/schemas.yaml#/Decimal
+        invoiced_quantity:
+          $ref: ../common/schemas.yaml#/Decimal
   SalesOrderInput:
     type: object
     required:
@@ -718,33 +743,45 @@ schemas:
     - currency
     - lines
     properties:
-      customer_id: *id001
-      order_date: *id003
-      delivery_date: *id003
-      currency: *id004
+      customer_id:
+        type: string
+      order_date:
+        type: string
+        format: date
+      delivery_date:
+        type: string
+        format: date
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
       lines:
         type: array
-        items: *id005
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
   SalesOrderUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
-      customer_id: *id001
-      order_date: *id003
+      customer_id:
+        type: string
+      order_date:
+        type: string
+        format: date
       delivery_date:
         type: string
         format: date
         nullable: true
-      currency: *id004
+      currency:
+        $ref: ../common/schemas.yaml#/CurrencyCode
       notes:
         type: string
         nullable: true
       lines:
         type: array
-        items: *id005
+        items:
+          $ref: ../common/schemas.yaml#/InvoiceLineInput
   Delivery:
     type: object
     required:
@@ -763,9 +800,13 @@ schemas:
       number:
         type: string
         readOnly: true
-      sales_order_id: *id001
-      warehouse_id: *id001
-      delivery_date: *id003
+      sales_order_id:
+        type: string
+      warehouse_id:
+        type: string
+      delivery_date:
+        type: string
+        format: date
       status:
         type: string
         enum:
@@ -785,9 +826,12 @@ schemas:
               type: string
               description: Prefixed resource ID.
               readOnly: true
-            so_line_id: *id001
-            item_id: *id001
-            quantity: *id002
+            so_line_id:
+              type: string
+            item_id:
+              type: string
+            quantity:
+              $ref: ../common/schemas.yaml#/Decimal
       journal_entry_id:
         type: string
         nullable: true
@@ -804,9 +848,13 @@ schemas:
     - delivery_date
     - lines
     properties:
-      sales_order_id: *id001
-      warehouse_id: *id001
-      delivery_date: *id003
+      sales_order_id:
+        type: string
+      warehouse_id:
+        type: string
+      delivery_date:
+        type: string
+        format: date
       lines:
         type: array
         items:
@@ -815,10 +863,11 @@ schemas:
           - so_line_id
           - quantity
           properties:
-            so_line_id: *id001
+            so_line_id:
+              type: string
             quantity:
               allOf:
-              - *id002
+              - $ref: ../common/schemas.yaml#/Decimal
               description: Quantity delivered now.
   InvoiceFromSalesOrderInput:
     type: object
@@ -833,5 +882,6 @@ schemas:
         description: Defaults from payment terms.
       delivery_ids:
         type: array
-        items: *id001
+        items:
+          type: string
         description: Deliveries to invoice. Defaults to all posted, uninvoiced deliveries.

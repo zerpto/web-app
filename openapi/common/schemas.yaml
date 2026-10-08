@@ -89,6 +89,10 @@ InvoiceLine:
     item_id:
       type: string
       nullable: true
+    receipt_line_id:
+      type: string
+      description: Goods receipt line this bill line is for (Phase 2). Lines with it are matched against the PO and receipt; lines without it, e.g. freight, are not.
+      nullable: true
     description:
       type: string
     quantity:
@@ -116,6 +120,10 @@ InvoiceLineInput:
   properties:
     item_id:
       type: string
+      nullable: true
+    receipt_line_id:
+      type: string
+      description: Goods receipt line this bill line is for (Phase 2). Lines with it are matched against the PO and receipt; lines without it, e.g. freight, are not.
       nullable: true
     description:
       type: string

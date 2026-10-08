@@ -61,7 +61,7 @@ export function ApprovalRulesPage() {
       {rules.isError ? (
         <Card><QueryError error={rules.error} onRetry={() => rules.refetch()} /></Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-3 lg:grid-cols-3">
           {APPROVAL_DOC_TYPES.map((docType) => {
             const rule = byType.get(docType);
             return (
@@ -200,7 +200,7 @@ function RuleDialog({ rule, docType, onClose }: { rule: ApprovalRule | null; doc
       title={t(rule ? "editTitle" : "createTitle", { type: t(`types.${docType}`) })}
       description={t("dialogBody")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField
           label={t("threshold")}

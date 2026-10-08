@@ -45,8 +45,8 @@ export function SelectField<V extends string | number>({
   const selected = options.find((option) => option.value === value);
 
   return (
-    <Field className="space-y-1.5" disabled={disabled}>
-      <Label className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
+    <Field className="space-y-1 loose:space-y-1.5" disabled={disabled}>
+      <Label className="text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
       {/* `null` (not undefined) keeps the Listbox controlled while nothing is selected. */}
       <Listbox
         value={value ?? null}
@@ -56,7 +56,7 @@ export function SelectField<V extends string | number>({
       >
         <ListboxButton
           className={clsx(
-            "relative block w-full rounded-lg bg-white py-2.5 pr-10 pl-3.5 text-left text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset",
+            "relative block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-left text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset",
             "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 data-disabled:cursor-not-allowed data-disabled:opacity-60",
             "data-invalid:ring-danger-500",
             "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
@@ -79,7 +79,7 @@ export function SelectField<V extends string | number>({
             <ListboxOption
               key={option.value}
               value={option.value}
-              className="group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
+              className="group flex cursor-default items-start gap-2 rounded-lg px-2.5 py-1.5 text-sm text-zinc-700 select-none data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
             >
               <CheckIcon
                 aria-hidden="true"

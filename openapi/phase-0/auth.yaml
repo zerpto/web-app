@@ -2,7 +2,7 @@
 #
 # Two credential types exist in this API:
 #   ApiKeyAuth  machine credential, bound to one tenant (see platform.yaml)
-#   UserJWT     human session. Short-lived access token with claims user_id, tenant_id, role.
+#   UserJWT     human session. Short-lived access token with claims user_id, tenant_id, roles.
 #
 # DRAFT decisions baked in (change here if you disagree):
 #   - Login returns a token for the user's last-used tenant.
@@ -16,7 +16,7 @@ paths:
       summary: Self-register a new account
       description: |
         Creates a user with no tenant and logs them in. The access token has no `tenant_id` or
-        `role` claim yet; the web app creates the tenant during onboarding. To join an existing
+        `roles` claim yet; the web app creates the tenant during onboarding. To join an existing
         tenant, use `POST /v1/auth/accept-invite`.
         Error codes: `email_taken`, `weak_password`.
       tags: [Authentication]
@@ -260,7 +260,7 @@ paths:
   me:
     get:
       operationId: getMe
-      summary: Current user, active tenant, role and permissions
+      summary: Current user, active tenant, roles and effective permissions
       tags: [Authentication]
       x-visibility: internal
       security:
@@ -310,7 +310,7 @@ paths:
       summary: Switch the active tenant
       description: |
         Verifies the user is an active member of the target tenant, then issues a new token pair
-        whose `tenant_id` and `role` claims are for that tenant. The old refresh token is revoked.
+        whose `tenant_id` and `roles` claims are for that tenant. The old refresh token is revoked.
         The old access token stays valid until it expires (at most `expires_in` seconds).
         Error codes: `not_a_member`, `tenant_suspended`.
       tags: [Authentication]
@@ -398,7 +398,7 @@ schemas:
     properties:
       access_token:
         type: string
-        description: JWT with claims `sub` (user id), `tenant_id` and `role`.
+        description: JWT with claims `sub` (user id), `tenant_id` and `roles` (role IDs).
       refresh_token:
         type: string
         description: Opaque, single-use.
@@ -424,15 +424,17 @@ schemas:
 
   TenantSummary:
     type: object
-    required: [id, name, role]
+    required: [id, name, roles]
     properties:
       id:
         type: string
       name:
         type: string
-      role:
-        type: string
-        description: The user's role in this tenant.
+      roles:
+        type: array
+        description: Names of the user's roles in this tenant.
+        items:
+          type: string
 
   LoginResponse:
     allOf:
@@ -510,20 +512,23 @@ schemas:
         $ref: '#/schemas/TenantSummary'
       permissions:
         type: array
+        description: Effective permissions, the union of all roles and unexpired direct grants.
         items:
           type: string
           example: ar.invoices.post
 
   Membership:
     type: object
-    required: [tenant_id, name, role, is_active]
+    required: [tenant_id, name, roles, is_active]
     properties:
       tenant_id:
         type: string
       name:
         type: string
-      role:
-        type: string
+      roles:
+        type: array
+        items:
+          type: string
       is_active:
         type: boolean
         description: True for the tenant the current token is scoped to.

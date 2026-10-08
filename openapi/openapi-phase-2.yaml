@@ -102,6 +102,42 @@ paths:
     $ref: phase-2/purchasing.yaml#/paths/purchaseOrderClose
   /v1/purchasing/orders/{id}/bill:
     $ref: phase-2/purchasing.yaml#/paths/purchaseOrderBill
+  /v1/purchasing/bills:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseBills
+  /v1/purchasing/invoice-documents:
+    $ref: phase-2/purchasing.yaml#/paths/invoiceDocuments
+  /v1/purchasing/invoice-documents/{id}:
+    $ref: phase-2/purchasing.yaml#/paths/invoiceDocument
+  /v1/purchasing/settings:
+    $ref: phase-2/purchasing.yaml#/paths/purchasingSettings
+  /v1/ap/invoices/{id}/match:
+    $ref: phase-2/purchasing.yaml#/paths/apInvoiceMatch
+  /v1/purchasing/returns:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseReturns
+  /v1/purchasing/returns/{id}:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseReturn
+  /v1/purchasing/returns/{id}/post:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseReturnPost
+  /v1/purchasing/returns/{id}/cancel:
+    $ref: phase-2/purchasing.yaml#/paths/purchaseReturnCancel
+  /v1/ap/payments/{id}/allocations:
+    $ref: phase-2/ap-credits.yaml#/paths/paymentAllocations
+  /v1/ap/payments/{id}/allocations/{invoice_id}:
+    $ref: phase-2/ap-credits.yaml#/paths/paymentAllocation
+  /v1/ap/credit-notes:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNotes
+  /v1/ap/credit-notes/{id}:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNote
+  /v1/ap/credit-notes/{id}/post:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNotePost
+  /v1/ap/credit-notes/{id}/void:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNoteVoid
+  /v1/ap/credit-notes/{id}/allocations:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNoteAllocations
+  /v1/ap/credit-notes/{id}/allocations/{invoice_id}:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNoteAllocation
+  /v1/ap/credit-notes/{id}/refunds:
+    $ref: phase-2/ap-credits.yaml#/paths/creditNoteRefunds
   /v1/purchasing/receipts:
     $ref: phase-2/purchasing.yaml#/paths/goodsReceipts
   /v1/purchasing/receipts/{id}:
@@ -164,7 +200,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `role`
+      description: User session token from `POST /v1/auth/login`. Carries `user_id`, `tenant_id` and `roles`
         claims. Change tenant with `POST /v1/auth/switch-tenant`.
     ApiKeyAuth:
       type: http

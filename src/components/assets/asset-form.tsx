@@ -153,7 +153,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {formError && <Alert>{formError}</Alert>}
 
       <Card className="space-y-5 p-6">
@@ -161,7 +161,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("purchase")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("purchaseBody")}</p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <PartyField
             kind="ap"
             value={vendor}
@@ -249,7 +249,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
             })}
           </Alert>
         )}
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("name")} placeholder={line?.description} hint={t("nameHint")} error={errors.name?.message} {...register("name")} />
           <TextField label={t("code")} hint={t("codeHint")} autoComplete="off" error={errors.code?.message} {...register("code")} />
           <TextField label={t("salvage")} hint={t("salvageHint")} inputMode="decimal" error={errors.salvage?.message} {...register("salvage")} />
@@ -328,13 +328,13 @@ function ExistingAssetForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {formError && <Alert>{formError}</Alert>}
       <Alert tone="info">{t("existingNote")}</Alert>
 
       <Card className="space-y-5 p-6">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
           <TextField label={t("code")} hint={t("codeHint")} autoComplete="off" error={errors.code?.message} {...register("code")} />
           <Controller
@@ -362,7 +362,7 @@ function ExistingAssetForm() {
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{category ? t("depreciationBody") : t("depreciationPickCategory")}</p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-3.5 sm:grid-cols-2">
           <Controller
             name="method"
             control={control}

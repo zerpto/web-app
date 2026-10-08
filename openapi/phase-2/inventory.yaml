@@ -168,13 +168,14 @@ paths:
         in: query
         required: false
         description: Filter by item.
-        schema: &id001
+        schema:
           type: string
       - name: warehouse_id
         in: query
         required: false
         description: Filter by warehouse.
-        schema: *id001
+        schema:
+          type: string
       responses:
         '200':
           description: Success
@@ -213,12 +214,14 @@ paths:
         in: query
         required: false
         description: Filter by item.
-        schema: *id001
+        schema:
+          type: string
       - name: warehouse_id
         in: query
         required: false
         description: Filter by warehouse.
-        schema: *id001
+        schema:
+          type: string
       - name: type
         in: query
         required: false
@@ -235,14 +238,16 @@ paths:
         in: query
         required: false
         description: On or after this date.
-        schema: &id002
+        schema:
           type: string
           format: date
       - name: date_to
         in: query
         required: false
         description: On or before this date.
-        schema: *id002
+        schema:
+          type: string
+          format: date
       responses:
         '200':
           description: Success
@@ -292,7 +297,8 @@ paths:
         in: query
         required: false
         description: Filter by warehouse.
-        schema: *id001
+        schema:
+          type: string
       responses:
         '200':
           description: Success
@@ -505,12 +511,14 @@ paths:
         in: query
         required: true
         description: Item.
-        schema: *id001
+        schema:
+          type: string
       - name: warehouse_id
         in: query
         required: false
         description: Limit to one warehouse. Defaults to all.
-        schema: *id001
+        schema:
+          type: string
       - $ref: ../common/parameters.yaml#/StartDate
       - $ref: ../common/parameters.yaml#/EndDate
       responses:
@@ -542,7 +550,8 @@ paths:
         in: query
         required: false
         description: Limit to one warehouse.
-        schema: *id001
+        schema:
+          type: string
       responses:
         '200':
           description: Success
@@ -569,8 +578,10 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      code: *id001
-      name: *id001
+      code:
+        type: string
+      name:
+        type: string
       address:
         $ref: ../common/schemas.yaml#/Address
       status:
@@ -588,15 +599,18 @@ schemas:
     - code
     - name
     properties:
-      code: *id001
-      name: *id001
+      code:
+        type: string
+      name:
+        type: string
       address:
         $ref: ../common/schemas.yaml#/Address
   WarehouseUpdate:
     type: object
     description: All fields optional; only those sent are changed.
     properties:
-      name: *id001
+      name:
+        type: string
       address:
         $ref: ../common/schemas.yaml#/Address
   StockLevel:
@@ -606,17 +620,19 @@ schemas:
     - warehouse_id
     - quantity
     properties:
-      item_id: *id001
-      warehouse_id: *id001
-      quantity: &id003
+      item_id:
+        type: string
+      warehouse_id:
+        type: string
+      quantity:
         $ref: ../common/schemas.yaml#/Decimal
       average_cost:
         allOf:
-        - *id003
+        - $ref: ../common/schemas.yaml#/Decimal
         description: Moving average. Absent until valuation is enabled.
       value:
         allOf:
-        - *id003
+        - $ref: ../common/schemas.yaml#/Decimal
         description: Quantity times average cost.
   StockMovement:
     type: object
@@ -632,9 +648,13 @@ schemas:
         type: string
         description: Prefixed resource ID.
         readOnly: true
-      item_id: *id001
-      warehouse_id: *id001
-      date: *id002
+      item_id:
+        type: string
+      warehouse_id:
+        type: string
+      date:
+        type: string
+        format: date
       type:
         type: string
         enum:
@@ -645,11 +665,14 @@ schemas:
         - transfer_out
       quantity:
         allOf:
-        - *id003
+        - $ref: ../common/schemas.yaml#/Decimal
         description: 'Signed: positive adds stock.'
-      unit_cost: *id003
-      value: *id003
-      running_quantity: *id003
+      unit_cost:
+        $ref: ../common/schemas.yaml#/Decimal
+      value:
+        $ref: ../common/schemas.yaml#/Decimal
+      running_quantity:
+        $ref: ../common/schemas.yaml#/Decimal
       source_type:
         type: string
         enum:
@@ -657,7 +680,8 @@ schemas:
         - delivery
         - stock_adjustment
         - stock_transfer
-      source_id: *id001
+      source_id:
+        type: string
   StockAdjustment:
     type: object
     required:
@@ -675,8 +699,11 @@ schemas:
       number:
         type: string
         readOnly: true
-      warehouse_id: *id001
-      date: *id002
+      warehouse_id:
+        type: string
+      date:
+        type: string
+        format: date
       reason:
         type: string
         nullable: true
@@ -701,14 +728,18 @@ schemas:
               type: string
               description: Prefixed resource ID.
               readOnly: true
-            item_id: *id001
-            counted_quantity: *id003
+            item_id:
+              type: string
+            counted_quantity:
+              $ref: ../common/schemas.yaml#/Decimal
             system_quantity:
               allOf:
-              - *id003
+              - $ref: ../common/schemas.yaml#/Decimal
               description: Set when posted.
-            difference: *id003
-            unit_cost: *id003
+            difference:
+              $ref: ../common/schemas.yaml#/Decimal
+            unit_cost:
+              $ref: ../common/schemas.yaml#/Decimal
       journal_entry_id:
         type: string
         nullable: true
@@ -724,12 +755,16 @@ schemas:
     - date
     - lines
     properties:
-      warehouse_id: *id001
-      date: *id002
+      warehouse_id:
+        type: string
+      date:
+        type: string
+        format: date
       reason:
         type: string
         nullable: true
-      adjustment_account_id: *id001
+      adjustment_account_id:
+        type: string
       lines:
         type: array
         items:
@@ -738,8 +773,10 @@ schemas:
           - item_id
           - counted_quantity
           properties:
-            item_id: *id001
-            counted_quantity: *id003
+            item_id:
+              type: string
+            counted_quantity:
+              $ref: ../common/schemas.yaml#/Decimal
   StockTransfer:
     type: object
     required:
@@ -758,9 +795,13 @@ schemas:
       number:
         type: string
         readOnly: true
-      from_warehouse_id: *id001
-      to_warehouse_id: *id001
-      date: *id002
+      from_warehouse_id:
+        type: string
+      to_warehouse_id:
+        type: string
+      date:
+        type: string
+        format: date
       status:
         type: string
         enum:
@@ -774,8 +815,10 @@ schemas:
           - item_id
           - quantity
           properties:
-            item_id: *id001
-            quantity: *id003
+            item_id:
+              type: string
+            quantity:
+              $ref: ../common/schemas.yaml#/Decimal
       created_at:
         type: string
         format: date-time
@@ -788,9 +831,13 @@ schemas:
     - date
     - lines
     properties:
-      from_warehouse_id: *id001
-      to_warehouse_id: *id001
-      date: *id002
+      from_warehouse_id:
+        type: string
+      to_warehouse_id:
+        type: string
+      date:
+        type: string
+        format: date
       lines:
         type: array
         items:
@@ -799,8 +846,10 @@ schemas:
           - item_id
           - quantity
           properties:
-            item_id: *id001
-            quantity: *id003
+            item_id:
+              type: string
+            quantity:
+              $ref: ../common/schemas.yaml#/Decimal
   StockCard:
     type: object
     required:
@@ -811,11 +860,18 @@ schemas:
     - closing_quantity
     - lines
     properties:
-      item_id: *id001
-      start_date: *id002
-      end_date: *id002
-      opening_quantity: *id003
-      closing_quantity: *id003
+      item_id:
+        type: string
+      start_date:
+        type: string
+        format: date
+      end_date:
+        type: string
+        format: date
+      opening_quantity:
+        $ref: ../common/schemas.yaml#/Decimal
+      closing_quantity:
+        $ref: ../common/schemas.yaml#/Decimal
       lines:
         type: array
         items:
@@ -828,10 +884,13 @@ schemas:
     - total
     - lines
     properties:
-      as_of: *id002
+      as_of:
+        type: string
+        format: date
       currency:
         $ref: ../common/schemas.yaml#/CurrencyCode
-      total: *id003
+      total:
+        $ref: ../common/schemas.yaml#/Decimal
       lines:
         type: array
         items:
@@ -843,8 +902,13 @@ schemas:
           - average_cost
           - value
           properties:
-            item_id: *id001
-            warehouse_id: *id001
-            quantity: *id003
-            average_cost: *id003
-            value: *id003
+            item_id:
+              type: string
+            warehouse_id:
+              type: string
+            quantity:
+              $ref: ../common/schemas.yaml#/Decimal
+            average_cost:
+              $ref: ../common/schemas.yaml#/Decimal
+            value:
+              $ref: ../common/schemas.yaml#/Decimal

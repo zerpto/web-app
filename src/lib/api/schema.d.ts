@@ -16,7 +16,7 @@ export interface paths {
         /**
          * Self-register a new account
          * @description Creates a user with no tenant and logs them in. The access token has no `tenant_id` or
-         *     `role` claim yet; the web app creates the tenant during onboarding. To join an existing
+         *     `roles` claim yet; the web app creates the tenant during onboarding. To join an existing
          *     tenant, use `POST /v1/auth/accept-invite`.
          *     Error codes: `email_taken`, `weak_password`.
          */
@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Current user, active tenant, role and permissions */
+        /** Current user, active tenant, roles and effective permissions */
         get: operations["getMe"];
         put?: never;
         post?: never;
@@ -242,7 +242,7 @@ export interface paths {
         /**
          * Switch the active tenant
          * @description Verifies the user is an active member of the target tenant, then issues a new token pair
-         *     whose `tenant_id` and `role` claims are for that tenant. The old refresh token is revoked.
+         *     whose `tenant_id` and `roles` claims are for that tenant. The old refresh token is revoked.
          *     The old access token stays valid until it expires (at most `expires_in` seconds).
          *     Error codes: `not_a_member`, `tenant_suspended`.
          */
@@ -359,9 +359,91 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List roles and permissions */
+        /**
+         * List roles and permissions
+         * @description System roles and this tenant's custom roles.
+         */
         get: operations["listRoles"];
         put?: never;
+        /**
+         * Create a custom role
+         * @description Custom roles are tenant-specific. Pass `clone_from_role_id` to start from an existing role (system roles cannot be edited, but can be cloned). The caller can only include permissions they hold themselves (`cannot_grant`). Error codes: `role_name_taken`, `unknown_permission`.
+         */
+        post: operations["createRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Get role */
+        get: operations["getRole"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a custom role
+         * @description Not allowed while the role is assigned to a user or used as an approver role (409 `role_in_use`). System roles return 409 `role_is_system`.
+         */
+        delete: operations["deleteRole"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a custom role
+         * @description `permissions` replaces the whole set. Changes take effect for users holding the role on their next request; access tokens stay valid until they expire. System roles return 409 `role_is_system`. Error codes: `role_name_taken`, `unknown_permission`, `cannot_grant`.
+         */
+        patch: operations["updateRole"];
+        trace?: never;
+    };
+    "/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the permission catalogue
+         * @description Every permission the system enforces, grouped by `module`. Roles and direct user grants are built from these; custom permission names are not supported. Not paginated.
+         */
+        get: operations["listPermissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a user's direct and effective permissions
+         * @description `direct` lists grants made to this user; `effective` is the union of the permissions of all the user's roles and their unexpired direct grants.
+         */
+        get: operations["getUserPermissions"];
+        /**
+         * Replace a user's direct permissions
+         * @description Direct grants add to what the roles give; they cannot remove anything. The call replaces the whole direct set, so send an empty `grants` to clear it. The caller can only grant permissions they hold themselves (`cannot_grant`). Error code: `unknown_permission`.
+         */
+        put: operations["setUserPermissions"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1096,6 +1178,7 @@ export interface paths {
         /**
          * Post invoice to the GL
          * @description Creates the journal entry and locks the invoice. Fails with 422 if the period is closed.
+         *     For a bill created from goods receipts (`receipt_ids` is set), posting runs the three-way match against the PO and receipts, using the tolerances in `GET /v1/purchasing/settings`, and fails with 422 `three_way_mismatch` if any line exceeds tolerance. Check it beforehand with `GET /v1/ap/invoices/{id}/match` and fix the draft bill. Differences within tolerance post to the variance account.
          */
         post: operations["postApInvoice"];
         delete?: never;
@@ -1139,7 +1222,9 @@ export interface paths {
         put?: never;
         /**
          * Record a payment
-         * @description Posts to the GL immediately and reduces `amount_due` on the allocated invoices.
+         * @description Posts to the GL immediately and reduces `amount_due` on the allocated invoices. Allocations are optional:
+         *     a payment with none, usually with `purchase_order_id`, is a down payment (DP) held as a vendor advance.
+         *     Apply it to bills later with `POST /v1/ap/payments/{id}/allocations`, or set `apply_down_payments` on the bill.
          */
         post: operations["createApPayment"];
         delete?: never;
@@ -1722,8 +1807,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create AP bill from a PO
-         * @description Creates a draft AP bill from the received quantities (all unbilled receipts, or the listed ones). Applies three-way match: bill quantity and price must agree with the PO and the receipts within tolerance. Error codes: `three_way_mismatch`, `nothing_to_bill`.
+         * Create AP bill from a PO's receipts
+         * @description One bill can cover several goods receipts of this PO (all unbilled posted receipts, or the listed ones). For receipts across several POs of one vendor, use `POST /v1/purchasing/bills`. The bill is a normal AP bill (`/v1/ap/invoices`) in `draft`: edit it with `PATCH /v1/ap/invoices/{id}` until it is posted. Its lines are pre-filled from the receipt lines at the PO price, so it can differ from what was received (quantity, price, extra lines) as the vendor invoice does. Each receipt can be on one bill only, and each uploaded document can back one bill only. Error codes: `receipt_not_posted`, `receipt_already_billed`, `document_already_used`, `vendor_mismatch`, `nothing_to_bill`.
          */
         post: operations["createBillFromPurchaseOrder"];
         delete?: never;
@@ -1744,7 +1829,7 @@ export interface paths {
         put?: never;
         /**
          * Create goods receipt
-         * @description Against an approved PO. Cannot receive more than ordered (`over_receipt`).
+         * @description Against an approved PO. A PO can have many receipts (partial deliveries); the total cannot exceed the ordered quantity (`over_receipt`).
          */
         post: operations["createGoodsReceipt"];
         delete?: never;
@@ -2236,7 +2321,7 @@ export interface paths {
         put?: never;
         /**
          * Create approval rule
-         * @description Single-level: a document at or above `threshold_amount` needs one approval from a user with `approver_role_id`. One active rule per document type (`rule_exists`).
+         * @description Single-level: a document at or above `threshold_amount` needs one approval from a user who holds the role `approver_role_id` (among any of their roles). One active rule per document type (`rule_exists`).
          */
         post: operations["createApprovalRule"];
         delete?: never;
@@ -2820,7 +2905,7 @@ export interface components {
             password: string;
         };
         TokenPair: {
-            /** @description JWT with claims `sub` (user id), `tenant_id` and `role`. */
+            /** @description JWT with claims `sub` (user id), `tenant_id` and `roles` (role IDs). */
             access_token: string;
             /** @description Opaque, single-use. */
             refresh_token: string;
@@ -2869,8 +2954,8 @@ export interface components {
         TenantSummary: {
             id: string;
             name: string;
-            /** @description The user's role in this tenant. */
-            role: string;
+            /** @description Names of the user's roles in this tenant. */
+            roles: string[];
         };
         LoginResponse: components["schemas"]["TokenPair"] & {
             user: components["schemas"]["AuthUser"];
@@ -2905,12 +2990,13 @@ export interface components {
         Me: {
             user: components["schemas"]["AuthUser"];
             tenant: components["schemas"]["TenantSummary"];
+            /** @description Effective permissions, the union of all roles and unexpired direct grants. */
             permissions: string[];
         };
         Membership: {
             tenant_id: string;
             name: string;
-            role: string;
+            roles: string[];
             /** @description True for the tenant the current token is scoped to. */
             is_active: boolean;
         };
@@ -2987,7 +3073,8 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
-            role_id: string;
+            /** @description Roles the user holds in this tenant. Permissions are the union of all of them, plus direct grants (see `GET /v1/users/{id}/permissions`). */
+            role_ids: string[];
             /** @enum {string} */
             status: "invited" | "active" | "deactivated";
             /** Format: date-time */
@@ -2999,19 +3086,80 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
-            role_id: string;
+            role_ids: string[];
         };
         /** @description All fields optional; only those sent are changed. */
         UserUpdate: {
             name?: string;
-            role_id?: string;
+            /** @description Replaces the user's roles. Removing the last `owner` role from the last owner returns 409 `last_owner`. */
+            role_ids?: string[];
         };
         Role: {
             /** @description Prefixed resource ID. */
             readonly id: string;
             /** @example accountant */
             name: string;
+            /**
+             * @description System roles are built in and read-only. Custom roles belong to the tenant.
+             * @enum {string}
+             */
+            type: "system" | "custom";
+            description?: string | null;
+            /** @description Permission keys, see `GET /v1/permissions`. */
             permissions: string[];
+            /** @description Users currently holding the role. */
+            user_count?: number;
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        RoleInput: {
+            /** @example ap-clerk */
+            name: string;
+            description?: string | null;
+            /** @description Permission keys from `GET /v1/permissions`. Required unless `clone_from_role_id` is set. */
+            permissions?: string[];
+            /** @description Copy the permissions of this role. */
+            clone_from_role_id?: string | null;
+        };
+        /** @description All fields optional; only those sent are changed. */
+        RoleUpdate: {
+            name?: string;
+            description?: string | null;
+            permissions?: string[];
+        };
+        Permission: {
+            /** @example ar.invoices.post */
+            key: string;
+            /** @example ar */
+            module: string;
+            description: string;
+        };
+        UserPermissionGrant: {
+            /** @example ap.payments.approve */
+            permission: string;
+            /**
+             * Format: date-time
+             * @description Grant stops applying at this time. Omit for no expiry.
+             */
+            expires_at?: string | null;
+            /** @description User ID. */
+            granted_by?: string;
+            /** Format: date-time */
+            granted_at?: string;
+        };
+        UserPermissions: {
+            direct: components["schemas"]["UserPermissionGrant"][];
+            /** @description Union of all roles and unexpired direct grants. */
+            effective: string[];
+        };
+        UserPermissionsInput: {
+            grants: {
+                permission: string;
+                /** Format: date-time */
+                expires_at?: string | null;
+            }[];
         };
         ApiKey: {
             /** @description Prefixed resource ID. */
@@ -3469,7 +3617,7 @@ export interface components {
             lines: components["schemas"]["JournalLine"][];
             period_id: string;
             /** @enum {string} */
-            source: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment" | "goods_receipt" | "delivery" | "stock_adjustment" | "bank_adjustment" | "asset_depreciation" | "asset_disposal" | "tax_withholding";
+            source: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment" | "goods_receipt" | "delivery" | "stock_adjustment" | "bank_adjustment" | "purchase_return" | "ap_credit_note" | "ap_credit_note_refund" | "asset_depreciation" | "asset_disposal" | "tax_withholding";
             source_id?: string | null;
             /** @enum {string} */
             status: "posted" | "reversed";
@@ -3502,6 +3650,8 @@ export interface components {
             /** @description Prefixed resource ID. */
             readonly id: string;
             item_id?: string | null;
+            /** @description Goods receipt line this bill line is for (Phase 2). Lines with it are matched against the PO and receipt; lines without it, e.g. freight, are not. */
+            receipt_line_id?: string | null;
             description: string;
             quantity: components["schemas"]["Decimal"];
             unit_price: components["schemas"]["Decimal"];
@@ -3539,6 +3689,8 @@ export interface components {
         };
         InvoiceLineInput: {
             item_id?: string | null;
+            /** @description Goods receipt line this bill line is for (Phase 2). Lines with it are matched against the PO and receipt; lines without it, e.g. freight, are not. */
+            receipt_line_id?: string | null;
             description: string;
             quantity: components["schemas"]["Decimal"];
             unit_price: components["schemas"]["Decimal"];
@@ -3632,6 +3784,17 @@ export interface components {
             amount_due: components["schemas"]["Decimal"];
             /** @description Set once posted. */
             journal_entry_id?: string | null;
+            /** @description Goods receipts this bill covers (Phase 2). Empty for bills not created from receipts. */
+            readonly receipt_ids?: string[];
+            /** @description Uploaded vendor invoice file backing this bill (Phase 2). */
+            document_id?: string | null;
+            /** @description Apply unapplied down payments of the related POs when the bill is posted, up to its amount due. */
+            apply_down_payments?: boolean;
+            /**
+             * @description Three-way match result for bills created from receipts. See `GET /v1/ap/invoices/{id}/match`.
+             * @enum {string}
+             */
+            readonly match_status?: "not_applicable" | "matched" | "within_tolerance" | "exceeds_tolerance";
             /** Format: date-time */
             readonly created_at?: string;
             /** Format: date-time */
@@ -3650,6 +3813,10 @@ export interface components {
             due_date?: string;
             currency: components["schemas"]["CurrencyCode"];
             notes?: string | null;
+            /** @description Apply unapplied down payments of the related POs when the bill is posted, up to its amount due. */
+            apply_down_payments?: boolean;
+            /** @description Uploaded vendor invoice file (Phase 2), from `POST /v1/purchasing/invoice-documents`. One file backs one bill. */
+            document_id?: string | null;
             lines: components["schemas"]["InvoiceLineInput"][];
         };
         /** @description All fields optional; only those sent are changed. */
@@ -3666,6 +3833,10 @@ export interface components {
             due_date?: string;
             currency?: components["schemas"]["CurrencyCode"];
             notes?: string | null;
+            /** @description Apply unapplied down payments of the related POs when the bill is posted, up to its amount due. */
+            apply_down_payments?: boolean;
+            /** @description Uploaded vendor invoice file (Phase 2), from `POST /v1/purchasing/invoice-documents`. One file backs one bill. */
+            document_id?: string | null;
             lines?: components["schemas"]["InvoiceLineInput"][];
         };
         ApPayment: {
@@ -3682,11 +3853,19 @@ export interface components {
             /** @description GL cash/bank account. */
             bank_account_id?: string;
             allocations: components["schemas"]["PaymentAllocation"][];
+            /** @description Set for a down payment against a purchase order. */
+            purchase_order_id?: string | null;
+            /** @description Amount minus allocations. A balance above zero is a vendor advance. */
+            readonly unallocated_amount?: string;
             journal_entry_id?: string;
             /** Format: date-time */
             readonly created_at?: string;
         };
-        /** @description Sum of allocations must not exceed amount. */
+        /**
+         * @description Sum of allocations must not exceed amount; any remainder stays as an unallocated balance. A payment is not tied to one bill: one payment can pay
+         *     several bills with different amounts (for example 70%, 20% and 10% of the payment), each allocation
+         *     an amount in `allocations`.
+         */
         ApPaymentInput: {
             vendor_id: string;
             /** Format: date */
@@ -3698,7 +3877,10 @@ export interface components {
             reference?: string | null;
             /** @description GL cash/bank account. */
             bank_account_id: string;
-            allocations: components["schemas"]["PaymentAllocation"][];
+            /** @description Marks the payment as a down payment against this purchase order. Its vendor must match. */
+            purchase_order_id?: string | null;
+            /** @description Optional. Leave empty for a down payment. */
+            allocations?: components["schemas"]["PaymentAllocation"][];
         };
         TrialBalance: {
             /** Format: date */
@@ -3972,7 +4154,9 @@ export interface components {
             description: string;
         };
         PurchaseOrderLine: components["schemas"]["InvoiceLine"] & {
+            /** @description Sum over all posted receipts, minus posted returns. */
             received_quantity?: components["schemas"]["Decimal"];
+            /** @description Sum over all posted bills. */
             billed_quantity?: components["schemas"]["Decimal"];
         };
         PurchaseOrder: {
@@ -3992,6 +4176,10 @@ export interface components {
             subtotal: components["schemas"]["Decimal"];
             tax_total: components["schemas"]["Decimal"];
             total: components["schemas"]["Decimal"];
+            /** @description Down payments paid against this PO (AP payments with `purchase_order_id`). */
+            down_payment_paid?: components["schemas"]["Decimal"];
+            /** @description Part of the down payments not yet applied to bills. */
+            down_payment_balance?: components["schemas"]["Decimal"];
             /** @description Set while or after the order is in approval. */
             approval_id?: string | null;
             /** Format: date-time */
@@ -4029,8 +4217,12 @@ export interface components {
              */
             due_date?: string;
             vendor_invoice_number?: string | null;
-            /** @description Receipts to bill. Defaults to all posted, unbilled receipts. */
+            /** @description Receipts of this PO to bill. Defaults to all posted, unbilled receipts. */
             receipt_ids?: string[];
+            /** @description Uploaded vendor invoice file, from `POST /v1/purchasing/invoice-documents`. */
+            document_id?: string | null;
+            /** @description Apply the PO's unapplied down payments to this bill when it is posted, up to its amount due. Defaults to false. */
+            apply_down_payments?: boolean;
         };
         GoodsReceiptLine: {
             /** @description Prefixed resource ID. */
@@ -4038,17 +4230,27 @@ export interface components {
             po_line_id: string;
             item_id: string;
             quantity: components["schemas"]["Decimal"];
+            /** @description Sum over posted returns. */
+            returned_quantity?: components["schemas"]["Decimal"];
         };
         GoodsReceipt: {
             /** @description Prefixed resource ID. */
             readonly id: string;
             readonly number: string;
             purchase_order_id: string;
+            vendor_id?: string;
             warehouse_id: string;
             /** Format: date */
             received_date: string;
             /** @enum {string} */
             status: "draft" | "posted";
+            /**
+             * @description `billed` while a non-void bill covers the receipt. Voiding the bill makes it `unbilled` again.
+             * @enum {string}
+             */
+            billing_status: "unbilled" | "billed";
+            /** @description The AP bill covering this receipt. */
+            bill_id?: string | null;
             lines: components["schemas"]["GoodsReceiptLine"][];
             /** @description Set once posted. */
             journal_entry_id?: string | null;
@@ -5510,7 +5712,14 @@ export interface operations {
     };
     listRoles: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+                /** @description `next_cursor` from the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Filter by role type. */
+                type?: "system" | "custom";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5530,6 +5739,205 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleUpdate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Role"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["Permission"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getUserPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPermissions"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setUserPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource ID. */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserPermissionsInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPermissions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -6768,7 +7176,7 @@ export interface operations {
                 /** @description Entry date on or before. */
                 date_to?: string;
                 /** @description Filter by originating document type. */
-                source?: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment" | "goods_receipt" | "delivery" | "stock_adjustment" | "bank_adjustment" | "asset_depreciation" | "asset_disposal" | "tax_withholding";
+                source?: "manual" | "ar_invoice" | "ar_payment" | "ap_invoice" | "ap_payment" | "goods_receipt" | "delivery" | "stock_adjustment" | "bank_adjustment" | "purchase_return" | "ap_credit_note" | "ap_credit_note_refund" | "asset_depreciation" | "asset_disposal" | "tax_withholding";
             };
             header?: never;
             path?: never;
@@ -7454,6 +7862,10 @@ export interface operations {
                 created_before?: components["parameters"]["CreatedBefore"];
                 /** @description Filter by vendor. */
                 vendor_id?: string;
+                /** @description Only payments made against this purchase order (down payments). */
+                purchase_order_id?: string;
+                /** @description True returns payments with an unallocated balance. */
+                has_unallocated?: boolean;
             };
             header?: never;
             path?: never;
@@ -8687,6 +9099,10 @@ export interface operations {
                 purchase_order_id?: string;
                 /** @description Filter by status. */
                 status?: "draft" | "posted";
+                /** @description Filter by whether a bill covers the receipt. */
+                billing_status?: "unbilled" | "billed";
+                /** @description Filter by vendor. */
+                vendor_id?: string;
             };
             header?: never;
             path?: never;

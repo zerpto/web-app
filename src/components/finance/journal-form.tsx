@@ -95,12 +95,12 @@ export function JournalForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href="/accounting/journal">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-3">
+      <Card className="grid gap-3.5 p-6 sm:grid-cols-3">
         <TextField label={tc("date")} type="date" error={errors.date?.message} {...register("date")} />
         <div className="sm:col-span-2">
           <TextField

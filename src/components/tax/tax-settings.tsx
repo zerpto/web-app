@@ -92,7 +92,7 @@ function TaxSettingsForm({ settings }: { settings: components["schemas"]["TaxSet
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {formError && <Alert>{formError}</Alert>}
 
       <SettingsSection title={t("registration")} description={t("registrationBody")}>

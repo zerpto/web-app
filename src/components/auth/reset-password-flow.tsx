@@ -91,7 +91,7 @@ function ResetForm({ token, onResult }: { token: string; onResult: (step: Step) 
         description={t("resetPassword.description")}
       />
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-3.5 loose:space-y-5">
         {formError && <Alert>{formError}</Alert>}
 
         <PasswordField

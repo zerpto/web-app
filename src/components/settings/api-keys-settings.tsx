@@ -325,7 +325,7 @@ function CreateKeyDialog({
       title={t("apiKeys.createTitle")}
       description={t("apiKeys.createBody")}
     >
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <TextField
           label={t("apiKeys.name")}
