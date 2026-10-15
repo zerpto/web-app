@@ -56,12 +56,12 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
     () =>
       bills.map((bill) => ({
         value: bill.id,
-        label: `${bill.number} · ${vendorNames.get(bill.vendor_id) ?? "…"}`,
+        label: `${bill.number} · ${vendorNames.get(bill.vendorId) ?? "…"}`,
         description: formatMoney(bill.subtotal, bill.currency),
       })),
     [bills, vendorNames, formatMoney],
   );
-  const defaultRate = settings.data?.default_pph23_rate_id;
+  const defaultRate = settings.data?.defaultPph23RateId;
 
   const {
     register,
@@ -158,7 +158,7 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
           <TextField
             label={t("date")}
             type="date"
-            hint={bill ? t("dateHint", { date: bill.invoice_date }) : undefined}
+            hint={bill ? t("dateHint", { date: bill.invoiceDate }) : undefined}
             error={errors.date?.message}
             {...register("date")}
             max={today()}
@@ -177,7 +177,7 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
             <div className="flex justify-between gap-4">
               <dt className="text-zinc-600 dark:text-zinc-400">{t("preview.payable")}</dt>
               <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">
-                {formatMoney(Decimal.max(0, new Decimal(bill.amount_due).minus(withheld)), bill.currency)}
+                {formatMoney(Decimal.max(0, new Decimal(bill.amountDue).minus(withheld)), bill.currency)}
               </dd>
             </div>
           </dl>

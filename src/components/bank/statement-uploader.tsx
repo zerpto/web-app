@@ -162,7 +162,7 @@ export function ImportedStatement({
   const t = useTranslations("bank.upload");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const left = statement.line_count - statement.matched_count;
+  const left = statement.lineCount - statement.matchedCount;
 
   return (
     <div role="status" className="rounded-2xl bg-accent-50/60 p-6 ring-1 ring-accent-200 ring-inset dark:bg-accent-500/10 dark:ring-accent-500/20">
@@ -171,24 +171,24 @@ export function ImportedStatement({
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-zinc-900 dark:text-white">{t("doneTitle")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
-            {statement.filename} · {formatDay(statement.period_start)} – {formatDay(statement.period_end)}
+            {statement.filename} · {formatDay(statement.periodStart)} – {formatDay(statement.periodEnd)}
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("lines")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.line_count}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.lineCount}</dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("autoMatched")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.matched_count}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.matchedCount}</dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("opening")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.opening_balance, currency)}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.openingBalance, currency)}</dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("closing")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.closing_balance, currency)}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.closingBalance, currency)}</dd>
             </div>
           </dl>
           <p className="mt-4 text-sm text-zinc-700 dark:text-zinc-300">{t("next", { count: left })}</p>

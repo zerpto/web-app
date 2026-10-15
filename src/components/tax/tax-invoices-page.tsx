@@ -21,7 +21,7 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { TAX_INVOICE_STATUSES, type TaxInvoice, type TaxInvoiceStatus, useTaxInvoiceCount, useTaxSettings } from "@/lib/tax";
 import { TaxExportDialog } from "./export-dialog";
 import { TaxInvoiceBadge } from "./status-badges";
@@ -43,14 +43,14 @@ export function TaxInvoicesPage() {
   const [exporting, setExporting] = useState(false);
   const [numbering, setNumbering] = useState<TaxInvoice | null>(null);
   const filtered = status !== "all" || Boolean(customer) || Boolean(from) || Boolean(to);
-  const notPkp = settings.data ? !settings.data.pkp_status : false;
+  const notPkp = settings.data ? !settings.data.pkpStatus : false;
 
   const list = useCursorList("/v1/tax/invoices", {
     filters: {
       ...(status !== "all" && { status }),
-      ...(customer && { customer_id: customer }),
-      ...(from && { date_from: from }),
-      ...(to && { date_to: to }),
+      ...(customer && { customerId: customer }),
+      ...(from && { dateFrom: toDate(from) }),
+      ...(to && { dateTo: toDate(to) }),
     },
   });
 
@@ -60,8 +60,8 @@ export function TaxInvoicesPage() {
       header: t("taxNumber"),
       cell: (invoice) => (
         <div className="min-w-0">
-          {invoice.tax_invoice_number ? (
-            <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{invoice.tax_invoice_number}</p>
+          {invoice.taxInvoiceNumber ? (
+            <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{invoice.taxInvoiceNumber}</p>
           ) : (
             <p className="text-zinc-400 dark:text-zinc-500">{t("noNumber")}</p>
           )}
@@ -74,11 +74,11 @@ export function TaxInvoicesPage() {
       header: t("customer"),
       cell: (invoice) => (
         <div className="min-w-0">
-          <p className="text-zinc-900 dark:text-white">{invoice.customer_name}</p>
-          {invoice.customer_tax_id ? (
-            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{invoice.customer_tax_id}</p>
+          <p className="text-zinc-900 dark:text-white">{invoice.customerName}</p>
+          {invoice.customerTaxId ? (
+            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{invoice.customerTaxId}</p>
           ) : invoice.status === "cancelled" ? null : (
-            <Link href={`/sales/customers/${encodeURIComponent(invoice.customer_id)}/edit`}>
+            <Link href={`/sales/customers/${encodeURIComponent(invoice.customerId)}/edit`}>
               <Badge tone="warning" className="mt-0.5">
                 {t("missingTaxId")}
               </Badge>
@@ -123,7 +123,7 @@ export function TaxInvoicesPage() {
               {
                 label: t("viewInvoice"),
                 icon: ArrowTopRightOnSquareIcon,
-                onClick: () => router.push(`/sales/invoices/${encodeURIComponent(invoice.ar_invoice_id)}`),
+                onClick: () => router.push(`/sales/invoices/${encodeURIComponent(invoice.arInvoiceId)}`),
               },
               {
                 label: t("editNumber"),

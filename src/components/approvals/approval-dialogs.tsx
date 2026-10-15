@@ -56,7 +56,7 @@ export function ApproveDialog({
       return;
     }
     await refresh();
-    toast.success(t("approvedToast", { number: approval.document_number ?? approval.document_id }));
+    toast.success(t("approvedToast", { number: approval.documentNumber ?? approval.documentId }));
     onClose();
   }
 
@@ -65,7 +65,7 @@ export function ApproveDialog({
       open
       onClose={pending ? () => {} : onClose}
       icon={CheckCircleIcon}
-      title={t("approveTitle", { number: approval.document_number ?? approval.document_id })}
+      title={t("approveTitle", { number: approval.documentNumber ?? approval.documentId })}
       description={t("approveBody")}
     >
       <div className="space-y-4">
@@ -121,7 +121,7 @@ export function RejectDialog({
       return;
     }
     await refresh();
-    toast.success(t("rejectedToast", { number: approval.document_number ?? approval.document_id }));
+    toast.success(t("rejectedToast", { number: approval.documentNumber ?? approval.documentId }));
     onClose();
   }
 
@@ -131,7 +131,7 @@ export function RejectDialog({
       onClose={pending ? () => {} : onClose}
       icon={XCircleIcon}
       tone="danger"
-      title={t("rejectTitle", { number: approval.document_number ?? approval.document_id })}
+      title={t("rejectTitle", { number: approval.documentNumber ?? approval.documentId })}
       description={t("rejectBody")}
     >
       <div className="space-y-4">

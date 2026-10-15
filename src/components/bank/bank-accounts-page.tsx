@@ -37,7 +37,7 @@ export function BankAccountsPage() {
   const [editing, setEditing] = useState<BankAccount | "new" | null>(null);
   const list = useCursorList("/v1/bank/accounts", { limit: 50, filters: { status } });
   const progress = useAllRows("/v1/bank/reconciliations", { filters: { status: "in_progress" } });
-  const inProgress = useMemo(() => new Map(progress.rows.map((row) => [row.bank_account_id, row])), [progress.rows]);
+  const inProgress = useMemo(() => new Map(progress.rows.map((row) => [row.bankAccountId, row])), [progress.rows]);
 
   async function setArchived(account: BankAccount, archived: boolean) {
     const result = await updateBankAccount(account.id, { status: archived ? "archived" : "active" });
@@ -90,7 +90,7 @@ export function BankAccountsPage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.rows.map((account) => {
             const open = inProgress.get(account.id);
-            const gl = ledger.get(account.gl_account_id);
+            const gl = ledger.get(account.glAccountId);
             return (
               <Card key={account.id} className="flex flex-col p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -112,7 +112,7 @@ export function BankAccountsPage() {
                   {account.name}
                 </Link>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  {account.bank_name} · {maskAccountNumber(account.account_number)}
+                  {account.bankName} · {maskAccountNumber(account.accountNumber)}
                 </p>
                 <dl className="mt-4 flex-1 space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                   <div className="flex justify-between gap-3">
@@ -169,7 +169,7 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
   } = useForm<BankAccountValues>({
     resolver: zodResolver(schema),
     defaultValues: account
-      ? { name: account.name, bankName: account.bank_name, accountNumber: account.account_number, glAccountId: account.gl_account_id }
+      ? { name: account.name, bankName: account.bankName, accountNumber: account.accountNumber, glAccountId: account.glAccountId }
       : { name: "", bankName: "", accountNumber: "", glAccountId: "" },
   });
   const glOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
@@ -177,9 +177,9 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
   async function onSubmit(values: BankAccountValues) {
     setFormError(null);
     const result = account
-      ? await updateBankAccount(account.id, { name: values.name, bank_name: values.bankName, account_number: values.accountNumber })
+      ? await updateBankAccount(account.id, { name: values.name, bankName: values.bankName, accountNumber: values.accountNumber })
       : await createBankAccount(
-          { name: values.name, bank_name: values.bankName, account_number: values.accountNumber, gl_account_id: values.glAccountId },
+          { name: values.name, bankName: values.bankName, accountNumber: values.accountNumber, glAccountId: values.glAccountId },
           key,
         );
     if (!result.ok) {

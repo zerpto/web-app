@@ -1,5 +1,6 @@
 "use client";
 
+import type { UsagePeriod } from "@zerpto/sdk";
 import { ChartBarSquareIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useFormatter, useNow, useTranslations } from "next-intl";
@@ -10,12 +11,11 @@ import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useFormatDay, useFormatMoney, dayKey, endOfDay } from "@/lib/format";
 import { type ApiPlan, type GroupBy, useApiPlans, useUsageAlerts, percentTone, usagePercent, useUsageSummary } from "@/lib/usage";
 
-type Period = components["schemas"]["UsagePeriod"];
+type Period = UsagePeriod;
 
 /** The meter, the per-key breakdown and past periods. */
 export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
@@ -43,19 +43,19 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
   const data = query.data;
   const percent = usagePercent(data.used, data.quota);
   const tone = percentTone(percent);
-  const plan = plans.find((candidate) => candidate.id === data.plan_id);
-  const thresholds = alerts.data?.enabled ? alerts.data.thresholds_percent : [];
-  const daysLeft = Math.max(0, Math.ceil((new Date(`${data.period_end}T23:59:59Z`).getTime() - now.getTime()) / 86_400_000));
-  const total = data.breakdown.reduce((sum, row) => sum + row.request_count, 0);
+  const plan = plans.find((candidate) => candidate.id === data.planId);
+  const thresholds = alerts.data?.enabled ? alerts.data.thresholdsPercent : [];
+  const daysLeft = Math.max(0, Math.ceil((endOfDay(data.periodEnd).getTime() - now.getTime()) / 86_400_000));
+  const total = data.breakdown.reduce((sum, row) => sum + row.requestCount, 0);
 
   return (
     <div className="space-y-6">
-      {data.metering_mode === "shadow" && <Alert tone="info">{t("shadow")}</Alert>}
+      {data.meteringMode === "shadow" && <Alert tone="info">{t("shadow")}</Alert>}
 
       <Card className="p-6">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-            {t("period", { start: formatDay(data.period_start), end: formatDay(data.period_end) })}
+            {t("period", { start: formatDay(data.periodStart), end: formatDay(data.periodEnd) })}
           </h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("resets", { days: daysLeft })}</p>
         </div>
@@ -97,9 +97,9 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
           <div className="mt-5 rounded-xl bg-danger-50 p-4 text-sm text-danger-800 ring-1 ring-danger-200 ring-inset dark:bg-danger-500/10 dark:text-danger-300 dark:ring-danger-500/20">
             <p className="font-medium">{t("overageTitle", { count: format.number(data.overage) })}</p>
             <p className="mt-0.5">
-              {data.estimated_overage_charge
-                ? t(data.metering_mode === "shadow" ? "overageChargeShadow" : "overageCharge", {
-                    amount: formatMoney(data.estimated_overage_charge.amount, data.estimated_overage_charge.currency),
+              {data.estimatedOverageCharge
+                ? t(data.meteringMode === "shadow" ? "overageChargeShadow" : "overageCharge", {
+                    amount: formatMoney(data.estimatedOverageCharge.amount, data.estimatedOverageCharge.currency),
                   })
                 : t("overageNoCharge")}
             </p>
@@ -111,8 +111,8 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 text-sm dark:border-white/10">
           <p className="text-zinc-600 dark:text-zinc-400">
-            {t("currentPlan")}: <span className="font-medium text-zinc-900 dark:text-white">{plan?.name ?? data.plan_id}</span>
-            {plan && ` · ${t("rateLimit", { count: plan.rate_limit_per_minute ?? 0 })}`}
+            {t("currentPlan")}: <span className="font-medium text-zinc-900 dark:text-white">{plan?.name ?? data.planId}</span>
+            {plan && ` · ${t("rateLimit", { count: plan.rateLimitPerMinute ?? 0 })}`}
           </p>
           <Button variant="ghost" size="sm" onClick={onChangePlan}>
             {t("changePlan")}
@@ -139,22 +139,22 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
           ) : (
             <ul className="divide-y divide-zinc-200 dark:divide-white/10">
               {[...data.breakdown]
-                .sort((a, b) => b.request_count - a.request_count)
+                .sort((a, b) => b.requestCount - a.requestCount)
                 .map((row) => {
-                  const share = total > 0 ? (row.request_count / total) * 100 : 0;
+                  const share = total > 0 ? (row.requestCount / total) * 100 : 0;
                   return (
-                    <li key={`${row.source_type}:${row.source_id}`} className="px-6 py-4">
+                    <li key={`${row.sourceType}:${row.sourceId}`} className="px-6 py-4">
                       <div className="flex items-baseline justify-between gap-4 text-sm">
                         <span className="min-w-0 truncate font-medium text-zinc-900 dark:text-white">
-                          {row.name ?? row.source_id}
-                          {row.source_type === "key" && (
+                          {row.name ?? row.sourceId}
+                          {row.sourceType === "key" && (
                             <Link href="/settings/api-keys" className="ml-2 text-xs font-normal text-brand-700 hover:underline dark:text-brand-400">
                               {t("manageKeys")}
                             </Link>
                           )}
                         </span>
                         <span className="shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
-                          {format.number(row.request_count)} · {Math.round(share)}%
+                          {format.number(row.requestCount)} · {Math.round(share)}%
                         </span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
@@ -187,7 +187,7 @@ function History() {
       header: t("historyPeriod"),
       cell: (row) => (
         <span className="font-medium text-zinc-900 dark:text-white">
-          {formatDay(row.period_start)} – {formatDay(row.period_end)}
+          {formatDay(row.periodStart)} – {formatDay(row.periodEnd)}
         </span>
       ),
     },
@@ -195,7 +195,7 @@ function History() {
       id: "plan",
       header: t("historyPlan"),
       hideBelow: "md",
-      cell: (row) => <span className="text-zinc-600 dark:text-zinc-300">{plans.find((plan: ApiPlan) => plan.id === row.plan_id)?.name ?? row.plan_id}</span>,
+      cell: (row) => <span className="text-zinc-600 dark:text-zinc-300">{plans.find((plan: ApiPlan) => plan.id === row.planId)?.name ?? row.planId}</span>,
     },
     {
       id: "used",
@@ -216,7 +216,7 @@ function History() {
         row.overage > 0 ? (
           <span className="tabular-nums text-danger-700 dark:text-danger-400">
             {format.number(row.overage)}
-            {row.overage_charge && ` · ${formatMoney(row.overage_charge.amount, row.overage_charge.currency)}`}
+            {row.overageCharge && ` · ${formatMoney(row.overageCharge.amount, row.overageCharge.currency)}`}
           </span>
         ) : (
           "—"
@@ -228,8 +228,8 @@ function History() {
       align: "right",
       hideBelow: "lg",
       cell: (row) =>
-        row.invoice_id ? (
-          <Link href={`/settings/billing/invoices/${encodeURIComponent(row.invoice_id)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+        row.invoiceId ? (
+          <Link href={`/settings/billing/invoices/${encodeURIComponent(row.invoiceId)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
             {t("viewInvoice")}
           </Link>
         ) : (
@@ -244,7 +244,7 @@ function History() {
       <DataTable
         list={list}
         columns={columns}
-        rowKey={(row) => row.period_start}
+        rowKey={(row) => dayKey(row.periodStart)}
         empty={<EmptyState icon={ChartBarSquareIcon} title={t("historyEmpty")} description={t("historyEmptyBody")} />}
       />
     </section>

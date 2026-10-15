@@ -347,7 +347,8 @@ function ListStatus({ status, nodeId }: { status: Extract<NodeStatus, { path: st
   const list = useCursorList(status.path, { limit: 100, filters: status.filters as never });
   if (list.isPending) return <StatusText tone="idle">…</StatusText>;
   if (list.isError) return <StatusText tone="idle">{t("unavailable")}</StatusText>;
-  const count = list.rows.length;
+  const where = status.where as ((row: unknown) => boolean) | undefined;
+  const count = where ? list.rows.filter(where).length : list.rows.length;
   const shown = list.hasNextPage ? `${count}+` : String(count);
   const key = `status.${nodeId}` as Parameters<typeof t>[0];
 
@@ -362,7 +363,7 @@ function PkpStatus() {
   const settings = useTaxSettings();
   if (settings.isPending) return <StatusText tone="idle">…</StatusText>;
   if (!settings.data) return <StatusText tone="idle">{t("unavailable")}</StatusText>;
-  return settings.data.pkp_status ? <StatusText tone="ok">{t("pkpYes")}</StatusText> : <StatusText tone="warn">{t("pkpNo")}</StatusText>;
+  return settings.data.pkpStatus ? <StatusText tone="ok">{t("pkpYes")}</StatusText> : <StatusText tone="warn">{t("pkpNo")}</StatusText>;
 }
 
 function ApprovalsStatus() {

@@ -5,11 +5,15 @@ import type {
   InviteUserValues,
   TenantValues,
 } from "@/lib/validations/platform";
-import { api } from "./client";
+import type {
+  RoleInput,
+  RoleUpdate,
+  TenantSummary,
+  TenantUpdate,
+  UserPermissionsInput,
+} from "@zerpto/sdk";
 import { callApi, type ActionResult } from "./result";
-import type { components } from "./schema";
-
-type Schemas = components["schemas"];
+import { sdk } from "./sdk";
 
 /**
  * POST /v1/tenants (onboarding). The caller becomes the owner and gets tokens scoped to the
@@ -18,15 +22,15 @@ type Schemas = components["schemas"];
 export async function createTenant(
   values: TenantValues,
   idempotencyKey: string,
-): Promise<ActionResult<Schemas["Tenant"]>> {
+): Promise<ActionResult<TenantSummary>> {
   const result = await callApi(() =>
-    api.POST("/v1/tenants", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: {
+    sdk.tenants.createTenant({
+      idempotencyKey: idempotencyKey,
+      tenantInput: {
         name: values.name,
-        base_currency: values.baseCurrency,
+        baseCurrency: values.baseCurrency,
         timezone: values.timezone,
-        fiscal_year_start_month: values.fiscalYearStartMonth,
+        fiscalYearStartMonth: values.fiscalYearStartMonth,
       },
     }),
   );
@@ -37,16 +41,16 @@ export async function createTenant(
 }
 
 /** PATCH /v1/tenant. Only the fields passed are changed. */
-export function updateTenant(body: Schemas["TenantUpdate"]) {
-  return callApi(() => api.PATCH("/v1/tenant", { body }));
+export function updateTenant(body: TenantUpdate) {
+  return callApi(() => sdk.tenants.updateTenant({ tenantUpdate: body }));
 }
 
 /** POST /v1/users. Sends the invitation email (user status starts as `invited`). */
 export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
   return callApi(() =>
-    api.POST("/v1/users", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: { name: values.name, email: values.email, role_ids: values.roleIds },
+    sdk.users.createUser({
+      idempotencyKey: idempotencyKey,
+      userInput: { name: values.name, email: values.email, roleIds: values.roleIds },
     }),
   );
 }
@@ -54,51 +58,48 @@ export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
 /** PATCH /v1/users/{id} */
 export function updateUser(id: string, values: EditUserValues) {
   return callApi(() =>
-    api.PATCH("/v1/users/{id}", {
-      params: { path: { id } },
-      body: { name: values.name, role_ids: values.roleIds },
-    }),
+    sdk.users.updateUser({ id, userUpdate: { name: values.name, roleIds: values.roleIds } }),
   );
 }
 
 /** DELETE /v1/users/{id} (deactivates; the user record is kept). */
 export function deactivateUser(id: string) {
-  return callApi(() => api.DELETE("/v1/users/{id}", { params: { path: { id } } }));
+  return callApi(() => sdk.users.deactivateUser({ id }));
 }
 
 /** POST /v1/api-keys. The returned `secret` is shown once and can't be fetched again. */
 export function createApiKey(values: ApiKeyValues) {
-  return callApi(() => api.POST("/v1/api-keys", { body: values }));
+  return callApi(() => sdk.apiKeys.createApiKey({ apiKeyInput: values }));
 }
 
 /** POST /v1/api-keys/{id}/rotate. Issues a new secret and revokes the old one. */
 export function rotateApiKey(id: string) {
-  return callApi(() => api.POST("/v1/api-keys/{id}/rotate", { params: { path: { id } } }));
+  return callApi(() => sdk.apiKeys.rotateApiKey({ id }));
 }
 
 /** DELETE /v1/api-keys/{id} */
 export function revokeApiKey(id: string) {
-  return callApi(() => api.DELETE("/v1/api-keys/{id}", { params: { path: { id } } }));
+  return callApi(() => sdk.apiKeys.revokeApiKey({ id }));
 }
 
 /** POST /v1/roles. Pass `clone_from_role_id` instead of `permissions` to copy another role. */
-export function createRole(body: Schemas["RoleInput"]) {
-  return callApi(() => api.POST("/v1/roles", { body }));
+export function createRole(body: RoleInput) {
+  return callApi(() => sdk.roles.createRole({ roleInput: body }));
 }
 
 /** PATCH /v1/roles/{id}. `permissions` replaces the whole set; system roles are rejected. */
-export function updateRole(id: string, body: Schemas["RoleUpdate"]) {
-  return callApi(() => api.PATCH("/v1/roles/{id}", { params: { path: { id } }, body }));
+export function updateRole(id: string, body: RoleUpdate) {
+  return callApi(() => sdk.roles.updateRole({ id, roleUpdate: body }));
 }
 
 /** DELETE /v1/roles/{id}. Fails with `role_in_use` while someone holds it. */
 export function deleteRole(id: string) {
-  return callApi(() => api.DELETE("/v1/roles/{id}", { params: { path: { id } } }));
+  return callApi(() => sdk.roles.deleteRole({ id }));
 }
 
 /** PUT /v1/users/{id}/permissions. Replaces the user's whole set of direct grants. */
-export function setUserPermissions(id: string, grants: Schemas["UserPermissionsInput"]["grants"]) {
+export function setUserPermissions(id: string, grants: UserPermissionsInput["grants"]) {
   return callApi(() =>
-    api.PUT("/v1/users/{id}/permissions", { params: { path: { id } }, body: { grants } }),
+    sdk.roles.setUserPermissions({ id, userPermissionsInput: { grants } }),
   );
 }

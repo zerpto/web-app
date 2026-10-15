@@ -70,9 +70,9 @@ export function AssetCategoriesPage() {
       hideBelow: "sm",
       cell: (category) => (
         <div>
-          <Badge>{t(`methods.${category.depreciation_method}`)}</Badge>
-          {category.depreciation_method === "declining_balance" && category.declining_rate && (
-            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">{ratePercent(category.declining_rate).toString()}%</span>
+          <Badge>{t(`methods.${category.depreciationMethod}`)}</Badge>
+          {category.depreciationMethod === "declining_balance" && category.decliningRate && (
+            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">{ratePercent(category.decliningRate).toString()}%</span>
           )}
         </div>
       ),
@@ -81,14 +81,14 @@ export function AssetCategoriesPage() {
       id: "life",
       header: t("life"),
       hideBelow: "md",
-      cell: (category) => t("lifeValue", { months: category.useful_life_months }),
+      cell: (category) => t("lifeValue", { months: category.usefulLifeMonths }),
     },
     {
       id: "account",
       header: t("assetAccount"),
       hideBelow: "lg",
       cell: (category) => {
-        const account = accounts.get(category.asset_account_id);
+        const account = accounts.get(category.assetAccountId);
         return <span className="text-zinc-600 dark:text-zinc-300">{account ? accountLabel(account) : "—"}</span>;
       },
     },

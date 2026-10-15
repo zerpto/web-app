@@ -43,7 +43,7 @@ export function ApprovalsPage() {
 
   const filters = {
     ...(tab === "mine" ? { mine: true, status: "pending" as const } : { status: tab }),
-    ...(docType && { document_type: docType }),
+    ...(docType && { documentType: docType }),
   };
   const list = useCursorList("/v1/approvals", { filters });
   const mineIds = useMemo(() => new Set(mine.rows.map((row) => row.id)), [mine.rows]);
@@ -55,12 +55,12 @@ export function ApprovalsPage() {
       cell: (approval) => (
         <div className="min-w-0">
           <Link
-            href={`${APPROVAL_DOC_HREF[approval.document_type]}/${encodeURIComponent(approval.document_id)}`}
+            href={`${APPROVAL_DOC_HREF[approval.documentType]}/${encodeURIComponent(approval.documentId)}`}
             className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
-            {approval.document_number ?? approval.document_id}
+            {approval.documentNumber ?? approval.documentId}
           </Link>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`types.${approval.document_type}`)}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`types.${approval.documentType}`)}</p>
         </div>
       ),
     },
@@ -76,8 +76,8 @@ export function ApprovalsPage() {
       hideBelow: "md",
       cell: (approval) => (
         <div>
-          <p className="text-zinc-900 dark:text-white">{users.names.get(approval.requested_by) ?? "…"}</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(approval.created_at.slice(0, 10))}</p>
+          <p className="text-zinc-900 dark:text-white">{users.names.get(approval.requestedBy) ?? "…"}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(approval.createdAt)}</p>
         </div>
       ),
     },
@@ -85,7 +85,7 @@ export function ApprovalsPage() {
       id: "approver",
       header: t("approverRole"),
       hideBelow: "lg",
-      cell: (approval) => <span className="text-zinc-600 dark:text-zinc-300">{roles.names.get(approval.approver_role_id) ?? approval.approver_role_id}</span>,
+      cell: (approval) => <span className="text-zinc-600 dark:text-zinc-300">{roles.names.get(approval.approverRoleId) ?? approval.approverRoleId}</span>,
     },
     {
       id: "status",
@@ -93,9 +93,9 @@ export function ApprovalsPage() {
       cell: (approval) => (
         <div>
           <Badge tone={statusTone[approval.status]}>{t(`statuses.${approval.status}`)}</Badge>
-          {approval.status !== "pending" && approval.decided_by && (
+          {approval.status !== "pending" && approval.decidedBy && (
             <p className="mt-1 max-w-48 truncate text-xs text-zinc-500 dark:text-zinc-400" title={approval.reason ?? undefined}>
-              {users.names.get(approval.decided_by) ?? "…"}
+              {users.names.get(approval.decidedBy) ?? "…"}
               {approval.reason ? ` · ${approval.reason}` : ""}
             </p>
           )}

@@ -1,46 +1,43 @@
-import { api } from "./client";
+import type { AssetCategoryInput, AssetCategoryUpdate, AssetDisposeInput, AssetFromBillInput, AssetInput, AssetUpdate } from "@zerpto/sdk";
+import { sdk } from "@/lib/api/sdk";
 import { callApi } from "./result";
-import type { components } from "./schema";
 
-type S = components["schemas"];
-
-const idem = (key: string) => ({ "Idempotency-Key": key });
 
 /** POST /v1/assets/categories */
-export function createAssetCategory(body: S["AssetCategoryInput"], key: string) {
-  return callApi(() => api.POST("/v1/assets/categories", { params: { header: idem(key) }, body }));
+export function createAssetCategory(body: AssetCategoryInput, key: string) {
+  return callApi(() => sdk.assets.createAssetCategory({ idempotencyKey: key, assetCategoryInput: body }));
 }
 
 /** PATCH /v1/assets/categories/{id}. Applies to assets registered afterwards. */
-export function updateAssetCategory(id: string, body: S["AssetCategoryUpdate"]) {
-  return callApi(() => api.PATCH("/v1/assets/categories/{id}", { params: { path: { id } }, body }));
+export function updateAssetCategory(id: string, body: AssetCategoryUpdate) {
+  return callApi(() => sdk.assets.updateAssetCategory({ id, assetCategoryUpdate: body }));
 }
 
 /** POST /v1/assets. For assets bought before the system or outside AP; posts no journal entry. */
-export function createAsset(body: S["AssetInput"], key: string) {
-  return callApi(() => api.POST("/v1/assets", { params: { header: idem(key) }, body }));
+export function createAsset(body: AssetInput, key: string) {
+  return callApi(() => sdk.assets.createAsset({ idempotencyKey: key, assetInput: body }));
 }
 
 /** POST /v1/assets/from-bill. Registers an asset from a posted bill line. */
-export function createAssetFromBill(body: S["AssetFromBillInput"], key: string) {
-  return callApi(() => api.POST("/v1/assets/from-bill", { params: { header: idem(key) }, body }));
+export function createAssetFromBill(body: AssetFromBillInput, key: string) {
+  return callApi(() => sdk.assets.createAssetFromBill({ idempotencyKey: key, assetFromBillInput: body }));
 }
 
 /** PATCH /v1/assets/{id}. Cost and acquisition date are fixed. */
-export function updateAsset(id: string, body: S["AssetUpdate"]) {
-  return callApi(() => api.PATCH("/v1/assets/{id}", { params: { path: { id } }, body }));
+export function updateAsset(id: string, body: AssetUpdate) {
+  return callApi(() => sdk.assets.updateAsset({ id, assetUpdate: body }));
 }
 
 /** POST /v1/assets/{id}/dispose. Posts the removal of cost and depreciation and the gain or loss. */
-export function disposeAsset(id: string, body: S["AssetDisposeInput"], key: string) {
+export function disposeAsset(id: string, body: AssetDisposeInput, key: string) {
   return callApi(() =>
-    api.POST("/v1/assets/{id}/dispose", { params: { path: { id }, header: idem(key) }, body }),
+    sdk.assets.disposeAsset({ id, idempotencyKey: key, assetDisposeInput: body }),
   );
 }
 
 /** POST /v1/assets/depreciation-runs. One journal entry for every active asset in the period. */
 export function createDepreciationRun(periodId: string, key: string) {
   return callApi(() =>
-    api.POST("/v1/assets/depreciation-runs", { params: { header: idem(key) }, body: { period_id: periodId } }),
+    sdk.assets.createDepreciationRun({ idempotencyKey: key, depreciationRunInput: { periodId: periodId } }),
   );
 }

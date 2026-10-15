@@ -1,16 +1,17 @@
+import type { TaxInvoice } from "@zerpto/sdk";
+export type { TaxInvoice } from "@zerpto/sdk";
 import { useMemo } from "react";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useTaxRates } from "@/lib/finance";
 
-export type TaxInvoice = components["schemas"]["TaxInvoice"];
 export type TaxInvoiceStatus = TaxInvoice["status"];
 export const TAX_INVOICE_STATUSES: TaxInvoiceStatus[] = ["pending", "exported", "issued", "cancelled"];
 
 /** The tenant's tax profile (PKP status, NPWP, default rates). */
 export function useTaxSettings() {
-  return $api.useQuery("get", "/v1/tax/settings", {}, { staleTime: 60_000, retry: false });
+  return useApiQuery("/v1/tax/settings", {}, () => sdk.tax.getTaxSettings(), { staleTime: 60_000, retry: false });
 }
 
 /** Active PPh 23 rates for the withholding form. */

@@ -1,4 +1,4 @@
-import { api } from "@/lib/api/client";
+import { sdk } from "@/lib/api/sdk";
 import { callApi, type ActionResult } from "@/lib/api/result";
 import type {
   AcceptInviteValues,
@@ -10,54 +10,58 @@ import type {
 } from "@/lib/validations/auth";
 import { clearSession, getSession, saveTokens } from "./token-store";
 
-/** POST /v1/auth/login. `remember` picks localStorage over sessionStorage for the tokens. */
+/** POST /v1/auth/sign-in. `remember` picks localStorage over sessionStorage for the tokens. */
 export async function login({
   email,
   password,
   remember,
 }: LoginValues): Promise<ActionResult<{ name: string; hasTenant: boolean }>> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/login", { body: { email, password } }),
+    sdk.authentication.login({ loginInput: { email, password } }),
   );
   if (!result.ok) return result;
 
   saveTokens(result.data, remember);
-  // A user who registered but never finished onboarding (or left every workspace) has no
+  // A user who signed up but never finished onboarding (or left every workspace) may have no
   // tenant. The spec marks it required, so don't trust the type: check the value.
   return { ok: true, data: { name: result.data.user.name, hasTenant: Boolean(result.data.tenant) } };
 }
 
 /**
- * POST /v1/auth/register. Creates a user with no tenant yet and logs them in.
- * The tenant is created later, during onboarding.
+ * POST /v1/auth/sign-up. Creates the account as `pending_verification`: no tokens yet. The user
+ * confirms the email address (`verifyEmail`), then signs in.
  */
 export async function register({
   name,
   email,
   password,
-}: RegisterValues): Promise<ActionResult<{ name: string }>> {
+}: RegisterValues): Promise<ActionResult<{ email: string }>> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/register", { body: { name, email, password } }),
+    sdk.authentication.register({ registerInput: { name, email, password } }),
   );
   if (!result.ok) return result;
-
-  saveTokens(result.data, true);
-  return { ok: true, data: { name: result.data.user.name } };
+  return { ok: true, data: { email: result.data.email } };
 }
 
-/** POST /v1/auth/forgot-password. Always 202, whether or not the email exists. */
-export async function forgotPassword({ email }: ForgotPasswordValues): Promise<ActionResult> {
-  const result = await callApi(() => api.POST("/v1/auth/forgot-password", { body: { email } }));
+/** POST /v1/auth/verify-email. The token comes from the link in the verification email. */
+export async function verifyEmail(token: string): Promise<ActionResult> {
+  const result = await callApi(() => sdk.authentication.verifyEmail({ verifyEmailInput: { token } }));
   return result.ok ? { ok: true, data: undefined } : result;
 }
 
-/** POST /v1/auth/reset-password */
+/** POST /v1/auth/reset-password. Always 202, whether or not the email exists. */
+export async function forgotPassword({ email }: ForgotPasswordValues): Promise<ActionResult> {
+  const result = await callApi(() => sdk.forgotPassword.forgotPassword({ forgotPasswordInput: { email } }));
+  return result.ok ? { ok: true, data: undefined } : result;
+}
+
+/** PUT /v1/auth/reset-password */
 export async function resetPassword(
   token: string,
   { password }: ResetPasswordValues,
 ): Promise<ActionResult> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/reset-password", { body: { token, new_password: password } }),
+    sdk.forgotPassword.resetPassword({ resetPasswordInput: { token, newPassword: password } }),
   );
   return result.ok ? { ok: true, data: undefined } : result;
 }
@@ -68,7 +72,7 @@ export async function acceptInvite(
   { name, password }: AcceptInviteValues,
 ): Promise<ActionResult<{ name: string }>> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/accept-invite", { body: { token, name, password } }),
+    sdk.authentication.acceptInvite({ acceptInviteInput: { token, name, password } }),
   );
   if (!result.ok) return result;
 
@@ -76,15 +80,13 @@ export async function acceptInvite(
   return { ok: true, data: { name: result.data.user.name } };
 }
 
-/** POST /v1/auth/change-password (signed in). */
+/** PUT /v1/auth/password (signed in). */
 export async function changePassword({
   currentPassword,
   password,
 }: ChangePasswordValues): Promise<ActionResult> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/change-password", {
-      body: { current_password: currentPassword, new_password: password },
-    }),
+    sdk.authentication.changePassword({ changePasswordInput: { currentPassword: currentPassword, newPassword: password } }),
   );
   return result.ok ? { ok: true, data: undefined } : result;
 }
@@ -95,7 +97,7 @@ export async function changePassword({
  */
 export async function switchTenant(tenantId: string): Promise<ActionResult<{ name: string }>> {
   const result = await callApi(() =>
-    api.POST("/v1/auth/switch-tenant", { body: { tenant_id: tenantId } }),
+    sdk.tenant.switchTenant({ switchTenantInput: { tenantId: tenantId } }),
   );
   if (!result.ok) return result;
 
@@ -103,13 +105,11 @@ export async function switchTenant(tenantId: string): Promise<ActionResult<{ nam
   return { ok: true, data: { name: result.data.tenant.name } };
 }
 
-/** POST /v1/auth/logout. Idempotent; local tokens are cleared even if the call fails. */
+/**
+ * DELETE /v1/auth/sign-out. Revokes the session using the Bearer token; local tokens are
+ * cleared even if the call fails.
+ */
 export async function logout() {
-  const session = getSession();
-  if (session) {
-    await callApi(() =>
-      api.POST("/v1/auth/logout", { body: { refresh_token: session.refreshToken } }),
-    );
-  }
+  if (getSession()) await callApi(() => sdk.authentication.logout());
   clearSession("signed_out");
 }

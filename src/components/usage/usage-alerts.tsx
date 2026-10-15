@@ -1,5 +1,6 @@
 "use client";
 
+import type { UsageAlertSettings } from "@zerpto/sdk";
 import { XMarkIcon } from "@heroicons/react/16/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -13,11 +14,10 @@ import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import { updateUsageAlerts } from "@/lib/api/billing-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useUsageAlerts } from "@/lib/usage";
 
-type Settings = components["schemas"]["UsageAlertSettings"];
+type Settings = UsageAlertSettings;
 
 const sameList = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((value, index) => value === b[index]);
 
@@ -50,7 +50,7 @@ function AlertsForm({ settings }: { settings: Settings }) {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [enabled, setEnabled] = useState(settings.enabled);
-  const [thresholds, setThresholds] = useState([...settings.thresholds_percent].sort((a, b) => a - b));
+  const [thresholds, setThresholds] = useState([...settings.thresholdsPercent].sort((a, b) => a - b));
   const [recipients, setRecipients] = useState(settings.recipients);
   const [thresholdDraft, setThresholdDraft] = useState("");
   const [recipientDraft, setRecipientDraft] = useState("");
@@ -59,7 +59,7 @@ function AlertsForm({ settings }: { settings: Settings }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const original = [...settings.thresholds_percent].sort((a, b) => a - b);
+  const original = [...settings.thresholdsPercent].sort((a, b) => a - b);
   const dirty = enabled !== settings.enabled || !sameList(thresholds, original) || !sameList(recipients, settings.recipients);
   const incomplete = enabled && (thresholds.length === 0 || recipients.length === 0);
 
@@ -84,7 +84,7 @@ function AlertsForm({ settings }: { settings: Settings }) {
   async function save() {
     setSaving(true);
     setFormError(null);
-    const result = await updateUsageAlerts({ enabled, thresholds_percent: thresholds, recipients });
+    const result = await updateUsageAlerts({ enabled, thresholdsPercent: thresholds, recipients });
     setSaving(false);
     if (!result.ok) {
       setFormError(errorMessage(result));

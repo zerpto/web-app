@@ -1,5 +1,6 @@
 "use client";
 
+import type { StockLevel } from "@zerpto/sdk";
 import { ArrowTrendingUpIcon, CubeIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -8,15 +9,14 @@ import { ItemField } from "@/components/finance/item-field";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useBaseCurrency } from "@/lib/finance";
-import { today, useFormatMoney } from "@/lib/format";
+import { today, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
 import { ItemName, WarehouseName } from "./lookups";
 
-type StockLevel = components["schemas"]["StockLevel"];
 
 /** /v1/inventory/stock: quantity per item and warehouse, with the valuation total on top. */
 export function StockPage({ initialItem = "", initialWarehouse = "" }: { initialItem?: string; initialWarehouse?: string }) {
@@ -28,11 +28,9 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
   const { options } = useWarehouses();
   const list = useCursorList("/v1/inventory/stock", {
     limit: 50,
-    filters: { ...(item && { item_id: item }), ...(warehouse && { warehouse_id: warehouse }) },
+    filters: { ...(item && { itemId: item }), ...(warehouse && { warehouseId: warehouse }) },
   });
-  const valuation = $api.useQuery("get", "/v1/reports/inventory-valuation", {
-    params: { query: { as_of: today(), ...(warehouse && { warehouse_id: warehouse }) } },
-  });
+  const valuation = useApiQuery("/v1/reports/inventory-valuation", { asOf: toDate(today()), ...(warehouse && { warehouseId: warehouse }) }, (request) => sdk.reports.getInventoryValuation(request));
 
   const columns: Column<StockLevel>[] = [
     {
@@ -40,18 +38,18 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       header: t("item"),
       cell: (row) => (
         <div className="min-w-0 font-medium text-zinc-900 dark:text-white">
-          <ItemName id={row.item_id} showSku />
+          <ItemName id={row.itemId} showSku />
         </div>
       ),
     },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "sm", cell: (row) => <WarehouseName id={row.warehouse_id} /> },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "sm", cell: (row) => <WarehouseName id={row.warehouseId} /> },
     { id: "quantity", header: t("quantity"), align: "right", cell: (row) => <span className="font-medium text-zinc-900 dark:text-white">{Number(row.quantity)}</span> },
     {
       id: "cost",
       header: t("averageCost"),
       align: "right",
       hideBelow: "md",
-      cell: (row) => (row.average_cost ? formatMoney(row.average_cost, baseCurrency) : "—"),
+      cell: (row) => (row.averageCost ? formatMoney(row.averageCost, baseCurrency) : "—"),
     },
     {
       id: "value",
@@ -67,7 +65,7 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       align: "right",
       cell: (row) => (
         <Link
-          href={`/reports/stock-card?item=${encodeURIComponent(row.item_id)}&warehouse=${encodeURIComponent(row.warehouse_id)}`}
+          href={`/reports/stock-card?item=${encodeURIComponent(row.itemId)}&warehouse=${encodeURIComponent(row.warehouseId)}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
         >
           <ArrowTrendingUpIcon aria-hidden="true" className="size-4" />
@@ -115,7 +113,7 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       <DataTable
         list={list}
         columns={columns}
-        rowKey={(row) => `${row.item_id}:${row.warehouse_id}`}
+        rowKey={(row) => `${row.itemId}:${row.warehouseId}`}
         filtered={Boolean(item || warehouse)}
         empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} />}
       />

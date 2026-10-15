@@ -22,6 +22,7 @@ import { TextField } from "@/components/ui/text-field";
 import { createApPayment, createArPayment } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useAllRows } from "@/lib/api/use-cursor-list";
+import { useCurrencies } from "@/lib/currencies";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import {
   accountOptions,
@@ -35,7 +36,7 @@ import {
   useAccounts,
   useBaseCurrency,
 } from "@/lib/finance";
-import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { createPaymentSchema, PAYMENT_METHODS, type PaymentValues } from "@/lib/validations/finance";
 import { useInvoice } from "./lookups";
@@ -67,7 +68,7 @@ export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvo
       kind={kind}
       initialParty={invoice ? partyIdOf(invoice) : ""}
       initialCurrency={invoice?.currency ?? baseCurrency}
-      initialAllocations={invoice ? { [invoice.id]: invoice.amount_due } : {}}
+      initialAllocations={invoice ? { [invoice.id]: invoice.amountDue } : {}}
     />
   );
 }
@@ -94,7 +95,7 @@ function PaymentFormBody({
   const router = useRouter();
   const doc = DOCS[kind];
   const { accounts } = useAccounts();
-  const currencies = useAllRows("/v1/currencies");
+  const currencies = useCurrencies();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [allocations, setAllocations] = useState<Record<string, string>>(initialAllocations);
@@ -123,7 +124,7 @@ function PaymentFormBody({
   const currency = useWatch({ control, name: "currency" });
 
   const invoices = useAllRows(doc.invoicesPath, {
-    filters: { [kind === "ar" ? "customer_id" : "vendor_id"]: partyId } as never,
+    filters: { [kind === "ar" ? "customerId" : "vendorId"]: partyId } as never,
     enabled: Boolean(partyId),
   });
   const open = useMemo(
@@ -133,9 +134,9 @@ function PaymentFormBody({
           (invoice) =>
             (invoice.status === "posted" || invoice.status === "partially_paid") &&
             invoice.currency === currency &&
-            dec(invoice.amount_due).gt(0),
+            dec(invoice.amountDue).gt(0),
         )
-        .sort((a, b) => a.due_date.localeCompare(b.due_date)),
+        .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime()),
     [invoices.rows, currency],
   );
 
@@ -160,7 +161,7 @@ function PaymentFormBody({
     setAllocations((current) => {
       const next = { ...current };
       if (invoice.id in next) delete next[invoice.id];
-      else next[invoice.id] = invoice.amount_due;
+      else next[invoice.id] = invoice.amountDue;
       return next;
     });
     setAmountOverride(null);
@@ -172,7 +173,7 @@ function PaymentFormBody({
       const raw = allocations[invoice.id];
       return raw !== undefined && dec(raw).gt(0) ? [{ invoice, value: dec(raw) }] : [];
     });
-    const tooMuch = Object.fromEntries(applied.filter(({ invoice, value }) => value.gt(dec(invoice.amount_due))).map(({ invoice }) => [invoice.id, true]));
+    const tooMuch = Object.fromEntries(applied.filter(({ invoice, value }) => value.gt(dec(invoice.amountDue))).map(({ invoice }) => [invoice.id, true]));
     setRowErrors(tooMuch);
     if (Object.keys(tooMuch).length > 0) {
       setFormError(t("applyBody"));
@@ -193,18 +194,18 @@ function PaymentFormBody({
 
     setPending(true);
     const common = {
-      payment_date: values.paymentDate,
+      paymentDate: toDate(values.paymentDate),
       currency: values.currency,
       amount: toApiDecimal(amount),
       method: values.method,
       reference: values.reference || null,
-      bank_account_id: values.bankAccountId,
-      allocations: applied.map(({ invoice, value }) => ({ invoice_id: invoice.id, amount: toApiDecimal(value) })),
+      bankAccountId: values.bankAccountId,
+      allocations: applied.map(({ invoice, value }) => ({ invoiceId: invoice.id, amount: toApiDecimal(value) })),
     };
     const result =
       kind === "ar"
-        ? await createArPayment({ customer_id: values.partyId, ...common }, idempotencyKey)
-        : await createApPayment({ vendor_id: values.partyId, ...common }, idempotencyKey);
+        ? await createArPayment({ customerId: values.partyId, ...common }, idempotencyKey)
+        : await createApPayment({ vendorId: values.partyId, ...common }, idempotencyKey);
     setPending(false);
 
     if (!result.ok) {
@@ -354,7 +355,7 @@ function PaymentFormBody({
                       {isOverdue(invoice, today()) && <Badge tone="warning">{td("overdue")}</Badge>}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {t("due")} {formatDay(invoice.due_date)} · {t("owed")} {formatMoney(invoice.amount_due, invoice.currency)}
+                      {t("due")} {formatDay(invoice.dueDate)} · {t("owed")} {formatMoney(invoice.amountDue, invoice.currency)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -378,7 +379,7 @@ function PaymentFormBody({
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setAllocations((current) => ({ ...current, [invoice.id]: invoice.amount_due }));
+                        setAllocations((current) => ({ ...current, [invoice.id]: invoice.amountDue }));
                         setAmountOverride(null);
                       }}
                     >

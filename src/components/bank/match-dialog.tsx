@@ -1,5 +1,6 @@
 "use client";
 
+import type { BankReconciliationReport } from "@zerpto/sdk";
 import { LinkIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -15,14 +16,13 @@ import { ComboboxField } from "@/components/ui/combobox-field";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { matchStatementLine } from "@/lib/api/operations-api";
-import type { components } from "@/lib/api/schema";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountOptions, dec, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import type { BankMatchTarget, StatementLine } from "@/lib/bank";
 
-export type BookItem = components["schemas"]["BankReconciliationReport"]["unreconciled_book_items"][number];
+export type BookItem = BankReconciliationReport["unreconciledBookItems"][number];
 const itemKey = (item: BookItem) => `${item.type}:${item.id}`;
 
 /**
@@ -64,7 +64,7 @@ export function MatchDialog({
       [...items].sort((a, b) => {
         const exact = (item: BookItem) => (dec(item.amount).abs().equals(lineAmount.abs()) ? 0 : 1);
         if (exact(a) !== exact(b)) return exact(a) - exact(b);
-        const gap = (item: BookItem) => Math.abs(Date.parse(item.date) - Date.parse(line.date));
+        const gap = (item: BookItem) => Math.abs(item.date.getTime() - line.date.getTime());
         return gap(a) - gap(b);
       }),
     [items, lineAmount, line.date],
@@ -97,7 +97,7 @@ export function MatchDialog({
     if (needsAdjustment) {
       targets.push({
         type: "adjustment",
-        account_id: accountId,
+        accountId: accountId,
         amount: picked.length === 0 ? undefined : remaining.toFixed(2),
       });
     }

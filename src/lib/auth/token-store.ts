@@ -1,7 +1,6 @@
+import type { TokenPair } from "@zerpto/sdk";
 import { useMemo, useSyncExternalStore } from "react";
-import type { components } from "@/lib/api/schema";
 
-type TokenPair = components["schemas"]["TokenPair"];
 
 export type Session = {
   accessToken: string;
@@ -55,9 +54,9 @@ export function getSession(): Session | null {
 export function saveTokens(tokens: TokenPair, persist?: boolean) {
   const keep = persist ?? localStorage.getItem(KEY) !== null;
   const session: Session = {
-    accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token,
-    expiresAt: Date.now() + tokens.expires_in * 1000,
+    accessToken: tokens.accessToken,
+    refreshToken: tokens.refreshToken,
+    expiresAt: Date.now() + tokens.expiresIn * 1000,
   };
 
   (keep ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(session));

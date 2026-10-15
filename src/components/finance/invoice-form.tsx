@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrencies } from "@/lib/currencies";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -22,7 +23,6 @@ import {
   updateArInvoice,
 } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import {
   DOCS,
@@ -118,7 +118,7 @@ function InvoiceFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const doc = DOCS[kind];
-  const currencies = useAllRows("/v1/currencies");
+  const currencies = useCurrencies();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createInvoiceSchema(tv), [tv]);

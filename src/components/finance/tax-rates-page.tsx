@@ -1,5 +1,6 @@
 "use client";
 
+import type { TaxRate } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArchiveBoxIcon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,6 @@ import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { archiveTaxRate, createTaxRate, updateTaxRate } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
@@ -32,7 +32,6 @@ import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { createTaxRateSchema, emptyTaxRate, taxRateToBody, type TaxRateValues } from "@/lib/validations/finance";
 import { ActiveBadge } from "./status-badges";
 
-type TaxRate = components["schemas"]["TaxRate"];
 type StatusFilter = "active" | "archived" | "all";
 
 /** /v1/tax-rates: list, search, create, edit, archive. */
@@ -81,7 +80,7 @@ export function TaxRatesPage() {
       header: t("account"),
       hideBelow: "lg",
       cell: (rate) => {
-        const account = accounts.get(rate.account_id);
+        const account = accounts.get(rate.accountId);
         return <span className="text-zinc-600 dark:text-zinc-300">{account ? accountLabel(account) : "—"}</span>;
       },
     },
@@ -163,7 +162,7 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: rate
-      ? { code: rate.code, name: rate.name, rate: ratePercent(rate.rate).toString(), type: rate.type, accountId: rate.account_id }
+      ? { code: rate.code, name: rate.name, rate: ratePercent(rate.rate).toString(), type: rate.type, accountId: rate.accountId }
       : emptyTaxRate,
   });
 

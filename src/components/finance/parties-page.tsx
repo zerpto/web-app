@@ -1,5 +1,6 @@
 "use client";
 
+import type { BusinessPartner } from "@zerpto/sdk";
 import { ArchiveBoxIcon, DocumentPlusIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -19,14 +20,13 @@ import {
   archiveVendor,
 } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { ActiveBadge } from "./status-badges";
 
-type Party = components["schemas"]["Customer"] | components["schemas"]["Vendor"];
+type Party = BusinessPartner;
 type StatusFilter = "active" | "archived" | "all";
 
 const PAGE_SIZE = 25;
@@ -83,7 +83,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
       hideBelow: "lg",
       cell: (party) => (
         <span className="text-zinc-600 dark:text-zinc-300">
-          {t("termsDays", { days: party.payment_terms_days ?? 0 })}
+          {t("termsDays", { days: party.paymentTermsDays ?? 0 })}
         </span>
       ),
     },

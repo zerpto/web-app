@@ -11,10 +11,11 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { Stat } from "@/components/ui/stat";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { ASSET_STATUSES, type Asset, type AssetStatus, depreciationPercent, useAssetCategories } from "@/lib/assets";
-import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { AssetStatusBadge, DepreciationBar } from "./status-badges";
 
 /** /v1/assets: the fixed-asset register with its totals. */
@@ -30,9 +31,9 @@ export function AssetsPage() {
   const noCategories = categories.isComplete && categories.categories.length === 0;
 
   const list = useCursorList("/v1/assets", {
-    filters: { ...(status !== "all" && { status }), ...(category && { category_id: category }) },
+    filters: { ...(status !== "all" && { status }), ...(category && { categoryId: category }) },
   });
-  const totals = $api.useQuery("get", "/v1/reports/asset-register", { params: { query: { as_of: today() } } });
+  const totals = useApiQuery("/v1/reports/asset-register", { asOf: toDate(today()) }, (request) => sdk.reports.getAssetRegister(request));
 
   const columns: Column<Asset>[] = [
     {
@@ -57,15 +58,15 @@ export function AssetsPage() {
       id: "category",
       header: t("category"),
       hideBelow: "lg",
-      cell: (asset) => <span className="text-zinc-600 dark:text-zinc-300">{categories.byId.get(asset.category_id)?.name ?? "—"}</span>,
+      cell: (asset) => <span className="text-zinc-600 dark:text-zinc-300">{categories.byId.get(asset.categoryId)?.name ?? "—"}</span>,
     },
-    { id: "acquired", header: t("acquired"), hideBelow: "xl", cell: (asset) => formatDay(asset.acquisition_date) },
+    { id: "acquired", header: t("acquired"), hideBelow: "xl", cell: (asset) => formatDay(asset.acquisitionDate) },
     {
       id: "cost",
       header: t("cost"),
       align: "right",
       hideBelow: "md",
-      cell: (asset) => formatMoney(asset.acquisition_cost, asset.currency),
+      cell: (asset) => formatMoney(asset.acquisitionCost, asset.currency),
     },
     {
       id: "book",
@@ -73,7 +74,7 @@ export function AssetsPage() {
       align: "right",
       cell: (asset) => (
         <div className="ml-auto w-32">
-          <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(asset.net_book_value, asset.currency)}</p>
+          <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(asset.netBookValue, asset.currency)}</p>
           <div className="mt-1.5">
             <DepreciationBar percent={depreciationPercent(asset)} label={t("depreciatedBar")} />
           </div>
@@ -112,15 +113,15 @@ export function AssetsPage() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           label={t("cost")}
-          value={totals.data ? formatMoney(totals.data.total_cost, totals.data.currency) : "…"}
+          value={totals.data ? formatMoney(totals.data.totalCost, totals.data.currency) : "…"}
         />
         <Stat
           label={t("accumulated")}
-          value={totals.data ? formatMoney(totals.data.total_accumulated_depreciation, totals.data.currency) : "…"}
+          value={totals.data ? formatMoney(totals.data.totalAccumulatedDepreciation, totals.data.currency) : "…"}
         />
         <Stat
           label={t("bookValue")}
-          value={totals.data ? formatMoney(totals.data.total_net_book_value, totals.data.currency) : "…"}
+          value={totals.data ? formatMoney(totals.data.totalNetBookValue, totals.data.currency) : "…"}
           note={t("bookValueNote")}
         />
       </div>

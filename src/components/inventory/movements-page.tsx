@@ -1,5 +1,6 @@
 "use client";
 
+import type { StockMovement } from "@zerpto/sdk";
 import { ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
@@ -12,14 +13,13 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useBaseCurrency } from "@/lib/finance";
-import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
 import { ItemName, WarehouseName } from "./lookups";
 
-type Movement = components["schemas"]["StockMovement"];
+type Movement = StockMovement;
 const TYPES: Movement["type"][] = ["receipt", "delivery", "adjustment", "transfer_in", "transfer_out"];
 
 /** Where a movement's source document is listed. */
@@ -48,10 +48,10 @@ export function MovementsPage() {
     limit: 50,
     filters: {
       ...(type !== "all" && { type }),
-      ...(item && { item_id: item }),
-      ...(warehouse && { warehouse_id: warehouse }),
-      ...(from && { date_from: from }),
-      ...(to && { date_to: to }),
+      ...(item && { itemId: item }),
+      ...(warehouse && { warehouseId: warehouse }),
+      ...(from && { dateFrom: toDate(from) }),
+      ...(to && { dateTo: toDate(to) }),
     },
   });
 
@@ -61,12 +61,12 @@ export function MovementsPage() {
       header: t("item"),
       cell: (row) => (
         <div className="min-w-0 font-medium text-zinc-900 dark:text-white">
-          <ItemName id={row.item_id} showSku />
+          <ItemName id={row.itemId} showSku />
         </div>
       ),
     },
     { id: "date", header: t("date"), hideBelow: "sm", cell: (row) => formatDay(row.date) },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (row) => <WarehouseName id={row.warehouse_id} /> },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (row) => <WarehouseName id={row.warehouseId} /> },
     { id: "type", header: t("type"), hideBelow: "md", cell: (row) => <Badge>{t(`types.${row.type}`)}</Badge> },
     {
       id: "quantity",
@@ -87,26 +87,26 @@ export function MovementsPage() {
       header: t("running"),
       align: "right",
       hideBelow: "md",
-      cell: (row) => (row.running_quantity ? format.number(Number(row.running_quantity)) : "—"),
+      cell: (row) => (row.runningQuantity ? format.number(Number(row.runningQuantity)) : "—"),
     },
     {
       id: "cost",
       header: t("unitCost"),
       align: "right",
       hideBelow: "xl",
-      cell: (row) => (row.unit_cost ? formatMoney(row.unit_cost, baseCurrency) : "—"),
+      cell: (row) => (row.unitCost ? formatMoney(row.unitCost, baseCurrency) : "—"),
     },
     {
       id: "source",
       header: t("source"),
       hideBelow: "lg",
       cell: (row) =>
-        row.source_type ? (
+        row.sourceType ? (
           <Link
-            href={MOVEMENT_SOURCE_HREF[row.source_type]}
+            href={MOVEMENT_SOURCE_HREF[row.sourceType]}
             className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
           >
-            {t(`sources.${row.source_type}`)}
+            {t(`sources.${row.sourceType}`)}
           </Link>
         ) : (
           "—"

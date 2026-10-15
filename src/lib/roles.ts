@@ -1,10 +1,10 @@
+import type { Permission } from "@zerpto/sdk";
+export type { Role, Permission } from "@zerpto/sdk";
 import { useMemo } from "react";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 
-export type Role = components["schemas"]["Role"];
-export type Permission = components["schemas"]["Permission"];
 
 /** Every role of the workspace (system roles and custom ones), all pages. */
 export function useRoles() {
@@ -14,7 +14,7 @@ export function useRoles() {
 
 /** The permission catalogue (not paginated), grouped by module. */
 export function usePermissionCatalog() {
-  const query = $api.useQuery("get", "/v1/permissions", {}, { staleTime: 5 * 60_000 });
+  const query = useApiQuery("/v1/permissions", {}, () => sdk.roles.listPermissions(), { staleTime: 5 * 60_000 });
   const permissions = useMemo(() => query.data?.data ?? [], [query.data]);
   const modules = useMemo(() => {
     const byModule = new Map<string, Permission[]>();
@@ -28,6 +28,6 @@ export function usePermissionCatalog() {
 
 /** What the signed-in user holds; they can only hand out permissions from this set. */
 export function useMyPermissions() {
-  const me = $api.useQuery("get", "/v1/auth/me");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   return useMemo(() => new Set(me.data?.permissions ?? []), [me.data]);
 }

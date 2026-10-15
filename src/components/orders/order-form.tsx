@@ -26,10 +26,10 @@ import {
   updateQuotation,
   updateSalesOrder,
 } from "@/lib/api/operations-api";
-import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useBaseCurrency } from "@/lib/finance";
-import { today } from "@/lib/format";
+import { useCurrencies } from "@/lib/currencies";
+import { today, toDateInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   type AnyOrder,
@@ -97,8 +97,8 @@ export function OrderForm({
     ? orderToValues({
         ...order,
         partyId: orderPartyId(order),
-        date: orderDate(order),
-        secondDate: orderSecondDate(order),
+        date: toDateInput(orderDate(order)),
+        secondDate: orderSecondDate(order) ? toDateInput(orderSecondDate(order)!) : "",
       })
     : { partyId: presetParty, date: today(), secondDate: "", currency: baseCurrency, notes: "", lines: [{ ...blankInvoiceLine }] };
 
@@ -124,7 +124,7 @@ function OrderFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const config = ORDERS[kind];
-  const currencies = useAllRows("/v1/currencies");
+  const currencies = useCurrencies();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createOrderSchema(tv), [tv]);

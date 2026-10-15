@@ -1,10 +1,9 @@
-import { api } from "./client";
+import type { CheckoutInput, SubscribeInput, SubscriptionUpdate, UsageAlertSettingsUpdate } from "@zerpto/sdk";
 import { callApi } from "./result";
-import type { components } from "./schema";
+import { sdk } from "./sdk";
 
-type Schemas = components["schemas"];
-export type BillingCycle = Schemas["SubscribeInput"]["billing_cycle"];
-export type PaymentMethod = NonNullable<Schemas["CheckoutInput"]["payment_method"]>;
+export type BillingCycle = SubscribeInput["billingCycle"];
+export type PaymentMethod = NonNullable<CheckoutInput["paymentMethod"]>;
 
 /** POST /v1/billing/subscription. Creates the subscription and its first (open) invoice. */
 export function subscribe(
@@ -12,25 +11,21 @@ export function subscribe(
   idempotencyKey: string,
 ) {
   return callApi(() =>
-    api.POST("/v1/billing/subscription", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: { plan: body.plan, billing_cycle: body.billingCycle, seats: body.seats },
+    sdk.billing.createSubscription({
+      idempotencyKey: idempotencyKey,
+      subscribeInput: { plan: body.plan, billingCycle: body.billingCycle, seats: body.seats },
     }),
   );
 }
 
 /** PATCH /v1/billing/subscription. Only the fields passed are changed. */
-export function updateSubscription(body: Schemas["SubscriptionUpdate"]) {
-  return callApi(() => api.PATCH("/v1/billing/subscription", { body }));
+export function updateSubscription(body: SubscriptionUpdate) {
+  return callApi(() => sdk.billing.updateSubscription({ subscriptionUpdate: body }));
 }
 
 /** POST /v1/billing/subscription/cancel. Access continues until `current_period_end`. */
 export function cancelSubscription(idempotencyKey: string) {
-  return callApi(() =>
-    api.POST("/v1/billing/subscription/cancel", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-    }),
-  );
+  return callApi(() => sdk.billing.cancelSubscription({ idempotencyKey: idempotencyKey }));
 }
 
 /**
@@ -44,13 +39,13 @@ export function createCheckout(
 ) {
   const returnUrl = `${window.location.origin}/settings/billing/invoices/${encodeURIComponent(invoiceId)}`;
   return callApi(() =>
-    api.POST("/v1/billing/checkout", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: {
-        invoice_id: invoiceId,
-        payment_method: paymentMethod,
-        success_url: `${returnUrl}?checkout=success`,
-        failure_url: `${returnUrl}?checkout=failed`,
+    sdk.billing.createCheckout({
+      idempotencyKey: idempotencyKey,
+      checkoutInput: {
+        invoiceId: invoiceId,
+        paymentMethod: paymentMethod,
+        successUrl: `${returnUrl}?checkout=success`,
+        failureUrl: `${returnUrl}?checkout=failed`,
       },
     }),
   );
@@ -62,7 +57,7 @@ export function createCheckout(
  */
 export async function findOpenInvoice() {
   const result = await callApi(() =>
-    api.GET("/v1/billing/invoices", { params: { query: { limit: 10 } } }),
+    sdk.billing.listBillingInvoices({ perPage: 10 }),
   );
   if (!result.ok) return null;
   return result.data.data.find((invoice) => invoice.status === "open") ?? null;
@@ -84,14 +79,14 @@ export function isSafePaymentUrl(url: string) {
 /** POST /v1/billing/api-plan. Upgrades apply now; downgrades at the end of the period. */
 export function changeApiPlan(planId: string, idempotencyKey: string) {
   return callApi(() =>
-    api.POST("/v1/billing/api-plan", {
-      params: { header: { "Idempotency-Key": idempotencyKey } },
-      body: { plan_id: planId },
+    sdk.billing.changeApiPlan({
+      idempotencyKey: idempotencyKey,
+      apiPlanChangeInput: { planId: planId },
     }),
   );
 }
 
 /** PATCH /v1/billing/usage-alerts. Only the fields passed are changed. */
-export function updateUsageAlerts(body: Schemas["UsageAlertSettingsUpdate"]) {
-  return callApi(() => api.PATCH("/v1/billing/usage-alerts", { body }));
+export function updateUsageAlerts(body: UsageAlertSettingsUpdate) {
+  return callApi(() => sdk.billing.updateUsageAlerts({ usageAlertSettingsUpdate: body }));
 }

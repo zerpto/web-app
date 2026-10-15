@@ -1,5 +1,7 @@
 "use client";
 
+import type { BillingInvoice, BillingPayment, Plan, Subscription } from "@zerpto/sdk";
+export type { Subscription, Plan, BillingInvoice } from "@zerpto/sdk";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
   ArrowsRightLeftIcon,
@@ -12,14 +14,10 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import type { PaymentMethod } from "@/lib/api/billing-api";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { sortPlans } from "@/lib/billing";
 
-type Schemas = components["schemas"];
-export type Subscription = Schemas["Subscription"];
-export type Plan = Schemas["Plan"];
-export type BillingInvoice = Schemas["BillingInvoice"];
 
 export const BILLING_PATH = "/settings/billing";
 export const SUBSCRIPTION_KEY = ["get", "/v1/billing/subscription"];
@@ -35,7 +33,7 @@ function isNotFound(error: unknown) {
  * as is a `canceled` one, so the plan picker offers a fresh subscribe.
  */
 export function useSubscription() {
-  const query = $api.useQuery("get", "/v1/billing/subscription", {}, {
+  const query = useApiQuery("/v1/billing/subscription", {}, () => sdk.billing.getSubscription(), {
     retry: (count, error) => !isNotFound(error) && count < 1,
   });
   const none = isNotFound(query.error);
@@ -51,7 +49,7 @@ export function useSubscription() {
 
 /** GET /v1/plans (public). Few plans, so the first page is all of them. */
 export function usePlans() {
-  const query = $api.useQuery("get", "/v1/plans", {}, { staleTime: 10 * 60_000 });
+  const query = useApiQuery("/v1/plans", {}, () => sdk.plans.listPlans(), { staleTime: 10 * 60_000 });
   return { ...query, plans: query.data ? sortPlans(query.data.data) : [] };
 }
 
@@ -71,7 +69,7 @@ export function InvoiceStatusBadge({ status }: { status: BillingInvoice["status"
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
-export function PaymentStatusBadge({ status }: { status: Schemas["BillingPayment"]["status"] }) {
+export function PaymentStatusBadge({ status }: { status: BillingPayment["status"] }) {
   const t = useTranslations("billing.paymentStatus");
   const tone = { pending: "neutral", paid: "success", expired: "neutral", failed: "warning" } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;

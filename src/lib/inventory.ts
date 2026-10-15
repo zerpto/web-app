@@ -1,8 +1,8 @@
+
+export type { Warehouse } from "@zerpto/sdk";
 import { useMemo } from "react";
-import type { components } from "@/lib/api/schema";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 
-export type Warehouse = components["schemas"]["Warehouse"];
 
 /** All warehouses (a short list), cached for selects and name lookups. */
 export function useWarehouses() {

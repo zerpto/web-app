@@ -24,7 +24,7 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
   const td = useTranslations("documents");
 
   const list = useCursorList(doc.paymentsPath, {
-    filters: (party ? { [kind === "ar" ? "customer_id" : "vendor_id"]: party } : {}) as never,
+    filters: (party ? { [kind === "ar" ? "customerId" : "vendorId"]: party } : {}) as never,
   });
 
   const columns: Column<AnyPayment>[] = [
@@ -37,7 +37,7 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
             href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`}
             className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
           >
-            {formatDay(payment.payment_date)}
+            {formatDay(payment.paymentDate)}
           </Link>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             <PartyName kind={kind} id={partyIdOf(payment)} />

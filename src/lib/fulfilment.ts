@@ -1,12 +1,10 @@
-import type { components } from "@/lib/api/schema";
+import type { Delivery, GoodsReceipt } from "@zerpto/sdk";
+export type { GoodsReceipt, Delivery } from "@zerpto/sdk";
 import { postDelivery, postGoodsReceipt } from "@/lib/api/operations-api";
 import type { ActionResult } from "@/lib/api/result";
 import type { DocKind } from "@/lib/finance";
 import type { OrderKind } from "@/lib/orders";
 
-type S = components["schemas"];
-export type GoodsReceipt = S["GoodsReceipt"];
-export type Delivery = S["Delivery"];
 export type FulfilmentDoc = GoodsReceipt | Delivery;
 export type FulfilmentKind = "receipt" | "delivery";
 
@@ -16,7 +14,7 @@ export const FULFIL = {
     path: "/v1/purchasing/receipts",
     href: "/purchases/receipts",
     orderKind: "purchase_order",
-    orderParam: "purchase_order_id",
+    orderParam: "purchaseOrderId",
     party: "ap",
     post: postGoodsReceipt,
     /** Order statuses that can still take a receipt / delivery. */
@@ -26,7 +24,7 @@ export const FULFIL = {
     path: "/v1/sales/deliveries",
     href: "/sales/deliveries",
     orderKind: "sales_order",
-    orderParam: "sales_order_id",
+    orderParam: "salesOrderId",
     party: "ar",
     post: postDelivery,
     openStatuses: ["confirmed", "partially_delivered"],
@@ -45,13 +43,13 @@ export const FULFIL = {
 >;
 
 export function fulfilOrderId(doc: FulfilmentDoc) {
-  return "purchase_order_id" in doc ? doc.purchase_order_id : doc.sales_order_id;
+  return "purchaseOrderId" in doc ? doc.purchaseOrderId : doc.salesOrderId;
 }
 
 export function fulfilDate(doc: FulfilmentDoc) {
-  return "received_date" in doc ? doc.received_date : doc.delivery_date;
+  return "receivedDate" in doc ? doc.receivedDate : doc.deliveryDate;
 }
 
 export function fulfilLineRef(line: FulfilmentDoc["lines"][number]) {
-  return "po_line_id" in line ? line.po_line_id : line.so_line_id;
+  return "poLineId" in line ? line.poLineId : line.soLineId;
 }

@@ -15,22 +15,33 @@ import { ComboboxField } from "@/components/ui/combobox-field";
 import { Card, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
+import Link from "next/link";
+import { OrderStatusBadge } from "@/components/orders/status-badges";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { createDelivery, createGoodsReceipt } from "@/lib/api/operations-api";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { today, useFormatMoney } from "@/lib/format";
+import { today, useFormatMoney, useFormatDay, toDate } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { FULFIL, type FulfilmentKind } from "@/lib/fulfilment";
 import { useWarehouses } from "@/lib/inventory";
-import { orderPartyId, ORDERS, type PurchaseOrder, remaining, type SalesOrder, useOrder } from "@/lib/orders";
+import {
+  orderDate,
+  orderPartyId,
+  ORDERS,
+  orderSecondDate,
+  type PurchaseOrder,
+  remaining,
+  type SalesOrder,
+  useOrder,
+} from "@/lib/orders";
 
 type OrderLine = (PurchaseOrder | SalesOrder)["lines"][number] & {
-  received_quantity?: string;
-  delivered_quantity?: string;
+  receivedQuantity?: string;
+  deliveredQuantity?: string;
 };
 
-const handled = (line: OrderLine) => line.received_quantity ?? line.delivered_quantity;
+const handled = (line: OrderLine) => line.receivedQuantity ?? line.deliveredQuantity;
 
 /** New goods receipt (against a purchase order) or delivery (against a sales order). */
 export function FulfilmentForm({ kind, presetOrder = "" }: { kind: FulfilmentKind; presetOrder?: string }) {
@@ -60,23 +71,27 @@ export function FulfilmentForm({ kind, presetOrder = "" }: { kind: FulfilmentKin
       <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
 
-      <Card className="grid gap-5 p-6 sm:grid-cols-2">
-        <ComboboxField
-          label={t(`order.${kind}`)}
-          value={orderId}
-          onChange={setOrderId}
-          options={options}
-          selected={selected}
-          placeholder={t(`pickOrder.${kind}`)}
-          emptyText={t(`noOpenOrders.${kind}`)}
-          loading={first.isPending || second.isPending}
-        />
-        {order.data && (
-          <div className="self-end text-sm text-zinc-600 dark:text-zinc-400">
-            <PartyName kind={config.party} id={orderPartyId(order.data)} />
-          </div>
-        )}
-      </Card>
+      {presetOrder ? (
+        <OrderSummary kind={kind} orderId={presetOrder} order={order.data} />
+      ) : (
+        <Card className="grid gap-5 p-6 sm:grid-cols-2">
+          <ComboboxField
+            label={t(`order.${kind}`)}
+            value={orderId}
+            onChange={setOrderId}
+            options={options}
+            selected={selected}
+            placeholder={t(`pickOrder.${kind}`)}
+            emptyText={t(`noOpenOrders.${kind}`)}
+            loading={first.isPending || second.isPending}
+          />
+          {order.data && (
+            <div className="self-end text-sm text-zinc-600 dark:text-zinc-400">
+              <PartyName kind={config.party} id={orderPartyId(order.data)} />
+            </div>
+          )}
+        </Card>
+      )}
 
       {orderId && order.isError && (
         <Card>
@@ -96,7 +111,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
   const router = useRouter();
   const config = FULFIL[kind];
   const { options: warehouseOptions, isPending: warehousesPending } = useWarehouses();
-  const stocked = lines.filter((line) => line.item_id);
+  const stocked = lines.filter((line) => line.itemId);
   const [quantities, setQuantities] = useState<Record<string, string>>(() =>
     Object.fromEntries(stocked.map((line) => [line.id, String(remaining(line.quantity, handled(line)))])),
   );
@@ -108,8 +123,8 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
   const [showErrors, setShowErrors] = useState(false);
 
   // Default to the first item's own warehouse, else the first active one.
-  const firstItem = useItem(stocked[0]?.item_id ?? undefined);
-  const itemDefault = warehouseOptions.find((o) => o.value === firstItem.data?.default_warehouse_id)?.value;
+  const firstItem = useItem(stocked[0]?.itemId ?? undefined);
+  const itemDefault = warehouseOptions.find((o) => o.value === firstItem.data?.defaultWarehouseId)?.value;
   const warehouseId = warehouse || itemDefault || warehouseOptions[0]?.value || "";
 
   const problems = stocked.map((line) => {
@@ -128,17 +143,27 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
     if (!valid) return;
     setPending(true);
     setError(null);
-    const body = {
-      warehouse_id: warehouseId,
-      lines: entered.map((line) => ({
-        [kind === "receipt" ? "po_line_id" : "so_line_id"]: line.id,
-        quantity: new Decimal((quantities[line.id] ?? "0").replace(",", ".")).toFixed(),
-      })),
-    };
+    const quantityOf = (id: string) => new Decimal((quantities[id] ?? "0").replace(",", ".")).toFixed();
     const result =
       kind === "receipt"
-        ? await createGoodsReceipt({ ...body, purchase_order_id: orderId, received_date: date } as never, key)
-        : await createDelivery({ ...body, sales_order_id: orderId, delivery_date: date } as never, key);
+        ? await createGoodsReceipt(
+            {
+              warehouseId,
+              purchaseOrderId: orderId,
+              receivedDate: toDate(date),
+              lines: entered.map((line) => ({ poLineId: line.id, quantity: quantityOf(line.id) })),
+            },
+            key,
+          )
+        : await createDelivery(
+            {
+              warehouseId,
+              salesOrderId: orderId,
+              deliveryDate: toDate(date),
+              lines: entered.map((line) => ({ soLineId: line.id, quantity: quantityOf(line.id) })),
+            },
+            key,
+          );
     setPending(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
@@ -185,7 +210,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
                   <tr key={line.id}>
                     <td className="px-4 py-3 sm:px-6">
                       <p className="font-medium text-zinc-900 dark:text-white">
-                        <ItemName id={line.item_id as string} />
+                        <ItemName id={line.itemId as string} />
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>
                     </td>
@@ -224,5 +249,59 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
         </div>
       </div>
     </>
+  );
+}
+
+/** Read-only details of the order this document is created from. */
+function OrderSummary({
+  kind,
+  orderId,
+  order,
+}: {
+  kind: FulfilmentKind;
+  orderId: string;
+  order: ReturnType<typeof useOrder>["data"];
+}) {
+  const t = useTranslations("fulfilment");
+  const formatMoney = useFormatMoney();
+  const config = FULFIL[kind];
+  const formatDay = useFormatDay();
+  const day = (value?: Date | string | null) => (value ? formatDay(value) : "—");
+
+  return (
+    <Card className="p-6">
+      <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+        <Fact label={t(`order.${kind}`)}>
+          {order ? (
+            <Link
+              href={`${ORDERS[config.orderKind].href}/${encodeURIComponent(orderId)}`}
+              className="font-medium text-brand-700 hover:underline dark:text-brand-400"
+            >
+              {order.number}
+            </Link>
+          ) : (
+            "…"
+          )}
+        </Fact>
+        <Fact label={t(`party.${kind}`)}>{order ? <PartyName kind={config.party} id={orderPartyId(order)} /> : "…"}</Fact>
+        <Fact label={t("orderDate")}>{order ? day(orderDate(order)) : "…"}</Fact>
+        <Fact label={t(`secondDate.${kind}`)}>{order ? day(orderSecondDate(order)) : "…"}</Fact>
+        <Fact label={t("orderTotal")}>{order ? formatMoney(order.total, order.currency) : "…"}</Fact>
+      </dl>
+      {order && (
+        <div className="mt-4">
+          <OrderStatusBadge status={order.status as never} />
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-0.5 text-zinc-900 dark:text-white">{children}</dd>
+    </div>
   );
 }

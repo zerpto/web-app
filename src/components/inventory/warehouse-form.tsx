@@ -14,7 +14,8 @@ import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/p
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createWarehouse, updateWarehouse } from "@/lib/api/operations-api";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
@@ -29,12 +30,7 @@ import {
 /** Create (no id) or edit a warehouse on its own page. */
 export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   const t = useTranslations("warehouses");
-  const existing = $api.useQuery(
-    "get",
-    "/v1/inventory/warehouses/{id}",
-    { params: { path: { id: warehouseId ?? "" } } },
-    { enabled: Boolean(warehouseId) },
-  );
+  const existing = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId ?? "" }, (request) => sdk.inventory.getWarehouse(request), { enabled: Boolean(warehouseId) });
 
   if (warehouseId && existing.isPending) {
     return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;

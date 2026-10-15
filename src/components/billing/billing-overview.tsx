@@ -43,7 +43,7 @@ import {
 
 const PAGE_SIZE = 10;
 /** Date-only API values (`YYYY-MM-DD`) are UTC midnight; format them in UTC so they don't shift. */
-const DAY = { dateStyle: "medium", timeZone: "UTC" } as const;
+const DAY = { dateStyle: "medium" } as const;
 
 /** Settings › Billing: plan summary, unpaid invoice, invoice and payment history. */
 export function BillingOverview() {
@@ -103,14 +103,14 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
   const [cancelling, setCancelling] = useState(false);
 
   const plan = plans.find((p) => p.id === subscription.plan);
-  const cycle = subscription.billing_cycle ?? "monthly";
+  const cycle = subscription.billingCycle ?? "monthly";
   const price = plan && priceFor(plan, cycle);
   const estimate = plan && price ? estimateTotal(plan, price, subscription.seats) : null;
-  const periodEnd = format.dateTime(new Date(subscription.current_period_end), DAY);
-  const trialEnd = subscription.trial_ends_at ? new Date(subscription.trial_ends_at) : null;
+  const periodEnd = format.dateTime(new Date(subscription.currentPeriodEnd), DAY);
+  const trialEnd = subscription.trialEndsAt ? new Date(subscription.trialEndsAt) : null;
 
   let timeline: React.ReactNode;
-  if (subscription.cancel_at_period_end) timeline = t("plan.endsOn", { date: periodEnd });
+  if (subscription.cancelAtPeriodEnd) timeline = t("plan.endsOn", { date: periodEnd });
   else if (subscription.status === "trialing" && trialEnd)
     timeline = t("plan.trialEnds", {
       relative: format.relativeTime(trialEnd, now),
@@ -162,7 +162,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
           )}
         </div>
 
-        {subscription.cancel_at_period_end && (
+        {subscription.cancelAtPeriodEnd && (
           <Alert tone="info" className="mt-6">
             {t("plan.cancelScheduled", { date: periodEnd })}
           </Alert>
@@ -174,8 +174,8 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
             {plan && (
               <span className="mt-0.5 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
                 {t("plan.seatsBreakdown", {
-                  included: Math.min(plan.included_seats, subscription.seats),
-                  extra: Math.max(0, subscription.seats - plan.included_seats),
+                  included: Math.min(plan.includedSeats, subscription.seats),
+                  extra: Math.max(0, subscription.seats - plan.includedSeats),
                 })}
               </span>
             )}
@@ -187,10 +187,10 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
                 aria-hidden="true"
                 className={clsx(
                   "size-2 rounded-full",
-                  subscription.api_addon ? "bg-accent-500" : "bg-zinc-300 dark:bg-zinc-600",
+                  subscription.apiAddon ? "bg-accent-500" : "bg-zinc-300 dark:bg-zinc-600",
                 )}
               />
-              {subscription.api_addon ? t("plan.on") : t("plan.off")}
+              {subscription.apiAddon ? t("plan.on") : t("plan.off")}
             </span>
           </Stat>
         </dl>
@@ -206,7 +206,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
             {t("manage.open")}
           </Button>
         </div>
-        {!subscription.cancel_at_period_end && (
+        {!subscription.cancelAtPeriodEnd && (
           <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
             {t("cancel.open")}
           </Button>
@@ -251,7 +251,7 @@ function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
           description={
             ended
               ? t("none.endedBody", {
-                  date: format.dateTime(new Date(ended.current_period_end), DAY),
+                  date: format.dateTime(new Date(ended.currentPeriodEnd), DAY),
                 })
               : t("none.body")
           }
@@ -444,9 +444,9 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
                           </Button>
                         </span>
                       )}
-                      {invoice.pdf_url && (
+                      {invoice.pdfUrl && (
                         <a
-                          href={invoice.pdf_url}
+                          href={invoice.pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={t("invoice.downloadFor", { number: invoice.number })}
@@ -501,7 +501,7 @@ function PaymentsTable() {
               {rows.map((payment) => (
                 <tr key={payment.id}>
                   <td className="px-4 py-4 sm:px-6 text-zinc-900 dark:text-white">
-                    {format.dateTime(new Date(payment.paid_at ?? payment.created_at), {
+                    {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
@@ -520,7 +520,7 @@ function PaymentsTable() {
                   </td>
                   <td className="hidden px-4 py-4 sm:px-6 text-right sm:table-cell">
                     <Link
-                      href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoice_id)}`}
+                      href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
                       className="text-sm font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-400"
                     >
                       {t("history.viewInvoice")}

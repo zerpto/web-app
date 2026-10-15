@@ -1,5 +1,6 @@
 "use client";
 
+import type { User } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
@@ -28,10 +29,10 @@ import { CheckboxField } from "@/components/ui/checkbox-field";
 import { type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { deactivateUser, inviteUser, updateUser } from "@/lib/api/platform-api";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useRoles } from "@/lib/roles";
-import type { components } from "@/lib/api/schema";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { initials } from "@/lib/text";
@@ -42,7 +43,6 @@ import {
   type InviteUserValues,
 } from "@/lib/validations/platform";
 
-type User = components["schemas"]["User"];
 
 const PAGE_SIZE = 25;
 const USERS_KEY = ["get", "/v1/users"];
@@ -64,7 +64,7 @@ export function TeamSettings() {
   const t = useTranslations("team");
   const tc = useTranslations("common");
   const format = useFormatter();
-  const me = $api.useQuery("get", "/v1/auth/me");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const roles = useRoles();
   const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
 
@@ -143,7 +143,7 @@ export function TeamSettings() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1.5">
-                          {user.role_ids.map((id) => (
+                          {user.roleIds.map((id) => (
                             <Badge key={id} className="capitalize">{roleName(id)}</Badge>
                           ))}
                         </div>
@@ -154,8 +154,8 @@ export function TeamSettings() {
                         </Badge>
                       </td>
                       <td className="hidden px-6 py-4 text-zinc-500 md:table-cell dark:text-zinc-400">
-                        {user.created_at &&
-                          format.dateTime(new Date(user.created_at), { dateStyle: "medium" })}
+                        {user.createdAt &&
+                          format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
                       </td>
                       <td className="px-6 py-4 text-right">
                         {user.status !== "deactivated" && (
@@ -416,7 +416,7 @@ function EditForm({
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: user.name, roleIds: user.role_ids },
+    defaultValues: { name: user.name, roleIds: user.roleIds },
   });
 
   async function onSubmit(values: EditUserValues) {

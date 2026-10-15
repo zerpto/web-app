@@ -12,12 +12,13 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { createTaxExport } from "@/lib/api/tax-api";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { rangePreset, useFormatDay, useFormatMoney } from "@/lib/format";
+import { rangePreset, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 
 /** Builds the Coretax import file for a period, then follows the background job to the download. */
 export function TaxExportDialog({ onClose }: { onClose: () => void }) {
@@ -54,7 +55,7 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
 
   const pending = useAllRows("/v1/tax/invoices", {
-    filters: { status: "pending", date_from: range.start, date_to: range.end },
+    filters: { status: "pending", dateFrom: toDate(range.start), dateTo: toDate(range.end) },
   });
   const summary = useMemo(() => {
     const totals = new Map<string, { dpp: Decimal; ppn: Decimal }>();
@@ -62,7 +63,7 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
     for (const invoice of pending.rows) {
       const sum = totals.get(invoice.currency) ?? { dpp: new Decimal(0), ppn: new Decimal(0) };
       totals.set(invoice.currency, { dpp: sum.dpp.plus(invoice.dpp), ppn: sum.ppn.plus(invoice.ppn) });
-      if (!invoice.customer_tax_id) missing.add(invoice.customer_name);
+      if (!invoice.customerTaxId) missing.add(invoice.customerName);
     }
     return { totals: [...totals.entries()], missing: [...missing] };
   }, [pending.rows]);
@@ -72,7 +73,7 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
   async function start() {
     setSubmitting(true);
     setError(null);
-    const result = await createTaxExport({ start_date: range.start, end_date: range.end, format: "coretax" }, idempotencyKey);
+    const result = await createTaxExport({ startDate: toDate(range.start), endDate: toDate(range.end), format: "coretax" }, idempotencyKey);
     setSubmitting(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
@@ -141,12 +142,7 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
   const format = useFormatter();
   const formatDay = useFormatDay();
   const queryClient = useQueryClient();
-  const query = $api.useQuery(
-    "get",
-    "/v1/tax/exports/{id}",
-    { params: { path: { id } } },
-    { refetchInterval: (q) => (q.state.data?.status === "pending" || !q.state.data ? 1500 : false) },
-  );
+  const query = useApiQuery("/v1/tax/exports/{id}", { id }, (request) => sdk.tax.getTaxExport(request), { refetchInterval: (q) => (q.state.data?.status === "pending" || !q.state.data ? 1500 : false) });
   const data = query.data;
   const refreshed = useRef(false);
 
@@ -177,13 +173,13 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
         <div className="flex items-start gap-3 rounded-xl bg-accent-50 p-4 text-accent-900 ring-1 ring-accent-200 ring-inset dark:bg-accent-500/10 dark:text-accent-200 dark:ring-accent-500/20">
           <CheckCircleIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           <div className="text-sm">
-            <p className="font-medium">{t("exportReady", { count: data.invoice_count })}</p>
+            <p className="font-medium">{t("exportReady", { count: data.invoiceCount })}</p>
             <p className="mt-0.5">
-              {t("exportRange", { start: formatDay(data.start_date), end: formatDay(data.end_date) })}
-              {data.expires_at && (
+              {t("exportRange", { start: formatDay(data.startDate), end: formatDay(data.endDate) })}
+              {data.expiresAt && (
                 <>
                   {" · "}
-                  {t("exportExpires", { date: format.dateTime(new Date(data.expires_at), { dateStyle: "medium", timeStyle: "short" }) })}
+                  {t("exportExpires", { date: format.dateTime(new Date(data.expiresAt), { dateStyle: "medium", timeStyle: "short" }) })}
                 </>
               )}
             </p>
@@ -197,8 +193,8 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
           <Button variant="secondary" onClick={onClose}>
             {t("close")}
           </Button>
-          {data.download_url && (
-            <a href={data.download_url} rel="noopener noreferrer" className={buttonStyles("primary")}>
+          {data.downloadUrl && (
+            <a href={data.downloadUrl} rel="noopener noreferrer" className={buttonStyles("primary")}>
               <ArrowDownTrayIcon aria-hidden="true" className="size-5" />
               {t("exportDownload")}
             </a>

@@ -1,10 +1,10 @@
+import type { ApInvoice, ApInvoiceInput, ArInvoice, ArInvoiceInput, BusinessPartner, CustomerInput, InvoiceLine, InvoiceLineInput, Item, ItemInput, JournalEntryInput, PurchaseOrderInput, QuotationInput, SalesOrderInput, TaxRateInput } from "@zerpto/sdk";
+import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
-import type { components } from "@/lib/api/schema";
 import type { ValidationT } from "./auth";
 import { normalizeTaxId } from "./platform";
 
-type S = components["schemas"];
 const text = z.string().trim();
 
 /** Optional decimal typed by a person: "1500000", "1.500,50" is not accepted (use a dot). */
@@ -44,7 +44,7 @@ export const emptyParty: PartyValues = {
   line1: "", line2: "", city: "", province: "", postalCode: "", country: "ID",
 };
 
-type Party = S["Customer"] | S["Vendor"];
+type Party = BusinessPartner;
 
 export function partyToValues(party: Party): PartyValues {
   return {
@@ -52,25 +52,25 @@ export function partyToValues(party: Party): PartyValues {
     name: party.name,
     email: party.email ?? "",
     phone: party.phone ?? "",
-    taxId: party.tax_id ?? "",
-    paymentTermsDays: party.payment_terms_days?.toString() ?? "",
+    taxId: party.taxId ?? "",
+    paymentTermsDays: party.paymentTermsDays?.toString() ?? "",
     line1: party.address?.line1 ?? "",
     line2: party.address?.line2 ?? "",
     city: party.address?.city ?? "",
     province: party.address?.province ?? "",
-    postalCode: party.address?.postal_code ?? "",
+    postalCode: party.address?.postalCode ?? "",
     country: party.address?.country ?? "",
   };
 }
 
 /** Shared by `CustomerInput` and `VendorInput` (identical shapes). */
-export function partyToBody(v: PartyValues): S["CustomerInput"] {
+export function partyToBody(v: PartyValues): CustomerInput {
   const address = {
     line1: v.line1 || undefined,
     line2: v.line2 || null,
     city: v.city || undefined,
     province: v.province || undefined,
-    postal_code: v.postalCode || undefined,
+    postalCode: v.postalCode || undefined,
     country: v.country ? v.country.toUpperCase() : undefined,
   };
   const hasAddress = Object.values(address).some((value) => value);
@@ -79,8 +79,8 @@ export function partyToBody(v: PartyValues): S["CustomerInput"] {
     name: v.name,
     email: v.email || null,
     phone: v.phone || null,
-    tax_id: normalizeTaxId(v.taxId) || null,
-    payment_terms_days: Number(v.paymentTermsDays || 0),
+    taxId: normalizeTaxId(v.taxId) || null,
+    paymentTermsDays: Number(v.paymentTermsDays || 0),
     address: hasAddress ? address : undefined,
   };
 }
@@ -115,24 +115,24 @@ export const emptyItem: ItemValues = {
   salesAccountId: "", purchaseAccountId: "", taxRateId: "", isStocked: false, defaultWarehouseId: "",
 };
 
-export function itemToValues(item: S["Item"]): ItemValues {
+export function itemToValues(item: Item): ItemValues {
   return {
     sku: item.sku,
     name: item.name,
     description: item.description ?? "",
     type: item.type,
     unit: item.unit ?? "",
-    salesPrice: item.sales_price?.amount ?? "",
-    purchasePrice: item.purchase_price?.amount ?? "",
-    salesAccountId: item.sales_account_id ?? "",
-    purchaseAccountId: item.purchase_account_id ?? "",
-    taxRateId: item.tax_rate_id ?? "",
-    isStocked: item.is_stocked ?? false,
-    defaultWarehouseId: item.default_warehouse_id ?? "",
+    salesPrice: item.salesPrice?.amount ?? "",
+    purchasePrice: item.purchasePrice?.amount ?? "",
+    salesAccountId: item.salesAccountId ?? "",
+    purchaseAccountId: item.purchaseAccountId ?? "",
+    taxRateId: item.taxRateId ?? "",
+    isStocked: item.isStocked ?? false,
+    defaultWarehouseId: item.defaultWarehouseId ?? "",
   };
 }
 
-export function itemToBody(v: ItemValues, currency: string): S["ItemInput"] {
+export function itemToBody(v: ItemValues, currency: string): ItemInput {
   const money = (amount: string) =>
     amount === "" ? undefined : { amount: Number(amount.replace(",", ".")).toFixed(2), currency };
   return {
@@ -141,14 +141,14 @@ export function itemToBody(v: ItemValues, currency: string): S["ItemInput"] {
     description: v.description || null,
     type: v.type,
     unit: v.unit || undefined,
-    sales_price: money(v.salesPrice),
-    purchase_price: money(v.purchasePrice),
-    sales_account_id: v.salesAccountId || null,
-    purchase_account_id: v.purchaseAccountId || null,
-    tax_rate_id: v.taxRateId || null,
+    salesPrice: money(v.salesPrice),
+    purchasePrice: money(v.purchasePrice),
+    salesAccountId: v.salesAccountId || null,
+    purchaseAccountId: v.purchaseAccountId || null,
+    taxRateId: v.taxRateId || null,
     // Only goods can be stocked.
-    is_stocked: v.type === "goods" && v.isStocked,
-    default_warehouse_id: v.type === "goods" && v.isStocked ? v.defaultWarehouseId || null : null,
+    isStocked: v.type === "goods" && v.isStocked,
+    defaultWarehouseId: v.type === "goods" && v.isStocked ? v.defaultWarehouseId || null : null,
   };
 }
 
@@ -169,13 +169,13 @@ export const emptyTaxRate: TaxRateValues = {
   code: "", name: "", rate: "", type: "ppn_output", accountId: "",
 };
 
-export function taxRateToBody(v: TaxRateValues): S["TaxRateInput"] {
+export function taxRateToBody(v: TaxRateValues): TaxRateInput {
   return {
     code: v.code,
     name: v.name,
     rate: Number(v.rate.replace(",", ".")).toFixed(2),
     type: v.type,
-    account_id: v.accountId,
+    accountId: v.accountId,
   };
 }
 
@@ -232,14 +232,14 @@ export function createJournalSchema(t: ValidationT) {
 }
 export type JournalValues = z.infer<ReturnType<typeof createJournalSchema>>;
 
-export function journalToBody(v: JournalValues): S["JournalEntryInput"] {
+export function journalToBody(v: JournalValues): JournalEntryInput {
   const money = (value: string) => new Decimal(value.replace(",", ".") || 0).toFixed(2);
   return {
-    date: v.date,
+    date: toDate(v.date),
     description: v.description,
     currency: v.currency,
     lines: v.lines.map((line) => ({
-      account_id: line.accountId,
+      accountId: line.accountId,
       description: line.description || null,
       debit: money(line.debit),
       credit: money(line.credit),
@@ -249,7 +249,7 @@ export function journalToBody(v: JournalValues): S["JournalEntryInput"] {
 
 // ---- Sales invoices and purchase bills ----
 
-type AnyInvoiceRecord = S["ArInvoice"] | S["ApInvoice"];
+type AnyInvoiceRecord = ArInvoice | ApInvoice;
 
 /** Line items shared by invoices, bills, quotations and orders. */
 export function createLinesSchema(t: ValidationT) {
@@ -290,51 +290,51 @@ export const blankInvoiceLine: InvoiceValues["lines"][number] = {
 
 export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
   return {
-    partyId: "customer_id" in invoice ? invoice.customer_id : invoice.vendor_id,
-    vendorInvoiceNumber: "vendor_invoice_number" in invoice ? (invoice.vendor_invoice_number ?? "") : "",
-    invoiceDate: invoice.invoice_date,
-    dueDate: invoice.due_date,
+    partyId: "customerId" in invoice ? invoice.customerId : invoice.vendorId,
+    vendorInvoiceNumber: "vendorInvoiceNumber" in invoice ? (invoice.vendorInvoiceNumber ?? "") : "",
+    invoiceDate: toDateInput(invoice.invoiceDate),
+    dueDate: toDateInput(invoice.dueDate),
     currency: invoice.currency,
     notes: invoice.notes ?? "",
     lines: invoice.lines.map((line) => ({
-      itemId: line.item_id ?? "",
+      itemId: line.itemId ?? "",
       description: line.description,
       quantity: new Decimal(line.quantity).toString(),
-      unitPrice: line.unit_price,
-      taxRateId: line.tax_rate_id ?? "",
-      accountId: line.account_id,
+      unitPrice: line.unitPrice,
+      taxRateId: line.taxRateId ?? "",
+      accountId: line.accountId,
     })),
   };
 }
 
-export function invoiceLinesBody(lines: InvoiceValues["lines"]): S["InvoiceLineInput"][] {
+export function invoiceLinesBody(lines: InvoiceValues["lines"]): InvoiceLineInput[] {
   return lines.map((line) => ({
-    item_id: line.itemId || null,
+    itemId: line.itemId || null,
     description: line.description,
     quantity: new Decimal(line.quantity.replace(",", ".")).toFixed(),
-    unit_price: new Decimal(line.unitPrice.replace(",", ".")).toFixed(2),
-    tax_rate_id: line.taxRateId || null,
-    account_id: line.accountId || undefined,
+    unitPrice: new Decimal(line.unitPrice.replace(",", ".")).toFixed(2),
+    taxRateId: line.taxRateId || null,
+    accountId: line.accountId || undefined,
   }));
 }
 
-export function arInvoiceBody(v: InvoiceValues): S["ArInvoiceInput"] {
+export function arInvoiceBody(v: InvoiceValues): ArInvoiceInput {
   return {
-    customer_id: v.partyId,
-    invoice_date: v.invoiceDate,
-    due_date: v.dueDate || undefined,
+    customerId: v.partyId,
+    invoiceDate: toDate(v.invoiceDate),
+    dueDate: optDate(v.dueDate),
     currency: v.currency,
     notes: v.notes || null,
     lines: invoiceLinesBody(v.lines),
   };
 }
 
-export function apInvoiceBody(v: InvoiceValues): S["ApInvoiceInput"] {
+export function apInvoiceBody(v: InvoiceValues): ApInvoiceInput {
   return {
-    vendor_id: v.partyId,
-    vendor_invoice_number: v.vendorInvoiceNumber || null,
-    invoice_date: v.invoiceDate,
-    due_date: v.dueDate || undefined,
+    vendorId: v.partyId,
+    vendorInvoiceNumber: v.vendorInvoiceNumber || null,
+    invoiceDate: toDate(v.invoiceDate),
+    dueDate: optDate(v.dueDate),
     currency: v.currency,
     notes: v.notes || null,
     lines: invoiceLinesBody(v.lines),
@@ -374,7 +374,7 @@ export type OrderValues = z.infer<ReturnType<typeof createOrderSchema>>;
 type OrderRecord = {
   currency: string;
   notes?: string | null;
-  lines: S["InvoiceLine"][];
+  lines: InvoiceLine[];
 };
 
 export function orderToValues(
@@ -387,43 +387,43 @@ export function orderToValues(
     currency: order.currency,
     notes: order.notes ?? "",
     lines: order.lines.map((line) => ({
-      itemId: line.item_id ?? "",
+      itemId: line.itemId ?? "",
       description: line.description,
       quantity: new Decimal(line.quantity).toString(),
-      unitPrice: line.unit_price,
-      taxRateId: line.tax_rate_id ?? "",
-      accountId: line.account_id,
+      unitPrice: line.unitPrice,
+      taxRateId: line.taxRateId ?? "",
+      accountId: line.accountId,
     })),
   };
 }
 
-export function quotationBody(v: OrderValues): S["QuotationInput"] {
+export function quotationBody(v: OrderValues): QuotationInput {
   return {
-    customer_id: v.partyId,
-    quote_date: v.date,
-    valid_until: v.secondDate || undefined,
+    customerId: v.partyId,
+    quoteDate: toDate(v.date),
+    validUntil: optDate(v.secondDate),
     currency: v.currency,
     notes: v.notes || null,
     lines: invoiceLinesBody(v.lines),
   };
 }
 
-export function salesOrderBody(v: OrderValues): S["SalesOrderInput"] {
+export function salesOrderBody(v: OrderValues): SalesOrderInput {
   return {
-    customer_id: v.partyId,
-    order_date: v.date,
-    delivery_date: v.secondDate || undefined,
+    customerId: v.partyId,
+    orderDate: toDate(v.date),
+    deliveryDate: optDate(v.secondDate),
     currency: v.currency,
     notes: v.notes || null,
     lines: invoiceLinesBody(v.lines),
   };
 }
 
-export function purchaseOrderBody(v: OrderValues): S["PurchaseOrderInput"] {
+export function purchaseOrderBody(v: OrderValues): PurchaseOrderInput {
   return {
-    vendor_id: v.partyId,
-    order_date: v.date,
-    expected_date: v.secondDate || undefined,
+    vendorId: v.partyId,
+    orderDate: toDate(v.date),
+    expectedDate: optDate(v.secondDate),
     currency: v.currency,
     notes: v.notes || null,
     lines: invoiceLinesBody(v.lines),

@@ -53,9 +53,9 @@ export function EditAssetDialog({ asset, onClose }: { asset: Asset; onClose: () 
     resolver: zodResolver(schema),
     defaultValues: {
       name: asset.name,
-      categoryId: asset.category_id,
-      salvage: asset.salvage_value && new Decimal(asset.salvage_value).gt(0) ? new Decimal(asset.salvage_value).toFixed(2) : "",
-      life: String(asset.useful_life_months),
+      categoryId: asset.categoryId,
+      salvage: asset.salvageValue && new Decimal(asset.salvageValue).gt(0) ? new Decimal(asset.salvageValue).toFixed(2) : "",
+      life: String(asset.usefulLifeMonths),
       location: asset.location ?? "",
     },
   });
@@ -148,7 +148,7 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: Asset; onClose: 
     defaultValues: { date: today(), type: "sale", proceeds: "", proceedsAccountId: "", notes: "" },
   });
   const [type, proceeds] = useWatch({ control, name: ["type", "proceeds"] });
-  const nbv = new Decimal(asset.net_book_value);
+  const nbv = new Decimal(asset.netBookValue);
   const received = type === "sale" || proceeds ? dec(proceeds) : new Decimal(0);
   const gain = received.minus(nbv);
 

@@ -1,3 +1,4 @@
+import { parseDate } from "@zerpto/sdk";
 import Decimal from "decimal.js";
 import { useFormatter } from "next-intl";
 import { useCallback } from "react";
@@ -23,14 +24,37 @@ export function useFormatMoney() {
   );
 }
 
-/** Date-only API values (`YYYY-MM-DD`) are UTC midnight; format them in UTC so they don't shift. */
+/**
+ * Formats a date-only value: the SDK's `Date` (local midnight of the stated day), or a
+ * `YYYY-MM-DD` string from a date input (read the same way, so no day shift in any timezone).
+ */
 export function useFormatDay() {
   const format = useFormatter();
   return useCallback(
-    (date: string, style: "medium" | "short" | "long" = "medium") =>
-      format.dateTime(new Date(date), { dateStyle: style, timeZone: "UTC" }),
+    (date: Date | string, style: "medium" | "short" | "long" = "medium") =>
+      format.dateTime(typeof date === "string" ? parseDate(date) : date, { dateStyle: style }),
     [format],
   );
+}
+
+/** A `YYYY-MM-DD` string (date input, `today()`) as the `Date` the SDK expects for date fields. */
+export const toDate = parseDate;
+
+/** Like `toDate`, for an optional date input (empty string means "not set"). */
+export function optDate(value: string | null | undefined) {
+  return value ? parseDate(value) : undefined;
+}
+
+/** The last moment of a calendar day (the SDK's date-only `Date` is its local midnight). */
+export function endOfDay(date: Date) {
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  return end;
+}
+
+/** A date as a `YYYY-MM-DD` string in local time: for comparing, sorting and React keys. */
+export function dayKey(date: Date | string) {
+  return typeof date === "string" ? date : toDateInput(date);
 }
 
 /** Today as `YYYY-MM-DD` in the browser's timezone (default for date inputs and "as of"). */

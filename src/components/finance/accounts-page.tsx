@@ -38,7 +38,7 @@ function toTree(accounts: Account[]) {
   const ids = new Set(accounts.map((account) => account.id));
   const byParent = new Map<string | null, Account[]>();
   for (const account of accounts) {
-    const key = account.parent_id && ids.has(account.parent_id) ? account.parent_id : null;
+    const key = account.parentId && ids.has(account.parentId) ? account.parentId : null;
     byParent.set(key, [...(byParent.get(key) ?? []), account]);
   }
   const byCode = (a: Account, b: Account) => a.code.localeCompare(b.code, undefined, { numeric: true });
@@ -133,15 +133,15 @@ export function AccountsPage() {
                         </td>
                         <td className="px-4 py-3 sm:px-6">
                           <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 1.25}rem` }}>
-                            <span className={clsx(!account.is_postable ? "font-semibold" : "font-medium", "text-zinc-900 dark:text-white")}>
+                            <span className={clsx(!account.isPostable ? "font-semibold" : "font-medium", "text-zinc-900 dark:text-white")}>
                               {account.name}
                             </span>
-                            {!account.is_postable && <Badge tone="brand">{t("header")}</Badge>}
+                            {!account.isPostable && <Badge tone="brand">{t("header")}</Badge>}
                             <ActiveBadge status={account.status} />
                           </div>
                         </td>
                         <td className="hidden px-4 py-3 text-zinc-600 sm:table-cell sm:px-6 dark:text-zinc-300">
-                          {t(account.normal_balance)}
+                          {t(account.normalBalance)}
                         </td>
                         <td className="px-4 py-3 text-right sm:px-6">
                           <RowMenu
@@ -151,7 +151,7 @@ export function AccountsPage() {
                                 label: t("viewEntries"),
                                 icon: QueueListIcon,
                                 onClick: () => router.push(`/accounting/journal?account=${account.id}`),
-                                hidden: !account.is_postable,
+                                hidden: !account.isPostable,
                               },
                               {
                                 label: tc("archive"),
@@ -210,8 +210,8 @@ function AccountDialog({
       code: account?.code ?? "",
       name: account?.name ?? "",
       type: account?.type ?? "asset",
-      parentId: account?.parent_id ?? "",
-      isPostable: account?.is_postable ?? true,
+      parentId: account?.parentId ?? "",
+      isPostable: account?.isPostable ?? true,
     } satisfies AccountValues,
   });
   const type = useWatch({ control, name: "type" });
@@ -222,7 +222,7 @@ function AccountDialog({
     () => [
       { value: "", label: noParent },
       ...accounts
-        .filter((a) => a.type === type && !a.is_postable && a.status === "active" && a.id !== account?.id)
+        .filter((a) => a.type === type && !a.isPostable && a.status === "active" && a.id !== account?.id)
         .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
         .map((a) => ({ value: a.id, label: accountLabel(a) })),
     ],
@@ -234,16 +234,16 @@ function AccountDialog({
     const result = account
       ? await updateAccount(account.id, {
           name: values.name,
-          parent_id: values.parentId || null,
-          is_postable: values.isPostable,
+          parentId: values.parentId || null,
+          isPostable: values.isPostable,
         })
       : await createAccount(
           {
             code: values.code,
             name: values.name,
             type: values.type,
-            parent_id: values.parentId || null,
-            is_postable: values.isPostable,
+            parentId: values.parentId || null,
+            isPostable: values.isPostable,
           },
           idempotencyKey,
         );

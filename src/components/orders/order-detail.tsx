@@ -36,7 +36,7 @@ import {
 } from "@/lib/api/operations-api";
 import type { ActionResult } from "@/lib/api/result";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
-import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { today, useFormatDay, useFormatMoney, dayKey } from "@/lib/format";
 import {
   ORDERS,
   type OrderKind,
@@ -100,7 +100,7 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
   const doneSecondary = secondary ? sum(`${secondary}_quantity`) : 0;
   const donePercent = ordered > 0 ? Math.min(100, (done / ordered) * 100) : 0;
   const canBill = progress ? done - doneSecondary > 0 : false;
-  const expired = kind === "quotation" && "valid_until" in o && o.valid_until && o.valid_until < today() && o.status !== "converted";
+  const expired = kind === "quotation" && "validUntil" in o && o.validUntil && dayKey(o.validUntil) < today() && o.status !== "converted";
 
   async function refresh() {
     await invalidateOperations(queryClient);
@@ -115,6 +115,8 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
   }
 
   const status = o.status as string;
+  // Nothing is received/delivered or billed before approval, so those columns would only show 0.
+  const showProgress = status !== "draft" && status !== "pending_approval";
   const secondDate = orderSecondDate(o);
 
   return (
@@ -250,24 +252,24 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
         </div>
       )}
       {expired && status !== "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}
-      {kind === "quotation" && "sales_order_id" in o && o.sales_order_id && (
+      {kind === "quotation" && "salesOrderId" in o && o.salesOrderId && (
         <Alert tone="info">
           {t("convertedNote")}{" "}
-          <Link href={`/sales/orders/${encodeURIComponent(o.sales_order_id)}`} className="font-medium underline">
+          <Link href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`} className="font-medium underline">
             {t("openSalesOrder")}
           </Link>
         </Alert>
       )}
-      {kind === "sales_order" && "quotation_id" in o && o.quotation_id && (
+      {kind === "sales_order" && "quotationId" in o && o.quotationId && (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {t("fromQuotation")}{" "}
-          <Link href={`/sales/quotations/${encodeURIComponent(o.quotation_id)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+          <Link href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
             {t("openQuotation")}
           </Link>
         </p>
       )}
 
-      {progress && status !== "draft" && status !== "pending_approval" && (
+      {progress && showProgress && (
         <Card className="p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="font-medium text-zinc-900 dark:text-white">
@@ -314,45 +316,45 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
         </div>
 
         <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
-          <table className="min-w-full text-sm">
+          <table className="min-w-full text-[13px]">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium sm:px-8">{t("lineDescription")}</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">{t("quantity")}</th>
-                {progress && <th scope="col" className="hidden px-4 py-3 text-right font-medium sm:table-cell">{t(`col.${progress}`)}</th>}
-                {secondary && <th scope="col" className="hidden px-4 py-3 text-right font-medium md:table-cell">{t(`col.${secondary}`)}</th>}
-                <th scope="col" className="hidden px-4 py-3 text-right font-medium sm:table-cell">{t("unitPrice")}</th>
-                <th scope="col" className="hidden px-4 py-3 font-medium lg:table-cell">{t("tax")}</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium sm:px-8">{t("lineTotal")}</th>
+                <th scope="col" className="px-3 py-1.5 font-medium sm:px-6">{t("lineDescription")}</th>
+                <th scope="col" className="px-3 py-1.5 text-right font-medium">{t("quantity")}</th>
+                {progress && showProgress && <th scope="col" className="hidden px-3 py-1.5 text-right font-medium sm:table-cell">{t(`col.${progress}`)}</th>}
+                {secondary && showProgress && <th scope="col" className="hidden px-3 py-1.5 text-right font-medium md:table-cell">{t(`col.${secondary}`)}</th>}
+                <th scope="col" className="hidden px-3 py-1.5 text-right font-medium sm:table-cell">{t("unitPrice")}</th>
+                <th scope="col" className="hidden px-3 py-1.5 font-medium lg:table-cell">{t("tax")}</th>
+                <th scope="col" className="px-3 py-1.5 text-right font-medium sm:px-6">{t("lineTotal")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {lines.map((line) => {
-                const rate = line.tax_rate_id ? taxRates.get(line.tax_rate_id) : undefined;
-                const account = accounts.get(line.account_id);
+                const rate = line.taxRateId ? taxRates.get(line.taxRateId) : undefined;
+                const account = accounts.get(line.accountId);
                 return (
                   <tr key={line.id}>
-                    <td className="px-4 py-3.5 sm:px-8">
+                    <td className="px-3 py-1.5 sm:px-6">
                       <p className="text-zinc-900 dark:text-white">{line.description}</p>
-                      {account && <p className="text-xs text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
+                      {account && <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
                     </td>
-                    <td className="px-4 py-3.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
-                    {progress && (
-                      <td className="hidden px-4 py-3.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                    <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
+                    {progress && showProgress && (
+                      <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${progress}_quantity`] ?? 0))}
                       </td>
                     )}
-                    {secondary && (
-                      <td className="hidden px-4 py-3.5 text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
+                    {secondary && showProgress && (
+                      <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${secondary}_quantity`] ?? 0))}
                       </td>
                     )}
-                    <td className="hidden px-4 py-3.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
-                      {formatMoney(line.unit_price, o.currency)}
+                    <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                      {formatMoney(line.unitPrice, o.currency)}
                     </td>
-                    <td className="hidden px-4 py-3.5 text-zinc-600 lg:table-cell dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</td>
-                    <td className="px-4 py-3.5 text-right font-medium text-zinc-900 tabular-nums sm:px-8 dark:text-white">
-                      {formatMoney(line.line_subtotal, o.currency)}
+                    <td className="hidden px-3 py-1.5 text-zinc-600 lg:table-cell dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-medium text-zinc-900 tabular-nums sm:px-6 dark:text-white">
+                      {formatMoney(line.lineSubtotal, o.currency)}
                     </td>
                   </tr>
                 );
@@ -377,7 +379,7 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
             </div>
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <dt>{t("taxTotal")}</dt>
-              <dd className="tabular-nums">{formatMoney(o.tax_total, o.currency)}</dd>
+              <dd className="tabular-nums">{formatMoney(o.taxTotal, o.currency)}</dd>
             </div>
             <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
               <dt>{t("total")}</dt>

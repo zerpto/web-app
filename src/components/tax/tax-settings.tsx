@@ -1,5 +1,6 @@
 "use client";
 
+import type { TaxSettings } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -13,7 +14,6 @@ import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { updateTaxSettings } from "@/lib/api/tax-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { taxLabel, useTaxRates } from "@/lib/finance";
@@ -45,7 +45,7 @@ export function TaxSettings() {
   );
 }
 
-function TaxSettingsForm({ settings }: { settings: components["schemas"]["TaxSettings"] }) {
+function TaxSettingsForm({ settings }: { settings: TaxSettings }) {
   const t = useTranslations("taxSettings");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");

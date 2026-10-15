@@ -1,10 +1,9 @@
+import type { Approval } from "@zerpto/sdk";
+export type { Approval, ApprovalRule } from "@zerpto/sdk";
 import { useMemo } from "react";
-import type { components } from "@/lib/api/schema";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 
-export type Approval = components["schemas"]["Approval"];
-export type ApprovalRule = components["schemas"]["ApprovalRule"];
-export type ApprovalDocType = Approval["document_type"];
+export type ApprovalDocType = Approval["documentType"];
 
 export const APPROVAL_DOC_TYPES: ApprovalDocType[] = ["purchase_order", "ap_invoice", "ap_payment"];
 
@@ -31,12 +30,12 @@ export function useUserNames() {
 
 /** The most recent approval request of one document (the API has no lookup by document). */
 export function useApprovalFor(documentType: ApprovalDocType, documentId: string, enabled = true) {
-  const list = useCursorList("/v1/approvals", { limit: 100, filters: { document_type: documentType }, enabled });
+  const list = useCursorList("/v1/approvals", { limit: 100, filters: { documentType: documentType }, enabled });
   const approval = useMemo(
     () =>
       list.rows
-        .filter((row) => row.document_id === documentId)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at))[0],
+        .filter((row) => row.documentId === documentId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0],
     [list.rows, documentId],
   );
   return { ...list, approval };

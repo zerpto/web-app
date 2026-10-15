@@ -30,7 +30,7 @@ export function ApprovalBanner({
   const { approval } = useApprovalFor(documentType, documentId, waiting || status === "draft");
   const mine = useCursorList("/v1/approvals", {
     limit: 100,
-    filters: { document_type: documentType, mine: true, status: "pending" },
+    filters: { documentType: documentType, mine: true, status: "pending" },
     enabled: waiting,
   });
   const roles = useRoleNames();
@@ -48,9 +48,9 @@ export function ApprovalBanner({
           <p className="font-semibold text-zinc-900 dark:text-white">{t("waitingTitle")}</p>
           <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
             {t("waitingBody", {
-              role: roles.names.get(approval.approver_role_id) ?? approval.approver_role_id,
-              user: users.names.get(approval.requested_by) ?? "…",
-              date: formatDay(approval.created_at.slice(0, 10)),
+              role: roles.names.get(approval.approverRoleId) ?? approval.approverRoleId,
+              user: users.names.get(approval.requestedBy) ?? "…",
+              date: formatDay(approval.createdAt),
             })}
           </p>
         </div>
@@ -85,7 +85,7 @@ function RejectedNote({ approval }: { approval: Approval }) {
       <div>
         <p className="font-semibold text-zinc-900 dark:text-white">{t("rejectedTitle")}</p>
         <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
-          {t("rejectedBody", { user: (approval.decided_by && users.names.get(approval.decided_by)) || "…" })}
+          {t("rejectedBody", { user: (approval.decidedBy && users.names.get(approval.decidedBy)) || "…" })}
         </p>
         {approval.reason && <p className="mt-2 whitespace-pre-line text-zinc-800 dark:text-zinc-200">“{approval.reason}”</p>}
       </div>

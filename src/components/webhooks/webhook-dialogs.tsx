@@ -1,5 +1,7 @@
 "use client";
 
+import type { Webhook, WebhookWithSecret } from "@zerpto/sdk";
+export type { Webhook, WebhookWithSecret } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BoltIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,14 +18,11 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createWebhook, updateWebhook } from "@/lib/api/operations-api";
-import type { components } from "@/lib/api/schema";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { createWebhookSchema, type WebhookValues } from "@/lib/validations/operations";
 
-export type Webhook = components["schemas"]["Webhook"];
-export type WebhookWithSecret = components["schemas"]["WebhookWithSecret"];
 
 /** `*` subscribes to every event. */
 export const ALL_EVENTS = "*";
@@ -125,13 +124,13 @@ export function WebhookDialog({
   } = useForm<WebhookValues>({
     resolver: zodResolver(schema),
     defaultValues: webhook
-      ? { url: webhook.url, description: webhook.description ?? "", eventTypes: webhook.event_types }
+      ? { url: webhook.url, description: webhook.description ?? "", eventTypes: webhook.eventTypes }
       : { url: "", description: "", eventTypes: [] },
   });
 
   async function onSubmit(values: WebhookValues) {
     setFormError(null);
-    const body = { url: values.url, description: values.description || null, event_types: values.eventTypes };
+    const body = { url: values.url, description: values.description || null, eventTypes: values.eventTypes };
     const result = webhook ? await updateWebhook(webhook.id, body) : await createWebhook(body, key);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());

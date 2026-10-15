@@ -1,5 +1,6 @@
 "use client";
 
+import type { DepreciationRun, JournalEntry, Period } from "@zerpto/sdk";
 import { CalendarDaysIcon, PlayIcon } from "@heroicons/react/24/outline";
 import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,17 +20,16 @@ import { Spinner } from "@/components/ui/spinner";
 import { Stat } from "@/components/ui/stat";
 import { createDepreciationRun } from "@/lib/api/assets-api";
 import { invalidateAccounting } from "@/lib/api/invalidate";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { useAsset } from "@/lib/assets";
-import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { today, useFormatDay, useFormatMoney, dayKey } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 
-type Period = components["schemas"]["Period"];
-type Run = components["schemas"]["DepreciationRun"];
-type Entry = components["schemas"]["JournalEntry"];
+type Run = DepreciationRun;
+type Entry = JournalEntry;
 
 function AssetName({ id }: { id: string }) {
   const asset = useAsset(id);
@@ -51,10 +51,10 @@ export function DepreciationPage() {
   // The posted depreciation entry of each period tells whether it already ran (a reversed one allows a re-run).
   const runByPeriod = useMemo(() => {
     const map = new Map<string, Entry>();
-    for (const entry of entries.rows) if (entry.status === "posted") map.set(entry.period_id, entry);
+    for (const entry of entries.rows) if (entry.status === "posted") map.set(entry.periodId, entry);
     return map;
   }, [entries.rows]);
-  const rows = useMemo(() => [...periods.rows].sort((a, b) => b.start_date.localeCompare(a.start_date)), [periods.rows]);
+  const rows = useMemo(() => [...periods.rows].sort((a, b) => b.startDate.getTime() - a.startDate.getTime()), [periods.rows]);
 
   const columns: Column<Period>[] = [
     {
@@ -64,10 +64,10 @@ export function DepreciationPage() {
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
             {period.name}
-            {period.start_date <= now && now <= period.end_date && <Badge tone="brand">{t("current")}</Badge>}
+            {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && <Badge tone="brand">{t("current")}</Badge>}
           </p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {formatDay(period.start_date)} – {formatDay(period.end_date)}
+            {formatDay(period.startDate)} – {formatDay(period.endDate)}
           </p>
         </div>
       ),
@@ -102,7 +102,7 @@ export function DepreciationPage() {
           );
         }
         if (period.status !== "open") return null;
-        const future = period.start_date > now;
+        const future = dayKey(period.startDate) > now;
         return (
           <Button variant="secondary" size="sm" onClick={() => setRunning(period)} disabled={future} title={future ? t("notStarted") : undefined}>
             <PlayIcon aria-hidden="true" className="size-4" />
@@ -173,7 +173,7 @@ function RunDialog({ period, onClose }: { period: Period; onClose: () => void })
       onClose={submitting ? () => {} : onClose}
       icon={PlayIcon}
       title={run ? t("resultTitle", { name: period.name }) : t("runTitle", { name: period.name })}
-      description={run ? undefined : t("runBody", { start: formatDay(period.start_date), end: formatDay(period.end_date) })}
+      description={run ? undefined : t("runBody", { start: formatDay(period.startDate), end: formatDay(period.endDate) })}
       size="lg"
     >
       {run ? (
@@ -202,12 +202,7 @@ function RunDialog({ period, onClose }: { period: Period; onClose: () => void })
 
 function RunDetailsDialog({ period, entry, onClose }: { period: Period; entry: Entry; onClose: () => void }) {
   const t = useTranslations("depreciation");
-  const query = $api.useQuery(
-    "get",
-    "/v1/assets/depreciation-runs/{id}",
-    { params: { path: { id: entry.source_id ?? "" } } },
-    { enabled: Boolean(entry.source_id), retry: false },
-  );
+  const query = useApiQuery("/v1/assets/depreciation-runs/{id}", { id: entry.sourceId ?? "" }, (request) => sdk.assets.getDepreciationRun(request), { enabled: Boolean(entry.sourceId), retry: false });
 
   return (
     <Dialog open onClose={onClose} icon={CheckCircleIcon} title={t("resultTitle", { name: period.name })} size="lg">
@@ -245,16 +240,16 @@ function RunResult({ run }: { run: Run }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Stat label={t("assetsCount")} value={run.asset_count} />
-        <Stat label={t("total")} value={formatMoney(run.total_depreciation, run.currency)} />
+        <Stat label={t("assetsCount")} value={run.assetCount} />
+        <Stat label={t("total")} value={formatMoney(run.totalDepreciation, run.currency)} />
       </div>
       {run.lines && run.lines.length > 0 && (
         <Card className="max-h-64 overflow-y-auto">
           <ul className="divide-y divide-zinc-200 text-sm dark:divide-white/10">
             {run.lines.map((line) => (
-              <li key={line.asset_id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <Link href={`/accounting/assets/${encodeURIComponent(line.asset_id)}`} className="min-w-0 truncate text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400">
-                  <AssetName id={line.asset_id} />
+              <li key={line.assetId} className="flex items-center justify-between gap-4 px-4 py-2.5">
+                <Link href={`/accounting/assets/${encodeURIComponent(line.assetId)}`} className="min-w-0 truncate text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400">
+                  <AssetName id={line.assetId} />
                 </Link>
                 <span className="shrink-0 tabular-nums text-zinc-700 dark:text-zinc-300">{formatMoney(new Decimal(line.depreciation), run.currency)}</span>
               </li>
@@ -262,8 +257,8 @@ function RunResult({ run }: { run: Run }) {
           </ul>
         </Card>
       )}
-      {run.journal_entry_id && (
-        <Link href={`/accounting/journal/${encodeURIComponent(run.journal_entry_id)}`} className="inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+      {run.journalEntryId && (
+        <Link href={`/accounting/journal/${encodeURIComponent(run.journalEntryId)}`} className="inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
           {t("viewJournal")}
         </Link>
       )}

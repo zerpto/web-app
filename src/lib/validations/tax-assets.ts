@@ -1,11 +1,11 @@
+import type { AssetCategory, AssetCategoryInput, AssetDisposeInput, AssetFromBillInput, AssetInput, AssetUpdate, TaxSettings, TaxSettingsUpdate, TaxWithholdingInput } from "@zerpto/sdk";
+import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
-import type { components } from "@/lib/api/schema";
 import type { ValidationT } from "./auth";
 import { decimalText } from "./finance";
 import { normalizeTaxId } from "./platform";
 
-type S = components["schemas"];
 const text = z.string().trim();
 
 const dec = (value: string) => new Decimal(value.replace(",", ".") || "0");
@@ -35,23 +35,23 @@ export function createTaxSettingsSchema(t: ValidationT) {
 }
 export type TaxSettingsValues = z.infer<ReturnType<typeof createTaxSettingsSchema>>;
 
-export function taxSettingsToValues(settings: S["TaxSettings"]): TaxSettingsValues {
+export function taxSettingsToValues(settings: TaxSettings): TaxSettingsValues {
   return {
     npwp: settings.npwp ?? "",
-    pkpStatus: settings.pkp_status,
-    pkpSince: settings.pkp_since ?? "",
-    defaultPpnRateId: settings.default_ppn_rate_id ?? "",
-    defaultPph23RateId: settings.default_pph23_rate_id ?? "",
+    pkpStatus: settings.pkpStatus,
+    pkpSince: settings.pkpSince ? toDateInput(settings.pkpSince) : "",
+    defaultPpnRateId: settings.defaultPpnRateId ?? "",
+    defaultPph23RateId: settings.defaultPph23RateId ?? "",
   };
 }
 
-export function taxSettingsToBody(v: TaxSettingsValues): S["TaxSettingsUpdate"] {
+export function taxSettingsToBody(v: TaxSettingsValues): TaxSettingsUpdate {
   return {
     npwp: normalizeTaxId(v.npwp) || null,
-    pkp_status: v.pkpStatus,
-    pkp_since: v.pkpStatus ? v.pkpSince || null : null,
-    default_ppn_rate_id: v.defaultPpnRateId || null,
-    default_pph23_rate_id: v.defaultPph23RateId || null,
+    pkpStatus: v.pkpStatus,
+    pkpSince: v.pkpStatus ? (optDate(v.pkpSince) ?? null) : null,
+    defaultPpnRateId: v.defaultPpnRateId || null,
+    defaultPph23RateId: v.defaultPph23RateId || null,
   };
 }
 
@@ -78,13 +78,13 @@ export function createWithholdingSchema(t: ValidationT) {
 }
 export type WithholdingValues = z.infer<ReturnType<typeof createWithholdingSchema>>;
 
-export function withholdingToBody(v: WithholdingValues): S["TaxWithholdingInput"] {
+export function withholdingToBody(v: WithholdingValues): TaxWithholdingInput {
   return {
-    ap_invoice_id: v.apInvoiceId,
-    tax_rate_id: v.taxRateId,
-    base_amount: v.baseAmount ? apiDecimal(v.baseAmount) : undefined,
-    withholding_date: v.date || undefined,
-    certificate_number: v.certificateNumber || null,
+    apInvoiceId: v.apInvoiceId,
+    taxRateId: v.taxRateId,
+    baseAmount: v.baseAmount ? apiDecimal(v.baseAmount) : undefined,
+    withholdingDate: optDate(v.date),
+    certificateNumber: v.certificateNumber || null,
   };
 }
 
@@ -126,27 +126,27 @@ export const emptyAssetCategory: AssetCategoryValues = {
   expenseAccountId: "",
 };
 
-export function assetCategoryToValues(category: S["AssetCategory"]): AssetCategoryValues {
+export function assetCategoryToValues(category: AssetCategory): AssetCategoryValues {
   return {
     name: category.name,
-    method: category.depreciation_method,
-    life: String(category.useful_life_months),
-    decliningRate: category.declining_rate ?? "",
-    assetAccountId: category.asset_account_id,
-    accumulatedAccountId: category.accumulated_depreciation_account_id,
-    expenseAccountId: category.depreciation_expense_account_id,
+    method: category.depreciationMethod,
+    life: String(category.usefulLifeMonths),
+    decliningRate: category.decliningRate ?? "",
+    assetAccountId: category.assetAccountId,
+    accumulatedAccountId: category.accumulatedDepreciationAccountId,
+    expenseAccountId: category.depreciationExpenseAccountId,
   };
 }
 
-export function assetCategoryToBody(v: AssetCategoryValues): S["AssetCategoryInput"] {
+export function assetCategoryToBody(v: AssetCategoryValues): AssetCategoryInput {
   return {
     name: v.name,
-    depreciation_method: v.method,
-    useful_life_months: Number(v.life),
-    declining_rate: v.method === "declining_balance" ? apiDecimal(v.decliningRate) : null,
-    asset_account_id: v.assetAccountId,
-    accumulated_depreciation_account_id: v.accumulatedAccountId,
-    depreciation_expense_account_id: v.expenseAccountId,
+    depreciationMethod: v.method,
+    usefulLifeMonths: Number(v.life),
+    decliningRate: v.method === "declining_balance" ? apiDecimal(v.decliningRate) : null,
+    assetAccountId: v.assetAccountId,
+    accumulatedDepreciationAccountId: v.accumulatedAccountId,
+    depreciationExpenseAccountId: v.expenseAccountId,
   };
 }
 
@@ -197,19 +197,19 @@ export const emptyAsset: AssetValues = {
   location: "",
 };
 
-export function assetToBody(v: AssetValues): S["AssetInput"] {
+export function assetToBody(v: AssetValues): AssetInput {
   return {
     code: v.code || undefined,
     name: v.name,
-    category_id: v.categoryId,
-    acquisition_date: v.acquisitionDate,
-    acquisition_cost: apiDecimal(v.cost),
-    salvage_value: v.salvage ? apiDecimal(v.salvage) : undefined,
-    useful_life_months: v.life ? Number(v.life) : undefined,
-    depreciation_method: v.method || undefined,
-    declining_rate: v.method === "declining_balance" ? apiDecimal(v.decliningRate) : undefined,
-    depreciation_start_date: v.startDate || undefined,
-    opening_accumulated_depreciation: v.openingAccumulated ? apiDecimal(v.openingAccumulated) : undefined,
+    categoryId: v.categoryId,
+    acquisitionDate: toDate(v.acquisitionDate),
+    acquisitionCost: apiDecimal(v.cost),
+    salvageValue: v.salvage ? apiDecimal(v.salvage) : undefined,
+    usefulLifeMonths: v.life ? Number(v.life) : undefined,
+    depreciationMethod: v.method || undefined,
+    decliningRate: v.method === "declining_balance" ? apiDecimal(v.decliningRate) : undefined,
+    depreciationStartDate: optDate(v.startDate),
+    openingAccumulatedDepreciation: v.openingAccumulated ? apiDecimal(v.openingAccumulated) : undefined,
     location: v.location || null,
   };
 }
@@ -239,15 +239,15 @@ export const emptyAssetFromBill: AssetFromBillValues = {
   location: "",
 };
 
-export function assetFromBillToBody(v: AssetFromBillValues): S["AssetFromBillInput"] {
+export function assetFromBillToBody(v: AssetFromBillValues): AssetFromBillInput {
   return {
-    ap_invoice_id: v.apInvoiceId,
-    line_id: v.lineId,
-    category_id: v.categoryId,
+    apInvoiceId: v.apInvoiceId,
+    lineId: v.lineId,
+    categoryId: v.categoryId,
     name: v.name || undefined,
     code: v.code || undefined,
-    salvage_value: v.salvage ? apiDecimal(v.salvage) : undefined,
-    depreciation_start_date: v.startDate || undefined,
+    salvageValue: v.salvage ? apiDecimal(v.salvage) : undefined,
+    depreciationStartDate: optDate(v.startDate),
     location: v.location || null,
   };
 }
@@ -263,12 +263,12 @@ export function createAssetEditSchema(t: ValidationT) {
 }
 export type AssetEditValues = z.infer<ReturnType<typeof createAssetEditSchema>>;
 
-export function assetEditToBody(v: AssetEditValues): S["AssetUpdate"] {
+export function assetEditToBody(v: AssetEditValues): AssetUpdate {
   return {
     name: v.name,
-    category_id: v.categoryId,
-    salvage_value: apiDecimal(v.salvage || "0"),
-    useful_life_months: Number(v.life),
+    categoryId: v.categoryId,
+    salvageValue: apiDecimal(v.salvage || "0"),
+    usefulLifeMonths: Number(v.life),
     location: v.location || null,
   };
 }
@@ -294,13 +294,13 @@ export function createDisposeSchema(t: ValidationT) {
 }
 export type DisposeValues = z.infer<ReturnType<typeof createDisposeSchema>>;
 
-export function disposeToBody(v: DisposeValues): S["AssetDisposeInput"] {
+export function disposeToBody(v: DisposeValues): AssetDisposeInput {
   const proceeds = v.type === "sale" || v.proceeds ? apiDecimal(v.proceeds || "0") : undefined;
   return {
-    disposal_date: v.date,
+    disposalDate: toDate(v.date),
     type: v.type,
     proceeds,
-    proceeds_account_id: proceeds && dec(proceeds).gt(0) ? v.proceedsAccountId : undefined,
+    proceedsAccountId: proceeds && dec(proceeds).gt(0) ? v.proceedsAccountId : undefined,
     notes: v.notes || null,
   };
 }

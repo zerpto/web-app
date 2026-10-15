@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useWarehouses } from "@/lib/inventory";
 
 const placeholder = (
@@ -10,12 +11,7 @@ const placeholder = (
 
 /** One item by id (cached). */
 export function useItem(id: string | undefined) {
-  return $api.useQuery(
-    "get",
-    "/v1/items/{id}",
-    { params: { path: { id: id ?? "" } } },
-    { enabled: Boolean(id), staleTime: 5 * 60_000 },
-  );
+  return useApiQuery("/v1/items/{id}", { id: id ?? "" }, (request) => sdk.masterData.getItem(request), { enabled: Boolean(id), staleTime: 5 * 60_000 });
 }
 
 /** Resolves an item id to its name (and optionally the SKU underneath). */
@@ -48,12 +44,7 @@ export function WarehouseName({ id }: { id: string }) {
 
 /** On-hand quantity of one item in one warehouse (0 when there is no stock row). */
 export function useStockQuantity(itemId: string | undefined, warehouseId: string | undefined) {
-  const query = $api.useQuery(
-    "get",
-    "/v1/inventory/stock",
-    { params: { query: { item_id: itemId ?? "", warehouse_id: warehouseId ?? "", limit: 1 } } },
-    { enabled: Boolean(itemId && warehouseId), staleTime: 15_000 },
-  );
+  const query = useApiQuery("/v1/inventory/stock", { itemId: itemId ?? "", warehouseId: warehouseId ?? "", limit: 1 }, (request) => sdk.inventory.listStock(request), { enabled: Boolean(itemId && warehouseId), staleTime: 15_000 });
   const row = query.data?.data[0];
   return { ...query, quantity: query.data ? Number(row?.quantity ?? 0) : undefined };
 }

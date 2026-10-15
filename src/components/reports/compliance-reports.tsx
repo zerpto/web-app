@@ -13,9 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { Stat } from "@/components/ui/stat";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { downloadCsv } from "@/lib/csv";
-import { rangePreset, today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { rangePreset, today, useFormatDay, useFormatMoney, toDate, dayKey } from "@/lib/format";
 import { useAssetCategories } from "@/lib/assets";
 import { AsOfControls, RangeControls, ReportShell } from "./report-shell";
 
@@ -54,14 +55,9 @@ export function PpnReport() {
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [range, setRange] = useState(() => rangePreset("lastMonth"));
-  const query = $api.useQuery(
-    "get",
-    "/v1/reports/ppn",
-    { params: { query: { start_date: range.start, end_date: range.end } } },
-    { placeholderData: keepPreviousData },
-  );
+  const query = useApiQuery("/v1/reports/ppn", { startDate: toDate(range.start), endDate: toDate(range.end) }, (request) => sdk.reports.getPpnReport(request), { placeholderData: keepPreviousData });
   const data = query.data;
-  const net = data ? new Decimal(data.net_payable) : new Decimal(0);
+  const net = data ? new Decimal(data.netPayable) : new Decimal(0);
 
   return (
     <ReportShell
@@ -72,18 +68,18 @@ export function PpnReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`ppn-${data.start_date}-${data.end_date}`, [
+          downloadCsv(`ppn-${dayKey(data.startDate)}-${dayKey(data.endDate)}`, [
             [tp("direction"), tp("document"), tp("date"), tp("counterparty"), tp("taxId"), tp("dpp"), tp("ppn")],
             ...data.lines.map((l) => [
               tp(`directions.${l.direction}`),
-              l.number ?? l.document_id,
-              l.date,
-              l.counterparty_name ?? "",
-              l.counterparty_tax_id ?? "",
+              l.number ?? l.documentId,
+              dayKey(l.date),
+              l.counterpartyName ?? "",
+              l.counterpartyTaxId ?? "",
               l.dpp,
               l.ppn,
             ]),
-            [tp("netPayable"), "", "", "", "", "", data.net_payable],
+            [tp("netPayable"), "", "", "", "", "", data.netPayable],
           ]))
       }
     >
@@ -91,8 +87,8 @@ export function PpnReport() {
         {data && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label={tp("output")} value={formatMoney(data.output_ppn, data.currency)} note={tp("outputNote")} />
-              <Stat label={tp("input")} value={formatMoney(data.input_ppn, data.currency)} note={tp("inputNote")} />
+              <Stat label={tp("output")} value={formatMoney(data.outputPpn, data.currency)} note={tp("outputNote")} />
+              <Stat label={tp("input")} value={formatMoney(data.inputPpn, data.currency)} note={tp("inputNote")} />
               <Stat
                 label={net.isNegative() ? tp("credit") : tp("netPayable")}
                 value={formatMoney(net.abs(), data.currency)}
@@ -102,8 +98,8 @@ export function PpnReport() {
             </div>
             {(["output", "input"] as const).map((direction) => {
               const lines = data.lines.filter((line) => line.direction === direction);
-              const dpp = direction === "output" ? data.output_dpp : data.input_dpp;
-              const ppn = direction === "output" ? data.output_ppn : data.input_ppn;
+              const dpp = direction === "output" ? data.outputDpp : data.inputDpp;
+              const ppn = direction === "output" ? data.outputPpn : data.inputPpn;
               return (
                 <Card key={direction} className="overflow-hidden">
                   <h2 className="border-b border-zinc-200 px-6 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
@@ -124,19 +120,19 @@ export function PpnReport() {
                         </thead>
                         <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                           {lines.map((line) => (
-                            <tr key={`${line.document_type}:${line.document_id}`}>
+                            <tr key={`${line.documentType}:${line.documentId}`}>
                               <td className={cell}>
                                 <Link
-                                  href={`${line.document_type === "ar_invoice" ? "/sales/invoices" : "/purchases/bills"}/${encodeURIComponent(line.document_id)}`}
+                                  href={`${line.documentType === "ar_invoice" ? "/sales/invoices" : "/purchases/bills"}/${encodeURIComponent(line.documentId)}`}
                                   className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
                                 >
-                                  {line.number ?? line.document_id}
+                                  {line.number ?? line.documentId}
                                 </Link>
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(line.date)}</p>
                               </td>
                               <td className={clsx(cell, "hidden md:table-cell")}>
-                                <p className="text-zinc-900 dark:text-white">{line.counterparty_name ?? "—"}</p>
-                                <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{line.counterparty_tax_id ?? tp("noTaxId")}</p>
+                                <p className="text-zinc-900 dark:text-white">{line.counterpartyName ?? "—"}</p>
+                                <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{line.counterpartyTaxId ?? tp("noTaxId")}</p>
                               </td>
                               <td className={clsx(cell, "hidden text-right tabular-nums sm:table-cell")}>{formatMoney(line.dpp, data.currency)}</td>
                               <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>{formatMoney(line.ppn, data.currency)}</td>
@@ -172,12 +168,7 @@ export function WithholdingReport() {
   const formatMoney = useFormatMoney();
   const [range, setRange] = useState(() => rangePreset("lastMonth"));
   const [vendor, setVendor] = useState("");
-  const query = $api.useQuery(
-    "get",
-    "/v1/reports/pph-withholding",
-    { params: { query: { start_date: range.start, end_date: range.end, ...(vendor && { vendor_id: vendor }) } } },
-    { placeholderData: keepPreviousData },
-  );
+  const query = useApiQuery("/v1/reports/pph-withholding", { startDate: toDate(range.start), endDate: toDate(range.end), ...(vendor && { vendorId: vendor }) }, (request) => sdk.reports.getPphWithholdingReport(request), { placeholderData: keepPreviousData });
   const data = query.data;
 
   return (
@@ -196,10 +187,10 @@ export function WithholdingReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`pph-withholding-${data.start_date}-${data.end_date}`, [
+          downloadCsv(`pph-withholding-${dayKey(data.startDate)}-${dayKey(data.endDate)}`, [
             [tw("date"), tw("vendor"), tw("taxId"), tw("certificate"), tw("base"), tw("withheld")],
-            ...data.lines.map((l) => [l.withholding_date, l.vendor_name ?? l.vendor_id, l.vendor_tax_id ?? "", l.certificate_number ?? "", l.base_amount, l.amount]),
-            [tw("total"), "", "", "", data.total_base, data.total_withheld],
+            ...data.lines.map((l) => [dayKey(l.withholdingDate), l.vendorName ?? l.vendorId, l.vendorTaxId ?? "", l.certificateNumber ?? "", l.baseAmount, l.amount]),
+            [tw("total"), "", "", "", data.totalBase, data.totalWithheld],
           ]))
       }
     >
@@ -207,8 +198,8 @@ export function WithholdingReport() {
         {data && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Stat label={tw("totalBase")} value={formatMoney(data.total_base, data.currency)} />
-              <Stat label={tw("totalWithheld")} value={formatMoney(data.total_withheld, data.currency)} note={tw("withheldNote")} />
+              <Stat label={tw("totalBase")} value={formatMoney(data.totalBase, data.currency)} />
+              <Stat label={tw("totalWithheld")} value={formatMoney(data.totalWithheld, data.currency)} note={tw("withheldNote")} />
             </div>
             <Card className="overflow-hidden">
               {data.lines.length === 0 ? (
@@ -226,16 +217,16 @@ export function WithholdingReport() {
                     </thead>
                     <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                       {data.lines.map((line) => (
-                        <tr key={line.withholding_id}>
+                        <tr key={line.withholdingId}>
                           <td className={cell}>
-                            <p className="font-medium text-zinc-900 dark:text-white">{line.vendor_name ?? line.vendor_id}</p>
+                            <p className="font-medium text-zinc-900 dark:text-white">{line.vendorName ?? line.vendorId}</p>
                             <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                              {line.vendor_tax_id ?? tw("noTaxId")}
-                              {line.certificate_number && ` · ${line.certificate_number}`}
+                              {line.vendorTaxId ?? tw("noTaxId")}
+                              {line.certificateNumber && ` · ${line.certificateNumber}`}
                             </p>
                           </td>
-                          <td className={clsx(cell, "hidden sm:table-cell")}>{formatDay(line.withholding_date)}</td>
-                          <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.base_amount, data.currency)}</td>
+                          <td className={clsx(cell, "hidden sm:table-cell")}>{formatDay(line.withholdingDate)}</td>
+                          <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.baseAmount, data.currency)}</td>
                           <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>{formatMoney(line.amount, data.currency)}</td>
                         </tr>
                       ))}
@@ -244,8 +235,8 @@ export function WithholdingReport() {
                       <tr>
                         <td className={cell}>{tw("total")}</td>
                         <td className={clsx(cell, "hidden sm:table-cell")} />
-                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.total_base, data.currency)}</td>
-                        <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.total_withheld, data.currency)}</td>
+                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.totalBase, data.currency)}</td>
+                        <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.totalWithheld, data.currency)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -268,12 +259,7 @@ export function AssetRegisterReport() {
   const { byId, options } = useAssetCategories();
   const [asOf, setAsOf] = useState(today());
   const [category, setCategory] = useState("");
-  const query = $api.useQuery(
-    "get",
-    "/v1/reports/asset-register",
-    { params: { query: { as_of: asOf, ...(category && { category_id: category }) } } },
-    { placeholderData: keepPreviousData },
-  );
+  const query = useApiQuery("/v1/reports/asset-register", { asOf: toDate(asOf), ...(category && { categoryId: category }) }, (request) => sdk.reports.getAssetRegister(request), { placeholderData: keepPreviousData });
   const data = query.data;
 
   return (
@@ -292,10 +278,10 @@ export function AssetRegisterReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`asset-register-${data.as_of}`, [
+          downloadCsv(`asset-register-${dayKey(data.asOf)}`, [
             [ta("code"), ta("name"), ta("category"), ta("acquired"), ta("cost"), ta("accumulated"), ta("bookValue"), ta("status")],
-            ...data.lines.map((l) => [l.code, l.name, byId.get(l.category_id)?.name ?? "", l.acquisition_date, l.cost, l.accumulated_depreciation, l.net_book_value, l.status]),
-            [ta("total"), "", "", "", data.total_cost, data.total_accumulated_depreciation, data.total_net_book_value, ""],
+            ...data.lines.map((l) => [l.code, l.name, byId.get(l.categoryId)?.name ?? "", dayKey(l.acquisitionDate), l.cost, l.accumulatedDepreciation, l.netBookValue, l.status]),
+            [ta("total"), "", "", "", data.totalCost, data.totalAccumulatedDepreciation, data.totalNetBookValue, ""],
           ]))
       }
     >
@@ -303,9 +289,9 @@ export function AssetRegisterReport() {
         {data && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Stat label={ta("cost")} value={formatMoney(data.total_cost, data.currency)} />
-              <Stat label={ta("accumulated")} value={formatMoney(data.total_accumulated_depreciation, data.currency)} />
-              <Stat label={ta("bookValue")} value={formatMoney(data.total_net_book_value, data.currency)} note={ta("bookValueNote")} />
+              <Stat label={ta("cost")} value={formatMoney(data.totalCost, data.currency)} />
+              <Stat label={ta("accumulated")} value={formatMoney(data.totalAccumulatedDepreciation, data.currency)} />
+              <Stat label={ta("bookValue")} value={formatMoney(data.totalNetBookValue, data.currency)} note={ta("bookValueNote")} />
             </div>
             <Card className="overflow-hidden">
               {data.lines.length === 0 ? (
@@ -326,10 +312,10 @@ export function AssetRegisterReport() {
                     </thead>
                     <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                       {data.lines.map((line) => (
-                        <tr key={line.asset_id}>
+                        <tr key={line.assetId}>
                           <td className={cell}>
                             <Link
-                              href={`/accounting/assets/${encodeURIComponent(line.asset_id)}`}
+                              href={`/accounting/assets/${encodeURIComponent(line.assetId)}`}
                               className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
                             >
                               {line.name}
@@ -337,12 +323,12 @@ export function AssetRegisterReport() {
                             <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.code}</p>
                           </td>
                           <td className={clsx(cell, "hidden lg:table-cell")}>
-                            {byId.get(line.category_id)?.name ?? <Badge>{ta("unknown")}</Badge>}
+                            {byId.get(line.categoryId)?.name ?? <Badge>{ta("unknown")}</Badge>}
                           </td>
-                          <td className={clsx(cell, "hidden xl:table-cell")}>{formatDay(line.acquisition_date)}</td>
+                          <td className={clsx(cell, "hidden xl:table-cell")}>{formatDay(line.acquisitionDate)}</td>
                           <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.cost, data.currency)}</td>
-                          <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.accumulated_depreciation, data.currency)}</td>
-                          <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>{formatMoney(line.net_book_value, data.currency)}</td>
+                          <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.accumulatedDepreciation, data.currency)}</td>
+                          <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>{formatMoney(line.netBookValue, data.currency)}</td>
                           <td className={clsx(cell, "hidden sm:table-cell")}><AssetStatusBadge status={line.status} /></td>
                         </tr>
                       ))}
@@ -352,9 +338,9 @@ export function AssetRegisterReport() {
                         <td className={cell}>{ta("total")}</td>
                         <td className={clsx(cell, "hidden lg:table-cell")} />
                         <td className={clsx(cell, "hidden xl:table-cell")} />
-                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.total_cost, data.currency)}</td>
-                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.total_accumulated_depreciation, data.currency)}</td>
-                        <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.total_net_book_value, data.currency)}</td>
+                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.totalCost, data.currency)}</td>
+                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(data.totalAccumulatedDepreciation, data.currency)}</td>
+                        <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.totalNetBookValue, data.currency)}</td>
                         <td className={clsx(cell, "hidden sm:table-cell")} />
                       </tr>
                     </tfoot>

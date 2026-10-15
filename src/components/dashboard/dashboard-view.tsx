@@ -18,17 +18,18 @@ import { PartyName } from "@/components/finance/lookups";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useMyPendingApprovals } from "@/lib/approvals";
 import { type AnyInvoice, DOCS, type DocKind, dec, isOverdue, partyIdOf } from "@/lib/finance";
-import { addDays, rangePreset, today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { addDays, rangePreset, today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { FeatureMap } from "./feature-map";
 
 /** Finance overview: receivables, payables, this month's result and what's due soon. */
 export function DashboardView() {
   const t = useTranslations("dashboard");
-  const me = $api.useQuery("get", "/v1/auth/me");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
 
   if (me.isError) {
     return (
@@ -176,13 +177,13 @@ function Tile({
 function AgingTile({ kind }: { kind: DocKind }) {
   const t = useTranslations("dashboard");
   const formatMoney = useFormatMoney();
-  const params = { params: { query: { as_of: today() } } };
-  const ar = $api.useQuery("get", "/v1/reports/ar-aging", params, { enabled: kind === "ar", staleTime: 60_000 });
-  const ap = $api.useQuery("get", "/v1/reports/ap-aging", params, { enabled: kind === "ap", staleTime: 60_000 });
+  const request = { asOf: toDate(today()) };
+  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), { enabled: kind === "ar", staleTime: 60_000 });
+  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), { enabled: kind === "ap", staleTime: 60_000 });
   const query = kind === "ar" ? ar : ap;
   const totals = query.data?.totals;
   const overdue = totals
-    ? [totals.days_1_30, totals.days_31_60, totals.days_61_90, totals.days_over_90].reduce((sum, v) => sum.plus(dec(v ?? "0")), dec(0))
+    ? [totals.days130, totals.days3160, totals.days6190, totals.daysOver90].reduce((sum, v) => sum.plus(dec(v ?? "0")), dec(0))
     : dec(0);
   const currency = query.data?.currency ?? "IDR";
 
@@ -204,13 +205,8 @@ function NetIncomeTile() {
   const t = useTranslations("dashboard");
   const formatMoney = useFormatMoney();
   const { start } = rangePreset("thisMonth");
-  const query = $api.useQuery(
-    "get",
-    "/v1/reports/profit-and-loss",
-    { params: { query: { start_date: start, end_date: today() } } },
-    { staleTime: 60_000 },
-  );
-  const net = dec(query.data?.net_income ?? "0");
+  const query = useApiQuery("/v1/reports/profit-and-loss", { startDate: toDate(start), endDate: toDate(today()) }, (request) => sdk.reports.getProfitAndLoss(request), { staleTime: 60_000 });
+  const net = dec(query.data?.netIncome ?? "0");
 
   return (
     <Tile
@@ -233,10 +229,10 @@ function DueSoon({ kind }: { kind: DocKind }) {
   const formatMoney = useFormatMoney();
   const doc = DOCS[kind];
   const now = today();
-  const list = useCursorList(doc.invoicesPath, { limit: 50, filters: { due_before: addDays(now, 14) } });
+  const list = useCursorList(doc.invoicesPath, { limit: 50, filters: { dueBefore: toDate(addDays(now, 14)) } });
   const rows = (list.rows as AnyInvoice[])
-    .filter((invoice) => (invoice.status === "posted" || invoice.status === "partially_paid") && dec(invoice.amount_due).gt(0))
-    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .filter((invoice) => (invoice.status === "posted" || invoice.status === "partially_paid") && dec(invoice.amountDue).gt(0))
+    .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
     .slice(0, 5);
 
   return (
@@ -266,12 +262,12 @@ function DueSoon({ kind }: { kind: DocKind }) {
                   <PartyName kind={kind} id={partyIdOf(invoice)} />
                 </p>
                 <p className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                  {invoice.number} · {t("dueIn", { date: formatDay(invoice.due_date) })}
+                  {invoice.number} · {t("dueIn", { date: formatDay(invoice.dueDate) })}
                   {isOverdue(invoice, now) && <Badge tone="warning">{t("overdueBadge")}</Badge>}
                 </p>
               </div>
               <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
-                {formatMoney(invoice.amount_due, invoice.currency)}
+                {formatMoney(invoice.amountDue, invoice.currency)}
               </span>
             </Link>
           ))

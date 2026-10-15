@@ -9,7 +9,8 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { InvoiceSkeleton } from "@/components/ui/skeletons";
 import { Spinner } from "@/components/ui/spinner";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatMoney } from "@/lib/format";
 import { PayInvoiceDialog } from "./pay-invoice-dialog";
@@ -28,7 +29,7 @@ export type CheckoutReturn = "success" | "failed" | null;
 /** How long to poll for the webhook after the gateway sends the customer back. */
 const CONFIRM_TIMEOUT_MS = 90_000;
 const POLL_MS = 3_000;
-const DAY = { dateStyle: "medium", timeZone: "UTC" } as const;
+const DAY = { dateStyle: "medium" } as const;
 
 /**
  * GET /v1/billing/invoices/{id}. After the gateway redirects back (`?checkout=success`), polls
@@ -43,16 +44,11 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
   const [paying, setPaying] = useState(false);
   const awaitingWebhook = checkout === "success" && !timedOut;
 
-  const invoice = $api.useQuery(
-    "get",
-    "/v1/billing/invoices/{id}",
-    { params: { path: { id } } },
-    {
+  const invoice = useApiQuery("/v1/billing/invoices/{id}", { id }, (request) => sdk.billing.getBillingInvoice(request), {
       refetchInterval: (query) =>
         awaitingWebhook && query.state.data?.status === "open" ? POLL_MS : false,
-    },
-  );
-  const tenant = $api.useQuery("get", "/v1/tenant", {}, { retry: false });
+    });
+  const tenant = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), { retry: false });
   const status = invoice.data?.status;
 
   useEffect(() => {
@@ -104,9 +100,9 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
           </p>
         </div>
         <div className="flex shrink-0 gap-3">
-          {data.pdf_url && (
+          {data.pdfUrl && (
             <a
-              href={data.pdf_url}
+              href={data.pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={buttonStyles("secondary")}
@@ -138,13 +134,13 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
             {billedTo ? (
               <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
                 <p className="font-semibold text-zinc-900 dark:text-white">
-                  {billedTo.legal_name || billedTo.name}
+                  {billedTo.legalName || billedTo.name}
                 </p>
-                {billedTo.tax_id && <p>{t("npwp", { value: billedTo.tax_id })}</p>}
+                {billedTo.taxId && <p>{t("npwp", { value: billedTo.taxId })}</p>}
                 {address?.line1 && <p>{address.line1}</p>}
                 {address?.line2 && <p>{address.line2}</p>}
-                {(address?.city || address?.postal_code) && (
-                  <p>{[address.city, address.province, address.postal_code].filter(Boolean).join(", ")}</p>
+                {(address?.city || address?.postalCode) && (
+                  <p>{[address.city, address.province, address.postalCode].filter(Boolean).join(", ")}</p>
                 )}
               </div>
             ) : (
@@ -153,13 +149,13 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
             <Meta label={t("issuedOn")}>{format.dateTime(new Date(data.date), DAY)}</Meta>
-            <Meta label={t("due")}>{format.dateTime(new Date(data.due_date), DAY)}</Meta>
+            <Meta label={t("due")}>{format.dateTime(new Date(data.dueDate), DAY)}</Meta>
             <Meta label={t("period")}>
-              {format.dateTimeRange(new Date(data.period_start), new Date(data.period_end), DAY)}
+              {format.dateTimeRange(new Date(data.periodStart), new Date(data.periodEnd), DAY)}
             </Meta>
-            {data.paid_at && (
+            {data.paidAt && (
               <Meta label={t("paidOn")}>
-                {format.dateTime(new Date(data.paid_at), { dateStyle: "medium" })}
+                {format.dateTime(new Date(data.paidAt), { dateStyle: "medium" })}
               </Meta>
             )}
           </dl>
@@ -183,7 +179,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
                     {format.number(Number(line.quantity))}
                   </td>
                   <td className="hidden px-6 py-4 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
-                    {money(line.unit_price)}
+                    {money(line.unitPrice)}
                   </td>
                   <td className="px-6 py-4 text-right font-medium text-zinc-900 tabular-nums sm:px-8 dark:text-white">
                     {money(line.amount)}
@@ -202,7 +198,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
             </div>
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <dt>{t("tax")}</dt>
-              <dd className="tabular-nums">{money(data.tax_total)}</dd>
+              <dd className="tabular-nums">{money(data.taxTotal)}</dd>
             </div>
             <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
               <dt>{t("total")}</dt>
@@ -298,7 +294,7 @@ function InvoicePayments({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations("billing");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
-  const payments = useCursorList("/v1/billing/payments", { filters: { invoice_id: invoiceId } });
+  const payments = useCursorList("/v1/billing/payments", { filters: { invoiceId: invoiceId } });
   const rows = payments.data?.pages.flatMap((page) => page.data) ?? [];
   if (rows.length === 0) return null;
 
@@ -309,7 +305,7 @@ function InvoicePayments({ invoiceId }: { invoiceId: string }) {
         {rows.map((payment) => (
           <div key={payment.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm">
             <span className="min-w-40 text-zinc-900 dark:text-white">
-              {format.dateTime(new Date(payment.paid_at ?? payment.created_at), {
+              {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}

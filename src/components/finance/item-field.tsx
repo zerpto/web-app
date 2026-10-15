@@ -1,14 +1,14 @@
 "use client";
 
+import type { Item } from "@zerpto/sdk";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 
-type Item = components["schemas"]["Item"];
 
 /** Item picker with server-side search. `onSelect` receives the full record to prefill a line. */
 export function ItemField({
@@ -18,6 +18,7 @@ export function ItemField({
   label,
   stockedOnly = false,
   compact = true,
+  seamless,
   error,
 }: {
   value: string;
@@ -28,24 +29,21 @@ export function ItemField({
   stockedOnly?: boolean;
   /** Dense variant for table rows (default); pass false in filters and forms. */
   compact?: boolean;
+  /** Borderless table cell. */
+  seamless?: boolean;
   error?: string;
 }) {
   const t = useTranslations("documents");
   const [query, setQuery] = useState("");
   const q = useDebouncedValue(query.trim(), 250);
   const list = useCursorList("/v1/items", { limit: 20, filters: { status: "active", ...(q && { q }) } });
-  const selected = $api.useQuery(
-    "get",
-    "/v1/items/{id}",
-    { params: { path: { id: value } } },
-    { enabled: Boolean(value), staleTime: 5 * 60_000 },
-  );
+  const selected = useApiQuery("/v1/items/{id}", { id: value }, (request) => sdk.masterData.getItem(request), { enabled: Boolean(value), staleTime: 5 * 60_000 });
 
   const options = useMemo(
     () => [
       { value: "", label: t("itemPlaceholder") },
       ...list.rows
-        .filter((item) => !stockedOnly || item.is_stocked)
+        .filter((item) => !stockedOnly || item.isStocked)
         .map((item) => ({ value: item.id, label: item.name, description: item.sku })),
     ],
     [list.rows, stockedOnly, t],
@@ -57,6 +55,7 @@ export function ItemField({
   return (
     <ComboboxField
       compact={compact}
+      seamless={seamless}
       error={error}
       label={label}
       value={value}

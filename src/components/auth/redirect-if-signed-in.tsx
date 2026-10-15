@@ -3,7 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { Spinner } from "@/components/ui/spinner";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { ONBOARDING_PATH, safeNextPath } from "@/lib/auth/constants";
 import { useSession } from "@/lib/auth/token-store";
 
@@ -27,7 +28,7 @@ function Redirect({ children }: { children: React.ReactNode }) {
   const next = safeNextPath(useSearchParams().get("next"));
   // An expired access token is refreshed by the API client; a dead session clears the
   // session, which un-mounts this and shows the form again.
-  const me = $api.useQuery("get", "/v1/auth/me", {}, { retry: false });
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe(), { retry: false });
   const target = me.isSuccess ? (me.data.tenant ? next : ONBOARDING_PATH) : null;
 
   useEffect(() => {

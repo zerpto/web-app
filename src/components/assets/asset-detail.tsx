@@ -12,9 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { Stat } from "@/components/ui/stat";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { depreciationPercent, useAsset, useAssetCategories } from "@/lib/assets";
-import { ratePercent, useFormatDay, useFormatMoney } from "@/lib/format";
+import { ratePercent, useFormatDay, useFormatMoney, dayKey } from "@/lib/format";
 import { DisposeAssetDialog, EditAssetDialog } from "./asset-dialogs";
 import { AssetStatusBadge, DepreciationBar } from "./status-badges";
 
@@ -28,7 +29,7 @@ export function AssetDetail({ id }: { id: string }) {
   const formatMoney = useFormatMoney();
   const query = useAsset(id);
   const categories = useAssetCategories();
-  const bill = useBill(query.data?.ap_invoice_id ?? undefined);
+  const bill = useBill(query.data?.apInvoiceId ?? undefined);
   const [editing, setEditing] = useState(false);
   const [disposing, setDisposing] = useState(false);
 
@@ -47,7 +48,7 @@ export function AssetDetail({ id }: { id: string }) {
   }
 
   const asset = query.data;
-  const category = categories.byId.get(asset.category_id);
+  const category = categories.byId.get(asset.categoryId);
   const percent = depreciationPercent(asset);
   const disposed = asset.status === "disposed";
 
@@ -83,9 +84,9 @@ export function AssetDetail({ id }: { id: string }) {
       {asset.status === "fully_depreciated" && <Alert tone="info">{t("fullyDepreciated")}</Alert>}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label={t("cost")} value={formatMoney(asset.acquisition_cost, asset.currency)} note={formatDay(asset.acquisition_date)} />
-        <Stat label={t("accumulated")} value={formatMoney(asset.accumulated_depreciation, asset.currency)} />
-        <Stat label={t("bookValue")} value={formatMoney(asset.net_book_value, asset.currency)} note={t("bookValueNote")} />
+        <Stat label={t("cost")} value={formatMoney(asset.acquisitionCost, asset.currency)} note={formatDay(asset.acquisitionDate)} />
+        <Stat label={t("accumulated")} value={formatMoney(asset.accumulatedDepreciation, asset.currency)} />
+        <Stat label={t("bookValue")} value={formatMoney(asset.netBookValue, asset.currency)} note={t("bookValueNote")} />
       </div>
 
       <Card className="p-5">
@@ -104,15 +105,15 @@ export function AssetDetail({ id }: { id: string }) {
           <dl className="mt-4 divide-y divide-zinc-200 text-sm dark:divide-white/10">
             <Row label={t("category")}>{category?.name ?? "—"}</Row>
             <Row label={t("method")}>
-              {t(`methods.${asset.depreciation_method}`)}
-              {asset.depreciation_method === "declining_balance" && asset.declining_rate && ` · ${ratePercent(asset.declining_rate).toString()}%`}
+              {t(`methods.${asset.depreciationMethod}`)}
+              {asset.depreciationMethod === "declining_balance" && asset.decliningRate && ` · ${ratePercent(asset.decliningRate).toString()}%`}
             </Row>
-            <Row label={t("life")}>{t("lifeValue", { months: asset.useful_life_months })}</Row>
-            <Row label={t("salvage")}>{formatMoney(asset.salvage_value ?? "0", asset.currency)}</Row>
-            <Row label={t("startDate")}>{formatDay(asset.depreciation_start_date)}</Row>
-            {asset.ap_invoice_id && (
+            <Row label={t("life")}>{t("lifeValue", { months: asset.usefulLifeMonths })}</Row>
+            <Row label={t("salvage")}>{formatMoney(asset.salvageValue ?? "0", asset.currency)}</Row>
+            <Row label={t("startDate")}>{formatDay(asset.depreciationStartDate)}</Row>
+            {asset.apInvoiceId && (
               <Row label={t("source")}>
-                <Link href={`/purchases/bills/${encodeURIComponent(asset.ap_invoice_id)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+                <Link href={`/purchases/bills/${encodeURIComponent(asset.apInvoiceId)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
                   {bill.data?.number ?? t("viewBill")}
                 </Link>
               </Row>
@@ -127,21 +128,21 @@ export function AssetDetail({ id }: { id: string }) {
               <Badge>{t(`types.${asset.disposal.type}`)}</Badge>
             </div>
             <dl className="mt-4 divide-y divide-zinc-200 text-sm dark:divide-white/10">
-              <Row label={t("disposalDate")}>{formatDay(asset.disposal.disposal_date)}</Row>
+              <Row label={t("disposalDate")}>{formatDay(asset.disposal.disposalDate)}</Row>
               <Row label={t("proceeds")}>{formatMoney(asset.disposal.proceeds, asset.currency)}</Row>
-              <Row label={Number(asset.disposal.gain_loss) < 0 ? t("loss") : t("gain")}>
+              <Row label={Number(asset.disposal.gainLoss) < 0 ? t("loss") : t("gain")}>
                 <span
                   className={clsx(
                     "font-semibold",
-                    Number(asset.disposal.gain_loss) < 0 ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400",
+                    Number(asset.disposal.gainLoss) < 0 ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400",
                   )}
                 >
-                  {formatMoney(Math.abs(Number(asset.disposal.gain_loss)).toString(), asset.currency)}
+                  {formatMoney(Math.abs(Number(asset.disposal.gainLoss)).toString(), asset.currency)}
                 </span>
               </Row>
               <Row label={t("journal")}>
                 <Link
-                  href={`/accounting/journal/${encodeURIComponent(asset.disposal.journal_entry_id)}`}
+                  href={`/accounting/journal/${encodeURIComponent(asset.disposal.journalEntryId)}`}
                   className="font-medium text-brand-700 hover:underline dark:text-brand-400"
                 >
                   {t("viewJournal")}
@@ -174,7 +175,7 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
   const t = useTranslations("assetDetail");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
-  const query = $api.useQuery("get", "/v1/assets/{id}/schedule", { params: { path: { id } } });
+  const query = useApiQuery("/v1/assets/{id}/schedule", { id }, (request) => sdk.assets.getAssetSchedule(request));
   const [showAll, setShowAll] = useState(false);
 
   const lines = query.data?.lines ?? [];
@@ -207,17 +208,17 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                 {visible.map((line) => (
-                  <tr key={line.period_start} className={line.status === "projected" ? "text-zinc-500 dark:text-zinc-400" : undefined}>
-                    <td className={cell}>{format.dateTime(new Date(line.period_start), { month: "long", year: "numeric", timeZone: "UTC" })}</td>
+                  <tr key={dayKey(line.periodStart)} className={line.status === "projected" ? "text-zinc-500 dark:text-zinc-400" : undefined}>
+                    <td className={cell}>{format.dateTime(new Date(line.periodStart), { month: "long", year: "numeric" })}</td>
                     <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(line.depreciation, currency)}</td>
-                    <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.accumulated_depreciation, currency)}</td>
+                    <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.accumulatedDepreciation, currency)}</td>
                     <td className={clsx(cell, "text-right tabular-nums", line.status === "posted" && "font-medium text-zinc-900 dark:text-white")}>
-                      {formatMoney(line.net_book_value, currency)}
+                      {formatMoney(line.netBookValue, currency)}
                     </td>
                     <td className={clsx(cell, "hidden sm:table-cell")}>
                       {line.status === "posted" ? (
-                        line.journal_entry_id ? (
-                          <Link href={`/accounting/journal/${encodeURIComponent(line.journal_entry_id)}`}>
+                        line.journalEntryId ? (
+                          <Link href={`/accounting/journal/${encodeURIComponent(line.journalEntryId)}`}>
                             <Badge tone="success">{t("posted")}</Badge>
                           </Link>
                         ) : (

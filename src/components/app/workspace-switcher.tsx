@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { switchTenant } from "@/lib/auth/auth-api";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
@@ -29,7 +30,7 @@ export function WorkspaceAvatar({ name, className }: { name: string; className?:
 
 /** The active workspace as the brand mark of signed-in pages: its avatar and name. */
 export function WorkspaceBrand({ className }: { className?: string }) {
-  const me = $api.useQuery("get", "/v1/auth/me");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const tenant = me.data?.tenant;
   return (
     <span className={`inline-flex min-w-0 items-center gap-2.5 ${className ?? ""}`}>
@@ -50,8 +51,8 @@ export function WorkspaceSwitcher() {
   const t = useTranslations("shell");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
-  const me = $api.useQuery("get", "/v1/auth/me");
-  const tenants = $api.useQuery("get", "/v1/auth/tenants");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
+  const tenants = useApiQuery("/v1/auth/tenants", {}, () => sdk.tenant.listMyTenants());
   const [switching, setSwitching] = useState<string | null>(null);
 
   async function select(tenantId: string) {
@@ -103,21 +104,21 @@ export function WorkspaceSwitcher() {
         {tenants.data?.data.map((membership) => {
           const avatar = (
             <WorkspaceAvatar
-              name={membership.name}
+              name={membership.tenant.name}
               className="grid size-6 shrink-0 place-items-center rounded-md bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200"
             />
           );
           const label = (
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-zinc-900 dark:text-white">{membership.name}</span>
-              <span className="block text-xs text-zinc-500 capitalize">{membership.roles.join(", ")}</span>
+              <span className="block truncate font-medium text-zinc-900 dark:text-white">{membership.tenant.name}</span>
+              <span className="block text-xs text-zinc-500 capitalize">{membership.tenant.roles.join(", ")}</span>
             </span>
           );
 
           // The workspace you are in: marked with a check, and a gear that opens its settings.
-          if (membership.is_active) {
+          if (membership.isActive) {
             return (
-              <div key={membership.tenant_id} className="flex items-center gap-1 rounded-lg py-1 pr-1 pl-2.5">
+              <div key={membership.tenant.id} className="flex items-center gap-1 rounded-lg py-1 pr-1 pl-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-3 py-1">
                   {avatar}
                   {label}
@@ -138,15 +139,15 @@ export function WorkspaceSwitcher() {
           }
 
           return (
-            <MenuItem key={membership.tenant_id} disabled={switching !== null}>
+            <MenuItem key={membership.tenant.id} disabled={switching !== null}>
               <button
                 type="button"
-                onClick={() => select(membership.tenant_id)}
+                onClick={() => select(membership.tenant.id)}
                 className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm data-disabled:cursor-default data-focus:bg-zinc-100 dark:data-focus:bg-white/5"
               >
                 {avatar}
                 {label}
-                {switching === membership.tenant_id && <Spinner className="size-4 text-zinc-400" />}
+                {switching === membership.tenant.id && <Spinner className="size-4 text-zinc-400" />}
               </button>
             </MenuItem>
           );

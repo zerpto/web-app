@@ -122,7 +122,7 @@ function RoleGroup({
             </Link>
             <div className="hidden items-center gap-2 sm:flex">
               <Badge>{t("permissionCount", { count: role.permissions.length })}</Badge>
-              <Badge>{t("userCount", { count: role.user_count ?? 0 })}</Badge>
+              <Badge>{t("userCount", { count: role.userCount ?? 0 })}</Badge>
             </div>
             <Menu>
               <MenuButton

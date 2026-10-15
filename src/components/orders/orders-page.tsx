@@ -33,7 +33,7 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [party, setParty] = useState(initialParty);
-  const partyFilter = config.party === "ar" ? "customer_id" : "vendor_id";
+  const partyFilter = config.party === "ar" ? "customerId" : "vendorId";
 
   const list = useCursorList(config.path, {
     filters: { ...(status !== "all" && { status }), ...(party && { [partyFilter]: party }) } as never,

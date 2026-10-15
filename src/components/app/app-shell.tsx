@@ -47,7 +47,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireSession } from "@/components/auth/require-session";
 import { Spinner } from "@/components/ui/spinner";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useMyPendingApprovals } from "@/lib/approvals";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { AccountMenu } from "./account-menu";
@@ -208,7 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
  */
 function RequireTenant() {
   const router = useRouter();
-  const me = $api.useQuery("get", "/v1/auth/me");
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const missing = me.isSuccess && !me.data.tenant;
   useEffect(() => {
     if (missing) router.replace(ONBOARDING_PATH);

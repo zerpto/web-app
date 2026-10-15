@@ -5,7 +5,8 @@ import Link from "next/link";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, QueryError } from "@/components/ui/page";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { accountLabel, DOCS, type DocKind, dec, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useInvoice, useParty } from "./lookups";
@@ -17,11 +18,11 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const formatMoney = useFormatMoney();
   const doc = DOCS[kind];
   const { byId: accounts } = useAccounts();
-  const ar = $api.useQuery("get", "/v1/ar/payments/{id}", { params: { path: { id } } }, { enabled: kind === "ar" });
-  const ap = $api.useQuery("get", "/v1/ap/payments/{id}", { params: { path: { id } } }, { enabled: kind === "ap" });
+  const ar = useApiQuery("/v1/ar/payments/{id}", { id }, (request) => sdk.receivable.getArPayment(request), { enabled: kind === "ar" });
+  const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.payable.getApPayment(request), { enabled: kind === "ap" });
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
-  const party = useParty(kind, payment ? ("customer_id" in payment ? payment.customer_id : payment.vendor_id) : undefined);
+  const party = useParty(kind, payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined);
 
   if (query.isPending) return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
@@ -37,7 +38,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const data = query.data!;
   const applied = data.allocations.reduce((sum, a) => sum.plus(dec(a.amount)), dec(0));
   const unapplied = dec(data.amount).minus(applied);
-  const bank = accounts.get(data.bank_account_id ?? "");
+  const bank = accounts.get(data.bankAccountId ?? "");
 
   return (
     <div className="space-y-6">
@@ -47,7 +48,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           {t("detailTitle", { amount: formatMoney(data.amount, data.currency) })}
         </h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {party.data?.name ?? "…"} · {formatDay(data.payment_date)}
+          {party.data?.name ?? "…"} · {formatDay(data.paymentDate)}
         </p>
       </div>
 
@@ -57,9 +58,9 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           <Meta label={t("reference")}>{data.reference ?? "—"}</Meta>
           <Meta label={t(`depositAccount.${kind}`)}>{bank ? accountLabel(bank) : "—"}</Meta>
           <Meta label={t("journalEntry")}>
-            {data.journal_entry_id ? (
+            {data.journalEntryId ? (
               <Link
-                href={`/accounting/journal/${encodeURIComponent(data.journal_entry_id)}`}
+                href={`/accounting/journal/${encodeURIComponent(data.journalEntryId)}`}
                 className="text-brand-700 hover:underline dark:text-brand-400"
               >
                 {t("viewJournal")}
@@ -77,7 +78,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           ) : (
             <ul className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
               {data.allocations.map((allocation) => (
-                <AllocationRow key={allocation.invoice_id} kind={kind} allocation={allocation} currency={data.currency} />
+                <AllocationRow key={allocation.invoiceId} kind={kind} allocation={allocation} currency={data.currency} />
               ))}
             </ul>
           )}
@@ -98,18 +99,18 @@ function AllocationRow({
   currency,
 }: {
   kind: DocKind;
-  allocation: { invoice_id: string; amount: string };
+  allocation: { invoiceId: string; amount: string };
   currency: string;
 }) {
   const formatMoney = useFormatMoney();
-  const invoice = useInvoice(kind, allocation.invoice_id);
+  const invoice = useInvoice(kind, allocation.invoiceId);
   return (
     <li className="flex items-center justify-between gap-4 px-6 py-3.5 text-sm sm:px-8">
       <Link
-        href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoice_id)}`}
+        href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoiceId)}`}
         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
       >
-        {invoice.data?.number ?? allocation.invoice_id}
+        {invoice.data?.number ?? allocation.invoiceId}
       </Link>
       <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(allocation.amount, currency)}</span>
     </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ApiKey, ApiKeyWithSecret } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
@@ -26,15 +27,13 @@ import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/compo
 import { RadioCards } from "@/components/ui/radio-cards";
 import { TextField } from "@/components/ui/text-field";
 import { createApiKey, revokeApiKey, rotateApiKey } from "@/lib/api/platform-api";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import type { components } from "@/lib/api/schema";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError } from "@/lib/forms";
 import { createApiKeySchema, type ApiKeyValues } from "@/lib/validations/platform";
 
-type ApiKey = components["schemas"]["ApiKey"];
-type ApiKeyWithSecret = components["schemas"]["ApiKeyWithSecret"];
 
 const PAGE_SIZE = 25;
 const KEYS_KEY = ["get", "/v1/api-keys"];
@@ -101,7 +100,7 @@ export function ApiKeysSettings() {
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                 {rows.map((key) => {
-                  const revoked = Boolean(key.revoked_at);
+                  const revoked = Boolean(key.revokedAt);
                   return (
                     <tr key={key.id} className={clsx(revoked && "opacity-60")}>
                       <td className="px-6 py-4">
@@ -119,11 +118,11 @@ export function ApiKeysSettings() {
                         {key.last4}
                       </td>
                       <td className="hidden px-6 py-4 text-zinc-500 md:table-cell dark:text-zinc-400">
-                        {format.dateTime(new Date(key.created_at), { dateStyle: "medium" })}
+                        {format.dateTime(new Date(key.createdAt), { dateStyle: "medium" })}
                       </td>
                       <td className="hidden px-6 py-4 text-zinc-500 sm:table-cell dark:text-zinc-400">
-                        {key.last_used_at
-                          ? format.relativeTime(new Date(key.last_used_at), now)
+                        {key.lastUsedAt
+                          ? format.relativeTime(new Date(key.lastUsedAt), now)
                           : tc("never")}
                       </td>
                       <td className="px-6 py-4 text-right">
@@ -176,10 +175,10 @@ function UsageCard() {
   const t = useTranslations("apiKeys");
   const format = useFormatter();
   const now = useNow({ updateInterval: 10_000 });
-  const { data } = $api.useQuery("get", "/v1/usage", {}, { retry: false });
+  const { data } = useApiQuery("/v1/usage", {}, () => sdk.apiKeys.getUsage(), { retry: false });
   if (!data) return null;
 
-  const { limit, remaining, reset_at } = data.rate_limit;
+  const { limit, remaining, resetAt } = data.rateLimit;
   const used = limit && remaining !== undefined ? 1 - remaining / limit : 0;
 
   return (
@@ -188,14 +187,14 @@ function UsageCard() {
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">{t("usageTitle")}</p>
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           {t("usagePeriod", {
-            start: format.dateTime(new Date(data.period_start), { dateStyle: "medium" }),
-            end: format.dateTime(new Date(data.period_end), { dateStyle: "medium" }),
+            start: format.dateTime(new Date(data.periodStart), { dateStyle: "medium" }),
+            end: format.dateTime(new Date(data.periodEnd), { dateStyle: "medium" }),
           })}
         </p>
       </div>
       <div>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("usageRequests")}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{format.number(data.request_count)}</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums">{format.number(data.requestCount)}</p>
       </div>
       {limit !== undefined && remaining !== undefined && (
         <div>
@@ -210,9 +209,9 @@ function UsageCard() {
               style={{ width: `${Math.round(used * 100)}%` }}
             />
           </div>
-          {reset_at && (
+          {resetAt && (
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {t("usageResets", { time: format.relativeTime(new Date(reset_at), now) })}
+              {t("usageResets", { time: format.relativeTime(resetAt, now) })}
             </p>
           )}
         </div>

@@ -52,6 +52,7 @@
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
     "login": "Masuk",
     "register": "Buat akun",
+    "verifyEmail": "Verifikasi email",
     "forgotPassword": "Lupa kata sandi",
     "resetPassword": "Atur ulang kata sandi",
     "acceptInvite": "Terima undangan",
@@ -369,7 +370,9 @@
     "haveAccount": "Sudah punya akun?",
     "signIn": "Masuk",
     "joiningTeam": "Ingin bergabung ke workspace tim Anda? Minta admin untuk mengirimkan undangan.",
-    "welcome": "Selamat datang di Zerpto, {name}!"
+    "checkTitle": "Periksa email Anda",
+    "checkDescription": "Kami telah mengirim tautan verifikasi ke <strong>{email}</strong>. Buka tautan itu untuk mengonfirmasi alamat Anda, lalu masuk.",
+    "continueToSignIn": "Lanjut ke halaman masuk"
   },
   "forgotPassword": {
     "title": "Lupa kata sandi?",
@@ -386,6 +389,17 @@
     "resendFailed": "Gagal mengirim ulang email",
     "wrongAddress": "Alamat salah?",
     "useDifferent": "Gunakan email lain"
+  },
+  "verifyEmail": {
+    "verifying": "Memverifikasi email Anda…",
+    "doneTitle": "Email terverifikasi",
+    "doneDescription": "Akun Anda sudah aktif. Masuk untuk memulai.",
+    "continue": "Lanjut ke halaman masuk",
+    "invalidTitle": "Tautan verifikasi tidak valid",
+    "invalidDescription": "Tautan ini tidak valid atau sudah digunakan. Jika email Anda sudah terverifikasi, silakan masuk.",
+    "expiredTitle": "Tautan verifikasi kedaluwarsa",
+    "expiredDescription": "Tautan ini sudah kedaluwarsa. Daftar lagi untuk mendapatkan tautan baru.",
+    "failedTitle": "Email tidak dapat diverifikasi"
   },
   "resetPassword": {
     "title": "Buat kata sandi baru",
@@ -1841,7 +1855,17 @@
       "receipt": "Penerimaan {number} disimpan sebagai draf.",
       "delivery": "Pengiriman {number} disimpan sebagai draf."
     },
-    "noStockedLines": "Pesanan ini tidak punya baris berstok untuk diterima atau dikirim."
+    "noStockedLines": "Pesanan ini tidak punya baris berstok untuk diterima atau dikirim.",
+    "party": {
+      "receipt": "Vendor",
+      "delivery": "Pelanggan"
+    },
+    "orderDate": "Tanggal pesanan",
+    "secondDate": {
+      "receipt": "Tanggal perkiraan",
+      "delivery": "Tanggal pengiriman"
+    },
+    "orderTotal": "Total"
   },
   "approvals": {
     "approvedToast": "{number} disetujui.",

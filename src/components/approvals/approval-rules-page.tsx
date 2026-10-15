@@ -39,18 +39,18 @@ export function ApprovalRulesPage() {
   const [editing, setEditing] = useState<{ rule: ApprovalRule | null; docType: ApprovalDocType } | null>(null);
   const [removing, setRemoving] = useState<ApprovalRule | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
-  const byType = useMemo(() => new Map(rules.rows.map((rule) => [rule.document_type, rule])), [rules.rows]);
+  const byType = useMemo(() => new Map(rules.rows.map((rule) => [rule.documentType, rule])), [rules.rows]);
 
   async function toggle(rule: ApprovalRule, active: boolean) {
     setToggling(rule.id);
-    const result = await updateApprovalRule(rule.id, { is_active: active });
+    const result = await updateApprovalRule(rule.id, { isActive: active });
     setToggling(null);
     if (!result.ok) {
       toast.error(errorMessage(result));
       return;
     }
     await invalidateResource(queryClient, "/v1/approval-rules");
-    toast.success(t(active ? "enabledToast" : "disabledToast", { type: t(`types.${rule.document_type}`) }));
+    toast.success(t(active ? "enabledToast" : "disabledToast", { type: t(`types.${rule.documentType}`) }));
   }
 
   return (
@@ -71,7 +71,7 @@ export function ApprovalRulesPage() {
                     <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`types.${docType}`)}</h2>
                     <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t(`about.${docType}`)}</p>
                   </div>
-                  {rule && <Badge tone={rule.is_active ? "success" : "neutral"}>{t(rule.is_active ? "active" : "inactive")}</Badge>}
+                  {rule && <Badge tone={rule.isActive ? "success" : "neutral"}>{t(rule.isActive ? "active" : "inactive")}</Badge>}
                 </div>
 
                 {rules.isPending ? (
@@ -82,18 +82,18 @@ export function ApprovalRulesPage() {
                       <div>
                         <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("threshold")}</dt>
                         <dd className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-                          {formatMoney(rule.threshold_amount, rule.currency)}
+                          {formatMoney(rule.thresholdAmount, rule.currency)}
                         </dd>
                       </div>
                       <div>
                         <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("approver")}</dt>
-                        <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{roles.names.get(rule.approver_role_id) ?? rule.approver_role_id}</dd>
+                        <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{roles.names.get(rule.approverRoleId) ?? rule.approverRoleId}</dd>
                       </div>
                     </dl>
                     <div className="mt-6 space-y-4 border-t border-zinc-200 pt-4 dark:border-white/10">
                       <SwitchField
                         label={t("enabled")}
-                        checked={rule.is_active}
+                        checked={rule.isActive}
                         onChange={(value) => toggling === null && toggle(rule, value)}
                       />
                       <div className="flex gap-2">
@@ -127,7 +127,7 @@ export function ApprovalRulesPage() {
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
-        title={removing ? t("removeTitle", { type: t(`types.${removing.document_type}`) }) : ""}
+        title={removing ? t("removeTitle", { type: t(`types.${removing.documentType}`) }) : ""}
         description={t("removeBody")}
         confirmLabel={t("removeSubmit")}
         onConfirm={async () => {
@@ -165,16 +165,16 @@ function RuleDialog({ rule, docType, onClose }: { rule: ApprovalRule | null; doc
     formState: { errors, isSubmitting },
   } = useForm<ApprovalRuleValues>({
     resolver: zodResolver(schema),
-    defaultValues: { documentType: docType, threshold: rule ? rule.threshold_amount : "", approverRoleId: rule?.approver_role_id ?? "" },
+    defaultValues: { documentType: docType, threshold: rule ? rule.thresholdAmount : "", approverRoleId: rule?.approverRoleId ?? "" },
   });
 
   async function onSubmit(values: ApprovalRuleValues) {
     setFormError(null);
     const amount = Number(values.threshold.replace(",", ".")).toFixed(2);
     const result = rule
-      ? await updateApprovalRule(rule.id, { threshold_amount: amount, approver_role_id: values.approverRoleId })
+      ? await updateApprovalRule(rule.id, { thresholdAmount: amount, approverRoleId: values.approverRoleId })
       : await createApprovalRule(
-          { document_type: values.documentType, threshold_amount: amount, approver_role_id: values.approverRoleId, is_active: true },
+          { documentType: values.documentType, thresholdAmount: amount, approverRoleId: values.approverRoleId, isActive: true },
           key,
         );
     if (!result.ok) {

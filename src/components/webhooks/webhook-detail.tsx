@@ -1,5 +1,6 @@
 "use client";
 
+import type { WebhookDelivery } from "@zerpto/sdk";
 import { ArrowPathIcon, PaperAirplaneIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -19,15 +20,15 @@ import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { deleteWebhook, rotateWebhookSecret, testWebhook, updateWebhook } from "@/lib/api/operations-api";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { EventChips } from "./webhooks-page";
 import { ALL_EVENTS, SignatureGuide, WebhookDialog, WebhookSecretDialog } from "./webhook-dialogs";
 
-type Delivery = components["schemas"]["WebhookDelivery"];
+type Delivery = WebhookDelivery;
 const statusTone = { pending: "warning", succeeded: "success", failed: "neutral" } as const;
 
 /** One endpoint: settings, signing secret, a test button and the delivery log. */
@@ -36,7 +37,7 @@ export function WebhookDetail({ id }: { id: string }) {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const query = $api.useQuery("get", "/v1/webhooks/{id}", { params: { path: { id } } });
+  const query = useApiQuery("/v1/webhooks/{id}", { id }, (request) => sdk.webhooks.getWebhook(request));
   const { run, busy } = useDocActions();
   const [editing, setEditing] = useState(false);
   const [rotating, setRotating] = useState(false);
@@ -91,7 +92,7 @@ export function WebhookDetail({ id }: { id: string }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4 p-6">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("subscriptions")}</h2>
-          <EventChips events={webhook.event_types} max={8} />
+          <EventChips events={webhook.eventTypes} max={8} />
           <div className="border-t border-zinc-200 pt-4 dark:border-white/10">
             <SwitchField
               label={t("enabledSwitch")}
@@ -114,7 +115,7 @@ export function WebhookDetail({ id }: { id: string }) {
 
       <SignatureGuide />
 
-      <TestPanel id={id} eventTypes={webhook.event_types} />
+      <TestPanel id={id} eventTypes={webhook.eventTypes} />
       <Deliveries id={id} />
 
       {editing && <WebhookDialog webhook={webhook} onClose={() => setEditing(false)} />}
@@ -214,7 +215,7 @@ function TestPanel({ id, eventTypes }: { id: string; eventTypes: string[] }) {
             {result.status === "succeeded" ? t("testOk") : t("testFailed")}
           </p>
           <p className="mt-1 text-zinc-600 dark:text-zinc-300">
-            {result.response_status ? t("testResponse", { status: result.response_status }) : t("testNoResponse")}
+            {result.responseStatus ? t("testResponse", { status: result.responseStatus }) : t("testNoResponse")}
             {result.error ? ` · ${result.error}` : ""}
           </p>
         </div>
@@ -232,11 +233,11 @@ function Deliveries({ id }: { id: string }) {
   const list = useCursorList("/v1/webhooks/{id}/deliveries", {
     limit: 25,
     pathParams: { id },
-    filters: { ...(status !== "all" && { status }), ...(eventType && { event_type: eventType }) },
+    filters: { ...(status !== "all" && { status }), ...(eventType && { eventType: eventType }) },
   });
 
-  const when = (value?: string | null) =>
-    value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : "—";
+  const when = (value?: Date | null) =>
+    value ? format.dateTime(value, { dateStyle: "medium", timeStyle: "short" }) : "—";
 
   const columns: Column<Delivery>[] = [
     {
@@ -244,16 +245,16 @@ function Deliveries({ id }: { id: string }) {
       header: t("event"),
       cell: (row) => (
         <div className="min-w-0">
-          <p className="font-mono text-xs font-medium text-zinc-900 dark:text-white">{row.event_type}</p>
-          <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.event_id}</p>
+          <p className="font-mono text-xs font-medium text-zinc-900 dark:text-white">{row.eventType}</p>
+          <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.eventId}</p>
         </div>
       ),
     },
     { id: "status", header: t("deliveryStatus"), cell: (row) => <Badge tone={statusTone[row.status]}>{t(`deliveryStatuses.${row.status}`)}</Badge> },
     { id: "attempts", header: t("attempts"), align: "right", hideBelow: "sm", cell: (row) => row.attempts },
-    { id: "response", header: t("response"), align: "right", hideBelow: "md", cell: (row) => row.response_status ?? "—" },
-    { id: "last", header: t("lastAttempt"), hideBelow: "lg", cell: (row) => when(row.last_attempt_at) },
-    { id: "next", header: t("nextAttempt"), hideBelow: "xl", cell: (row) => (row.status === "pending" ? when(row.next_attempt_at) : "—") },
+    { id: "response", header: t("response"), align: "right", hideBelow: "md", cell: (row) => row.responseStatus ?? "—" },
+    { id: "last", header: t("lastAttempt"), hideBelow: "lg", cell: (row) => when(row.lastAttemptAt) },
+    { id: "next", header: t("nextAttempt"), hideBelow: "xl", cell: (row) => (row.status === "pending" ? when(row.nextAttemptAt) : "—") },
     {
       id: "error",
       header: t("error"),

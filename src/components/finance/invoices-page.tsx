@@ -32,7 +32,7 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
 
   const filters = {
     ...(status !== "all" && { status }),
-    ...(party && { [kind === "ar" ? "customer_id" : "vendor_id"]: party }),
+    ...(party && { [kind === "ar" ? "customerId" : "vendorId"]: party }),
   };
   const list = useCursorList(doc.invoicesPath, { filters: filters as never });
 
@@ -54,14 +54,14 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
         </div>
       ),
     },
-    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (invoice) => formatDay(invoice.invoice_date) },
+    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (invoice) => formatDay(invoice.invoiceDate) },
     {
       id: "due",
       header: t("dueDate"),
       hideBelow: "md",
       cell: (invoice) => (
         <span className="flex items-center gap-2">
-          {formatDay(invoice.due_date)}
+          {formatDay(invoice.dueDate)}
           {isOverdue(invoice, now) && <Badge tone="warning">{t("overdue")}</Badge>}
         </span>
       ),
@@ -80,7 +80,7 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
       align: "right",
       hideBelow: "md",
       cell: (invoice) =>
-        invoice.status === "draft" || invoice.status === "void" ? "—" : formatMoney(invoice.amount_due, invoice.currency),
+        invoice.status === "draft" || invoice.status === "void" ? "—" : formatMoney(invoice.amountDue, invoice.currency),
     },
     { id: "status", header: t("status"), cell: (invoice) => <DocStatusBadge status={invoice.status} /> },
   ];

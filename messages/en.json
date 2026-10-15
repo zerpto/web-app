@@ -52,6 +52,7 @@
     "description": "Everything your team needs, in one calm place.",
     "login": "Sign in",
     "register": "Create account",
+    "verifyEmail": "Verify email",
     "forgotPassword": "Forgot password",
     "resetPassword": "Reset password",
     "acceptInvite": "Accept invitation",
@@ -369,7 +370,9 @@
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "joiningTeam": "Joining your team's existing workspace? Ask an admin to send you an invitation.",
-    "welcome": "Welcome to Zerpto, {name}!"
+    "checkTitle": "Check your email",
+    "checkDescription": "We've sent a verification link to <strong>{email}</strong>. Open it to confirm your address, then sign in.",
+    "continueToSignIn": "Continue to sign in"
   },
   "forgotPassword": {
     "title": "Forgot your password?",
@@ -386,6 +389,17 @@
     "resendFailed": "Couldn't resend the email",
     "wrongAddress": "Wrong address?",
     "useDifferent": "Use a different email"
+  },
+  "verifyEmail": {
+    "verifying": "Verifying your email…",
+    "doneTitle": "Email verified",
+    "doneDescription": "Your account is active. Sign in to get started.",
+    "continue": "Continue to sign in",
+    "invalidTitle": "Invalid verification link",
+    "invalidDescription": "This link is invalid or has already been used. If you already verified your email, sign in.",
+    "expiredTitle": "Verification link expired",
+    "expiredDescription": "This link has expired. Sign up again to get a new one.",
+    "failedTitle": "Couldn't verify your email"
   },
   "resetPassword": {
     "title": "Set a new password",
@@ -1841,7 +1855,17 @@
       "receipt": "Receipt {number} saved as a draft.",
       "delivery": "Delivery {number} saved as a draft."
     },
-    "noStockedLines": "This order has no stocked lines to receive or deliver."
+    "noStockedLines": "This order has no stocked lines to receive or deliver.",
+    "party": {
+      "receipt": "Vendor",
+      "delivery": "Customer"
+    },
+    "orderDate": "Order date",
+    "secondDate": {
+      "receipt": "Expected date",
+      "delivery": "Delivery date"
+    },
+    "orderTotal": "Total"
   },
   "approvals": {
     "approvedToast": "{number} approved.",

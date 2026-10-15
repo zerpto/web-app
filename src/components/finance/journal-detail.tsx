@@ -14,7 +14,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Card, QueryError } from "@/components/ui/page";
 import { reverseJournalEntry } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { accountLabel, useAccounts } from "@/lib/finance";
@@ -52,7 +53,7 @@ export function JournalDetail({ id }: { id: string }) {
   const { byId: accounts } = useAccounts();
   const [reversing, setReversing] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
-  const entry = $api.useQuery("get", "/v1/gl/journal-entries/{id}", { params: { path: { id } } });
+  const entry = useApiQuery("/v1/gl/journal-entries/{id}", { id }, (request) => sdk.generalLedger.getJournalEntry(request));
 
   if (entry.isPending) {
     return <div className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" aria-busy="true" />;
@@ -70,12 +71,12 @@ export function JournalDetail({ id }: { id: string }) {
 
   const data = entry.data;
   const total = entryTotal(data);
-  const target = data.source !== "manual" && data.source_id ? sourceHref[data.source] : null;
+  const target = data.source !== "manual" && data.sourceId ? sourceHref[data.source] : null;
   const source =
-    target && data.source_id
+    target && data.sourceId
       ? "list" in target
         ? target.href
-        : `${target.href}/${encodeURIComponent(data.source_id)}`
+        : `${target.href}/${encodeURIComponent(data.sourceId)}`
       : null;
 
   return (
@@ -127,15 +128,15 @@ export function JournalDetail({ id }: { id: string }) {
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {data.lines.map((line, index) => {
-                const account = accounts.get(line.account_id);
+                const account = accounts.get(line.accountId);
                 return (
                   <tr key={index}>
                     <td className="px-4 py-3.5 sm:px-8">
                       <Link
-                        href={`/accounting/journal?account=${line.account_id}`}
+                        href={`/accounting/journal?account=${line.accountId}`}
                         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
                       >
-                        {account ? accountLabel(account) : line.account_id}
+                        {account ? accountLabel(account) : line.accountId}
                       </Link>
                       {line.description && (
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>

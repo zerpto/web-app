@@ -16,7 +16,8 @@ import { RadioCards } from "@/components/ui/radio-cards";
 import { TextField } from "@/components/ui/text-field";
 import { createAssetCategory, updateAssetCategory } from "@/lib/api/assets-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountOptions, useAccounts } from "@/lib/finance";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
@@ -33,12 +34,7 @@ const LIST = "/catalog/asset-categories";
 /** Create (no id) or edit an asset category on its own page. */
 export function CategoryForm({ categoryId }: { categoryId?: string }) {
   const t = useTranslations("assetCategories");
-  const existing = $api.useQuery(
-    "get",
-    "/v1/assets/categories/{id}",
-    { params: { path: { id: categoryId ?? "" } } },
-    { enabled: Boolean(categoryId) },
-  );
+  const existing = useApiQuery("/v1/assets/categories/{id}", { id: categoryId ?? "" }, (request) => sdk.assets.getAssetCategory(request), { enabled: Boolean(categoryId) });
 
   if (categoryId && existing.isPending) {
     return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;

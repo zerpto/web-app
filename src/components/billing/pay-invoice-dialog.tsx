@@ -79,13 +79,13 @@ export function PayInvoiceDialog({
       return;
     }
 
-    if (!isSafePaymentUrl(result.data.payment_url)) {
+    if (!isSafePaymentUrl(result.data.paymentUrl)) {
       setPending(false);
       setError(t("pay.badUrl"));
       return;
     }
     // Leave `pending` on: the page is navigating away.
-    window.location.assign(result.data.payment_url);
+    window.location.assign(result.data.paymentUrl);
   }
 
   const options: { value: Choice; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }[] = [

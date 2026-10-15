@@ -5,7 +5,8 @@ import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import { ArrowRightStartOnRectangleIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { initials } from "@/lib/text";
@@ -24,7 +25,7 @@ export function OnboardingAccount() {
 
 function AccountMenu() {
   const t = useTranslations("onboarding");
-  const me = $api.useQuery("get", "/v1/auth/me", {}, { retry: false });
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe(), { retry: false });
   const signOut = useSignOut();
   const user = me.data?.user;
 

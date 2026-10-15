@@ -1,16 +1,15 @@
+import type { Account, ApInvoice, ApPayment, ArInvoice, ArPayment, TaxRate } from "@zerpto/sdk";
+export type { Account, TaxRate } from "@zerpto/sdk";
 import Decimal from "decimal.js";
 import { useMemo } from "react";
-import type { components } from "@/lib/api/schema";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
-import { ratePercent } from "@/lib/format";
+import { dayKey, ratePercent } from "@/lib/format";
 
-type S = components["schemas"];
-export type Account = S["Account"];
-export type TaxRate = S["TaxRate"];
-export type InvoiceStatus = S["ArInvoice"]["status"];
-export type AnyInvoice = S["ArInvoice"] | S["ApInvoice"];
-export type AnyPayment = S["ArPayment"] | S["ApPayment"];
+export type InvoiceStatus = ArInvoice["status"];
+export type AnyInvoice = ArInvoice | ApInvoice;
+export type AnyPayment = ArPayment | ApPayment;
 
 export type DocKind = "ar" | "ap";
 
@@ -39,13 +38,13 @@ export const DOCS = {
 } as const;
 
 export function partyIdOf(doc: AnyInvoice | AnyPayment) {
-  return "customer_id" in doc ? doc.customer_id : doc.vendor_id;
+  return "customerId" in doc ? doc.customerId : doc.vendorId;
 }
 
 /** The tenant's base currency (new documents default to it); IDR until the tenant loads. */
 export function useBaseCurrency() {
-  const { data } = $api.useQuery("get", "/v1/tenant", {}, { staleTime: 5 * 60_000 });
-  return data?.base_currency ?? "IDR";
+  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), { staleTime: 5 * 60_000 });
+  return data?.baseCurrency ?? "IDR";
 }
 
 /** The whole chart of accounts (small, so loaded in full and cached). */
@@ -74,7 +73,7 @@ export function accountOptions(
     .filter(
       (account) =>
         account.status === "active" &&
-        (!postableOnly || account.is_postable) &&
+        (!postableOnly || account.isPostable) &&
         (!types || types.includes(account.type)),
     )
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
@@ -116,11 +115,11 @@ export function toApiDecimal(value: Decimal | string | number) {
   return new Decimal(value).toFixed(2);
 }
 
-export function isOverdue(invoice: Pick<AnyInvoice, "status" | "due_date" | "amount_due">, today: string) {
+export function isOverdue(invoice: Pick<AnyInvoice, "status" | "dueDate" | "amountDue">, today: string) {
   return (
     (invoice.status === "posted" || invoice.status === "partially_paid") &&
-    invoice.due_date < today &&
-    dec(invoice.amount_due).gt(0)
+    dayKey(invoice.dueDate) < today &&
+    dec(invoice.amountDue).gt(0)
   );
 }
 

@@ -1,14 +1,11 @@
+import type { BankStatementLine } from "@zerpto/sdk";
+export type { BankAccount, BankReconciliation, BankStatement, BankMatchTarget } from "@zerpto/sdk";
 import { useMemo } from "react";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 
-type S = components["schemas"];
-export type BankAccount = S["BankAccount"];
-export type BankReconciliation = S["BankReconciliation"];
-export type StatementLine = S["BankStatementLine"];
-export type BankStatement = S["BankStatement"];
-export type BankMatchTarget = S["BankMatchTarget"];
+export type StatementLine = BankStatementLine;
 
 /** Last four digits only: "•••• 4821". */
 export function maskAccountNumber(value: string) {
@@ -24,7 +21,7 @@ export function useBankAccounts() {
 }
 
 export function useBankAccount(id: string) {
-  return $api.useQuery("get", "/v1/bank/accounts/{id}", { params: { path: { id } } });
+  return useApiQuery("/v1/bank/accounts/{id}", { id }, (request) => sdk.bank.getBankAccount(request));
 }
 
 /** Where the record behind a match or an unreconciled book item lives. */

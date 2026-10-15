@@ -14,7 +14,7 @@ import { invalidateOperations } from "@/lib/api/invalidate";
 import { createBillFromPurchaseOrder, createInvoiceFromSalesOrder } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS } from "@/lib/finance";
-import { today } from "@/lib/format";
+import { today, optDate, toDate } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 
 /**
@@ -47,13 +47,13 @@ export function CreateFromOrderDialog({
     if (!invoiceDate) return;
     setPending(true);
     setError(null);
-    const common = { invoice_date: invoiceDate, due_date: dueDate || undefined };
+    const common = { invoiceDate: toDate(invoiceDate), dueDate: optDate(dueDate) };
     const result =
       kind === "sales_order"
         ? await createInvoiceFromSalesOrder(orderId, common, key)
         : await createBillFromPurchaseOrder(
             orderId,
-            { ...common, vendor_invoice_number: vendorNumber.trim() || null },
+            { ...common, vendorInvoiceNumber: vendorNumber.trim() || null },
             key,
           );
     setPending(false);

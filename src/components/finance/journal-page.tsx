@@ -1,5 +1,6 @@
 "use client";
 
+import type { JournalEntry } from "@zerpto/sdk";
 import { PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
@@ -12,13 +13,12 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { Card, EmptyState, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { accountOptions, useAccounts } from "@/lib/finance";
-import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { JournalBadge } from "./status-badges";
 
-type Entry = components["schemas"]["JournalEntry"];
+type Entry = JournalEntry;
 type Source = Entry["source"];
 const SOURCES: Source[] = [
   "manual",
@@ -64,9 +64,9 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
 
   const filters = {
     ...(source && { source }),
-    ...(dateFrom && { date_from: dateFrom }),
-    ...(dateTo && { date_to: dateTo }),
-    ...(account && { account_id: account }),
+    ...(dateFrom && { dateFrom: toDate(dateFrom) }),
+    ...(dateTo && { dateTo: toDate(dateTo) }),
+    ...(account && { accountId: account }),
   };
   const list = useCursorList("/v1/gl/journal-entries", { filters });
   const filtered = Object.keys(filters).length > 0;

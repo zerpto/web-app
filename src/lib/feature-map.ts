@@ -1,4 +1,4 @@
-import type { ListFilters, ListPath } from "@/lib/api/use-cursor-list";
+import type { ListFilters, ListPath, ListRow } from "@/lib/api/use-cursor-list";
 
 /** Columns of the feature map, left to right in the order work usually happens. */
 export const LANES = ["setup", "sales", "purchases", "inventory", "taxAssets", "accounting", "reports"] as const;
@@ -11,7 +11,13 @@ export type Lane = (typeof LANES)[number];
  * - `pkp` / `approvals`: special cases with their own queries.
  */
 export type NodeStatus =
-  | { kind: "setup" | "todo"; path: ListPath; filters?: Record<string, string | boolean> }
+  | {
+      kind: "setup" | "todo";
+      path: ListPath;
+      filters?: Record<string, string | boolean>;
+      /** Client-side filter, for statuses the API can't filter on. */
+      where?: (row: never) => boolean;
+    }
   | { kind: "pkp" }
   | { kind: "approvals" };
 
@@ -26,10 +32,16 @@ export type FeatureNodeDef = {
   status?: NodeStatus;
 };
 
-const list = <P extends ListPath>(kind: "setup" | "todo", path: P, filters?: ListFilters<P>): NodeStatus => ({
+const list = <P extends ListPath>(
+  kind: "setup" | "todo",
+  path: P,
+  filters?: ListFilters<P>,
+  where?: (row: ListRow<P>) => boolean,
+): NodeStatus => ({
   kind,
   path,
   filters: filters as Record<string, string | boolean> | undefined,
+  where: where as ((row: never) => boolean) | undefined,
 });
 
 export const FEATURE_NODES: FeatureNodeDef[] = [
@@ -73,7 +85,7 @@ export const FEATURE_NODES: FeatureNodeDef[] = [
   // Accounting: everything posts to the ledger.
   { id: "bank", lane: "accounting", row: 0, href: "/accounting/bank", label: "featureMap.names.bank", icon: "bank", status: list("setup", "/v1/bank/accounts") },
   { id: "journal", lane: "accounting", row: 1, href: "/accounting/journal", label: "shell.nav.journal", icon: "list" },
-  { id: "periods", lane: "accounting", row: 2, href: "/accounting/periods", label: "shell.nav.periods", icon: "calendar", status: list("todo", "/v1/gl/periods", { status: "open" }) },
+  { id: "periods", lane: "accounting", row: 2, href: "/accounting/periods", label: "shell.nav.periods", icon: "calendar", status: list("todo", "/v1/gl/periods", undefined, (period) => period.status === "open") },
 
   // Reports.
   { id: "trialBalance", lane: "reports", row: 0, href: "/reports/trial-balance", label: "reports.names.trialBalance", icon: "table" },

@@ -33,14 +33,14 @@ export function ManageSubscriptionDialog({
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
   const [seats, setSeats] = useState(subscription.seats);
-  const [apiAddon, setApiAddon] = useState(subscription.api_addon);
+  const [apiAddon, setApiAddon] = useState(subscription.apiAddon);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cycle = subscription.billing_cycle ?? "monthly";
+  const cycle = subscription.billingCycle ?? "monthly";
   const price = plan && priceFor(plan, cycle);
-  const minSeats = plan?.included_seats ?? 1;
-  const changed = seats !== subscription.seats || apiAddon !== subscription.api_addon;
+  const minSeats = plan?.includedSeats ?? 1;
+  const changed = seats !== subscription.seats || apiAddon !== subscription.apiAddon;
   const before = plan && price ? estimateTotal(plan, price, subscription.seats) : null;
   const after = plan && price ? estimateTotal(plan, price, seats) : null;
 
@@ -49,7 +49,7 @@ export function ManageSubscriptionDialog({
     setError(null);
     const result = await updateSubscription({
       ...(seats !== subscription.seats && { seats }),
-      ...(apiAddon !== subscription.api_addon && { api_addon: apiAddon }),
+      ...(apiAddon !== subscription.apiAddon && { apiAddon: apiAddon }),
     });
     setPending(false);
 
@@ -84,8 +84,8 @@ export function ManageSubscriptionDialog({
           hint={
             plan && price
               ? t("seatsHint", {
-                  included: plan.included_seats,
-                  price: formatMoney(price.extra_seat_price.amount, price.extra_seat_price.currency),
+                  included: plan.includedSeats,
+                  price: formatMoney(price.extraSeatPrice.amount, price.extraSeatPrice.currency),
                   cycle: tb(`per.${cycle}`),
                 })
               : undefined

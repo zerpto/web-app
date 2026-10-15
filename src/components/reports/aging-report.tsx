@@ -7,10 +7,11 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { downloadCsv } from "@/lib/csv";
 import { DOCS, type DocKind, dec } from "@/lib/finance";
-import { today, useFormatMoney } from "@/lib/format";
+import { today, useFormatMoney, toDate, dayKey } from "@/lib/format";
 import { AsOfControls, ReportShell } from "./report-shell";
 
 const BUCKETS = ["current", "days_1_30", "days_31_60", "days_61_90", "days_over_90"] as const;
@@ -31,28 +32,28 @@ export function AgingReport({ kind }: { kind: DocKind }) {
   const formatMoney = useFormatMoney();
   const [asOf, setAsOf] = useState(today());
   const options = { placeholderData: keepPreviousData };
-  const params = { params: { query: { as_of: asOf } } };
-  const ar = $api.useQuery("get", "/v1/reports/ar-aging", params, { ...options, enabled: kind === "ar" });
-  const ap = $api.useQuery("get", "/v1/reports/ap-aging", params, { ...options, enabled: kind === "ap" });
+  const request = { asOf: toDate(asOf) };
+  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), { ...options, enabled: kind === "ar" });
+  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), { ...options, enabled: kind === "ap" });
   const query = kind === "ar" ? ar : ap;
   const data = query.data;
 
   const rows = (data?.rows ?? []).map((row) => ({
-    id: row.party_id ?? "",
-    name: row.party_name ?? "",
+    id: row.partyId ?? "",
+    name: row.partyName ?? "",
     current: row.current ?? "0",
-    days_1_30: row.days_1_30 ?? "0",
-    days_31_60: row.days_31_60 ?? "0",
-    days_61_90: row.days_61_90 ?? "0",
-    days_over_90: row.days_over_90 ?? "0",
+    days_1_30: row.days130 ?? "0",
+    days_31_60: row.days3160 ?? "0",
+    days_61_90: row.days6190 ?? "0",
+    days_over_90: row.daysOver90 ?? "0",
     total: row.total ?? "0",
   }));
   const totals = {
     current: data?.totals?.current ?? "0",
-    days_1_30: data?.totals?.days_1_30 ?? "0",
-    days_31_60: data?.totals?.days_31_60 ?? "0",
-    days_61_90: data?.totals?.days_61_90 ?? "0",
-    days_over_90: data?.totals?.days_over_90 ?? "0",
+    days_1_30: data?.totals?.days130 ?? "0",
+    days_31_60: data?.totals?.days3160 ?? "0",
+    days_61_90: data?.totals?.days6190 ?? "0",
+    days_over_90: data?.totals?.daysOver90 ?? "0",
     total: data?.totals?.total ?? "0",
   };
   const overdue = BUCKETS.slice(1).reduce((sum, key) => sum.plus(dec(totals[key])), dec(0));
@@ -67,7 +68,7 @@ export function AgingReport({ kind }: { kind: DocKind }) {
       onExport={
         data &&
         (() =>
-          downloadCsv(`${kind}-aging-${data.as_of}`, [
+          downloadCsv(`${kind}-aging-${dayKey(data.asOf)}`, [
             [ta("party"), ...BUCKETS.map((key) => ta(bucketLabel[key])), ta("total")],
             ...rows.map((r) => [r.name, ...BUCKETS.map((key) => r[key]), r.total]),
             [ta("total"), ...BUCKETS.map((key) => totals[key]), totals.total],

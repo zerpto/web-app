@@ -1,5 +1,6 @@
 "use client";
 
+import { toDateInput } from "@/lib/format";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -15,7 +16,8 @@ import { Card, PageHeader, QueryError } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { setUserPermissions } from "@/lib/api/platform-api";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useMyPermissions, usePermissionCatalog, useRoles } from "@/lib/roles";
 
@@ -29,9 +31,9 @@ type Grant = { permission: string; expiresAt: string };
  */
 export function UserPermissions({ userId }: { userId: string }) {
   const t = useTranslations("userPermissions");
-  const params = { params: { path: { id: userId } } };
-  const user = $api.useQuery("get", "/v1/users/{id}", params);
-  const access = $api.useQuery("get", "/v1/users/{id}/permissions", params);
+  const request = { id: userId };
+  const user = useApiQuery("/v1/users/{id}", request, (r) => sdk.users.getUser(r));
+  const access = useApiQuery("/v1/users/{id}/permissions", request, (r) => sdk.roles.getUserPermissions(r));
 
   const failed = user.isError ? user : access.isError ? access : null;
   if (failed) {
@@ -56,8 +58,8 @@ function Body({
   access,
 }: {
   userId: string;
-  user: { name: string; email: string; role_ids: string[] };
-  access: { direct: { permission: string; expires_at?: string | null }[]; effective: string[] };
+  user: { name: string; email: string; roleIds: string[] };
+  access: { direct: { permission: string; expiresAt?: Date | null }[]; effective: string[] };
 }) {
   const t = useTranslations("userPermissions");
   const tc = useTranslations("common");
@@ -68,14 +70,14 @@ function Body({
   const { roles } = useRoles();
   const mine = useMyPermissions();
   const [grants, setGrants] = useState<Grant[]>(() =>
-    access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expires_at?.slice(0, 10) ?? "" })),
+    access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "" })),
   );
   const [adding, setAdding] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const descriptions = useMemo(() => new Map(catalog.permissions.map((p) => [p.key, p.description])), [catalog.permissions]);
-  const roleNames = roles.filter((r) => user.role_ids.includes(r.id)).map((r) => r.name);
+  const roleNames = roles.filter((r) => user.roleIds.includes(r.id)).map((r) => r.name);
   const directKeys = new Set(grants.map((g) => g.permission));
   const fromRoles = access.effective.filter((key) => !access.direct.some((g) => g.permission === key));
   const options = catalog.permissions
@@ -83,7 +85,7 @@ function Body({
     .map((p) => ({ value: p.key, label: p.key, description: p.description }));
   const dirty =
     JSON.stringify(grants) !==
-    JSON.stringify(access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expires_at?.slice(0, 10) ?? "" })));
+    JSON.stringify(access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "" })));
 
   async function save() {
     setSaving(true);
@@ -92,7 +94,7 @@ function Body({
       userId,
       grants.map((g) => ({
         permission: g.permission,
-        expires_at: g.expiresAt ? new Date(`${g.expiresAt}T23:59:59`).toISOString() : null,
+        expiresAt: g.expiresAt ? new Date(`${g.expiresAt}T23:59:59`) : null,
       })),
     );
     setSaving(false);

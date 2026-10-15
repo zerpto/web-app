@@ -14,6 +14,8 @@ export type TextFieldProps = Omit<React.ComponentProps<"input">, "className"> & 
   children?: React.ReactNode;
   /** Dense variant for table-like rows: label is screen-reader only, smaller padding. */
   compact?: boolean;
+  /** Borderless cell that fills a table cell edge to edge (implies `compact`). */
+  seamless?: boolean;
   /** Right-align the value (amounts). */
   align?: "right";
 };
@@ -26,10 +28,12 @@ export function TextField({
   trailing,
   labelAction,
   children,
-  compact,
+  compact: compactProp,
+  seamless,
   align,
   ...props
 }: TextFieldProps) {
+  const compact = compactProp || seamless;
   return (
     <Field className={compact ? undefined : "space-y-1 loose:space-y-1.5"}>
       <div className={clsx("flex items-center justify-between gap-2", compact && "sr-only")}>
@@ -50,11 +54,13 @@ export function TextField({
           {...props}
           invalid={Boolean(error)}
           className={clsx(
-            "block w-full rounded-lg bg-white px-3 loose:px-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
-            "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600",
-            "data-invalid:ring-danger-500 data-invalid:data-focus:ring-danger-500",
-            "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500 dark:data-focus:ring-brand-400 dark:data-invalid:ring-danger-400",
-            compact ? "py-1" : "py-1.5 loose:py-2.5",
+            seamless && "block w-full rounded-none bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-focus:ring-2 data-focus:ring-inset data-focus:ring-brand-600 data-invalid:ring-2 data-invalid:ring-inset data-invalid:ring-danger-500 dark:text-white dark:hover:bg-white/5 dark:data-focus:ring-brand-400",
+            !seamless &&
+              "block w-full rounded-lg bg-white px-3 loose:px-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset transition-shadow placeholder:text-zinc-400",
+            !seamless && "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600",
+            !seamless && "data-invalid:ring-danger-500 data-invalid:data-focus:ring-danger-500",
+            !seamless && "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500 dark:data-focus:ring-brand-400 dark:data-invalid:ring-danger-400",
+            !seamless && (compact ? "py-1" : "py-1.5 loose:py-2.5"),
             align === "right" && "text-right tabular-nums",
             Icon && "pl-9 loose:pl-11",
             trailing && "pr-10 loose:pr-11",
@@ -70,7 +76,7 @@ export function TextField({
       {error ? (
         <Description
           role="alert"
-          className="flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+          className={seamless ? "flex items-center gap-1 px-3 pb-1 text-xs text-danger-700 dark:text-danger-400" : "flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"}
         >
           <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           {error}

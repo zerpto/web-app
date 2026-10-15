@@ -46,7 +46,7 @@ export function PlansView() {
   const { plans } = plansQuery;
   const current = sub.canSubscribe ? undefined : sub.subscription;
   const [cycleChoice, setCycle] = useState<BillingCycle | null>(null);
-  const cycle = cycleChoice ?? current?.billing_cycle ?? "monthly";
+  const cycle = cycleChoice ?? current?.billingCycle ?? "monthly";
   const [selected, setSelected] = useState<Plan | null>(null);
   const [paying, setPaying] = useState<BillingInvoice | null>(null);
   const savings = maxAnnualSavings(plans);
@@ -153,7 +153,7 @@ function PlanCard({
   const formatMoney = useFormatMoney();
   const price = priceFor(plan, cycle);
   const isCurrentPlan = current?.plan === plan.id;
-  const isCurrent = isCurrentPlan && (current.billing_cycle ?? "monthly") === cycle;
+  const isCurrent = isCurrentPlan && (current.billingCycle ?? "monthly") === cycle;
 
   let action: { label: string; primary: boolean };
   if (!current) action = { label: t("plans.choose", { name: plan.name }), primary: true };
@@ -178,31 +178,31 @@ function PlanCard({
       )}
       <h3 className="text-lg font-semibold text-zinc-900 dark:text-white">{plan.name}</h3>
       <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-        {t("plans.includes", { count: plan.included_seats })}
+        {t("plans.includes", { count: plan.includedSeats })}
       </p>
 
       {price ? (
         <>
           {/* Unit always on its own line, so long IDR prices don't push cards out of line. */}
           <p className="mt-6 text-3xl font-semibold tracking-tight whitespace-nowrap text-zinc-900 tabular-nums xl:text-4xl dark:text-white">
-            {formatMoney(price.base_price.amount, price.base_price.currency)}
+            {formatMoney(price.basePrice.amount, price.basePrice.currency)}
           </p>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             {cycle === "annual"
               ? `${t("per.annual")} · ${t("plans.perMonthEquivalent", {
                   price: formatMoney(
-                    Math.round(Number(price.base_price.amount) / 12),
-                    price.base_price.currency,
+                    Math.round(Number(price.basePrice.amount) / 12),
+                    price.basePrice.currency,
                   ),
                 })}`
               : t("per.monthly")}
           </p>
 
           <ul className="mt-6 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
-            <Feature>{t("plans.featureSeats", { count: plan.included_seats })}</Feature>
+            <Feature>{t("plans.featureSeats", { count: plan.includedSeats })}</Feature>
             <Feature>
               {t("plans.featureExtraSeat", {
-                price: formatMoney(price.extra_seat_price.amount, price.extra_seat_price.currency),
+                price: formatMoney(price.extraSeatPrice.amount, price.extraSeatPrice.currency),
                 cycle: t(`per.${cycle}`),
               })}
             </Feature>
@@ -255,7 +255,7 @@ function SubscribeDialog({
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [seats, setSeats] = useState(plan.included_seats);
+  const [seats, setSeats] = useState(plan.includedSeats);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -272,7 +272,7 @@ function SubscribeDialog({
     setError(null);
     // At the included count, let the API default to the number of active users if that's higher.
     const result = await subscribe(
-      { plan: plan.id, billingCycle: cycle, seats: seats > plan.included_seats ? seats : undefined },
+      { plan: plan.id, billingCycle: cycle, seats: seats > plan.includedSeats ? seats : undefined },
       idempotencyKey,
     );
 
@@ -320,8 +320,8 @@ function SubscribeDialog({
           label={t("manage.seats")}
           value={seats}
           onChange={changeSeats}
-          min={plan.included_seats}
-          hint={t("subscribe.seatsHint", { included: plan.included_seats })}
+          min={plan.includedSeats}
+          hint={t("subscribe.seatsHint", { included: plan.includedSeats })}
         />
 
         {estimate && (
@@ -382,19 +382,19 @@ function ChangePlanDialog({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fromCycle = subscription.billing_cycle ?? "monthly";
+  const fromCycle = subscription.billingCycle ?? "monthly";
   const fromPlan = plans.find((p) => p.id === subscription.plan);
   const fromPrice = fromPlan && priceFor(fromPlan, fromCycle);
   const toPrice = priceFor(plan, cycle);
   const from = fromPlan && fromPrice ? estimateTotal(fromPlan, fromPrice, subscription.seats) : null;
-  const to = toPrice ? estimateTotal(plan, toPrice, Math.max(subscription.seats, plan.included_seats)) : null;
+  const to = toPrice ? estimateTotal(plan, toPrice, Math.max(subscription.seats, plan.includedSeats)) : null;
 
   async function submit() {
     setPending(true);
     setError(null);
     const result = await updateSubscription({
       ...(plan.id !== subscription.plan && { plan: plan.id as Subscription["plan"] }),
-      ...(cycle !== fromCycle && { billing_cycle: cycle }),
+      ...(cycle !== fromCycle && { billingCycle: cycle }),
     });
     setPending(false);
 

@@ -92,7 +92,7 @@ export function FulfilmentDialog({
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("warehouse")}</dt>
             <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-              <WarehouseName id={doc.warehouse_id} />
+              <WarehouseName id={doc.warehouseId} />
             </dd>
           </div>
           <div>
@@ -114,7 +114,7 @@ export function FulfilmentDialog({
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {doc.lines.map((line) => (
                 <tr key={line.id}>
-                  <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.item_id} showSku /></td>
+                  <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></td>
                   <td className="px-4 py-2.5 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
                 </tr>
               ))}
@@ -123,9 +123,9 @@ export function FulfilmentDialog({
         </div>
 
         {doc.status === "draft" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>}
-        {doc.journal_entry_id && (
+        {doc.journalEntryId && (
           <Link
-            href={`/accounting/journal/${encodeURIComponent(doc.journal_entry_id)}`}
+            href={`/accounting/journal/${encodeURIComponent(doc.journalEntryId)}`}
             className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
           >
             {t("viewJournal")}
@@ -180,7 +180,7 @@ export function FulfilmentSection({ kind, orderId }: { kind: FulfilmentKind; ord
               </button>
               <span className="text-zinc-600 dark:text-zinc-300">{formatDay(fulfilDate(doc))}</span>
               <span className="flex-1 text-zinc-600 dark:text-zinc-300">
-                <WarehouseName id={doc.warehouse_id} />
+                <WarehouseName id={doc.warehouseId} />
               </span>
               <PostStatusBadge status={doc.status} />
               {doc.status === "draft" && (
@@ -227,7 +227,7 @@ export function FulfilmentPage({ kind, initialOrder = "" }: { kind: FulfilmentKi
     },
     { id: "order", header: t(`order.${kind}`), hideBelow: "sm", cell: (doc) => <OrderNumber kind={kind} id={fulfilOrderId(doc)} /> },
     { id: "date", header: t("date"), hideBelow: "md", cell: (doc) => formatDay(fulfilDate(doc)) },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (doc) => <WarehouseName id={doc.warehouse_id} /> },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (doc) => <WarehouseName id={doc.warehouseId} /> },
     {
       id: "quantity",
       header: t("quantity"),
@@ -250,7 +250,8 @@ export function FulfilmentPage({ kind, initialOrder = "" }: { kind: FulfilmentKi
     },
   ];
 
-  const createButton = (
+  // Goods are received from a purchase order's "Receive goods" action, so receipts only list here.
+  const createButton = kind === "receipt" ? undefined : (
     <Link href={`${config.href}/new${initialOrder ? `?order=${encodeURIComponent(initialOrder)}` : ""}`} className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${kind}`)}

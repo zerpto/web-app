@@ -34,7 +34,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   const doc = DOCS[kind];
   const invoice = useInvoice(kind, id);
   const data = invoice.data;
-  const party = useParty(kind, data ? (("customer_id" in data ? data.customer_id : data.vendor_id)) : undefined);
+  const party = useParty(kind, data ? (("customerId" in data ? data.customerId : data.vendorId)) : undefined);
   const { byId: accounts } = useAccounts();
   const { byId: taxRates } = useTaxRates();
   const [posting, setPosting] = useState(false);
@@ -57,14 +57,14 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
     );
   }
   const inv = invoice.data!;
-  const partyId = "customer_id" in inv ? inv.customer_id : inv.vendor_id;
+  const partyId = "customerId" in inv ? inv.customerId : inv.vendorId;
   const total = dec(inv.total);
-  const due = dec(inv.amount_due);
+  const due = dec(inv.amountDue);
   const paid = total.minus(due);
   const open = inv.status === "posted" || inv.status === "partially_paid";
   const overdue = isOverdue(inv, today());
   const daysLate = overdue
-    ? Math.max(1, Math.round((Date.parse(today()) - Date.parse(inv.due_date)) / 86_400_000))
+    ? Math.max(1, Math.round((Date.parse(today()) - inv.dueDate.getTime()) / 86_400_000))
     : 0;
   const paidPercent = total.gt(0) ? Math.min(100, paid.div(total).times(100).toNumber()) : 0;
 
@@ -84,7 +84,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
             {overdue && <Badge tone="warning">{t("overdueBy", { days: daysLate })}</Badge>}
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {party.data?.name ?? "…"} · {t("dueOn", { date: formatDay(inv.due_date) })}
+            {party.data?.name ?? "…"} · {t("dueOn", { date: formatDay(inv.dueDate) })}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -171,12 +171,12 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
                 >
                   {party.data.name}
                 </Link>
-                {party.data.tax_id && <p>NPWP {party.data.tax_id}</p>}
+                {party.data.taxId && <p>NPWP {party.data.taxId}</p>}
                 {party.data.email && <p>{party.data.email}</p>}
                 {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
-                {(party.data.address?.city || party.data.address?.postal_code) && (
+                {(party.data.address?.city || party.data.address?.postalCode) && (
                   <p>
-                    {[party.data.address.city, party.data.address.province, party.data.address.postal_code]
+                    {[party.data.address.city, party.data.address.province, party.data.address.postalCode]
                       .filter(Boolean)
                       .join(", ")}
                   </p>
@@ -187,10 +187,10 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
             )}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-            <Meta label={t("invoiceDate")}>{formatDay(inv.invoice_date)}</Meta>
-            <Meta label={t("dueDate")}>{formatDay(inv.due_date)}</Meta>
-            {"vendor_invoice_number" in inv && inv.vendor_invoice_number && (
-              <Meta label={t("vendorInvoiceNumber")}>{inv.vendor_invoice_number}</Meta>
+            <Meta label={t("invoiceDate")}>{formatDay(inv.invoiceDate)}</Meta>
+            <Meta label={t("dueDate")}>{formatDay(inv.dueDate)}</Meta>
+            {"vendorInvoiceNumber" in inv && inv.vendorInvoiceNumber && (
+              <Meta label={t("vendorInvoiceNumber")}>{inv.vendorInvoiceNumber}</Meta>
             )}
             <Meta label={t("currency")}>{inv.currency}</Meta>
           </dl>
@@ -209,8 +209,8 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {inv.lines.map((line) => {
-                const rate = line.tax_rate_id ? taxRates.get(line.tax_rate_id) : undefined;
-                const account = accounts.get(line.account_id);
+                const rate = line.taxRateId ? taxRates.get(line.taxRateId) : undefined;
+                const account = accounts.get(line.accountId);
                 return (
                   <tr key={line.id}>
                     <td className="px-4 py-3.5 sm:px-8">
@@ -229,13 +229,13 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
                       {format.number(Number(line.quantity))}
                     </td>
                     <td className="hidden px-4 py-3.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
-                      {formatMoney(line.unit_price, inv.currency)}
+                      {formatMoney(line.unitPrice, inv.currency)}
                     </td>
                     <td className="hidden px-4 py-3.5 text-zinc-600 md:table-cell dark:text-zinc-300">
                       {rate ? taxLabel(rate) : "—"}
                     </td>
                     <td className="px-4 py-3.5 text-right font-medium text-zinc-900 tabular-nums sm:px-8 dark:text-white">
-                      {formatMoney(line.line_subtotal, inv.currency)}
+                      {formatMoney(line.lineSubtotal, inv.currency)}
                     </td>
                   </tr>
                 );
@@ -260,7 +260,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
             </div>
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <dt>{t("taxTotal")}</dt>
-              <dd className="tabular-nums">{formatMoney(inv.tax_total, inv.currency)}</dd>
+              <dd className="tabular-nums">{formatMoney(inv.taxTotal, inv.currency)}</dd>
             </div>
             <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
               <dt>{t("total")}</dt>
@@ -269,7 +269,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
             {inv.status !== "draft" && inv.status !== "void" && (
               <div className="flex justify-between font-medium text-zinc-900 dark:text-white">
                 <dt>{t("amountDue")}</dt>
-                <dd className="tabular-nums">{formatMoney(inv.amount_due, inv.currency)}</dd>
+                <dd className="tabular-nums">{formatMoney(inv.amountDue, inv.currency)}</dd>
               </div>
             )}
           </dl>
@@ -278,15 +278,15 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
 
       {inv.status !== "draft" && (
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {inv.journal_entry_id && (
+          {inv.journalEntryId && (
             <Link
-              href={`/accounting/journal/${encodeURIComponent(inv.journal_entry_id)}`}
+              href={`/accounting/journal/${encodeURIComponent(inv.journalEntryId)}`}
               className="font-medium text-brand-700 hover:underline dark:text-brand-400"
             >
               {t("viewJournal")}
             </Link>
           )}
-          {kind === "ar" && inv.status !== "void" && dec(inv.tax_total).gt(0) && (
+          {kind === "ar" && inv.status !== "void" && dec(inv.taxTotal).gt(0) && (
             <Link href="/accounting/tax-invoices" className="font-medium text-brand-700 hover:underline dark:text-brand-400">
               {t("viewTaxInvoice")}
             </Link>
@@ -364,10 +364,10 @@ function AppliedPayments({
   const doc = DOCS[kind];
   const list = useCursorList(doc.paymentsPath, {
     limit: 100,
-    filters: { [kind === "ar" ? "customer_id" : "vendor_id"]: partyId } as never,
+    filters: { [kind === "ar" ? "customerId" : "vendorId"]: partyId } as never,
   });
   const rows = (list.rows as AnyPayment[]).flatMap((payment) => {
-    const allocation = payment.allocations.find((a) => a.invoice_id === invoiceId);
+    const allocation = payment.allocations.find((a) => a.invoiceId === invoiceId);
     return allocation ? [{ payment, allocation }] : [];
   });
 
@@ -383,7 +383,7 @@ function AppliedPayments({
           rows.map(({ payment, allocation }) => (
             <div key={payment.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-6 py-4 text-sm">
               <span className="min-w-32 text-zinc-900 dark:text-white">
-                {format.dateTime(new Date(payment.payment_date), { dateStyle: "medium", timeZone: "UTC" })}
+                {format.dateTime(new Date(payment.paymentDate), { dateStyle: "medium" })}
               </span>
               <span className="flex-1 text-zinc-600 dark:text-zinc-300">
                 {payment.method ? tp(`methods.${payment.method}`) : ""}

@@ -91,7 +91,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   const preset = useBill(initialBill || undefined);
   const [pickedVendor, setPickedVendor] = useState<string | null>(null);
   // Opened from a bill: its vendor is preselected until the user picks another.
-  const vendor = pickedVendor ?? preset.data?.vendor_id ?? "";
+  const vendor = pickedVendor ?? preset.data?.vendorId ?? "";
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createAssetFromBillSchema(tv), [tv]);
@@ -109,7 +109,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   const [billId, lineId, categoryId] = useWatch({ control, name: ["apInvoiceId", "lineId", "categoryId"] });
 
   // Bills of the chosen vendor that are posted or paid (drafts and voids cannot supply an asset).
-  const bills = useAllRows("/v1/ap/invoices", { filters: { vendor_id: vendor }, enabled: Boolean(vendor) });
+  const bills = useAllRows("/v1/ap/invoices", { filters: { vendorId: vendor }, enabled: Boolean(vendor) });
   const billChoices = useMemo(() => {
     const rows = bills.rows.filter((bill) => bill.status !== "draft" && bill.status !== "void");
     if (preset.data && !rows.some((bill) => bill.id === preset.data.id)) rows.unshift(preset.data);
@@ -122,11 +122,11 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   // The category whose asset account matches the line is the obvious pick.
   useEffect(() => {
     if (!line || categoryId) return;
-    const match = categories.categories.find((c) => c.status === "active" && c.asset_account_id === line.account_id);
+    const match = categories.categories.find((c) => c.status === "active" && c.assetAccountId === line.accountId);
     if (match) setValue("categoryId", match.id);
   }, [line, categoryId, categories.categories, setValue]);
 
-  const mismatch = line && category && line.account_id !== category.asset_account_id;
+  const mismatch = line && category && line.accountId !== category.assetAccountId;
 
   async function onSubmit(values: AssetFromBillValues) {
     setFormError(null);
@@ -209,8 +209,8 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
               options={(bill?.lines ?? []).map((candidate) => ({
                 value: candidate.id,
                 label: candidate.description,
-                description: `${formatMoney(candidate.line_subtotal, bill?.currency ?? "IDR")} · ${
-                  accounts.get(candidate.account_id) ? accountLabel(accounts.get(candidate.account_id)!) : ""
+                description: `${formatMoney(candidate.lineSubtotal, bill?.currency ?? "IDR")} · ${
+                  accounts.get(candidate.accountId) ? accountLabel(accounts.get(candidate.accountId)!) : ""
                 }`,
               }))}
               error={errors.lineId?.message}
@@ -219,7 +219,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
         />
         {line && bill && (
           <p className="rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
-            {t("costFromLine", { amount: formatMoney(line.line_subtotal, bill.currency) })}
+            {t("costFromLine", { amount: formatMoney(line.lineSubtotal, bill.currency) })}
           </p>
         )}
       </Card>
@@ -232,7 +232,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
           render={({ field }) => (
             <SelectField
               label={t("category")}
-              hint={category ? t("categoryHint", { life: category.useful_life_months, method: t(`methods.${category.depreciation_method}`) }) : undefined}
+              hint={category ? t("categoryHint", { life: category.usefulLifeMonths, method: t(`methods.${category.depreciationMethod}`) }) : undefined}
               value={field.value}
               onChange={field.onChange}
               placeholder={t("categoryPlaceholder")}
@@ -244,8 +244,8 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
         {mismatch && (
           <Alert>
             {t("accountMismatch", {
-              line: accounts.get(line.account_id) ? accountLabel(accounts.get(line.account_id)!) : line.account_id,
-              category: accounts.get(category.asset_account_id) ? accountLabel(accounts.get(category.asset_account_id)!) : category.asset_account_id,
+              line: accounts.get(line.accountId) ? accountLabel(accounts.get(line.accountId)!) : line.accountId,
+              category: accounts.get(category.assetAccountId) ? accountLabel(accounts.get(category.assetAccountId)!) : category.assetAccountId,
             })}
           </Alert>
         )}
@@ -287,15 +287,15 @@ function ExistingAssetForm() {
     name: ["categoryId", "method", "cost", "salvage", "life", "decliningRate"],
   });
   const category = categories.byId.get(categoryId);
-  const effectiveMethod = method || category?.depreciation_method;
+  const effectiveMethod = method || category?.depreciationMethod;
   const monthly =
     category && effectiveMethod
       ? estimateMonthly({
           cost: dec(cost),
           salvage: dec(salvage),
-          life: life ? Number(life) : category.useful_life_months,
+          life: life ? Number(life) : category.usefulLifeMonths,
           method: effectiveMethod,
-          rate: rate ? dec(rate) : new Decimal(category.declining_rate ?? 0),
+          rate: rate ? dec(rate) : new Decimal(category.decliningRate ?? 0),
         })
       : null;
 
@@ -374,7 +374,7 @@ function ExistingAssetForm() {
                 options={[
                   {
                     value: "",
-                    label: category ? t("methodDefault", { method: t(`methods.${category.depreciation_method}`) }) : t("methodDefaultUnknown"),
+                    label: category ? t("methodDefault", { method: t(`methods.${category.depreciationMethod}`) }) : t("methodDefaultUnknown"),
                   },
                   { value: "straight_line", label: t("methods.straight_line") },
                   { value: "declining_balance", label: t("methods.declining_balance") },
@@ -386,7 +386,7 @@ function ExistingAssetForm() {
             label={t("life")}
             hint={t("lifeHint")}
             inputMode="numeric"
-            placeholder={category ? String(category.useful_life_months) : undefined}
+            placeholder={category ? String(category.usefulLifeMonths) : undefined}
             error={errors.life?.message}
             {...register("life")}
           />
@@ -395,7 +395,7 @@ function ExistingAssetForm() {
               label={t("rate")}
               hint={t("rateHint")}
               inputMode="decimal"
-              placeholder={category?.declining_rate ?? "0.25"}
+              placeholder={category?.decliningRate ?? "0.25"}
               error={errors.decliningRate?.message}
               {...register("decliningRate")}
             />
@@ -413,7 +413,7 @@ function ExistingAssetForm() {
         {monthly && monthly.gt(0) && (
           <p className="rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
             {effectiveMethod === "declining_balance"
-              ? t("estimateDeclining", { amount: formatMoney(monthly, baseCurrency), rate: ratePercent(rate || category?.declining_rate || "0").toString() })
+              ? t("estimateDeclining", { amount: formatMoney(monthly, baseCurrency), rate: ratePercent(rate || category?.decliningRate || "0").toString() })
               : t("estimate", { amount: formatMoney(monthly, baseCurrency) })}
           </p>
         )}

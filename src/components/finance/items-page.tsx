@@ -1,5 +1,6 @@
 "use client";
 
+import type { Item } from "@zerpto/sdk";
 import { ArchiveBoxIcon, CubeIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -17,7 +18,6 @@ import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { archiveItem } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useTaxRates } from "@/lib/finance";
@@ -25,7 +25,6 @@ import { useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { ActiveBadge } from "./status-badges";
 
-type Item = components["schemas"]["Item"];
 type StatusFilter = "active" | "archived" | "all";
 
 /** /v1/items: list, search, create, edit, archive. */
@@ -69,7 +68,7 @@ export function ItemsPage() {
       cell: (item) => (
         <span className="flex items-center gap-2">
           <Badge>{t(item.type)}</Badge>
-          {item.is_stocked && <Badge tone="brand">{t("stocked")}</Badge>}
+          {item.isStocked && <Badge tone="brand">{t("stocked")}</Badge>}
         </span>
       ),
     },
@@ -78,7 +77,7 @@ export function ItemsPage() {
       header: t("salesPrice"),
       align: "right",
       cell: (item) =>
-        item.sales_price ? formatMoney(item.sales_price.amount, item.sales_price.currency) : "—",
+        item.salesPrice ? formatMoney(item.salesPrice.amount, item.salesPrice.currency) : "—",
     },
     {
       id: "purchase",
@@ -86,14 +85,14 @@ export function ItemsPage() {
       align: "right",
       hideBelow: "sm",
       cell: (item) =>
-        item.purchase_price ? formatMoney(item.purchase_price.amount, item.purchase_price.currency) : "—",
+        item.purchasePrice ? formatMoney(item.purchasePrice.amount, item.purchasePrice.currency) : "—",
     },
     {
       id: "tax",
       header: t("taxRate"),
       hideBelow: "lg",
       cell: (item) => {
-        const rate = item.tax_rate_id ? taxRates.get(item.tax_rate_id) : undefined;
+        const rate = item.taxRateId ? taxRates.get(item.taxRateId) : undefined;
         return <span className="text-zinc-600 dark:text-zinc-300">{rate?.name ?? "—"}</span>;
       },
     },

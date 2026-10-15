@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReportSection } from "@zerpto/sdk";
 import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import { ChartBarIcon } from "@heroicons/react/24/outline";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -9,13 +10,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { downloadCsv } from "@/lib/csv";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { dec } from "@/lib/finance";
-import { rangePreset, today, useFormatMoney } from "@/lib/format";
+import { rangePreset, today, useFormatMoney, toDate, dayKey } from "@/lib/format";
 import { AsOfControls, RangeControls, ReportShell } from "./report-shell";
 
-type RawSection = components["schemas"]["ReportSection"];
+type RawSection = ReportSection;
 type Section = { name: string; total: string; rows: { id: string; code: string; name: string; amount: string }[] };
 
 /** The generated types mark every report row field optional; normalise once. */
@@ -23,7 +24,7 @@ function section(raw: RawSection): Section {
   return {
     name: raw.name,
     total: raw.total,
-    rows: raw.rows.map((r) => ({ id: r.account_id ?? "", code: r.code ?? "", name: r.name ?? "", amount: r.amount ?? "0" })),
+    rows: raw.rows.map((r) => ({ id: r.accountId ?? "", code: r.code ?? "", name: r.name ?? "", amount: r.amount ?? "0" })),
   };
 }
 
@@ -78,11 +79,11 @@ export function TrialBalanceReport() {
   const t = useTranslations("reports");
   const formatMoney = useFormatMoney();
   const [asOf, setAsOf] = useState(today());
-  const query = $api.useQuery("get", "/v1/reports/trial-balance", { params: { query: { as_of: asOf } } }, { placeholderData: keepPreviousData });
+  const query = useApiQuery("/v1/reports/trial-balance", { asOf: toDate(asOf) }, (request) => sdk.reports.getTrialBalance(request), { placeholderData: keepPreviousData });
   const data = query.data;
-  const diff = data ? dec(data.total_debit).minus(dec(data.total_credit)) : dec(0);
+  const diff = data ? dec(data.totalDebit).minus(dec(data.totalCredit)) : dec(0);
   const rows = (data?.rows ?? []).map((r) => ({
-    id: r.account_id ?? "",
+    id: r.accountId ?? "",
     code: r.code ?? "",
     name: r.name ?? "",
     debit: r.debit ?? "0",
@@ -98,10 +99,10 @@ export function TrialBalanceReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`trial-balance-${data.as_of}`, [
+          downloadCsv(`trial-balance-${dayKey(data.asOf)}`, [
             [t("code"), t("account"), t("debit"), t("credit")],
             ...rows.map((r) => [r.code, r.name, r.debit, r.credit]),
-            [t("total"), "", data.total_debit, data.total_credit],
+            [t("total"), "", data.totalDebit, data.totalCredit],
           ]))
       }
     >
@@ -138,8 +139,8 @@ export function TrialBalanceReport() {
                   <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
                     <tr>
                       <td className={cell} colSpan={2}>{t("total")}</td>
-                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.total_debit, data.currency)}</td>
-                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.total_credit, data.currency)}</td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.totalDebit, data.currency)}</td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.totalCredit, data.currency)}</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -193,14 +194,9 @@ export function ProfitAndLossReport() {
     const { start } = rangePreset("thisMonth");
     return { start, end: today() };
   });
-  const query = $api.useQuery(
-    "get",
-    "/v1/reports/profit-and-loss",
-    { params: { query: { start_date: range.start, end_date: range.end } } },
-    { placeholderData: keepPreviousData },
-  );
+  const query = useApiQuery("/v1/reports/profit-and-loss", { startDate: toDate(range.start), endDate: toDate(range.end) }, (request) => sdk.reports.getProfitAndLoss(request), { placeholderData: keepPreviousData });
   const data = query.data;
-  const net = data ? dec(data.net_income) : dec(0);
+  const net = data ? dec(data.netIncome) : dec(0);
   const sections = (data?.sections ?? []).map(section);
 
   return (
@@ -212,14 +208,14 @@ export function ProfitAndLossReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`profit-and-loss-${data.start_date}-${data.end_date}`, [
+          downloadCsv(`profit-and-loss-${dayKey(data.startDate)}-${dayKey(data.endDate)}`, [
             [t("code"), t("account"), t("amount")],
             ...sections.flatMap((s) => [
               [s.name, "", ""],
               ...s.rows.map((r) => [r.code, r.name, r.amount]),
               [t("total"), s.name, s.total],
             ]),
-            [t("netIncome"), "", data.net_income],
+            [t("netIncome"), "", data.netIncome],
           ]))
       }
     >
@@ -263,9 +259,9 @@ export function BalanceSheetReport() {
   const t = useTranslations("reports");
   const formatMoney = useFormatMoney();
   const [asOf, setAsOf] = useState(today());
-  const query = $api.useQuery("get", "/v1/reports/balance-sheet", { params: { query: { as_of: asOf } } }, { placeholderData: keepPreviousData });
+  const query = useApiQuery("/v1/reports/balance-sheet", { asOf: toDate(asOf) }, (request) => sdk.reports.getBalanceSheet(request), { placeholderData: keepPreviousData });
   const data = query.data;
-  const diff = data ? dec(data.total_assets).minus(dec(data.total_liabilities_and_equity)) : dec(0);
+  const diff = data ? dec(data.totalAssets).minus(dec(data.totalLiabilitiesAndEquity)) : dec(0);
   const assets = (data?.assets ?? []).map(section);
   const liabilities = (data?.liabilities ?? []).map(section);
   const equity = (data?.equity ?? []).map(section);
@@ -279,15 +275,15 @@ export function BalanceSheetReport() {
       onExport={
         data &&
         (() =>
-          downloadCsv(`balance-sheet-${data.as_of}`, [
+          downloadCsv(`balance-sheet-${dayKey(data.asOf)}`, [
             [t("code"), t("account"), t("amount")],
             ...[...assets, ...liabilities, ...equity].flatMap((s) => [
               [s.name, "", ""],
               ...s.rows.map((r) => [r.code, r.name, r.amount]),
               [t("total"), s.name, s.total],
             ]),
-            [t("totalAssets"), "", data.total_assets],
-            [t("totalLiabilitiesEquity"), "", data.total_liabilities_and_equity],
+            [t("totalAssets"), "", data.totalAssets],
+            [t("totalLiabilitiesEquity"), "", data.totalLiabilitiesAndEquity],
           ]))
       }
     >
@@ -300,7 +296,7 @@ export function BalanceSheetReport() {
                 {assets.map((sec) => <SectionTable key={sec.name} section={sec} currency={data.currency} />)}
                 <div className="flex justify-between bg-zinc-50/60 px-4 py-4 text-sm font-semibold text-zinc-900 sm:px-6 dark:bg-white/[0.02] dark:text-white">
                   <span>{t("totalAssets")}</span>
-                  <span className="tabular-nums">{formatMoney(data.total_assets, data.currency)}</span>
+                  <span className="tabular-nums">{formatMoney(data.totalAssets, data.currency)}</span>
                 </div>
               </Card>
               <Card className="divide-y divide-zinc-200 overflow-hidden dark:divide-white/10">
@@ -312,7 +308,7 @@ export function BalanceSheetReport() {
                 ))}
                 <div className="flex justify-between bg-zinc-50/60 px-4 py-4 text-sm font-semibold text-zinc-900 sm:px-6 dark:bg-white/[0.02] dark:text-white">
                   <span>{t("totalLiabilitiesEquity")}</span>
-                  <span className="tabular-nums">{formatMoney(data.total_liabilities_and_equity, data.currency)}</span>
+                  <span className="tabular-nums">{formatMoney(data.totalLiabilitiesAndEquity, data.currency)}</span>
                 </div>
               </Card>
             </div>

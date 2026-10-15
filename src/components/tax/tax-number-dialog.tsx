@@ -14,7 +14,7 @@ import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { updateTaxInvoice } from "@/lib/api/tax-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { today } from "@/lib/format";
+import { today, optDate } from "@/lib/format";
 import { applyActionError } from "@/lib/forms";
 import type { TaxInvoice } from "@/lib/tax";
 import { createTaxNumberSchema, type TaxNumberValues } from "@/lib/validations/tax-assets";
@@ -39,14 +39,14 @@ function Body({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }
     formState: { errors, isSubmitting },
   } = useForm<TaxNumberValues>({
     resolver: zodResolver(schema),
-    defaultValues: { number: invoice.tax_invoice_number ?? "", issuedDate: today() },
+    defaultValues: { number: invoice.taxInvoiceNumber ?? "", issuedDate: today() },
   });
 
   async function onSubmit(values: TaxNumberValues) {
     setFormError(null);
     const result = await updateTaxInvoice(invoice.id, {
-      tax_invoice_number: values.number,
-      issued_date: values.issuedDate || undefined,
+      taxInvoiceNumber: values.number,
+      issuedDate: optDate(values.issuedDate),
     });
     if (!result.ok) {
       setFormError(
@@ -58,7 +58,7 @@ function Body({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }
       return;
     }
     await invalidateResource(queryClient, "/v1/tax");
-    toast.success(t("numberSaved", { name: invoice.customer_name }));
+    toast.success(t("numberSaved", { name: invoice.customerName }));
     onClose();
   }
 
@@ -68,7 +68,7 @@ function Body({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }
       onClose={isSubmitting ? () => {} : onClose}
       icon={HashtagIcon}
       title={t("numberTitle")}
-      description={t("numberBody", { name: invoice.customer_name })}
+      description={t("numberBody", { name: invoice.customerName })}
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}

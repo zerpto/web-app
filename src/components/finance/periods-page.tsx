@@ -1,5 +1,6 @@
 "use client";
 
+import type { Period } from "@zerpto/sdk";
 import { CalendarDaysIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
@@ -12,13 +13,11 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { closePeriod } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { today, useFormatDay } from "@/lib/format";
+import { today, useFormatDay, dayKey } from "@/lib/format";
 import { PeriodBadge } from "./status-badges";
 
-type Period = components["schemas"]["Period"];
 
 /** /v1/gl/periods: list and close accounting periods. */
 export function PeriodsPage() {
@@ -39,7 +38,7 @@ export function PeriodsPage() {
       cell: (period) => (
         <div className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
           {period.name}
-          {period.start_date <= now && now <= period.end_date && <Badge tone="brand">{t("current")}</Badge>}
+          {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && <Badge tone="brand">{t("current")}</Badge>}
         </div>
       ),
     },
@@ -49,7 +48,7 @@ export function PeriodsPage() {
       hideBelow: "sm",
       cell: (period) => (
         <span className="text-zinc-600 dark:text-zinc-300">
-          {formatDay(period.start_date)} – {formatDay(period.end_date)}
+          {formatDay(period.startDate)} – {formatDay(period.endDate)}
         </span>
       ),
     },
@@ -59,9 +58,9 @@ export function PeriodsPage() {
       cell: (period) => (
         <div>
           <PeriodBadge status={period.status} />
-          {period.closed_at && (
+          {period.closedAt && (
             <p className="mt-1 hidden text-xs text-zinc-500 md:block dark:text-zinc-400">
-              {t("closedOn", { date: format.dateTime(new Date(period.closed_at), { dateStyle: "medium" }) })}
+              {t("closedOn", { date: format.dateTime(new Date(period.closedAt), { dateStyle: "medium" }) })}
             </p>
           )}
         </div>
@@ -95,7 +94,7 @@ export function PeriodsPage() {
         open={closing !== null}
         onClose={() => setClosing(null)}
         title={closing ? t("closeTitle", { name: closing.name }) : ""}
-        description={closing ? t("closeBody", { start: formatDay(closing.start_date), end: formatDay(closing.end_date) }) : ""}
+        description={closing ? t("closeBody", { start: formatDay(closing.startDate), end: formatDay(closing.endDate) }) : ""}
         confirmLabel={t("closeSubmit")}
         onConfirm={async () => {
           if (!closing) return true;

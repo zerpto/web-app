@@ -91,7 +91,7 @@ export function WebhooksPage() {
                   <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>{t(webhook.status)}</Badge>
                 </div>
                 {webhook.description && <p className="text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>}
-                <EventChips events={webhook.event_types} />
+                <EventChips events={webhook.eventTypes} />
               </div>
               <div className="flex items-center gap-4">
                 <SwitchField

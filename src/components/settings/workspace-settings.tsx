@@ -1,5 +1,6 @@
 "use client";
 
+import type { Tenant, TenantUpdate } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LockClosedIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,8 +15,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TimezoneField } from "@/components/ui/timezone-field";
 import { updateTenant } from "@/lib/api/platform-api";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError } from "@/lib/forms";
 import { useCurrencyOptions, useMonthOptions } from "@/lib/use-intl-options";
@@ -25,24 +26,22 @@ import {
   type WorkspaceValues,
 } from "@/lib/validations/platform";
 
-type Tenant = components["schemas"]["Tenant"];
-type TenantUpdate = components["schemas"]["TenantUpdate"];
 
 function toFormValues(tenant: Tenant): WorkspaceValues {
   return {
     name: tenant.name,
-    legalName: tenant.legal_name ?? "",
-    taxId: tenant.tax_id ?? "",
+    legalName: tenant.legalName ?? "",
+    taxId: tenant.taxId ?? "",
     address: {
       line1: tenant.address?.line1 ?? "",
       line2: tenant.address?.line2 ?? "",
       city: tenant.address?.city ?? "",
       province: tenant.address?.province ?? "",
-      postalCode: tenant.address?.postal_code ?? "",
+      postalCode: tenant.address?.postalCode ?? "",
       country: tenant.address?.country ?? "",
     },
     timezone: tenant.timezone,
-    fiscalYearStartMonth: tenant.fiscal_year_start_month ?? 1,
+    fiscalYearStartMonth: tenant.fiscalYearStartMonth ?? 1,
   };
 }
 
@@ -50,8 +49,8 @@ function toFormValues(tenant: Tenant): WorkspaceValues {
 function toUpdate(values: WorkspaceValues, dirty: Partial<Record<keyof WorkspaceValues, unknown>>) {
   const body: TenantUpdate = {};
   if (dirty.name) body.name = values.name;
-  if (dirty.legalName) body.legal_name = values.legalName;
-  if (dirty.taxId) body.tax_id = normalizeTaxId(values.taxId) || null;
+  if (dirty.legalName) body.legalName = values.legalName;
+  if (dirty.taxId) body.taxId = normalizeTaxId(values.taxId) || null;
   if (dirty.address) {
     const a = values.address;
     body.address = {
@@ -59,19 +58,19 @@ function toUpdate(values: WorkspaceValues, dirty: Partial<Record<keyof Workspace
       line2: a.line2 || null,
       city: a.city,
       province: a.province,
-      postal_code: a.postalCode,
+      postalCode: a.postalCode,
       country: a.country.toUpperCase(),
     };
   }
   if (dirty.timezone) body.timezone = values.timezone;
-  if (dirty.fiscalYearStartMonth) body.fiscal_year_start_month = values.fiscalYearStartMonth;
+  if (dirty.fiscalYearStartMonth) body.fiscalYearStartMonth = values.fiscalYearStartMonth;
   return body;
 }
 
 /** GET + PATCH /v1/tenant */
 export function WorkspaceSettings() {
   const t = useTranslations("workspaceSettings");
-  const { data, isPending, isError, error, refetch } = $api.useQuery("get", "/v1/tenant");
+  const { data, isPending, isError, error, refetch } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant());
 
   return (
     <div className="space-y-8">
@@ -114,8 +113,8 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
   });
 
   const currencyLabel =
-    currencyOptions.find((option) => option.value === tenant.base_currency)?.label ??
-    tenant.base_currency;
+    currencyOptions.find((option) => option.value === tenant.baseCurrency)?.label ??
+    tenant.baseCurrency;
 
   async function onSubmit(values: WorkspaceValues) {
     setFormError(null);
@@ -162,9 +161,9 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
           error={errors.taxId?.message}
           {...register("taxId")}
         />
-        {tenant.created_at && (
+        {tenant.createdAt && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t("createdOn", { date: format.dateTime(new Date(tenant.created_at), { dateStyle: "long" }) })}
+            {t("createdOn", { date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }) })}
           </p>
         )}
       </SettingsSection>

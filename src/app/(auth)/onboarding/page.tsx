@@ -8,7 +8,7 @@ import { pageMetadata } from "@/i18n/metadata";
 
 export const generateMetadata = pageMetadata("onboarding");
 
-/** Landing page after `POST /v1/auth/register`: the user exists but has no tenant yet. */
+/** Landing page after sign-in for a user who has no tenant yet. */
 export default async function OnboardingPage() {
   const t = await getTranslations("onboarding");
 

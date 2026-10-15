@@ -42,7 +42,7 @@ export function BankAccountDetail({ id }: { id: string }) {
   const [starting, setStarting] = useState(false);
   const [startKey, setStartKey] = useState(newIdempotencyKey);
   const [manual, setManual] = useState(false);
-  const list = useCursorList("/v1/bank/reconciliations", { filters: { bank_account_id: id } });
+  const list = useCursorList("/v1/bank/reconciliations", { filters: { bankAccountId: id } });
   const inProgress = list.rows.find((row) => row.status === "in_progress");
 
   if (account.isPending) {
@@ -57,16 +57,16 @@ export function BankAccountDetail({ id }: { id: string }) {
     );
   }
   const a = account.data;
-  const gl = ledger.get(a.gl_account_id);
+  const gl = ledger.get(a.glAccountId);
 
   async function startFromStatement(statement: BankStatement) {
     setStarting(true);
     const result = await createReconciliation(
       {
-        bank_account_id: id,
-        period_start: statement.period_start,
-        period_end: statement.period_end,
-        statement_id: statement.id,
+        bankAccountId: id,
+        periodStart: statement.periodStart,
+        periodEnd: statement.periodEnd,
+        statementId: statement.id,
       },
       startKey,
     );
@@ -89,12 +89,12 @@ export function BankAccountDetail({ id }: { id: string }) {
           href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(row.id)}`}
           className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
         >
-          {formatDay(row.period_start, "short")} – {formatDay(row.period_end, "short")}
+          {formatDay(row.periodStart, "short")} – {formatDay(row.periodEnd, "short")}
         </Link>
       ),
     },
-    { id: "statement", header: t("statementBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.statement_balance, a.currency) },
-    { id: "book", header: t("bookBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.book_balance, a.currency) },
+    { id: "statement", header: t("statementBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.statementBalance, a.currency) },
+    { id: "book", header: t("bookBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.bookBalance, a.currency) },
     {
       id: "difference",
       header: t("difference"),
@@ -114,7 +114,7 @@ export function BankAccountDetail({ id }: { id: string }) {
       id: "completed",
       header: t("completedOn"),
       hideBelow: "lg",
-      cell: (row) => (row.completed_at ? formatDay(row.completed_at.slice(0, 10)) : "—"),
+      cell: (row) => (row.completedAt ? formatDay(row.completedAt) : "—"),
     },
   ];
 
@@ -129,7 +129,7 @@ export function BankAccountDetail({ id }: { id: string }) {
             {a.status === "archived" && <Badge>{t("archived")}</Badge>}
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {a.bank_name} · {maskAccountNumber(a.account_number)} · {a.currency}
+            {a.bankName} · {maskAccountNumber(a.accountNumber)} · {a.currency}
             {gl ? ` · ${accountLabel(gl)}` : ""}
           </p>
         </div>
@@ -146,7 +146,7 @@ export function BankAccountDetail({ id }: { id: string }) {
           <div className="flex-1 text-sm">
             <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
             <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
-              {t("inProgressBody", { start: formatDay(inProgress.period_start), end: formatDay(inProgress.period_end) })}
+              {t("inProgressBody", { start: formatDay(inProgress.periodStart), end: formatDay(inProgress.periodEnd) })}
             </p>
           </div>
           <Link
@@ -211,7 +211,7 @@ function NewReconciliationDialog({ accountId, onClose }: { accountId: string; on
   async function submit() {
     setPending(true);
     setError(null);
-    const result = await createReconciliation({ bank_account_id: accountId, period_start: start, period_end: end }, key);
+    const result = await createReconciliation({ bankAccountId: accountId, periodStart: start, periodEnd: end }, key);
     setPending(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());

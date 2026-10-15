@@ -1,0 +1,185 @@
+import {
+  AccountsPayableApi,
+  AccountsReceivableApi,
+  APIKeysApi,
+  ApprovalsApi,
+  AuthenticationApi,
+  BankReconciliationApi,
+  BillingApi,
+  Configuration,
+  FixedAssetsApi,
+  ForgotPasswordApi,
+  GeneralLedgerApi,
+  InventoryApi,
+  MasterDataApi,
+  NotificationsApi,
+  PlansApi,
+  PlatformApi,
+  PurchasingApi,
+  ReportsApi,
+  ResponseError,
+  RolesAndPermissionsApi,
+  SalesApi,
+  TaxApi,
+  TenantApi,
+  TenantsApi,
+  UsersApi,
+  WebhooksApi,
+  type Middleware,
+} from "@zerpto/sdk";
+import { clearSession, getSession, saveTokens, type Session } from "@/lib/auth/token-store";
+
+const basePath = process.env.NEXT_PUBLIC_API_BASE_URL;
+if (!basePath) {
+  console.error("NEXT_PUBLIC_API_BASE_URL is not set. Add it to .env (see .env.example).");
+}
+
+/** Refresh slightly before expiry so requests don't race the deadline. */
+const EXPIRY_LEEWAY_MS = 30_000;
+
+/** Operations with `security: []` in the spec: never send or refresh a token for these. */
+const PUBLIC_PATHS = new Set<string>([
+  "/v1/health",
+  "/v1/auth/sign-up",
+  "/v1/auth/verify-email",
+  "/v1/auth/sign-in",
+  "/v1/auth/refresh",
+  "/v1/auth/reset-password",
+  "/v1/auth/accept-invite",
+  "/v1/plans",
+]);
+
+/** No auth middleware: used for the refresh call itself. */
+const bareAuth = new AuthenticationApi(new Configuration({ basePath }));
+
+let refreshInFlight: Promise<Session | null> | null = null;
+
+/**
+ * Exchanges the refresh token for a new pair. Refresh tokens are single-use and reusing one
+ * revokes the whole session, so this runs once at a time: across requests (shared promise)
+ * and across tabs (Web Locks). Returns `null` when the session can't be renewed.
+ */
+function refreshSession(staleRefreshToken: string): Promise<Session | null> {
+  refreshInFlight ??= withRefreshLock(async () => {
+    const current = getSession();
+    if (!current) return null;
+    // Another tab or request already rotated the tokens while we waited for the lock.
+    if (current.refreshToken !== staleRefreshToken) return current;
+
+    try {
+      const { data } = await bareAuth.refreshToken({
+        refreshInput: { refreshToken: current.refreshToken },
+      });
+      saveTokens(data);
+      return getSession();
+    } catch (cause) {
+      // Rejected: the refresh token is dead. Keep it on transient failures (429, 5xx).
+      if (cause instanceof ResponseError && [400, 401].includes(cause.response.status)) {
+        clearSession("expired");
+      }
+      return null; // Otherwise a network error: keep the session and let the caller fail.
+    }
+  }).finally(() => {
+    refreshInFlight = null;
+  });
+
+  return refreshInFlight;
+}
+
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  return typeof navigator !== "undefined" && navigator.locks
+    ? // Resolves to the task's own result; lib.dom types it as Promise<Promise<T>>.
+      (navigator.locks.request("zerpto-token-refresh", task) as Promise<T>)
+    : task();
+}
+
+/**
+ * 401s that are business errors, not session problems. E.g. change-password answers
+ * `invalid_credentials` for a wrong *current* password; refreshing or signing out would be wrong.
+ */
+const NON_SESSION_401_CODES = new Set(["invalid_credentials"]);
+
+async function isSessionFailure(response: Response) {
+  if (response.status !== 401) return false;
+  try {
+    const body = await response.clone().json();
+    return !NON_SESSION_401_CODES.has(body?.error?.code);
+  } catch {
+    return true;
+  }
+}
+
+const pathOf = (url: string) => new URL(url).pathname;
+
+function bearer(init: RequestInit): string | undefined {
+  const headers = init.headers as Record<string, string> | undefined;
+  return headers?.Authorization?.replace(/^Bearer /, "");
+}
+
+const withToken = (init: RequestInit, token: string): RequestInit => ({
+  ...init,
+  headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
+});
+
+const authMiddleware: Middleware = {
+  async pre({ url, init }) {
+    if (PUBLIC_PATHS.has(pathOf(url))) return;
+
+    let session = getSession();
+    if (!session) return;
+    if (session.expiresAt - EXPIRY_LEEWAY_MS <= Date.now()) {
+      session = (await refreshSession(session.refreshToken)) ?? session;
+    }
+    return { url, init: withToken(init, session.accessToken) };
+  },
+
+  async post({ fetch, url, init, response }) {
+    const usedToken = bearer(init);
+    if (!usedToken || !(await isSessionFailure(response))) return;
+
+    const session = getSession();
+    if (!session) return;
+
+    const fresh =
+      usedToken === session.accessToken ? await refreshSession(session.refreshToken) : session;
+    if (!fresh) return;
+
+    const retried = await fetch(url, withToken(init, fresh.accessToken));
+    if (await isSessionFailure(retried)) clearSession("expired");
+    return retried;
+  },
+};
+
+const configuration = new Configuration({ basePath, middleware: [authMiddleware] });
+
+/**
+ * The generated SDK (`pnpm sdk:gen`), one client per API tag. Runs in the browser and calls the
+ * API directly, so every request shows up in DevTools. Success bodies are `{ data, meta }`:
+ * wrap calls in `callApi` / `queryApi` (`result.ts`) to get the record or list back.
+ */
+export const sdk = {
+  authentication: new AuthenticationApi(configuration),
+  forgotPassword: new ForgotPasswordApi(configuration),
+  tenant: new TenantApi(configuration),
+  tenants: new TenantsApi(configuration),
+  platform: new PlatformApi(configuration),
+  users: new UsersApi(configuration),
+  roles: new RolesAndPermissionsApi(configuration),
+  apiKeys: new APIKeysApi(configuration),
+  plans: new PlansApi(configuration),
+  billing: new BillingApi(configuration),
+  masterData: new MasterDataApi(configuration),
+  generalLedger: new GeneralLedgerApi(configuration),
+  receivable: new AccountsReceivableApi(configuration),
+  payable: new AccountsPayableApi(configuration),
+  reports: new ReportsApi(configuration),
+  notifications: new NotificationsApi(configuration),
+  bank: new BankReconciliationApi(configuration),
+  webhooks: new WebhooksApi(configuration),
+  purchasing: new PurchasingApi(configuration),
+  sales: new SalesApi(configuration),
+  inventory: new InventoryApi(configuration),
+  approvals: new ApprovalsApi(configuration),
+  tax: new TaxApi(configuration),
+  assets: new FixedAssetsApi(configuration),
+};

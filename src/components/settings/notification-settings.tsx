@@ -1,5 +1,6 @@
 "use client";
 
+import type { NotificationSettings, NotificationSettingsUpdate } from "@zerpto/sdk";
 import { XMarkIcon } from "@heroicons/react/16/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -12,24 +13,18 @@ import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import { updateNotificationSettings } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 
-type Settings = components["schemas"]["NotificationSettings"];
-const EVENTS = ["invoice_sent", "payment_received", "invoice_overdue", "period_closed"] as const;
-const eventKeys = {
-  invoice_sent: "invoiceSent",
-  payment_received: "paymentReceived",
-  invoice_overdue: "invoiceOverdue",
-  period_closed: "periodClosed",
-} as const;
+type Settings = NotificationSettings;
+const EVENTS = ["invoiceSent", "paymentReceived", "invoiceOverdue", "periodClosed"] as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** GET/PATCH /v1/notification-settings. */
 export function NotificationSettings() {
   const t = useTranslations("notifications");
-  const query = $api.useQuery("get", "/v1/notification-settings");
+  const query = useApiQuery("/v1/notification-settings", {}, () => sdk.notifications.getNotificationSettings());
 
   return (
     <div className="space-y-8">
@@ -73,7 +68,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
     setSaving(true);
     setFormError(null);
     // Send only what changed.
-    const body: components["schemas"]["NotificationSettingsUpdate"] = {};
+    const body: NotificationSettingsUpdate = {};
     for (const key of EVENTS) if (draft[key] !== settings[key]) body[key] = draft[key];
     if (JSON.stringify(draft.recipients) !== JSON.stringify(settings.recipients)) body.recipients = draft.recipients;
     const result = await updateNotificationSettings(body);
@@ -95,8 +90,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
           {EVENTS.map((key) => (
             <div key={key} className="p-5">
               <SwitchField
-                label={t(eventKeys[key])}
-                description={t(`${eventKeys[key]}Body`)}
+                label={t(key)}
+                description={t(`${key}Body`)}
                 checked={draft[key]}
                 onChange={(checked) => setDraft({ ...draft, [key]: checked })}
               />

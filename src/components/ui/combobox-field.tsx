@@ -37,6 +37,8 @@ type ComboboxFieldProps = {
   disabled?: boolean;
   /** Dense variant for table cells: the label becomes screen-reader only. */
   compact?: boolean;
+  /** Borderless cell that fills a table cell edge to edge (implies `compact`). */
+  seamless?: boolean;
   /** Cap on locally filtered options shown at once (default 100); raise it for short fixed lists. */
   maxResults?: number;
 };
@@ -57,10 +59,12 @@ export function ComboboxField({
   hint,
   error,
   disabled,
-  compact,
+  compact: compactProp,
+  seamless,
   maxResults = MAX_LOCAL_RESULTS,
 }: ComboboxFieldProps) {
   const [query, setQuery] = useState("");
+  const compact = compactProp || seamless;
   const current = selected ?? options.find((option) => option.value === value) ?? null;
 
   const results = useMemo(() => {
@@ -104,10 +108,14 @@ export function ComboboxField({
               onSearch?.(event.target.value);
             }}
             className={clsx(
-              "block w-full rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
-              compact ? "py-1" : "py-1.5 pl-3 loose:py-2.5 loose:pl-3.5",
-              "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500 data-disabled:opacity-60",
-              "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+              seamless && "block w-full rounded-none bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-focus:ring-2 data-focus:ring-inset data-focus:ring-brand-600 data-invalid:ring-2 data-invalid:ring-inset data-invalid:ring-danger-500 dark:text-white dark:hover:bg-white/5 dark:data-focus:ring-brand-400 pr-9",
+              !seamless &&
+                "block w-full rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              !seamless && (compact ? "py-1" : "py-1.5 pl-3 loose:py-2.5 loose:pl-3.5"),
+              !seamless &&
+                "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500 data-disabled:opacity-60",
+              !seamless && "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+              seamless && "aria-invalid:ring-2 aria-invalid:ring-inset aria-invalid:ring-danger-500",
             )}
           />
           <ComboboxButton className="absolute inset-y-0 right-0 grid w-9 place-items-center">
@@ -151,7 +159,7 @@ export function ComboboxField({
       {error ? (
         <Description
           role="alert"
-          className="mt-1.5 flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+          className={seamless ? "flex items-center gap-1 px-3 pb-1 text-xs text-danger-700 dark:text-danger-400" : "mt-1.5 flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"}
         >
           <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           {error}

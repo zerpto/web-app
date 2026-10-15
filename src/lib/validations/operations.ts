@@ -1,10 +1,10 @@
+import type { Address, StockAdjustmentInput, StockTransferInput, Warehouse, WarehouseInput, WarehouseUpdate } from "@zerpto/sdk";
+import { toDate } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
-import type { components } from "@/lib/api/schema";
 import type { ValidationT } from "./auth";
 import { decimalText } from "./finance";
 
-type S = components["schemas"];
 const text = z.string().trim();
 
 /** Quantities may have up to four decimals; `allowZero` is for counted stock. */
@@ -33,34 +33,34 @@ export type WarehouseValues = z.infer<ReturnType<typeof createWarehouseSchema>>;
 
 export const emptyWarehouse: WarehouseValues = { code: "", name: "", line1: "", city: "", province: "", postalCode: "", country: "" };
 
-export function warehouseToValues(warehouse: S["Warehouse"]): WarehouseValues {
+export function warehouseToValues(warehouse: Warehouse): WarehouseValues {
   return {
     code: warehouse.code,
     name: warehouse.name,
     line1: warehouse.address?.line1 ?? "",
     city: warehouse.address?.city ?? "",
     province: warehouse.address?.province ?? "",
-    postalCode: warehouse.address?.postal_code ?? "",
+    postalCode: warehouse.address?.postalCode ?? "",
     country: warehouse.address?.country ?? "",
   };
 }
 
-function warehouseAddress(v: WarehouseValues): S["Address"] | undefined {
+function warehouseAddress(v: WarehouseValues): Address | undefined {
   const address = {
     line1: v.line1 || undefined,
     city: v.city || undefined,
     province: v.province || undefined,
-    postal_code: v.postalCode || undefined,
+    postalCode: v.postalCode || undefined,
     country: v.country ? v.country.toUpperCase() : undefined,
   };
   return Object.values(address).some(Boolean) ? address : undefined;
 }
 
-export function warehouseToBody(v: WarehouseValues): S["WarehouseInput"] {
+export function warehouseToBody(v: WarehouseValues): WarehouseInput {
   return { code: v.code, name: v.name, address: warehouseAddress(v) };
 }
 
-export function warehouseToUpdate(v: WarehouseValues): S["WarehouseUpdate"] {
+export function warehouseToUpdate(v: WarehouseValues): WarehouseUpdate {
   return { name: v.name, address: warehouseAddress(v) };
 }
 
@@ -88,15 +88,15 @@ export function createAdjustmentSchema(t: ValidationT) {
 }
 export type AdjustmentValues = z.infer<ReturnType<typeof createAdjustmentSchema>>;
 
-export function adjustmentToBody(v: AdjustmentValues): S["StockAdjustmentInput"] {
+export function adjustmentToBody(v: AdjustmentValues): StockAdjustmentInput {
   return {
-    warehouse_id: v.warehouseId,
-    date: v.date,
+    warehouseId: v.warehouseId,
+    date: toDate(v.date),
     reason: v.reason || null,
-    adjustment_account_id: v.adjustmentAccountId || undefined,
+    adjustmentAccountId: v.adjustmentAccountId || undefined,
     lines: v.lines.map((line) => ({
-      item_id: line.itemId,
-      counted_quantity: new Decimal(line.counted.replace(",", ".")).toFixed(),
+      itemId: line.itemId,
+      countedQuantity: new Decimal(line.counted.replace(",", ".")).toFixed(),
     })),
   };
 }
@@ -121,13 +121,13 @@ export function createTransferSchema(t: ValidationT) {
 }
 export type TransferValues = z.infer<ReturnType<typeof createTransferSchema>>;
 
-export function transferToBody(v: TransferValues): S["StockTransferInput"] {
+export function transferToBody(v: TransferValues): StockTransferInput {
   return {
-    from_warehouse_id: v.fromWarehouseId,
-    to_warehouse_id: v.toWarehouseId,
-    date: v.date,
+    fromWarehouseId: v.fromWarehouseId,
+    toWarehouseId: v.toWarehouseId,
+    date: toDate(v.date),
     lines: v.lines.map((line) => ({
-      item_id: line.itemId,
+      itemId: line.itemId,
       quantity: new Decimal(line.quantity.replace(",", ".")).toFixed(),
     })),
   };

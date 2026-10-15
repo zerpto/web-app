@@ -21,7 +21,8 @@ import { Card, EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { completeReconciliation, matchStatementLine, unmatchStatementLine } from "@/lib/api/operations-api";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { type StatementLine, matchHref, useBankAccount } from "@/lib/bank";
 import { dec } from "@/lib/finance";
@@ -51,14 +52,9 @@ export function ReconciliationWorkbench({
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
   const account = useBankAccount(accountId);
-  const recs = useCursorList("/v1/bank/reconciliations", { limit: 100, filters: { bank_account_id: accountId } });
+  const recs = useCursorList("/v1/bank/reconciliations", { limit: 100, filters: { bankAccountId: accountId } });
   const reconciliation = recs.rows.find((row) => row.id === reconciliationId);
-  const report = $api.useQuery(
-    "get",
-    "/v1/reports/bank-reconciliation",
-    { params: { query: { reconciliation_id: reconciliationId } } },
-    { placeholderData: keepPreviousData },
-  );
+  const report = useApiQuery("/v1/reports/bank-reconciliation", { reconciliationId: reconciliationId }, (request) => sdk.reports.getBankReconciliationReport(request), { placeholderData: keepPreviousData });
   const { run, busy } = useDocActions();
   const [filter, setFilter] = useState<Filter>("todo");
   const [matching, setMatching] = useState<StatementLine | null>(null);
@@ -69,9 +65,9 @@ export function ReconciliationWorkbench({
   const statementIds = useMemo(() => {
     const ids = new Set<string>();
     if (statementHint) ids.add(statementHint);
-    for (const line of data?.unmatched_statement_lines ?? []) ids.add(line.statement_id);
+    for (const line of data?.unmatchedStatementLines ?? []) ids.add(line.statementId);
     return [...ids];
-  }, [statementHint, data?.unmatched_statement_lines]);
+  }, [statementHint, data?.unmatchedStatementLines]);
 
   if (account.isPending || recs.isPending || report.isPending) {
     return <div aria-busy="true" className="h-[32rem] animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
@@ -95,7 +91,7 @@ export function ReconciliationWorkbench({
   }
 
   const completed = reconciliation?.status === "completed";
-  const unmatched = data.unmatched_statement_lines.length;
+  const unmatched = data.unmatchedStatementLines.length;
   const difference = dec(data.difference);
   const ready = unmatched === 0 && difference.isZero();
 
@@ -134,7 +130,7 @@ export function ReconciliationWorkbench({
             <Badge tone={completed ? "success" : "warning"}>{t(completed ? "completed" : "inProgress")}</Badge>
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {formatDay(data.period_start)} – {formatDay(data.period_end)} · {account.data.name}
+            {formatDay(data.periodStart)} – {formatDay(data.periodEnd)} · {account.data.name}
           </p>
         </div>
         {!completed && (
@@ -149,13 +145,13 @@ export function ReconciliationWorkbench({
         <Card className="p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("statementBalance")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-            {formatMoney(data.statement_balance, currency)}
+            {formatMoney(data.statementBalance, currency)}
           </p>
         </Card>
         <Card className="p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("bookBalance")}</p>
           <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-            {formatMoney(data.book_balance, currency)}
+            {formatMoney(data.bookBalance, currency)}
           </p>
         </Card>
         <Card className={clsx("p-5 ring-2", difference.isZero() ? "ring-accent-300 dark:ring-accent-500/40" : "ring-danger-300 dark:ring-danger-500/40")}>
@@ -215,10 +211,10 @@ export function ReconciliationWorkbench({
         <section className="space-y-3 xl:col-span-2">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("bookItems")}</h2>
           <Card className="divide-y divide-zinc-200 dark:divide-white/10">
-            {data.unreconciled_book_items.length === 0 ? (
+            {data.unreconciledBookItems.length === 0 ? (
               <p className="px-6 py-5 text-sm text-zinc-500 dark:text-zinc-400">{t("noBookItems")}</p>
             ) : (
-              data.unreconciled_book_items.map((item) => (
+              data.unreconciledBookItems.map((item) => (
                 <div key={`${item.type}:${item.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
                   <div className="min-w-0">
                     <Link href={matchHref(item.type, item.id)} className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400">
@@ -241,7 +237,7 @@ export function ReconciliationWorkbench({
       {matching && (
         <MatchDialog
           line={matching}
-          items={data.unreconciled_book_items}
+          items={data.unreconciledBookItems}
           currency={currency}
           onClose={() => setMatching(null)}
         />
@@ -288,7 +284,7 @@ function StatementLines({
   const formatMoney = useFormatMoney();
   const list = useAllRows("/v1/bank/statements/{id}/lines", { pathParams: { id: statementId } });
   const rows = list.rows.filter((line) =>
-    filter === "all" ? true : filter === "matched" ? line.match_status === "matched" : line.match_status !== "matched",
+    filter === "all" ? true : filter === "matched" ? line.matchStatus === "matched" : line.matchStatus !== "matched",
   );
 
   return (
@@ -308,8 +304,8 @@ function StatementLines({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{line.description}</p>
-                  {line.match_status === "suggested" && <Badge tone="brand">{t("suggested")}</Badge>}
-                  {line.match_status === "matched" && <Badge tone="success">{t("matchedBadge")}</Badge>}
+                  {line.matchStatus === "suggested" && <Badge tone="brand">{t("suggested")}</Badge>}
+                  {line.matchStatus === "matched" && <Badge tone="success">{t("matchedBadge")}</Badge>}
                 </div>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   {formatDay(line.date)}
@@ -332,19 +328,19 @@ function StatementLines({
               </p>
               {!completed && (
                 <div className="flex gap-2 sm:w-44 sm:justify-end">
-                  {line.match_status === "suggested" && (
+                  {line.matchStatus === "suggested" && (
                     <>
                       <Button size="sm" variant="secondary" disabled={working} onClick={() => onMatch(line)}>{t("change")}</Button>
                       <Button size="sm" loading={working} onClick={() => onConfirm(line)}>{t("confirm")}</Button>
                     </>
                   )}
-                  {line.match_status === "unmatched" && (
+                  {line.matchStatus === "unmatched" && (
                     <Button size="sm" onClick={() => onMatch(line)}>
                       <LinkIcon aria-hidden="true" className="size-4" />
                       {t("match")}
                     </Button>
                   )}
-                  {line.match_status === "matched" && (
+                  {line.matchStatus === "matched" && (
                     <Button size="sm" variant="ghost" loading={working} onClick={() => onUnmatch(line)}>
                       <ArrowUturnLeftIcon aria-hidden="true" className="size-4" />
                       {t("unmatch")}

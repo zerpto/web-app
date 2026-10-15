@@ -1,11 +1,9 @@
-import type { components } from "@/lib/api/schema";
-import { $api } from "@/lib/api/query";
+import type { PurchaseOrder, Quotation, SalesOrder } from "@zerpto/sdk";
+export type { Quotation, SalesOrder, PurchaseOrder } from "@zerpto/sdk";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import type { DocKind } from "@/lib/finance";
 
-type S = components["schemas"];
-export type Quotation = S["Quotation"];
-export type SalesOrder = S["SalesOrder"];
-export type PurchaseOrder = S["PurchaseOrder"];
 export type AnyOrder = Quotation | SalesOrder | PurchaseOrder;
 export type OrderKind = "quotation" | "sales_order" | "purchase_order";
 export type OrderStatus = Quotation["status"] | SalesOrder["status"] | PurchaseOrder["status"];
@@ -44,27 +42,27 @@ export const ORDERS = {
 >;
 
 export function orderPartyId(order: AnyOrder) {
-  return "customer_id" in order ? order.customer_id : order.vendor_id;
+  return "customerId" in order ? order.customerId : order.vendorId;
 }
 
 export function orderDate(order: AnyOrder) {
-  return "quote_date" in order ? order.quote_date : order.order_date;
+  return "quoteDate" in order ? order.quoteDate : order.orderDate;
 }
 
 /** Valid until (quotation), delivery date (sales order) or expected date (purchase order). */
 export function orderSecondDate(order: AnyOrder) {
-  if ("valid_until" in order) return order.valid_until;
-  if ("delivery_date" in order) return order.delivery_date;
-  return "expected_date" in order ? order.expected_date : undefined;
+  if ("validUntil" in order) return order.validUntil;
+  if ("deliveryDate" in order) return order.deliveryDate;
+  return "expectedDate" in order ? order.expectedDate : undefined;
 }
 
 /** One quotation / sales order / purchase order by id. */
 export function useOrder(kind: OrderKind, id: string | undefined) {
   const enabled = (k: OrderKind) => kind === k && Boolean(id);
-  const params = { params: { path: { id: id ?? "" } } };
-  const quotation = $api.useQuery("get", "/v1/sales/quotations/{id}", params, { enabled: enabled("quotation") });
-  const sales = $api.useQuery("get", "/v1/sales/orders/{id}", params, { enabled: enabled("sales_order") });
-  const purchase = $api.useQuery("get", "/v1/purchasing/orders/{id}", params, { enabled: enabled("purchase_order") });
+  const request = { id: id ?? "" };
+  const quotation = useApiQuery("/v1/sales/quotations/{id}", request, (r) => sdk.sales.getQuotation(r), { enabled: enabled("quotation") });
+  const sales = useApiQuery("/v1/sales/orders/{id}", request, (r) => sdk.sales.getSalesOrder(r), { enabled: enabled("sales_order") });
+  const purchase = useApiQuery("/v1/purchasing/orders/{id}", request, (r) => sdk.purchasing.getPurchaseOrder(r), { enabled: enabled("purchase_order") });
   return kind === "quotation" ? quotation : kind === "sales_order" ? sales : purchase;
 }
 

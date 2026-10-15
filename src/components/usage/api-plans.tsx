@@ -45,15 +45,15 @@ export function ApiPlans() {
     );
   }
 
-  const sorted = [...plans].sort((a, b) => a.monthly_quota - b.monthly_quota);
+  const sorted = [...plans].sort((a, b) => a.monthlyQuota - b.monthlyQuota);
 
   return (
     <div className="space-y-6">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("intro")}</p>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {sorted.map((plan) => {
-          const isCurrent = Boolean(plan.is_current);
-          const upgrade = current ? plan.monthly_quota > current.monthly_quota : true;
+          const isCurrent = Boolean(plan.isCurrent);
+          const upgrade = current ? plan.monthlyQuota > current.monthlyQuota : true;
           return (
             <Card key={plan.id} className={clsx("flex flex-col p-6", isCurrent && "ring-2 ring-brand-500 dark:ring-brand-500/70")}>
               <div className="flex items-center justify-between gap-3">
@@ -65,9 +65,9 @@ export function ApiPlans() {
                 <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">{t("perMonth")}</span>
               </p>
               <ul className="mt-5 flex-1 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300">
-                <Feature>{t("quota", { count: format.number(plan.monthly_quota) })}</Feature>
-                <Feature>{t("overage", { amount: formatMoney(plan.overage_price_per_1000.amount, plan.overage_price_per_1000.currency) })}</Feature>
-                {plan.rate_limit_per_minute !== undefined && <Feature>{t("rate", { count: format.number(plan.rate_limit_per_minute) })}</Feature>}
+                <Feature>{t("quota", { count: format.number(plan.monthlyQuota) })}</Feature>
+                <Feature>{t("overage", { amount: formatMoney(plan.overagePricePer1000.amount, plan.overagePricePer1000.currency) })}</Feature>
+                {plan.rateLimitPerMinute !== undefined && <Feature>{t("rate", { count: format.number(plan.rateLimitPerMinute) })}</Feature>}
               </ul>
               <Button
                 className="mt-6"
@@ -107,8 +107,8 @@ function ChangePlanDialog({ plan, current, onClose }: { plan: ApiPlan; current: 
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; code: string } | null>(null);
-  const upgrade = current ? plan.monthly_quota > current.monthly_quota : true;
-  const overNewQuota = usage.data && usage.data.used > plan.monthly_quota;
+  const upgrade = current ? plan.monthlyQuota > current.monthlyQuota : true;
+  const overNewQuota = usage.data && usage.data.used > plan.monthlyQuota;
 
   async function submit() {
     setSubmitting(true);
@@ -124,7 +124,7 @@ function ChangePlanDialog({ plan, current, onClose }: { plan: ApiPlan; current: 
     toast.success(
       result.data.effective === "immediate"
         ? t("changedNow", { name: plan.name })
-        : t("changedLater", { name: plan.name, date: formatDay(result.data.effective_from) }),
+        : t("changedLater", { name: plan.name, date: formatDay(result.data.effectiveFrom) }),
     );
     onClose();
   }
@@ -168,10 +168,10 @@ function ChangePlanDialog({ plan, current, onClose }: { plan: ApiPlan; current: 
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-zinc-600 dark:text-zinc-400">{t("newQuota")}</dt>
-            <dd className="text-zinc-900 tabular-nums dark:text-white">{format.number(plan.monthly_quota)}</dd>
+            <dd className="text-zinc-900 tabular-nums dark:text-white">{format.number(plan.monthlyQuota)}</dd>
           </div>
         </dl>
-        {!upgrade && overNewQuota && <Alert tone="info">{t("overNewQuota", { used: format.number(usage.data?.used ?? 0), quota: format.number(plan.monthly_quota) })}</Alert>}
+        {!upgrade && overNewQuota && <Alert tone="info">{t("overNewQuota", { used: format.number(usage.data?.used ?? 0), quota: format.number(plan.monthlyQuota) })}</Alert>}
         <DialogActions>
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             {tc("cancel")}

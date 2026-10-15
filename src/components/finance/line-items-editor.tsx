@@ -1,5 +1,6 @@
 "use client";
 
+import type { Item } from "@zerpto/sdk";
 import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
@@ -10,7 +11,6 @@ import { ComboboxField } from "@/components/ui/combobox-field";
 import { Card } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import type { components } from "@/lib/api/schema";
 import {
   accountOptions,
   type DocKind,
@@ -24,7 +24,6 @@ import { useFormatMoney } from "@/lib/format";
 import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance";
 import { ItemField } from "./item-field";
 
-type Item = components["schemas"]["Item"];
 
 /** The fields this editor reads and writes; any form with these can host it. */
 export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] };
@@ -71,128 +70,142 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
   function fillFromItem(index: number, item: Item | null) {
     if (!item) return;
     setValue(`lines.${index}.description`, item.name, { shouldValidate: true });
-    const price = kind === "ar" ? item.sales_price : item.purchase_price;
+    const price = kind === "ar" ? item.salesPrice : item.purchasePrice;
     if (price && price.currency === getValues("currency")) {
       setValue(`lines.${index}.unitPrice`, price.amount, { shouldValidate: true });
     }
-    setValue(`lines.${index}.taxRateId`, item.tax_rate_id ?? "");
-    setValue(`lines.${index}.accountId`, (kind === "ar" ? item.sales_account_id : item.purchase_account_id) ?? "");
+    setValue(`lines.${index}.taxRateId`, item.taxRateId ?? "");
+    setValue(`lines.${index}.accountId`, (kind === "ar" ? item.salesAccountId : item.purchaseAccountId) ?? "");
   }
 
   return (
-    <Card className="p-6">
-      <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
-      <div className="mt-4 space-y-4">
-        {fields.map((field, index) => {
-          const line = lines?.[index];
-          const lineTotal = line ? dec(line.quantity).times(dec(line.unitPrice)) : new Decimal(0);
-          const lineErrors = errors.lines?.[index];
-          return (
-            <div
-              key={field.id}
-              className="grid grid-cols-2 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset md:grid-cols-12 dark:bg-white/[0.03] dark:ring-white/10"
-            >
-              <div className="col-span-2 md:col-span-4">
-                <Controller
-                  name={`lines.${index}.itemId`}
-                  control={control}
-                  render={({ field: f }) => (
-                    <ItemField
-                      label={t("item")}
-                      value={f.value}
-                      onChange={f.onChange}
-                      onSelect={(item) => fillFromItem(index, item)}
+    <Card className="overflow-hidden">
+      <h2 className="px-6 pt-5 pb-4 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
+      <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
+        <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
+          <thead className="bg-zinc-50 dark:bg-white/5">
+            <tr>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-64 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("item")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-56 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("lineDescription")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-24 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("quantity")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-36 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("unitPrice")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-44 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("tax")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-56 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t(`lineAccount.${kind}`)}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-36 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("lineTotal")}</th>
+              <th scope="col" className="sticky right-0 w-12 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 px-2 py-2 shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10">
+                <span className="sr-only">{tc("actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {fields.map((field, index) => {
+              const line = lines?.[index];
+              const lineTotal = line ? dec(line.quantity).times(dec(line.unitPrice)) : new Decimal(0);
+              const lineErrors = errors.lines?.[index];
+              const cell = "border-b border-zinc-200 p-0 align-top dark:border-white/10";
+              const border = "border-r border-zinc-200 dark:border-white/10";
+              return (
+                <tr key={field.id} className="group">
+                  <td className={`${cell} ${border}`}>
+                    <Controller
+                      name={`lines.${index}.itemId`}
+                      control={control}
+                      render={({ field: f }) => (
+                        <ItemField
+                          seamless
+                          label={t("item")}
+                          value={f.value}
+                          onChange={f.onChange}
+                          onSelect={(item) => fillFromItem(index, item)}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </div>
-              <div className="col-span-2 md:col-span-4">
-                <TextField
-                  compact
-                  label={t("lineDescription")}
-                  placeholder={t("lineDescription")}
-                  error={lineErrors?.description?.message}
-                  {...register(`lines.${index}.description`)}
-                />
-              </div>
-              <div className="md:col-span-1">
-                <TextField
-                  compact
-                  align="right"
-                  label={t("quantity")}
-                  placeholder={t("quantity")}
-                  inputMode="decimal"
-                  error={lineErrors?.quantity?.message}
-                  {...register(`lines.${index}.quantity`)}
-                />
-              </div>
-              <div className="md:col-span-3">
-                <TextField
-                  compact
-                  align="right"
-                  label={t("unitPrice")}
-                  placeholder={t("unitPrice")}
-                  inputMode="decimal"
-                  error={lineErrors?.unitPrice?.message}
-                  {...register(`lines.${index}.unitPrice`)}
-                />
-              </div>
-              <div className="col-span-1 md:col-span-3">
-                <Controller
-                  name={`lines.${index}.taxRateId`}
-                  control={control}
-                  render={({ field: f }) => (
-                    <SelectField label={t("tax")} value={f.value} onChange={f.onChange} options={taxOptions} />
-                  )}
-                />
-              </div>
-              <div className="col-span-1 md:col-span-5">
-                <Controller
-                  name={`lines.${index}.accountId`}
-                  control={control}
-                  render={({ field: f }) => (
-                    <ComboboxField
-                      label={t(`lineAccount.${kind}`)}
-                      value={f.value}
-                      onChange={f.onChange}
-                      options={accountChoices}
-                      emptyText={tc("noResults")}
+                  </td>
+                  <td className={`${cell} ${border}`}>
+                    <TextField
+                      seamless
+                      label={t("lineDescription")}
+                      placeholder={t("lineDescription")}
+                      error={lineErrors?.description?.message}
+                      {...register(`lines.${index}.description`)}
                     />
-                  )}
-                />
-              </div>
-              <div className="col-span-2 flex items-end justify-between gap-3 md:col-span-4">
-                <div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("lineTotal")}</p>
-                  <p className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-white">
+                  </td>
+                  <td className={`${cell} ${border}`}>
+                    <TextField
+                      seamless
+                      align="right"
+                      label={t("quantity")}
+                      inputMode="decimal"
+                      error={lineErrors?.quantity?.message}
+                      {...register(`lines.${index}.quantity`)}
+                    />
+                  </td>
+                  <td className={`${cell} ${border}`}>
+                    <TextField
+                      seamless
+                      align="right"
+                      label={t("unitPrice")}
+                      inputMode="decimal"
+                      error={lineErrors?.unitPrice?.message}
+                      {...register(`lines.${index}.unitPrice`)}
+                    />
+                  </td>
+                  <td className={`${cell} ${border}`}>
+                    <Controller
+                      name={`lines.${index}.taxRateId`}
+                      control={control}
+                      render={({ field: f }) => (
+                        <SelectField seamless label={t("tax")} value={f.value} onChange={f.onChange} options={taxOptions} />
+                      )}
+                    />
+                  </td>
+                  <td className={`${cell} ${border}`}>
+                    <Controller
+                      name={`lines.${index}.accountId`}
+                      control={control}
+                      render={({ field: f }) => (
+                        <ComboboxField
+                          seamless
+                          label={t(`lineAccount.${kind}`)}
+                          value={f.value}
+                          onChange={f.onChange}
+                          options={accountChoices}
+                          emptyText={tc("noResults")}
+                        />
+                      )}
+                    />
+                  </td>
+                  <td className={`${cell} ${border} px-3 py-2 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white`}>
                     {formatMoney(lineTotal.toDecimalPlaces(2), currency)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  aria-label={t("removeLine")}
-                  disabled={fields.length <= 1}
-                  onClick={() => remove(index)}
-                  className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-zinc-200"
-                >
-                  <TrashIcon aria-hidden="true" className="size-4" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
+                  </td>
+                  <td className={`${cell} sticky right-0 bg-white text-center align-middle shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10`}>
+                    <button
+                      type="button"
+                      aria-label={t("removeLine")}
+                      disabled={fields.length <= 1}
+                      onClick={() => remove(index)}
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                    >
+                      <TrashIcon aria-hidden="true" className="size-4" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-      <div className="mt-4">
+      <div className="px-3 py-2">
         <Button variant="ghost" size="sm" onClick={() => append({ ...blankInvoiceLine })}>
           <PlusIcon aria-hidden="true" className="size-4" />
           {t("addLine")}
         </Button>
       </div>
       {typeof errors.lines?.message === "string" && (
-        <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
+        <p role="alert" className="px-6 pb-2 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
       )}
 
-      <div className="mt-6 flex justify-end border-t border-zinc-200 pt-5 dark:border-white/10">
+      <div className="flex justify-end border-t border-zinc-200 px-6 py-5 dark:border-white/10">
         <dl className="w-full max-w-xs space-y-2 text-sm">
           <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
             <dt>{t("subtotal")}</dt>

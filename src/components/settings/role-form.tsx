@@ -136,7 +136,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
       />
       {formError && <Alert>{formError}</Alert>}
       {role && !readOnly && (
-        <Alert tone="info">{t("editNote", { count: role.user_count ?? 0 })}</Alert>
+        <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
       )}
 
       <Card className="space-y-4 p-6">

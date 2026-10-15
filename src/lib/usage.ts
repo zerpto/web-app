@@ -1,24 +1,24 @@
-import { $api } from "@/lib/api/query";
-import type { components } from "@/lib/api/schema";
+import type { UsageSummary } from "@zerpto/sdk";
+export type { ApiPlan, UsageSummary } from "@zerpto/sdk";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 
-export type ApiPlan = components["schemas"]["ApiPlan"];
-export type UsageSummary = components["schemas"]["UsageSummary"];
-export type GroupBy = NonNullable<UsageSummary["group_by"]>;
+export type GroupBy = NonNullable<UsageSummary["groupBy"]>;
 
 /** Usage of the current period, broken down by API key or OAuth app. */
 export function useUsageSummary(groupBy: GroupBy) {
-  return $api.useQuery("get", "/v1/billing/usage", { params: { query: { group_by: groupBy } } }, { refetchInterval: 60_000 });
+  return useApiQuery("/v1/billing/usage", { groupBy: groupBy }, (request) => sdk.billing.getBillingUsage(request), { refetchInterval: 60_000 });
 }
 
 export function useApiPlans() {
   const list = useAllRows("/v1/billing/api-plans");
-  const current = list.rows.find((plan) => plan.is_current);
+  const current = list.rows.find((plan) => plan.isCurrent);
   return { ...list, plans: list.rows, current };
 }
 
 export function useUsageAlerts() {
-  return $api.useQuery("get", "/v1/billing/usage-alerts", {});
+  return useApiQuery("/v1/billing/usage-alerts", {}, () => sdk.billing.getUsageAlerts());
 }
 
 /** Used share of the quota as a number (can exceed 100). */

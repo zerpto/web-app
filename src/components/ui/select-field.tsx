@@ -28,6 +28,10 @@ type SelectFieldProps<V extends string | number> = {
   error?: string;
   disabled?: boolean;
   name?: string;
+  /** Dense variant for table cells: the label becomes screen-reader only. */
+  compact?: boolean;
+  /** Borderless cell that fills a table cell edge to edge (implies `compact`). */
+  seamless?: boolean;
 };
 
 /** Headless UI Listbox styled like `TextField`. */
@@ -41,12 +45,15 @@ export function SelectField<V extends string | number>({
   error,
   disabled,
   name,
+  compact: compactProp,
+  seamless,
 }: SelectFieldProps<V>) {
+  const compact = compactProp || seamless;
   const selected = options.find((option) => option.value === value);
 
   return (
-    <Field className="space-y-1 loose:space-y-1.5" disabled={disabled}>
-      <Label className="text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
+    <Field className={compact ? undefined : "space-y-1 loose:space-y-1.5"} disabled={disabled}>
+      <Label className={clsx("text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100", compact && "sr-only")}>{label}</Label>
       {/* `null` (not undefined) keeps the Listbox controlled while nothing is selected. */}
       <Listbox
         value={value ?? null}
@@ -56,10 +63,14 @@ export function SelectField<V extends string | number>({
       >
         <ListboxButton
           className={clsx(
-            "relative block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-left text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset",
-            "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 data-disabled:cursor-not-allowed data-disabled:opacity-60",
-            "data-invalid:ring-danger-500",
-            "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+            seamless &&
+              "relative block w-full rounded-none bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-focus:ring-2 data-focus:ring-inset data-focus:ring-brand-600 data-invalid:ring-2 data-invalid:ring-inset data-invalid:ring-danger-500 dark:text-white dark:hover:bg-white/5 dark:data-focus:ring-brand-400 text-left data-disabled:cursor-not-allowed data-disabled:opacity-60 pr-9",
+            !seamless &&
+              "relative block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-left text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset",
+            !seamless &&
+              "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 data-disabled:cursor-not-allowed data-disabled:opacity-60",
+            !seamless && "data-invalid:ring-danger-500",
+            !seamless && "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
           )}
         >
           <span className={clsx("block truncate", !selected && "text-zinc-400")}>

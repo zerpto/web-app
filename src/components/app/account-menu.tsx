@@ -15,7 +15,8 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useSetLocale } from "@/components/locale-switcher";
 import { localeNames, locales } from "@/i18n/config";
-import { $api } from "@/lib/api/query";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { initials } from "@/lib/text";
 
@@ -95,7 +96,7 @@ function LanguageSegmented() {
 
 export function AccountMenu() {
   const t = useTranslations("shell");
-  const { data } = $api.useQuery("get", "/v1/auth/me");
+  const { data } = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const user = data?.user;
 
   const signOut = useSignOut();
@@ -158,7 +159,7 @@ export function AccountMenu() {
 /** GET /v1/health, polled once a minute. */
 export function ApiStatus() {
   const t = useTranslations("shell");
-  const { data, isError } = $api.useQuery("get", "/v1/health", {}, {
+  const { data, isError } = useApiQuery("/v1/health", {}, () => sdk.platform.getHealth(), {
     refetchInterval: 60_000,
     retry: false,
   });

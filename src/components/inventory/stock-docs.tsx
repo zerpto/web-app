@@ -1,5 +1,6 @@
 "use client";
 
+import type { StockAdjustment, StockTransfer } from "@zerpto/sdk";
 import { AdjustmentsHorizontalIcon, ArrowsRightLeftIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -15,14 +16,13 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { postStockAdjustment, postStockTransfer } from "@/lib/api/operations-api";
-import type { components } from "@/lib/api/schema";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatDay } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { ItemName, WarehouseName } from "./lookups";
 
-type Adjustment = components["schemas"]["StockAdjustment"];
-type Transfer = components["schemas"]["StockTransfer"];
+type Adjustment = StockAdjustment;
+type Transfer = StockTransfer;
 
 function usePostStock() {
   const queryClient = useQueryClient();
@@ -66,7 +66,7 @@ export function AdjustmentsPage() {
       ),
     },
     { id: "date", header: t("date"), hideBelow: "sm", cell: (doc) => formatDay(doc.date) },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "md", cell: (doc) => <WarehouseName id={doc.warehouse_id} /> },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "md", cell: (doc) => <WarehouseName id={doc.warehouseId} /> },
     { id: "reason", header: t("reason"), hideBelow: "lg", cell: (doc) => <span className="text-zinc-600 dark:text-zinc-300">{doc.reason || "—"}</span> },
     { id: "lines", header: t("lines"), align: "right", hideBelow: "md", cell: (doc) => doc.lines.length },
     { id: "status", header: tc("status"), cell: (doc) => <PostStatusBadge status={doc.status} /> },
@@ -129,7 +129,7 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("warehouse")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.warehouse_id} /></dd>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.warehouseId} /></dd>
           </div>
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
@@ -157,9 +157,9 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
                 const diff = line.difference === undefined ? null : Number(line.difference);
                 return (
                   <tr key={line.id}>
-                    <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.item_id} showSku /></td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{format.number(Number(line.counted_quantity))}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{line.system_quantity === undefined ? "—" : format.number(Number(line.system_quantity))}</td>
+                    <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{format.number(Number(line.countedQuantity))}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{line.systemQuantity === undefined ? "—" : format.number(Number(line.systemQuantity))}</td>
                     <td className={clsx("px-4 py-2.5 text-right font-medium tabular-nums", diff === null ? "text-zinc-400" : diff < 0 ? "text-danger-700 dark:text-danger-400" : diff > 0 ? "text-accent-700 dark:text-accent-400" : "text-zinc-700 dark:text-zinc-300")}>
                       {diff === null ? "—" : `${diff > 0 ? "+" : ""}${format.number(diff)}`}
                     </td>
@@ -170,8 +170,8 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
           </table>
         </div>
         {doc.status === "draft" && <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("draftNote")}</p>}
-        {doc.journal_entry_id && (
-          <Link href={`/accounting/journal/${encodeURIComponent(doc.journal_entry_id)}`} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+        {doc.journalEntryId && (
+          <Link href={`/accounting/journal/${encodeURIComponent(doc.journalEntryId)}`} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
             {t("viewJournal")}
           </Link>
         )}
@@ -226,7 +226,7 @@ export function TransfersPage() {
       hideBelow: "md",
       cell: (doc) => (
         <span className="text-zinc-600 dark:text-zinc-300">
-          <WarehouseName id={doc.from_warehouse_id} /> → <WarehouseName id={doc.to_warehouse_id} />
+          <WarehouseName id={doc.fromWarehouseId} /> → <WarehouseName id={doc.toWarehouseId} />
         </span>
       ),
     },
@@ -291,11 +291,11 @@ function TransferDialog({ doc, onClose }: { doc: Transfer; onClose: () => void }
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("from")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.from_warehouse_id} /></dd>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.fromWarehouseId} /></dd>
           </div>
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("to")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.to_warehouse_id} /></dd>
+            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white"><WarehouseName id={doc.toWarehouseId} /></dd>
           </div>
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
@@ -312,8 +312,8 @@ function TransferDialog({ doc, onClose }: { doc: Transfer; onClose: () => void }
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {doc.lines.map((line) => (
-                <tr key={line.item_id}>
-                  <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.item_id} showSku /></td>
+                <tr key={line.itemId}>
+                  <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-zinc-700 dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
                 </tr>
               ))}
