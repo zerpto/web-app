@@ -139,8 +139,8 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
                 {billedTo.taxId && <p>{t("npwp", { value: billedTo.taxId })}</p>}
                 {address?.line1 && <p>{address.line1}</p>}
                 {address?.line2 && <p>{address.line2}</p>}
-                {(address?.city || address?.postalCode) && (
-                  <p>{[address.city, address.province, address.postalCode].filter(Boolean).join(", ")}</p>
+                {(address?.district || address?.postalCode) && (
+                  <p>{[address.district, address.province, address.postalCode].filter(Boolean).join(", ")}</p>
                 )}
               </div>
             ) : (

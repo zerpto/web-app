@@ -8,12 +8,13 @@ export const LISTS = {
   "/v1/users": sdk.users.listUsers.bind(sdk.users),
   "/v1/roles": sdk.roles.listRoles.bind(sdk.roles),
   "/v1/api-keys": sdk.apiKeys.listApiKeys.bind(sdk.apiKeys),
+  "/v1/regions": sdk.regions.listRegions.bind(sdk.regions),
   "/v1/billing/invoices": sdk.billing.listBillingInvoices.bind(sdk.billing),
   "/v1/billing/payments": sdk.billing.listBillingPayments.bind(sdk.billing),
-  "/v1/customers": sdk.masterData.listCustomers.bind(sdk.masterData),
-  "/v1/vendors": sdk.masterData.listVendors.bind(sdk.masterData),
-  "/v1/items": sdk.masterData.listItems.bind(sdk.masterData),
-  "/v1/tax-rates": sdk.masterData.listTaxRates.bind(sdk.masterData),
+  "/v1/customers": sdk.customers.listCustomers.bind(sdk.customers),
+  "/v1/vendors": sdk.vendors.listVendors.bind(sdk.vendors),
+  "/v1/items": sdk.items.listItems.bind(sdk.items),
+  "/v1/tax-rates": sdk.taxAndCurrencies.listTaxRates.bind(sdk.taxAndCurrencies),
   "/v1/accounts": sdk.generalLedger.listAccounts.bind(sdk.generalLedger),
   "/v1/gl/journal-entries": sdk.generalLedger.listJournalEntries.bind(sdk.generalLedger),
   "/v1/gl/periods": sdk.generalLedger.listPeriods.bind(sdk.generalLedger),
@@ -49,7 +50,7 @@ export const LISTS = {
   "/v1/billing/api-plans": sdk.billing.listApiPlans.bind(sdk.billing),
 } as const;
 
-/** The few lists the spec paginates with `?cursor=&limit=`; every other list uses `?page=&per_page=`. */
+/** The few lists the spec paginates with `?cursor=&limit=`; every other list uses `?page=&perPage=`. */
 export const CURSOR_PATHS = new Set<string>([
   "/v1/gl/journal-entries",
   "/v1/bank/statements/{id}/lines",

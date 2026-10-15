@@ -14,7 +14,7 @@
     "@hookform/resolvers": "^5.9.1",
     "@tanstack/react-query": "^5.104.1",
     "@xyflow/react": "^12.12.0",
-    "@zerpto/sdk": "github:zerpto/sdk-ts#eab13465b10d8c71d13777ef2c1f545feb615d37",
+    "@zerpto/sdk": "github:zerpto/sdk-ts#aaeb9a31a539519fecb97b73c6569b2ccba65027",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "next": "16.3.8",

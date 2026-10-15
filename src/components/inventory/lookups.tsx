@@ -11,7 +11,7 @@ const placeholder = (
 
 /** One item by id (cached). */
 export function useItem(id: string | undefined) {
-  return useApiQuery("/v1/items/{id}", { id: id ?? "" }, (request) => sdk.masterData.getItem(request), { enabled: Boolean(id), staleTime: 5 * 60_000 });
+  return useApiQuery("/v1/items/{id}", { id: id ?? "" }, (request) => sdk.items.getItem(request), { enabled: Boolean(id), staleTime: 5 * 60_000 });
 }
 
 /** Resolves an item id to its name (and optionally the SKU underneath). */

@@ -7,8 +7,8 @@ import type { DocKind } from "@/lib/finance";
 
 /** One customer or vendor by id (cached, so lists don't refetch the same party per row). */
 export function useParty(kind: DocKind, id: string | undefined) {
-  const customer = useApiQuery("/v1/customers/{id}", { id: id ?? "" }, (request) => sdk.masterData.getCustomer(request), { enabled: kind === "ar" && Boolean(id), staleTime: 5 * 60_000 });
-  const vendor = useApiQuery("/v1/vendors/{id}", { id: id ?? "" }, (request) => sdk.masterData.getVendor(request), { enabled: kind === "ap" && Boolean(id), staleTime: 5 * 60_000 });
+  const customer = useApiQuery("/v1/customers/{id}", { id: id ?? "" }, (request) => sdk.customers.getCustomer(request), { enabled: kind === "ar" && Boolean(id), staleTime: 5 * 60_000 });
+  const vendor = useApiQuery("/v1/vendors/{id}", { id: id ?? "" }, (request) => sdk.vendors.getVendor(request), { enabled: kind === "ap" && Boolean(id), staleTime: 5 * 60_000 });
   return kind === "ar" ? customer : vendor;
 }
 

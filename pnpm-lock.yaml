@@ -24,8 +24,8 @@ importers:
         specifier: ^12.12.0
         version: 12.12.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@zerpto/sdk':
-        specifier: github:zerpto/sdk-ts#eab13465b10d8c71d13777ef2c1f545feb615d37
-        version: https://codeload.github.com/zerpto/sdk-ts/tar.gz/eab13465b10d8c71d13777ef2c1f545feb615d37
+        specifier: github:zerpto/sdk-ts#aaeb9a31a539519fecb97b73c6569b2ccba65027
+        version: https://codeload.github.com/zerpto/sdk-ts/tar.gz/aaeb9a31a539519fecb97b73c6569b2ccba65027
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -1189,8 +1189,8 @@ packages:
   '@xyflow/system@0.0.83':
     resolution: {integrity: sha512-a//eDjez3WZF47aaPTfVUDD0OINOq+WVwBZCRTqG+m0a5euX8EwlJ4jMY1Wxz0Ocj4xOeekJ70V22Pq0ll8RJw==}
 
-  '@zerpto/sdk@https://codeload.github.com/zerpto/sdk-ts/tar.gz/eab13465b10d8c71d13777ef2c1f545feb615d37':
-    resolution: {tarball: https://codeload.github.com/zerpto/sdk-ts/tar.gz/eab13465b10d8c71d13777ef2c1f545feb615d37}
+  '@zerpto/sdk@https://codeload.github.com/zerpto/sdk-ts/tar.gz/aaeb9a31a539519fecb97b73c6569b2ccba65027':
+    resolution: {tarball: https://codeload.github.com/zerpto/sdk-ts/tar.gz/aaeb9a31a539519fecb97b73c6569b2ccba65027}
     version: 1.0.0
 
   acorn-jsx@5.3.2:
@@ -3533,7 +3533,7 @@ snapshots:
       d3-selection: 3.0.0
       d3-zoom: 3.0.0
 
-  '@zerpto/sdk@https://codeload.github.com/zerpto/sdk-ts/tar.gz/eab13465b10d8c71d13777ef2c1f545feb615d37': {}
+  '@zerpto/sdk@https://codeload.github.com/zerpto/sdk-ts/tar.gz/aaeb9a31a539519fecb97b73c6569b2ccba65027': {}
 
   acorn-jsx@5.3.2(acorn@8.18.0):
     dependencies:

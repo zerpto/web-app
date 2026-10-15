@@ -52,7 +52,7 @@ export function WarehousesPage() {
       hideBelow: "md",
       cell: (warehouse) => (
         <span className="text-zinc-600 dark:text-zinc-300">
-          {[warehouse.address?.line1, warehouse.address?.city].filter(Boolean).join(", ") || "—"}
+          {[warehouse.address?.line1, warehouse.address?.district].filter(Boolean).join(", ") || "—"}
         </span>
       ),
     },

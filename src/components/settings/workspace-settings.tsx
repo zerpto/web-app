@@ -8,6 +8,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
@@ -18,6 +19,7 @@ import { updateTenant } from "@/lib/api/platform-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { addressFromApi, addressToBody } from "@/lib/address";
 import { applyActionError } from "@/lib/forms";
 import { useCurrencyOptions, useMonthOptions } from "@/lib/use-intl-options";
 import {
@@ -32,14 +34,7 @@ function toFormValues(tenant: Tenant): WorkspaceValues {
     name: tenant.name,
     legalName: tenant.legalName ?? "",
     taxId: tenant.taxId ?? "",
-    address: {
-      line1: tenant.address?.line1 ?? "",
-      line2: tenant.address?.line2 ?? "",
-      city: tenant.address?.city ?? "",
-      province: tenant.address?.province ?? "",
-      postalCode: tenant.address?.postalCode ?? "",
-      country: tenant.address?.country ?? "",
-    },
+    address: addressFromApi(tenant.address),
     timezone: tenant.timezone,
     fiscalYearStartMonth: tenant.fiscalYearStartMonth ?? 1,
   };
@@ -52,15 +47,7 @@ function toUpdate(values: WorkspaceValues, dirty: Partial<Record<keyof Workspace
   if (dirty.legalName) body.legalName = values.legalName;
   if (dirty.taxId) body.taxId = normalizeTaxId(values.taxId) || null;
   if (dirty.address) {
-    const a = values.address;
-    body.address = {
-      line1: a.line1,
-      line2: a.line2 || null,
-      city: a.city,
-      province: a.province,
-      postalCode: a.postalCode,
-      country: a.country.toUpperCase(),
-    };
+    body.address = addressToBody(values.address);
   }
   if (dirty.timezone) body.timezone = values.timezone;
   if (dirty.fiscalYearStartMonth) body.fiscalYearStartMonth = values.fiscalYearStartMonth;
@@ -169,30 +156,23 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
       </SettingsSection>
 
       <SettingsSection title={t("address")} description={t("addressBody")}>
-        <TextField label={t("line1")} autoComplete="address-line1" {...register("address.line1")} />
-        <TextField label={t("line2")} autoComplete="address-line2" {...register("address.line2")} />
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("city")} autoComplete="address-level2" {...register("address.city")} />
-          <TextField
-            label={t("province")}
-            autoComplete="address-level1"
-            {...register("address.province")}
-          />
-          <TextField
-            label={t("postalCode")}
-            autoComplete="postal-code"
-            inputMode="numeric"
-            {...register("address.postalCode")}
-          />
-          <TextField
-            label={t("country")}
-            hint={t("countryHint")}
-            autoComplete="country"
-            maxLength={2}
-            error={errors.address?.country?.message}
-            {...register("address.country")}
-          />
-        </div>
+        <Controller
+          name="address"
+          control={control}
+          render={({ field }) => (
+            <AddressFields
+              value={field.value}
+              onChange={field.onChange}
+              errors={{
+                country: errors.address?.country?.message,
+                province: errors.address?.province?.message,
+                district: errors.address?.district?.message,
+                subDistrict: errors.address?.subDistrict?.message,
+                village: errors.address?.village?.message,
+              }}
+            />
+          )}
+        />
       </SettingsSection>
 
       <SettingsSection title={t("regional")} description={t("regionalBody")}>

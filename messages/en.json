@@ -268,6 +268,8 @@
     "proceedsAccountRequired": "Choose the account that receives the proceeds.",
     "timezoneRequired": "Choose a timezone.",
     "fiscalMonthRequired": "Choose the month your fiscal year starts.",
+    "addressPickLevel": "Select an option to complete the address.",
+    "addressCountryRequired": "Select or enter a country for the address.",
     "roleNameRequired": "Enter a role name"
   },
   "errors": {
@@ -390,6 +392,25 @@
     "wrongAddress": "Wrong address?",
     "useDifferent": "Use a different email"
   },
+  "address": {
+    "title": "Address",
+    "optional": "Optional. You can add or change it later in Settings.",
+    "levels": {
+      "country": "Country",
+      "province": "Province",
+      "district": "City / regency",
+      "subDistrict": "Sub-district",
+      "village": "Village"
+    },
+    "pickPlaceholder": "Select {label}",
+    "typePlaceholder": "Enter {label}",
+    "countryHint": "Two-letter country code, for example ID.",
+    "pickLevel": "Select {label}.",
+    "postalCode": "Postal code",
+    "postalFromRegion": "Filled from the selected area.",
+    "line1": "Street address",
+    "line2": "Address line 2 (optional)"
+  },
   "verifyEmail": {
     "verifying": "Verifying your email…",
     "doneTitle": "Email verified",
@@ -435,10 +456,14 @@
   },
   "onboarding": {
     "title": "Set up your workspace",
-    "description": "A workspace holds your company's books, team and settings. You can fill in the legal details later.",
+    "description": "A workspace holds your company's books, team and settings. Legal details and the address are optional and can be added later in Settings.",
     "name": "Workspace name",
     "namePlaceholder": "Acme Indonesia",
     "nameHint": "Usually your company or brand name.",
+    "legalName": "Legal name",
+    "legalNamePlaceholder": "PT Acme Indonesia",
+    "taxId": "Tax ID (NPWP)",
+    "taxIdHint": "Optional. 15 or 16 digits; punctuation is fine.",
     "currency": "Base currency",
     "currencyHint": "Your books are kept in this currency. It can't be changed later.",
     "timezone": "Timezone",

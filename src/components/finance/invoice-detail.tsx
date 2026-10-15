@@ -174,9 +174,9 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
                 {party.data.taxId && <p>NPWP {party.data.taxId}</p>}
                 {party.data.email && <p>{party.data.email}</p>}
                 {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
-                {(party.data.address?.city || party.data.address?.postalCode) && (
+                {(party.data.address?.district || party.data.address?.postalCode) && (
                   <p>
-                    {[party.data.address.city, party.data.address.province, party.data.address.postalCode]
+                    {[party.data.address.district, party.data.address.province, party.data.address.postalCode]
                       .filter(Boolean)
                       .join(", ")}
                   </p>

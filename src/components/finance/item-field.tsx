@@ -37,7 +37,7 @@ export function ItemField({
   const [query, setQuery] = useState("");
   const q = useDebouncedValue(query.trim(), 250);
   const list = useCursorList("/v1/items", { limit: 20, filters: { status: "active", ...(q && { q }) } });
-  const selected = useApiQuery("/v1/items/{id}", { id: value }, (request) => sdk.masterData.getItem(request), { enabled: Boolean(value), staleTime: 5 * 60_000 });
+  const selected = useApiQuery("/v1/items/{id}", { id: value }, (request) => sdk.items.getItem(request), { enabled: Boolean(value), staleTime: 5 * 60_000 });
 
   const options = useMemo(
     () => [

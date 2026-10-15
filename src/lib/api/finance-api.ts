@@ -8,69 +8,69 @@ import { callApi } from "./result";
 /** POST /v1/customers */
 export function createCustomer(body: CustomerInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.masterData.createCustomer({ idempotencyKey: idempotencyKey, customerInput: body }),
+    sdk.customers.createCustomer({ idempotencyKey: idempotencyKey, customerInput: body }),
   );
 }
 
 /** PATCH /v1/customers/{id}. Only the fields passed are changed. */
 export function updateCustomer(id: string, body: CustomerUpdate) {
-  return callApi(() => sdk.masterData.updateCustomer({ id, customerUpdate: body }));
+  return callApi(() => sdk.customers.updateCustomer({ id, customerUpdate: body }));
 }
 
 /** DELETE /v1/customers/{id} (archives; the record is kept). */
 export function archiveCustomer(id: string) {
-  return callApi(() => sdk.masterData.archiveCustomer({ id }));
+  return callApi(() => sdk.customers.archiveCustomer({ id }));
 }
 
 /** POST /v1/vendors */
 export function createVendor(body: VendorInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.masterData.createVendor({ idempotencyKey: idempotencyKey, vendorInput: body }),
+    sdk.vendors.createVendor({ idempotencyKey: idempotencyKey, vendorInput: body }),
   );
 }
 
 /** PATCH /v1/vendors/{id}. Only the fields passed are changed. */
 export function updateVendor(id: string, body: VendorUpdate) {
-  return callApi(() => sdk.masterData.updateVendor({ id, vendorUpdate: body }));
+  return callApi(() => sdk.vendors.updateVendor({ id, vendorUpdate: body }));
 }
 
 /** DELETE /v1/vendors/{id} (archives; the record is kept). */
 export function archiveVendor(id: string) {
-  return callApi(() => sdk.masterData.archiveVendor({ id }));
+  return callApi(() => sdk.vendors.archiveVendor({ id }));
 }
 
 /** POST /v1/items */
 export function createItem(body: ItemInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.masterData.createItem({ idempotencyKey: idempotencyKey, itemInput: body }),
+    sdk.items.createItem({ idempotencyKey: idempotencyKey, itemInput: body }),
   );
 }
 
 /** PATCH /v1/items/{id}. Only the fields passed are changed. */
 export function updateItem(id: string, body: ItemUpdate) {
-  return callApi(() => sdk.masterData.updateItem({ id, itemUpdate: body }));
+  return callApi(() => sdk.items.updateItem({ id, itemUpdate: body }));
 }
 
 /** DELETE /v1/items/{id} (archives; the record is kept). */
 export function archiveItem(id: string) {
-  return callApi(() => sdk.masterData.archiveItem({ id }));
+  return callApi(() => sdk.items.archiveItem({ id }));
 }
 
 /** POST /v1/tax-rates */
 export function createTaxRate(body: TaxRateInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.masterData.createTaxRate({ idempotencyKey: idempotencyKey, taxRateInput: body }),
+    sdk.taxAndCurrencies.createTaxRate({ idempotencyKey: idempotencyKey, taxRateInput: body }),
   );
 }
 
 /** PATCH /v1/tax-rates/{id}. Only the fields passed are changed. */
 export function updateTaxRate(id: string, body: TaxRateUpdate) {
-  return callApi(() => sdk.masterData.updateTaxRate({ id, taxRateUpdate: body }));
+  return callApi(() => sdk.taxAndCurrencies.updateTaxRate({ id, taxRateUpdate: body }));
 }
 
 /** DELETE /v1/tax-rates/{id} (archives; the record is kept). */
 export function archiveTaxRate(id: string) {
-  return callApi(() => sdk.masterData.archiveTaxRate({ id }));
+  return callApi(() => sdk.taxAndCurrencies.archiveTaxRate({ id }));
 }
 
 // ---- General ledger ----

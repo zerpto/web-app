@@ -38,7 +38,7 @@ export function warehouseToValues(warehouse: Warehouse): WarehouseValues {
     code: warehouse.code,
     name: warehouse.name,
     line1: warehouse.address?.line1 ?? "",
-    city: warehouse.address?.city ?? "",
+    city: warehouse.address?.district ?? "",
     province: warehouse.address?.province ?? "",
     postalCode: warehouse.address?.postalCode ?? "",
     country: warehouse.address?.country ?? "",
@@ -48,7 +48,7 @@ export function warehouseToValues(warehouse: Warehouse): WarehouseValues {
 function warehouseAddress(v: WarehouseValues): Address | undefined {
   const address = {
     line1: v.line1 || undefined,
-    city: v.city || undefined,
+    district: v.city || undefined,
     province: v.province || undefined,
     postalCode: v.postalCode || undefined,
     country: v.country ? v.country.toUpperCase() : undefined,

@@ -56,7 +56,7 @@ export function partyToValues(party: Party): PartyValues {
     paymentTermsDays: party.paymentTermsDays?.toString() ?? "",
     line1: party.address?.line1 ?? "",
     line2: party.address?.line2 ?? "",
-    city: party.address?.city ?? "",
+    city: party.address?.district ?? "",
     province: party.address?.province ?? "",
     postalCode: party.address?.postalCode ?? "",
     country: party.address?.country ?? "",
@@ -68,7 +68,7 @@ export function partyToBody(v: PartyValues): CustomerInput {
   const address = {
     line1: v.line1 || undefined,
     line2: v.line2 || null,
-    city: v.city || undefined,
+    district: v.city || undefined,
     province: v.province || undefined,
     postalCode: v.postalCode || undefined,
     country: v.country ? v.country.toUpperCase() : undefined,

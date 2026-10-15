@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type AddressValue, isAddressStarted, type PickedRegion } from "@/lib/address";
 import type { ValidationT } from "./auth";
 
 /** NPWP: 15 digits (legacy) or 16 (NIK-based). Punctuation is stripped before sending. */
@@ -8,9 +9,48 @@ export function normalizeTaxId(value: string) {
 
 const optionalText = z.string().trim();
 
+/** NPWP is optional; when given it is 15 or 16 digits (punctuation ignored). */
+function taxIdField(t: ValidationT) {
+  return optionalText.refine((value) => {
+    const digits = normalizeTaxId(value);
+    return digits.length === 0 || digits.length === 15 || digits.length === 16;
+  }, t("taxIdInvalid"));
+}
+
+/** The optional address section: once started it needs a country (and the depth that country asks for). */
+export function createAddressSchema(t: ValidationT) {
+  return z
+    .object({
+      regionId: z.string(),
+      country: z.string(),
+      province: z.string(),
+      district: z.string(),
+      subDistrict: z.string(),
+      village: z.string(),
+      postalCode: z.string(),
+      line1: z.string(),
+      line2: z.string(),
+      picked: z.array(z.custom<PickedRegion>()),
+      incompleteLevel: z.enum(["", "country", "province", "district", "subDistrict", "village"]),
+    })
+    .superRefine((address: AddressValue, ctx) => {
+      if (!isAddressStarted(address)) return;
+      if (!address.country.trim()) {
+        ctx.addIssue({ code: "custom", path: ["country"], message: t("addressCountryRequired") });
+      }
+      // The country asks for more depth and there are regions left to choose from.
+      if (address.incompleteLevel) {
+        ctx.addIssue({ code: "custom", path: [address.incompleteLevel], message: t("addressPickLevel") });
+      }
+    });
+}
+
 export function createTenantSchema(t: ValidationT) {
   return z.object({
     name: z.string().trim().min(2, t("workspaceNameRequired")),
+    legalName: optionalText,
+    taxId: taxIdField(t),
+    address: createAddressSchema(t),
     baseCurrency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
     timezone: z.string().min(1, t("timezoneRequired")),
     // 0 = not chosen yet.
@@ -22,18 +62,8 @@ export function createWorkspaceSchema(t: ValidationT) {
   return z.object({
     name: z.string().trim().min(2, t("workspaceNameRequired")),
     legalName: optionalText,
-    taxId: optionalText.refine((value) => {
-      const digits = normalizeTaxId(value);
-      return digits.length === 0 || digits.length === 15 || digits.length === 16;
-    }, t("taxIdInvalid")),
-    address: z.object({
-      line1: optionalText,
-      line2: optionalText,
-      city: optionalText,
-      province: optionalText,
-      postalCode: optionalText,
-      country: optionalText.regex(/^([A-Za-z]{2})?$/),
-    }),
+    taxId: taxIdField(t),
+    address: createAddressSchema(t),
     timezone: z.string().min(1),
     fiscalYearStartMonth: z.number().int().min(1).max(12),
   });
