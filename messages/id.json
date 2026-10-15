@@ -393,8 +393,6 @@
     "useDifferent": "Gunakan email lain"
   },
   "address": {
-    "title": "Alamat",
-    "optional": "Opsional. Anda dapat menambah atau mengubahnya nanti di Pengaturan.",
     "levels": {
       "country": "Negara",
       "province": "Provinsi",
@@ -456,14 +454,10 @@
   },
   "onboarding": {
     "title": "Siapkan workspace Anda",
-    "description": "Workspace menyimpan pembukuan, tim, dan pengaturan perusahaan Anda. Detail legal dan alamat bersifat opsional dan dapat ditambahkan nanti di Pengaturan.",
+    "description": "Workspace menyimpan pembukuan, tim, dan pengaturan perusahaan Anda. Detail legal dapat dilengkapi nanti.",
     "name": "Nama workspace",
     "namePlaceholder": "Acme Indonesia",
     "nameHint": "Biasanya nama perusahaan atau merek Anda.",
-    "legalName": "Nama legal",
-    "legalNamePlaceholder": "PT Acme Indonesia",
-    "taxId": "NPWP",
-    "taxIdHint": "Opsional. 15 atau 16 digit; tanda baca boleh.",
     "currency": "Mata uang dasar",
     "currencyHint": "Pembukuan Anda dicatat dalam mata uang ini. Tidak dapat diubah nanti.",
     "timezone": "Zona waktu",

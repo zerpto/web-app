@@ -1,4 +1,3 @@
-import { addressToBody } from "@/lib/address";
 import { saveTokens } from "@/lib/auth/token-store";
 import type {
   ApiKeyValues,
@@ -6,7 +5,6 @@ import type {
   InviteUserValues,
   TenantValues,
 } from "@/lib/validations/platform";
-import { normalizeTaxId } from "@/lib/validations/platform";
 import type {
   RoleInput,
   RoleUpdate,
@@ -30,9 +28,6 @@ export async function createTenant(
       idempotencyKey: idempotencyKey,
       tenantInput: {
         name: values.name,
-        legalName: values.legalName || undefined,
-        taxId: normalizeTaxId(values.taxId) || undefined,
-        address: addressToBody(values.address),
         baseCurrency: values.baseCurrency,
         timezone: values.timezone,
         fiscalYearStartMonth: values.fiscalYearStartMonth,

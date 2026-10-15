@@ -393,8 +393,6 @@
     "useDifferent": "Use a different email"
   },
   "address": {
-    "title": "Address",
-    "optional": "Optional. You can add or change it later in Settings.",
     "levels": {
       "country": "Country",
       "province": "Province",
@@ -456,14 +454,10 @@
   },
   "onboarding": {
     "title": "Set up your workspace",
-    "description": "A workspace holds your company's books, team and settings. Legal details and the address are optional and can be added later in Settings.",
+    "description": "A workspace holds your company's books, team and settings. You can fill in the legal details later.",
     "name": "Workspace name",
     "namePlaceholder": "Acme Indonesia",
     "nameHint": "Usually your company or brand name.",
-    "legalName": "Legal name",
-    "legalNamePlaceholder": "PT Acme Indonesia",
-    "taxId": "Tax ID (NPWP)",
-    "taxIdHint": "Optional. 15 or 16 digits; punctuation is fine.",
     "currency": "Base currency",
     "currencyHint": "Your books are kept in this currency. It can't be changed later.",
     "timezone": "Timezone",
