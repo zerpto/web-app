@@ -291,7 +291,7 @@
       "tenant_suspended": "That workspace is suspended.",
       "unknown_region": "That region doesn't exist. Pick it from the list again.",
       "region_required": "Pick a region from the list for this address.",
-      "region_too_shallow": "Keep going: pick the region down to the sub-district.",
+      "region_too_shallow": "Keep going: pick the region down to the district.",
       "country_required": "Choose a country for this address.",
       "payment_method_not_found": "This payment method no longer exists.",
       "subscription_exists": "This workspace already has a subscription.",
@@ -402,7 +402,7 @@
       "country": "Country",
       "province": "Province",
       "district": "City / regency",
-      "subDistrict": "Sub-district",
+      "subDistrict": "District",
       "village": "Village"
     },
     "pickPlaceholder": "Select {label}",
