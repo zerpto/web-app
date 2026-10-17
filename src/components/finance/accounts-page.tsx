@@ -203,7 +203,7 @@ function AccountDialog({
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -233,9 +233,10 @@ function AccountDialog({
     setFormError(null);
     const result = account
       ? await updateAccount(account.id, {
-          name: values.name,
-          parentId: values.parentId || null,
-          isPostable: values.isPostable,
+          // Only what changed: code and type are fixed, and an unchanged field can't trip a rule.
+          ...(dirtyFields.name && { name: values.name }),
+          ...(dirtyFields.parentId && { parentId: values.parentId || null }),
+          ...(dirtyFields.isPostable && { isPostable: values.isPostable }),
         })
       : await createAccount(
           {
@@ -255,6 +256,7 @@ function AccountDialog({
           name: "name",
           type: "type",
           parent_id: "parentId",
+          is_postable: "isPostable",
         }),
       );
       return;

@@ -1,4 +1,5 @@
 import {
+  AccountsApi,
   AccountsPayableApi,
   AccountsReceivableApi,
   APIApi,
@@ -16,6 +17,7 @@ import {
   FixedAssetsApi,
   ForgotPasswordApi,
   GeneralLedgerApi,
+  JournalApi,
   InventoryApi,
   NotificationsApi,
   PlansApi,
@@ -180,6 +182,8 @@ export const sdk = {
   taxAndCurrencies: new TaxAndCurrenciesApi(configuration),
   regions: new RegionsApi(configuration),
   generalLedger: new GeneralLedgerApi(configuration),
+  accounts: new AccountsApi(configuration),
+  journal: new JournalApi(configuration),
   receivable: new AccountsReceivableApi(configuration),
   payable: new AccountsPayableApi(configuration),
   reports: new ReportsApi(configuration),

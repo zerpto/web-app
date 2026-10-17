@@ -78,31 +78,31 @@ export function archiveTaxRate(id: string) {
 /** POST /v1/accounts */
 export function createAccount(body: AccountInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.generalLedger.createAccount({ idempotencyKey: idempotencyKey, accountInput: body }),
+    sdk.accounts.createAccount({ idempotencyKey: idempotencyKey, accountInput: body }),
   );
 }
 
 /** PATCH /v1/accounts/{id}. Only the fields passed are changed. */
 export function updateAccount(id: string, body: AccountUpdate) {
-  return callApi(() => sdk.generalLedger.updateAccount({ id, accountUpdate: body }));
+  return callApi(() => sdk.accounts.updateAccount({ id, accountUpdate: body }));
 }
 
 /** DELETE /v1/accounts/{id} (archives; the record is kept). */
 export function archiveAccount(id: string) {
-  return callApi(() => sdk.generalLedger.archiveAccount({ id }));
+  return callApi(() => sdk.accounts.archiveAccount({ id }));
 }
 
 /** POST /v1/gl/journal-entries. Total debits must equal total credits. */
 export function createJournalEntry(body: JournalEntryInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.generalLedger.createJournalEntry({ idempotencyKey: idempotencyKey, journalEntryInput: body }),
+    sdk.journal.createJournalEntry({ idempotencyKey: idempotencyKey, journalEntryInput: body }),
   );
 }
 
 /** POST /v1/gl/journal-entries/{id}/reverse. Entries are never edited: this adds a reversal. */
 export function reverseJournalEntry(id: string, idempotencyKey: string) {
   return callApi(() =>
-    sdk.generalLedger.reverseJournalEntry({ id, idempotencyKey: idempotencyKey }),
+    sdk.journal.reverseJournalEntry({ id, idempotencyKey: idempotencyKey }),
   );
 }
 

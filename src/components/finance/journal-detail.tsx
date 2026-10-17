@@ -53,7 +53,7 @@ export function JournalDetail({ id }: { id: string }) {
   const { byId: accounts } = useAccounts();
   const [reversing, setReversing] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
-  const entry = useApiQuery("/v1/gl/journal-entries/{id}", { id }, (request) => sdk.generalLedger.getJournalEntry(request));
+  const entry = useApiQuery("/v1/gl/journal-entries/{id}", { id }, (request) => sdk.journal.getJournalEntry(request));
 
   if (entry.isPending) {
     return <div className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" aria-busy="true" />;
