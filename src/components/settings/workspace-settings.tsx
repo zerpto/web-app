@@ -121,7 +121,7 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
     }
 
     reset(toFormValues(result.data));
-    queryClient.setQueryData(["get", "/v1/tenant"], result.data);
+    queryClient.setQueryData(["get", "/v1/tenant", {}], result.data);
     // The name also appears in the sidebar switcher.
     await queryClient.invalidateQueries({ queryKey: ["get", "/v1/auth/me"] });
     await queryClient.invalidateQueries({ queryKey: ["get", "/v1/auth/tenants"] });
