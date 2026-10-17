@@ -1,6 +1,7 @@
 import {
   AccountsPayableApi,
   AccountsReceivableApi,
+  APIApi,
   APIKeysApi,
   ApprovalsApi,
   CustomersApi,
@@ -170,6 +171,7 @@ export const sdk = {
   users: new UsersApi(configuration),
   roles: new RolesAndPermissionsApi(configuration),
   apiKeys: new APIKeysApi(configuration),
+  api: new APIApi(configuration),
   plans: new PlansApi(configuration),
   billing: new BillingApi(configuration),
   customers: new CustomersApi(configuration),

@@ -16,7 +16,6 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StepperField } from "@/components/ui/stepper-field";
 import {
   type BillingCycle,
-  findOpenInvoice,
   subscribe,
   updateSubscription,
 } from "@/lib/api/billing-api";
@@ -24,11 +23,9 @@ import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { estimateTotal, maxAnnualSavings, priceFor } from "@/lib/billing";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { PayInvoiceDialog } from "./pay-invoice-dialog";
 import {
   BackToBilling,
   BILLING_PATH,
-  type BillingInvoice,
   INVOICES_KEY,
   type Plan,
   planName,
@@ -48,7 +45,6 @@ export function PlansView() {
   const [cycleChoice, setCycle] = useState<BillingCycle | null>(null);
   const cycle = cycleChoice ?? current?.billingCycle ?? "monthly";
   const [selected, setSelected] = useState<Plan | null>(null);
-  const [paying, setPaying] = useState<BillingInvoice | null>(null);
   const savings = maxAnnualSavings(plans);
   const ready = !sub.isPending && !sub.failed;
 
@@ -121,13 +117,8 @@ export function PlansView() {
           plan={selected}
           cycle={cycle}
           onClose={() => setSelected(null)}
-          onSubscribed={(invoice) => {
-            setSelected(null);
-            setPaying(invoice);
-          }}
         />
       )}
-      <PayInvoiceDialog key={paying?.id} invoice={paying} onClose={() => setPaying(null)} />
     </div>
   );
 }
@@ -237,17 +228,15 @@ function Feature({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** POST /v1/billing/subscription, then hands the first invoice to the payment step. */
+/** POST /v1/billing/subscription. Starts a trial; the first invoice is paid from Billing when due. */
 function SubscribeDialog({
   plan,
   cycle,
   onClose,
-  onSubscribed,
 }: {
   plan: Plan;
   cycle: BillingCycle;
   onClose: () => void;
-  onSubscribed: (invoice: BillingInvoice) => void;
 }) {
   const t = useTranslations("billing");
   const tc = useTranslations("common");
@@ -293,11 +282,9 @@ function SubscribeDialog({
       queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_KEY }),
       queryClient.invalidateQueries({ queryKey: INVOICES_KEY }),
     ]);
-    const invoice = await findOpenInvoice();
     setPending(false);
     toast.success(t("subscribe.done", { name: plan.name }));
-    if (invoice) onSubscribed(invoice);
-    else router.push(BILLING_PATH);
+    router.push(BILLING_PATH);
   }
 
   return (

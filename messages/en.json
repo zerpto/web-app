@@ -289,6 +289,7 @@
       "tax_id_taken": "Another workspace already uses this NPWP.",
       "not_a_member": "You're not a member of that workspace.",
       "tenant_suspended": "That workspace is suspended.",
+      "payment_method_not_found": "This payment method no longer exists.",
       "subscription_exists": "This workspace already has a subscription.",
       "unknown_plan": "That plan isn't available anymore. Refresh and pick another.",
       "subscription_not_active": "There's no active subscription to cancel.",
@@ -769,12 +770,13 @@
       "failed": "Failed"
     },
     "methods": {
-      "any": "Choose on the payment page",
-      "virtual_account": "Virtual account",
-      "qris": "QRIS",
       "ewallet": "E-wallet",
-      "bank_transfer": "Bank transfer",
-      "card": "Card"
+      "qris": "QRIS",
+      "virtual_account": "Virtual account",
+      "card": "Card",
+      "direct_debit": "Direct debit",
+      "other": "Other",
+      "autoCharge": "Auto-charged"
     },
     "plan": {
       "current": "Current plan",
@@ -866,19 +868,19 @@
       "confirmingTitle": "Confirming your payment…",
       "confirmingBody": "We're waiting for the payment provider to confirm. This usually takes a few seconds, and you can safely leave this page.",
       "slow": "We haven't had confirmation yet. If you completed the payment, this invoice updates as soon as the payment provider confirms it.",
-      "failed": "The payment wasn't completed, and you haven't been charged.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "cancelled": "You left the payment page without paying, and you haven't been charged."
     },
     "pay": {
       "title": "Pay invoice",
       "description": "Invoice {number}",
       "amountDue": "Amount due",
-      "methodLabel": "Payment method",
-      "anyHint": "See every available method on the next page",
       "secureNote": "You'll finish on our payment partner's secure page. Card details never reach Zerpto.",
       "submit": "Continue to payment",
       "redirecting": "Redirecting…",
-      "badUrl": "The payment link we received looks invalid. Try again, or contact support if it keeps happening."
+      "badUrl": "The payment link we received looks invalid. Try again, or contact support if it keeps happening.",
+      "methodsHint": "Choose how to pay on the next page: e-wallet, QRIS, bank virtual account or card.",
+      "saveHint": "An e-wallet or card can be saved there, so future renewals are charged automatically."
     },
     "plans": {
       "title": "Choose your plan",
@@ -898,14 +900,14 @@
     },
     "subscribe": {
       "title": "Subscribe to {name}",
-      "description": "Review your plan. You'll pay the first invoice in the next step.",
+      "description": "Review your plan. Your trial starts right away, and the first invoice falls due when it ends.",
       "plan": "Plan",
       "seatsHint": "{included} seats included. If you already have more active users, we'll match that number.",
       "estimate": "Estimated total",
       "extraSeats": "{count, plural, one {Includes # extra seat} other {Includes # extra seats}}",
-      "submit": "Continue to payment",
+      "submit": "Subscribe",
       "submitting": "Subscribing…",
-      "done": "Subscribed to {name}"
+      "done": "You're subscribed to {name}. Your trial has started."
     },
     "change": {
       "title": "Change plan",
@@ -919,6 +921,30 @@
     "pastDueBanner": {
       "body": "Your subscription payment is overdue. Pay now to keep full access.",
       "cta": "Go to billing"
+    },
+    "savedMethods": {
+      "title": "Saved payment methods",
+      "description": "The newest active method is charged automatically for each renewal. To save one, tick the option on the payment page when you pay an invoice.",
+      "empty": "No saved payment method",
+      "emptyBody": "Pay an invoice and choose to save your e-wallet or card there. Until then, each invoice is paid by hand.",
+      "usedForRenewals": "Used for renewals",
+      "types": {
+        "ewallet": "E-wallet",
+        "card": "Card",
+        "direct_debit": "Direct debit"
+      },
+      "status": {
+        "active": "Active",
+        "invalid": "Invalid",
+        "expired": "Expired"
+      },
+      "expires": "Expires {date}",
+      "lastUsed": "Last used {date}",
+      "neverUsed": "Not used yet",
+      "remove": "Remove",
+      "removeTitle": "Remove this payment method?",
+      "removeBody": "{label} won't be charged again. If it was used for renewals, the next newest active method takes over; with none left you pay each invoice by hand.",
+      "removed": "Payment method removed"
     }
   },
   "finance": {

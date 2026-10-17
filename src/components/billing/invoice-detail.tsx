@@ -24,7 +24,7 @@ import {
   SUBSCRIPTION_KEY,
 } from "./shared";
 
-export type CheckoutReturn = "success" | "failed" | null;
+export type CheckoutReturn = "success" | "cancelled" | null;
 
 /** How long to poll for the webhook after the gateway sends the customer back. */
 const CONFIRM_TIMEOUT_MS = 90_000;
@@ -32,7 +32,7 @@ const POLL_MS = 3_000;
 const DAY = { dateStyle: "medium" } as const;
 
 /**
- * GET /v1/billing/invoices/{id}. After the gateway redirects back (`?checkout=success`), polls
+ * GET /v1/billing/invoices/{id}. After Xendit redirects back (`?checkout=success`), polls
  * until the webhook marks the invoice paid: the redirect alone doesn't prove payment.
  */
 export function InvoiceDetail({ id, checkout }: { id: string; checkout: CheckoutReturn }) {
@@ -272,10 +272,10 @@ function CheckoutBanner({
     );
   }
   if (checkout === "success") return <Alert tone="info">{t("slow")}</Alert>;
-  if (checkout === "failed") {
+  if (checkout === "cancelled") {
     return (
-      <Alert>
-        {t("failed")}{" "}
+      <Alert tone="info">
+        {t("cancelled")}{" "}
         <button
           type="button"
           onClick={onRetry}
@@ -311,7 +311,7 @@ function InvoicePayments({ invoiceId }: { invoiceId: string }) {
               })}
             </span>
             <span className="flex-1 text-zinc-600 dark:text-zinc-300">
-              <PaymentMethodLabel method={payment.method} />
+              <PaymentMethodLabel payment={payment} />
             </span>
             <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
               {formatMoney(payment.amount.amount, payment.amount.currency)}

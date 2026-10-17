@@ -11,6 +11,7 @@ export const LISTS = {
   "/v1/regions": sdk.regions.listRegions.bind(sdk.regions),
   "/v1/billing/invoices": sdk.billing.listBillingInvoices.bind(sdk.billing),
   "/v1/billing/payments": sdk.billing.listBillingPayments.bind(sdk.billing),
+  "/v1/billing/payment-methods": sdk.billing.listPaymentMethods.bind(sdk.billing),
   "/v1/customers": sdk.customers.listCustomers.bind(sdk.customers),
   "/v1/vendors": sdk.vendors.listVendors.bind(sdk.vendors),
   "/v1/items": sdk.items.listItems.bind(sdk.items),
@@ -46,8 +47,8 @@ export const LISTS = {
   "/v1/tax/withholdings": sdk.tax.listTaxWithholdings.bind(sdk.tax),
   "/v1/assets/categories": sdk.assets.listAssetCategories.bind(sdk.assets),
   "/v1/assets": sdk.assets.listAssets.bind(sdk.assets),
-  "/v1/billing/usage/history": sdk.billing.listBillingUsageHistory.bind(sdk.billing),
-  "/v1/billing/api-plans": sdk.billing.listApiPlans.bind(sdk.billing),
+  "/v1/billing/usage/history": sdk.api.listBillingUsageHistory.bind(sdk.api),
+  "/v1/billing/api-plans": sdk.api.listApiPlans.bind(sdk.api),
 } as const;
 
 /** The few lists the spec paginates with `?cursor=&limit=`; every other list uses `?page=&perPage=`. */

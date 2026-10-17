@@ -289,6 +289,7 @@
       "tax_id_taken": "NPWP ini sudah digunakan oleh workspace lain.",
       "not_a_member": "Anda bukan anggota workspace tersebut.",
       "tenant_suspended": "Workspace tersebut sedang ditangguhkan.",
+      "payment_method_not_found": "Metode pembayaran ini sudah tidak ada.",
       "subscription_exists": "Ruang kerja ini sudah berlangganan.",
       "unknown_plan": "Paket itu sudah tidak tersedia. Muat ulang dan pilih paket lain.",
       "subscription_not_active": "Tidak ada langganan aktif yang bisa dibatalkan.",
@@ -769,12 +770,13 @@
       "failed": "Gagal"
     },
     "methods": {
-      "any": "Pilih di halaman pembayaran",
-      "virtual_account": "Virtual account",
-      "qris": "QRIS",
       "ewallet": "E-wallet",
-      "bank_transfer": "Transfer bank",
-      "card": "Kartu"
+      "qris": "QRIS",
+      "virtual_account": "Virtual account",
+      "card": "Kartu",
+      "direct_debit": "Debit langsung",
+      "other": "Lainnya",
+      "autoCharge": "Ditagih otomatis"
     },
     "plan": {
       "current": "Paket saat ini",
@@ -866,19 +868,19 @@
       "confirmingTitle": "Mengonfirmasi pembayaran…",
       "confirmingBody": "Kami menunggu konfirmasi dari penyedia pembayaran. Biasanya hanya beberapa detik, dan Anda boleh meninggalkan halaman ini.",
       "slow": "Konfirmasi belum kami terima. Jika Anda sudah membayar, faktur ini akan diperbarui begitu penyedia pembayaran mengonfirmasinya.",
-      "failed": "Pembayaran tidak selesai, dan Anda tidak dikenai biaya.",
-      "tryAgain": "Coba lagi"
+      "tryAgain": "Coba lagi",
+      "cancelled": "Anda meninggalkan halaman pembayaran tanpa membayar, dan Anda tidak ditagih."
     },
     "pay": {
       "title": "Bayar faktur",
       "description": "Faktur {number}",
       "amountDue": "Jumlah tagihan",
-      "methodLabel": "Metode pembayaran",
-      "anyHint": "Lihat semua metode yang tersedia di halaman berikutnya",
       "secureNote": "Pembayaran diselesaikan di halaman aman mitra pembayaran kami. Data kartu tidak pernah sampai ke Zerpto.",
       "submit": "Lanjut ke pembayaran",
       "redirecting": "Mengalihkan…",
-      "badUrl": "Tautan pembayaran yang kami terima tidak valid. Coba lagi, atau hubungi dukungan jika terus terjadi."
+      "badUrl": "Tautan pembayaran yang kami terima tidak valid. Coba lagi, atau hubungi dukungan jika terus terjadi.",
+      "methodsHint": "Pilih cara bayar di halaman berikutnya: e-wallet, QRIS, virtual account bank, atau kartu.",
+      "saveHint": "E-wallet atau kartu dapat disimpan di sana, sehingga perpanjangan berikutnya ditagih otomatis."
     },
     "plans": {
       "title": "Pilih paket",
@@ -898,14 +900,14 @@
     },
     "subscribe": {
       "title": "Berlangganan {name}",
-      "description": "Periksa paket Anda. Faktur pertama dibayar di langkah berikutnya.",
+      "description": "Tinjau paket Anda. Masa uji coba dimulai sekarang, dan tagihan pertama jatuh tempo saat masa uji coba berakhir.",
       "plan": "Paket",
       "seatsHint": "Termasuk {included} kursi. Jika pengguna aktif Anda sudah lebih banyak, jumlahnya kami sesuaikan.",
       "estimate": "Perkiraan total",
       "extraSeats": "Termasuk {count} kursi tambahan",
-      "submit": "Lanjut ke pembayaran",
+      "submit": "Berlangganan",
       "submitting": "Memproses langganan…",
-      "done": "Berlangganan {name}"
+      "done": "Anda berlangganan {name}. Masa uji coba sudah dimulai."
     },
     "change": {
       "title": "Ganti paket",
@@ -919,6 +921,30 @@
     "pastDueBanner": {
       "body": "Pembayaran langganan Anda terlambat. Bayar sekarang agar akses tetap penuh.",
       "cta": "Buka Tagihan"
+    },
+    "savedMethods": {
+      "title": "Metode pembayaran tersimpan",
+      "description": "Metode aktif terbaru ditagih otomatis untuk setiap perpanjangan. Untuk menyimpannya, centang opsi di halaman pembayaran saat Anda membayar tagihan.",
+      "empty": "Belum ada metode pembayaran tersimpan",
+      "emptyBody": "Bayar tagihan lalu pilih simpan e-wallet atau kartu Anda di sana. Sampai saat itu, setiap tagihan dibayar manual.",
+      "usedForRenewals": "Dipakai untuk perpanjangan",
+      "types": {
+        "ewallet": "E-wallet",
+        "card": "Kartu",
+        "direct_debit": "Debit langsung"
+      },
+      "status": {
+        "active": "Aktif",
+        "invalid": "Tidak valid",
+        "expired": "Kedaluwarsa"
+      },
+      "expires": "Berlaku sampai {date}",
+      "lastUsed": "Terakhir dipakai {date}",
+      "neverUsed": "Belum pernah dipakai",
+      "remove": "Hapus",
+      "removeTitle": "Hapus metode pembayaran ini?",
+      "removeBody": "{label} tidak akan ditagih lagi. Jika dipakai untuk perpanjangan, metode aktif terbaru berikutnya menggantikannya; jika tidak ada lagi, Anda membayar setiap tagihan secara manual.",
+      "removed": "Metode pembayaran dihapus"
     }
   },
   "finance": {

@@ -8,7 +8,7 @@ export type GroupBy = NonNullable<UsageSummary["groupBy"]>;
 
 /** Usage of the current period, broken down by API key or OAuth app. */
 export function useUsageSummary(groupBy: GroupBy) {
-  return useApiQuery("/v1/billing/usage", { groupBy: groupBy }, (request) => sdk.billing.getBillingUsage(request), { refetchInterval: 60_000 });
+  return useApiQuery("/v1/billing/usage", { groupBy: groupBy }, (request) => sdk.api.getBillingUsage(request), { refetchInterval: 60_000 });
 }
 
 export function useApiPlans() {
@@ -18,7 +18,7 @@ export function useApiPlans() {
 }
 
 export function useUsageAlerts() {
-  return useApiQuery("/v1/billing/usage-alerts", {}, () => sdk.billing.getUsageAlerts());
+  return useApiQuery("/v1/billing/usage-alerts", {}, () => sdk.api.getUsageAlerts());
 }
 
 /** Used share of the quota as a number (can exceed 100). */

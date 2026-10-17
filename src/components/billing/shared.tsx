@@ -1,10 +1,11 @@
 "use client";
 
-import type { BillingInvoice, BillingPayment, Plan, Subscription } from "@zerpto/sdk";
+import type { BillingInvoice, BillingPayment, PaymentMethod as SavedPaymentMethod, Plan, Subscription } from "@zerpto/sdk";
 export type { Subscription, Plan, BillingInvoice } from "@zerpto/sdk";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
   ArrowsRightLeftIcon,
+  BanknotesIcon,
   BuildingLibraryIcon,
   CreditCardIcon,
   DevicePhoneMobileIcon,
@@ -13,9 +14,9 @@ import {
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import type { PaymentMethod } from "@/lib/api/billing-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
+import { useAllRows } from "@/lib/api/use-cursor-list";
 import { sortPlans } from "@/lib/billing";
 
 
@@ -23,6 +24,7 @@ export const BILLING_PATH = "/settings/billing";
 export const SUBSCRIPTION_KEY = ["get", "/v1/billing/subscription"];
 export const INVOICES_KEY = ["get", "/v1/billing/invoices"];
 export const PAYMENTS_KEY = ["get", "/v1/billing/payments"];
+export const PAYMENT_METHODS_KEY = ["get", "/v1/billing/payment-methods"];
 
 function isNotFound(error: unknown) {
   return typeof error === "object" && error !== null && "status" in error && error.status === 404;
@@ -75,26 +77,55 @@ export function PaymentStatusBadge({ status }: { status: BillingPayment["status"
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
-export const paymentMethods: {
-  value: PaymentMethod;
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-}[] = [
-  { value: "virtual_account", icon: BuildingLibraryIcon },
-  { value: "qris", icon: QrCodeIcon },
-  { value: "ewallet", icon: DevicePhoneMobileIcon },
-  { value: "bank_transfer", icon: ArrowsRightLeftIcon },
-  { value: "card", icon: CreditCardIcon },
-];
+type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
+type PaidMethod = NonNullable<BillingPayment["method"]>;
 
-export function PaymentMethodLabel({ method }: { method: PaymentMethod }) {
-  const t = useTranslations("billing.methods");
-  const Icon = paymentMethods.find((m) => m.value === method)?.icon ?? CreditCardIcon;
+const METHOD_ICONS: Record<PaidMethod, Icon> = {
+  ewallet: DevicePhoneMobileIcon,
+  qris: QrCodeIcon,
+  virtual_account: BuildingLibraryIcon,
+  card: CreditCardIcon,
+  direct_debit: ArrowsRightLeftIcon,
+  other: BanknotesIcon,
+};
+
+/**
+ * How a payment was made: the channel (such as OVO) when Xendit gave one, else the method. A
+ * `pending` payment has neither yet, because the person hasn't chosen on the payment page.
+ */
+export function PaymentMethodLabel({
+  payment,
+}: {
+  payment: Pick<BillingPayment, "method" | "channel" | "source">;
+}) {
+  const t = useTranslations("billing");
+  if (!payment.method) return <span className="text-zinc-400">—</span>;
+  const Icon = METHOD_ICONS[payment.method];
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-x-2">
       <Icon aria-hidden="true" className="size-4 text-zinc-400" />
-      {t(method)}
+      {payment.channel || t(`methods.${payment.method}`)}
+      {payment.source === "auto_charge" && (
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">· {t("methods.autoCharge")}</span>
+      )}
     </span>
   );
+}
+
+export function SavedMethodIcon({ type }: { type: SavedPaymentMethod["type"] }) {
+  const Icon = METHOD_ICONS[type];
+  return <Icon aria-hidden="true" className="size-5" />;
+}
+
+export function SavedMethodStatusBadge({ status }: { status: SavedPaymentMethod["status"] }) {
+  const t = useTranslations("billing.savedMethods.status");
+  const tone = { active: "success", invalid: "warning", expired: "neutral" } as const;
+  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+}
+
+/** GET /v1/billing/payment-methods: the methods saved for renewals (a handful at most). */
+export function usePaymentMethods() {
+  return useAllRows("/v1/billing/payment-methods");
 }
 
 export function BackToBilling() {

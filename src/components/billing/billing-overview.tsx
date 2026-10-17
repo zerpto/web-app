@@ -5,6 +5,7 @@ import { ArrowDownTrayIcon, ExclamationTriangleIcon } from "@heroicons/react/20/
 import {
   AdjustmentsHorizontalIcon,
   BanknotesIcon,
+  CreditCardIcon,
   DocumentTextIcon,
   RocketLaunchIcon,
 } from "@heroicons/react/24/outline";
@@ -14,11 +15,13 @@ import { useFormatter, useNow, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { PaymentMethod as SavedPaymentMethod } from "@zerpto/sdk";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
-import { cancelSubscription } from "@/lib/api/billing-api";
+import { cancelSubscription, deletePaymentMethod } from "@/lib/api/billing-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
@@ -30,13 +33,17 @@ import {
   BILLING_PATH,
   type BillingInvoice,
   InvoiceStatusBadge,
+  PAYMENT_METHODS_KEY,
   PaymentMethodLabel,
   PaymentStatusBadge,
+  SavedMethodIcon,
+  SavedMethodStatusBadge,
   type Plan,
   planName,
   SUBSCRIPTION_KEY,
   type Subscription,
   SubscriptionStatusBadge,
+  usePaymentMethods,
   usePlans,
   useSubscription,
 } from "./shared";
@@ -69,6 +76,8 @@ export function BillingOverview() {
       ) : (
         <NoPlanCard ended={sub.subscription} />
       )}
+
+      {sub.subscription && <PaymentMethods subscription={sub.subscription} />}
 
       <History onPay={setPaying} />
 
@@ -313,8 +322,8 @@ function OpenInvoiceBanner({
   const t = useTranslations("billing.openInvoice");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
-  const invoices = useCursorList("/v1/billing/invoices", { limit: PAGE_SIZE });
-  const open = invoices.data?.pages[0]?.data.find((invoice) => invoice.status === "open");
+  const invoices = useCursorList("/v1/billing/invoices", { limit: 1, filters: { status: "open" } });
+  const open = invoices.rows[0];
   if (!open) return null;
 
   return (
@@ -350,6 +359,93 @@ function OpenInvoiceBanner({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Saved payment methods (GET/DELETE /v1/billing/payment-methods): charged automatically for renewals. */
+function PaymentMethods({ subscription }: { subscription: Subscription }) {
+  const t = useTranslations("billing.savedMethods");
+  const format = useFormatter();
+  const queryClient = useQueryClient();
+  const errorMessage = useApiErrorMessage();
+  const methods = usePaymentMethods();
+  const [removing, setRemoving] = useState<SavedPaymentMethod | null>(null);
+
+  return (
+    <section>
+      <div className="mb-3">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("title")}</h2>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+      </div>
+      <Card className="overflow-hidden">
+        {methods.isPending ? (
+          <TableSkeleton rows={2} />
+        ) : methods.isError ? (
+          <QueryError error={methods.error} onRetry={() => methods.refetch()} />
+        ) : methods.rows.length === 0 ? (
+          <EmptyState icon={CreditCardIcon} title={t("empty")} description={t("emptyBody")} />
+        ) : (
+          <ul className="divide-y divide-zinc-200 dark:divide-white/10">
+            {methods.rows.map((method) => (
+              <li key={method.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                  <SavedMethodIcon type={method.type} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white">
+                    {method.label}
+                    <SavedMethodStatusBadge status={method.status} />
+                    {method.id === subscription.paymentMethodId && (
+                      <Badge tone="brand">{t("usedForRenewals")}</Badge>
+                    )}
+                  </p>
+                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                    {[
+                      t(`types.${method.type}`),
+                      method.expiresAt && t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
+                      method.lastUsedAt
+                        ? t("lastUsed", { date: format.dateTime(method.lastUsedAt, DAY) })
+                        : t("neverUsed"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <Button variant="ghost" size="sm" onClick={() => setRemoving(method)}>
+                  {t("remove")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={t("removeTitle")}
+        description={removing ? t("removeBody", { label: removing.label }) : undefined}
+        confirmLabel={t("remove")}
+        onConfirm={async () => {
+          if (!removing) return false;
+          const result = await deletePaymentMethod(removing.id);
+          if (!result.ok) {
+            toast.error(errorMessage(result));
+            if (result.code === "payment_method_not_found") {
+              await queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY });
+            }
+            return result.code === "payment_method_not_found";
+          }
+          // The subscription's `paymentMethodId` may now point at the next method.
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: PAYMENT_METHODS_KEY }),
+            queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_KEY }),
+          ]);
+          toast.success(t("removed"));
+          return true;
+        }}
+      />
+    </section>
   );
 }
 
@@ -506,11 +602,11 @@ function PaymentsTable() {
                       timeStyle: "short",
                     })}
                     <div className="mt-1 text-xs text-zinc-500 md:hidden dark:text-zinc-400">
-                      <PaymentMethodLabel method={payment.method} />
+                      <PaymentMethodLabel payment={payment} />
                     </div>
                   </td>
                   <td className="hidden px-4 py-4 sm:px-6 text-zinc-600 md:table-cell dark:text-zinc-300">
-                    <PaymentMethodLabel method={payment.method} />
+                    <PaymentMethodLabel payment={payment} />
                   </td>
                   <td className="px-4 py-4 text-right font-medium whitespace-nowrap sm:px-6 text-zinc-900 tabular-nums dark:text-white">
                     {formatMoney(payment.amount.amount, payment.amount.currency)}
