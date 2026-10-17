@@ -179,7 +179,9 @@ function RegionSelect({
     (request) => sdk.regions.listRegions(request),
     { enabled: !disabled, staleTime: 5 * 60_000, placeholderData: keepPreviousData },
   );
-  const regions = useMemo(() => query.data?.data ?? [], [query.data]);
+  // A level still waiting for its parent has no `parentId`, so it shares the root query's cache
+  // entry (the countries). Ignore that data until the level is enabled.
+  const regions = useMemo(() => (disabled ? [] : (query.data?.data ?? [])), [disabled, query.data]);
 
   // No regions under this one (and no search filtering them out): the level is typed instead.
   useEffect(() => {
