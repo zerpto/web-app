@@ -5,7 +5,7 @@ import { SidePanel } from "@/components/ui/side-panel";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <SidePanel closeHref="/purchases/vendors" fullHref={`/purchases/vendors/${encodeURIComponent(id)}`}>
+    <SidePanel closeHref="/purchases/vendors">
       <PartyDetail kind="ap" partyId={id} embedded />
     </SidePanel>
   );

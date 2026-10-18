@@ -72,7 +72,7 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 
 9. **Small records open in a side panel from the list.**
    - For records with few fields (vendors first), clicking a row opens the same detail page in a full-height panel on the right, with the URL `/…/[id]`. The list stays beside it and usable. Reloading or sharing the URL shows the normal full detail page.
-   - Built from a parallel-route slot plus an intercepting route, next to the list: `layout.tsx` renders `<SidePanelLayout panel={panel}>` (`components/ui/side-panel.tsx`); `@panel/default.tsx`, `@panel/page.tsx` and `@panel/[...catchAll]/page.tsx` return `null`; `@panel/(.)[id]/page.tsx` renders `<SidePanel closeHref fullHref>` around the detail component with `embedded`. See `purchases/vendors/` for the pattern.
+   - Built from a parallel-route slot plus an intercepting route, next to the list: `layout.tsx` renders `<SidePanelLayout panel={panel}>` (`components/ui/side-panel.tsx`); `@panel/default.tsx`, `@panel/page.tsx` and `@panel/[...catchAll]/page.tsx` return `null`; `@panel/(.)[id]/page.tsx` renders `<SidePanel closeHref>` around the detail component with `embedded`. See `purchases/vendors/` for the pattern.
    - `/…/new` is a sibling of `[id]`, so the interceptor also matches it: the list's create button must be a plain `<a>` (full load), not `<Link>`.
    - Edit stays a full page. Its back link, Cancel and save use `useBackTarget().go()`, which steps back in history, so the user lands on the panel (or full detail page) they came from.
    - Other lists (customers, items, warehouses) adopt this when asked; until then they keep opening the full detail page.

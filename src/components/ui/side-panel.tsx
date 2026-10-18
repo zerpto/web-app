@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsPointingOutIcon, XMarkIcon } from "@heroicons/react/20/solid";
+import { XMarkIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ export const SIDE_PANEL_WIDTH = "28rem";
  */
 export function SidePanelLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
   return (
-    <div className="transition-[padding] duration-200 has-[[data-side-panel]]:lg:pr-[calc(28rem-var(--gutter))]">
+    <div className="transition-[padding] duration-200 has-[[data-side-panel]]:lg:pr-[28rem]">
       {children}
       {panel}
     </div>
@@ -26,17 +26,9 @@ export function SidePanelLayout({ children, panel }: { children: React.ReactNode
 /**
  * Full-height detail panel that slides in from the right. Rendered by the intercepting route, so
  * the URL is the detail page's own URL: reload or share it and the full page shows instead.
- * `closeHref` is the list the panel sits on; `fullHref` opens the same record as a normal page.
+ * `closeHref` is the list the panel sits on.
  */
-export function SidePanel({
-  children,
-  closeHref,
-  fullHref,
-}: {
-  children: React.ReactNode;
-  closeHref: string;
-  fullHref: string;
-}) {
+export function SidePanel({ children, closeHref }: { children: React.ReactNode; closeHref: string }) {
   const t = useTranslations("common");
   const router = useRouter();
   const [closing, setClosing] = useState(false);
@@ -68,15 +60,6 @@ export function SidePanel({
       )}
     >
       <div className="flex shrink-0 items-center justify-end gap-1 border-b border-zinc-200 px-2 py-1.5 dark:border-white/10">
-        {/* A plain anchor on purpose: a full page load skips the interception and shows the page. */}
-        <a
-          href={fullHref}
-          aria-label={t("openFullPage")}
-          title={t("openFullPage")}
-          className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
-        >
-          <ArrowsPointingOutIcon aria-hidden="true" className="size-4" />
-        </a>
         <button
           type="button"
           onClick={close}
