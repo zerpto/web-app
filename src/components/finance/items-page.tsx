@@ -59,7 +59,7 @@ export function ItemsPage() {
       cell: (item) => (
         <div className="min-w-0">
           <Link
-            href={`/catalog/items/${encodeURIComponent(item.id)}/edit`}
+            href={`/catalog/items/${encodeURIComponent(item.id)}`}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {item.name}
@@ -174,7 +174,7 @@ export function ItemsPage() {
   );
 }
 
-function ArchiveItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
+export function ArchiveItemDialog({ item, onClose }: { item: Item | null; onClose: () => void }) {
   const t = useTranslations("items");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();

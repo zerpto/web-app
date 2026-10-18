@@ -36,7 +36,7 @@ export function WarehousesPage() {
       cell: (warehouse) => (
         <div className="min-w-0">
           <Link
-            href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}/edit`}
+            href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}`}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {warehouse.name}
@@ -109,7 +109,7 @@ export function WarehousesPage() {
   );
 }
 
-function ArchiveWarehouseDialog({ warehouse, onClose }: { warehouse: Warehouse | null; onClose: () => void }) {
+export function ArchiveWarehouseDialog({ warehouse, onClose }: { warehouse: Warehouse | null; onClose: () => void }) {
   const t = useTranslations("warehouses");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
