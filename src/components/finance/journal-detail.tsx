@@ -2,6 +2,7 @@
 
 import { ArrowUturnLeftIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
+import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -99,7 +100,8 @@ export function JournalDetail({ id }: { id: string }) {
               {t("openSource")}: {t(`sources.${data.source}`)}
             </Link>
           )}
-          {data.status === "posted" && (
+          {/* Only manual entries can be reversed here; the rest are corrected through their document. */}
+          {data.status === "posted" && data.source === "manual" && (
             <Button variant="secondary" onClick={() => setReversing(true)}>
               <ArrowUturnLeftIcon aria-hidden="true" className="size-5" />
               {t("reverse")}
@@ -143,10 +145,10 @@ export function JournalDetail({ id }: { id: string }) {
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 dark:text-white">
-                      {Number(line.debit) !== 0 ? formatMoney(line.debit, data.currency) : ""}
+                      {!new Decimal(line.debit).isZero() ? formatMoney(line.debit, data.currency) : ""}
                     </td>
                     <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 sm:px-8 dark:text-white">
-                      {Number(line.credit) !== 0 ? formatMoney(line.credit, data.currency) : ""}
+                      {!new Decimal(line.credit).isZero() ? formatMoney(line.credit, data.currency) : ""}
                     </td>
                   </tr>
                 );

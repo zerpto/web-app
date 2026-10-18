@@ -13,7 +13,7 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { Card, EmptyState, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { accountOptions, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { JournalBadge } from "./status-badges";
@@ -53,6 +53,8 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [account, setAccount] = useState(initialAccount);
+  const [period, setPeriod] = useState("");
+  const periods = useAllRows("/v1/gl/periods");
 
   const accountChoices = useMemo(
     () => [
@@ -67,6 +69,7 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
     ...(dateFrom && { dateFrom: toDate(dateFrom) }),
     ...(dateTo && { dateTo: toDate(dateTo) }),
     ...(account && { accountId: account }),
+    ...(period && { periodId: period }),
   };
   const list = useCursorList("/v1/gl/journal-entries", { filters });
   const filtered = Object.keys(filters).length > 0;
@@ -143,6 +146,15 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
           options={accountChoices}
           emptyText={tc("noResults")}
         />
+        <SelectField
+          label={t("period")}
+          value={period}
+          onChange={setPeriod}
+          options={[
+            { value: "", label: t("allPeriods") },
+            ...periods.rows.map((row) => ({ value: row.id, label: row.name })),
+          ]}
+        />
         {filtered && (
           <div className="sm:col-span-2 lg:col-span-4">
             <Button
@@ -153,6 +165,7 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
                 setDateFrom("");
                 setDateTo("");
                 setAccount("");
+                setPeriod("");
               }}
             >
               {tc("clearFilters")}
