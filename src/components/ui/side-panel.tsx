@@ -32,6 +32,10 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
   const t = useTranslations("common");
   const router = useRouter();
   const [closing, setClosing] = useState(false);
+  // Switching records remounts the panel (the route param changed). Only slide in when no panel is
+  // on screen yet; otherwise the new content simply replaces the old one in place. The panel is
+  // never server-rendered (a hard load shows the full page), so reading the DOM here is safe.
+  const [slideIn] = useState(() => typeof document === "undefined" || !document.querySelector("[data-side-panel]"));
 
   function close() {
     if (closing) return;
@@ -56,7 +60,7 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
       style={{ "--panel-width": SIDE_PANEL_WIDTH } as React.CSSProperties}
       className={clsx(
         "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-zinc-200 bg-white shadow-xl sm:w-(--panel-width) dark:border-white/10 dark:bg-zinc-950",
-        closing ? "animate-panel-out" : "animate-panel-in",
+        closing ? "animate-panel-out" : slideIn && "animate-panel-in",
       )}
     >
       <div className="flex shrink-0 items-center justify-end gap-1 border-b border-zinc-200 px-2 py-1.5 dark:border-white/10">

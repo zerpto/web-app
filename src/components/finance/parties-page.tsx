@@ -62,6 +62,10 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         <div className="min-w-0">
           <Link
             href={rowHref(party)}
+            // Re-opening the record that is already open would refresh the route and drop its side panel.
+            onClick={(event) => {
+              if (pathname === rowHref(party)) event.preventDefault();
+            }}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {party.name}

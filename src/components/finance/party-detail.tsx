@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { BackLink } from "@/components/ui/back-link";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { useParty } from "./lookups";
@@ -61,26 +61,30 @@ export function PartyDetail({ kind, partyId, embedded = false }: { kind: DocKind
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{party.code}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`${doc.partiesHref}/${encodeURIComponent(partyId)}/edit?from=detail`} className={buttonStyles("secondary")}>
-            <PencilSquareIcon aria-hidden="true" className="size-5" />
-            {tc("edit")}
-          </Link>
-          {!archived && (
-            <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`} className={buttonStyles("secondary")}>
-              <DocumentPlusIcon aria-hidden="true" className="size-5" />
-              {t(`newDocument.${noun}`)}
+          <ButtonGroup>
+            <Link href={`${doc.partiesHref}/${encodeURIComponent(partyId)}/edit?from=detail`} className={buttonStyles("secondary")}>
+              <PencilSquareIcon aria-hidden="true" className="size-5" />
+              {tc("edit")}
             </Link>
-          )}
-          <Link href={`${doc.invoicesHref}?${doc.partyParam}=${partyId}`} className={buttonStyles("secondary")}>
-            <DocumentTextIcon aria-hidden="true" className="size-5" />
-            {t(`viewDocuments.${noun}`)}
-          </Link>
-          {!archived && (
-            <Button variant="secondary" onClick={() => setArchiving(true)}>
-              <ArchiveBoxIcon aria-hidden="true" className="size-5" />
-              {tc("archive")}
-            </Button>
-          )}
+            {!archived && (
+              <Button variant="secondary" onClick={() => setArchiving(true)}>
+                <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+                {tc("archive")}
+              </Button>
+            )}
+          </ButtonGroup>
+          <ButtonGroup>
+            {!archived && (
+              <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`} className={buttonStyles("secondary")}>
+                <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                {t(`newDocument.${noun}`)}
+              </Link>
+            )}
+            <Link href={`${doc.invoicesHref}?${doc.partyParam}=${partyId}`} className={buttonStyles("secondary")}>
+              <DocumentTextIcon aria-hidden="true" className="size-5" />
+              {t(`viewDocuments.${noun}`)}
+            </Link>
+          </ButtonGroup>
         </div>
       </div>
 
