@@ -129,14 +129,11 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     },
   ];
 
-  // Vendors open their detail in a side panel by intercepting `/vendors/[id]`, and that pattern also
-  // matches `/vendors/new`. A plain anchor loads the page normally and skips the interception.
-  const CreateLink = kind === "ap" ? "a" : Link;
   const createButton = (
-    <CreateLink href={`${doc.partiesHref}/new`} className={buttonStyles("primary")}>
+    <Link href={`${doc.partiesHref}/new`} className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${noun}`)}
-    </CreateLink>
+    </Link>
   );
 
   return (

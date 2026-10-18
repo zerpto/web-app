@@ -6,6 +6,9 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+/** Panels currently mounted in this tab; see `slideIn` in `SidePanel`. */
+let openPanels = 0;
+
 /** Width of the panel on large screens; the list makes room for it (see `SidePanelLayout`). */
 export const SIDE_PANEL_WIDTH = "28rem";
 
@@ -24,8 +27,8 @@ export function SidePanelLayout({ children, panel }: { children: React.ReactNode
 }
 
 /**
- * Full-height detail panel that slides in from the right. Rendered by the intercepting route, so
- * the URL is the detail page's own URL: reload or share it and the full page shows instead.
+ * Full-height detail panel that slides in from the right. Rendered by the `@panel/[id]` route, so
+ * the URL is the record's own URL: reload or share it and the list shows with the panel open.
  * `closeHref` is the list the panel sits on.
  */
 export function SidePanel({ children, closeHref }: { children: React.ReactNode; closeHref: string }) {
@@ -33,9 +36,18 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
   const router = useRouter();
   const [closing, setClosing] = useState(false);
   // Switching records remounts the panel (the route param changed). Only slide in when no panel is
-  // on screen yet; otherwise the new content simply replaces the old one in place. The panel is
-  // never server-rendered (a hard load shows the full page), so reading the DOM here is safe.
-  const [slideIn] = useState(() => typeof document === "undefined" || !document.querySelector("[data-side-panel]"));
+  // on screen yet; otherwise the new content simply replaces the old one in place. Starts at 0 on
+  // both server and client, so a hard load renders the same markup on each.
+  const [slideIn] = useState(() => openPanels === 0);
+  useEffect(() => {
+    openPanels += 1;
+    // The old panel unmounts after the new one rendered, so release it a moment later.
+    return () => {
+      window.setTimeout(() => {
+        openPanels -= 1;
+      }, 100);
+    };
+  }, []);
 
   function close() {
     if (closing) return;

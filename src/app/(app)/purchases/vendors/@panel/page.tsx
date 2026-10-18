@@ -1,4 +1,4 @@
-// The list itself: no panel.
+// No panel on this route.
 export default function Page() {
   return null;
 }
