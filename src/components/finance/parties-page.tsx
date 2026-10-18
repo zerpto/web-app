@@ -49,6 +49,10 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     filters: { ...(q && { q }), ...(status !== "all" && { status }) },
   });
 
+  // Vendors open a view page; customers keep opening the edit form until they get one too.
+  const rowHref = (party: Party) =>
+    `${doc.partiesHref}/${encodeURIComponent(party.id)}${kind === "ap" ? "" : "/edit"}`;
+
   const columns: Column<Party>[] = [
     {
       id: "name",
@@ -56,7 +60,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
       cell: (party) => (
         <div className="min-w-0">
           <Link
-            href={`${doc.partiesHref}/${encodeURIComponent(party.id)}/edit`}
+            href={rowHref(party)}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {party.name}
@@ -170,7 +174,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   );
 }
 
-function ArchiveDialog({
+export function ArchiveDialog({
   kind,
   party,
   onClose,

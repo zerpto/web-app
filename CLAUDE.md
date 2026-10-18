@@ -57,3 +57,8 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 
 6. **Check the latest docs.**
    - Tailwind and Next.js APIs change between major versions. Follow the current docs, not older patterns.
+
+7. **List rows open a view page, not the edit form.**
+   - Clicking a row (or its name) in a list goes to the read-only detail page (`/…/[id]`), not `/…/[id]/edit`.
+   - Edit is a separate action: an "Edit" button on the view page and an "Edit" item in the row menu, both leading to `/…/[id]/edit`.
+   - Roll this out per list as pages are reviewed; a list without a view page yet keeps linking to edit until it gets one.
