@@ -4,13 +4,56 @@ import { XMarkIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Panels currently mounted in this tab; see `slideIn` in `SidePanel`. */
 let openPanels = 0;
 
-/** Width of the panel on large screens; the list makes room for it (see `SidePanelLayout`). */
-export const SIDE_PANEL_WIDTH = "28rem";
+const WIDTH_KEY = "zerpto.side-panel-width";
+const WIDTH_VAR = "--side-panel-width";
+/** Limits: at least 22rem, at most half the window up to a ceiling of 80rem (see `--side-panel-w` in globals.css). */
+const MIN_REM = 22;
+const MAX_REM = 80;
+const MAX_FRACTION = 0.5;
+const DEFAULT_REM = 28;
+const KEY_STEP = 24;
+
+function remPx() {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
+/** The limits in pixels for the current window. */
+function limits() {
+  const rem = remPx();
+  return { min: MIN_REM * rem, max: Math.max(MIN_REM * rem, Math.min(MAX_REM * rem, window.innerWidth * MAX_FRACTION)) };
+}
+
+function clampWidth(px: number) {
+  const { min, max } = limits();
+  return Math.min(max, Math.max(min, px));
+}
+
+/** Applies a width to the page (panel and list both follow the CSS variable). */
+function applyWidth(px: number) {
+  document.documentElement.style.setProperty(WIDTH_VAR, `${Math.round(px)}px`);
+}
+
+function saveWidth(px: number) {
+  try {
+    localStorage.setItem(WIDTH_KEY, String(Math.round(px)));
+  } catch {
+    // Storage blocked: the width still applies for this page view.
+  }
+}
+
+function savedWidth() {
+  try {
+    const value = Number(localStorage.getItem(WIDTH_KEY));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Lays out a list page with an optional detail panel on the right. The panel is a parallel-route
@@ -19,7 +62,7 @@ export const SIDE_PANEL_WIDTH = "28rem";
  */
 export function SidePanelLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
   return (
-    <div className="transition-[padding] duration-200 has-[[data-side-panel]]:lg:pr-[28rem]">
+    <div className="transition-[padding] duration-200 has-[[data-side-panel]]:lg:pr-(--side-panel-w) [html[data-panel-resizing]_&]:transition-none">
       {children}
       {panel}
     </div>
@@ -35,6 +78,8 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
   const t = useTranslations("common");
   const router = useRouter();
   const [closing, setClosing] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const handleRef = useRef<HTMLDivElement>(null);
   // Switching records remounts the panel (the route param changed). Only slide in when no panel is
   // on screen yet; otherwise the new content simply replaces the old one in place. Starts at 0 on
   // both server and client, so a hard load renders the same markup on each.
@@ -56,6 +101,66 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
     window.setTimeout(() => router.push(closeHref, { scroll: false }), 160);
   }
 
+  // The handle announces the panel's current width, read from the element itself.
+  function syncAria() {
+    const px = panelRef.current?.getBoundingClientRect().width;
+    if (px) handleRef.current?.setAttribute("aria-valuenow", String(Math.round(px)));
+    handleRef.current?.setAttribute("aria-valuemax", String(Math.round(limits().max)));
+  }
+
+  // Restore the width chosen last time (the panel renders at the default until then).
+  useEffect(() => {
+    const saved = savedWidth();
+    if (saved) applyWidth(clampWidth(saved));
+    syncAria();
+  }, []);
+
+  function commit(px: number) {
+    const next = clampWidth(px);
+    applyWidth(next);
+    saveWidth(next);
+    syncAria();
+  }
+
+  function startResize(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const root = document.documentElement;
+    root.dataset.panelResizing = "";
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    let latest = clampWidth(window.innerWidth - event.clientX);
+
+    function onMove(move: PointerEvent) {
+      latest = clampWidth(window.innerWidth - move.clientX);
+      applyWidth(latest);
+    }
+    function onEnd() {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onEnd);
+      handle.removeEventListener("pointercancel", onEnd);
+      delete root.dataset.panelResizing;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      commit(latest);
+    }
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onEnd);
+    handle.addEventListener("pointercancel", onEnd);
+  }
+
+  function onHandleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    const current = panelRef.current?.getBoundingClientRect().width ?? clampWidth(DEFAULT_REM * remPx());
+    const { min, max } = limits();
+    if (event.key === "ArrowLeft") commit(current + KEY_STEP);
+    else if (event.key === "ArrowRight") commit(current - KEY_STEP);
+    else if (event.key === "Home") commit(min);
+    else if (event.key === "End") commit(max);
+    else return;
+    event.preventDefault();
+  }
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       // Dialogs opened from the panel (archive confirm) handle Escape themselves.
@@ -67,14 +172,27 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
 
   return (
     <aside
+      ref={panelRef}
       data-side-panel
       aria-label={t("details")}
-      style={{ "--panel-width": SIDE_PANEL_WIDTH } as React.CSSProperties}
       className={clsx(
-        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-zinc-200 bg-white shadow-xl sm:w-(--panel-width) dark:border-white/10 dark:bg-zinc-950",
+        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-zinc-200 bg-white shadow-xl sm:w-(--side-panel-w) dark:border-white/10 dark:bg-zinc-950",
         closing ? "animate-panel-out" : slideIn && "animate-panel-in",
       )}
     >
+      {/* Drag the left edge to resize; double-click resets. Wide screens only (the panel is full width below `sm`). */}
+      <div
+        ref={handleRef}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t("resizePanel")}
+        aria-valuemin={MIN_REM * 16}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onKeyDown={onHandleKeyDown}
+        onDoubleClick={() => commit(DEFAULT_REM * remPx())}
+        className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none transition-colors hover:bg-brand-500/30 focus-visible:bg-brand-500/40 focus-visible:outline-none active:bg-brand-500/40 sm:block"
+      />
       <div className="flex shrink-0 items-center justify-end gap-1 border-b border-zinc-200 px-2 py-1.5 dark:border-white/10">
         <button
           type="button"

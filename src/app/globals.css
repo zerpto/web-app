@@ -122,3 +122,13 @@
 @utility bleed {
   margin-inline: calc(var(--gutter) * -1);
 }
+
+/*
+ * Side panel width. `--side-panel-width` is what the user chose (dragged, or the default); the
+ * panel and the list beside it both use `--side-panel-w`, which keeps it between a minimum and a
+ * maximum even when the window is resized.
+ */
+:root {
+  --side-panel-width: 28rem;
+  --side-panel-w: clamp(22rem, var(--side-panel-width), min(80rem, 50vw));
+}
