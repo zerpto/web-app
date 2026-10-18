@@ -250,10 +250,13 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
       {status === "draft" && (
         <div
           role="status"
-          className="rounded-2xl bg-zinc-50 p-5 text-sm ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10"
+          className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 ring-inset dark:bg-amber-500/10 dark:ring-amber-500/30"
         >
-          <p className="font-semibold text-zinc-900 dark:text-white">{t("draftBannerTitle")}</p>
-          <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{t(`draftBannerBody.${kind}`)}</p>
+          <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <p className="font-semibold text-amber-900 dark:text-amber-200">{t("draftBannerTitle")}</p>
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">{t(`draftBannerBody.${kind}`)}</p>
+          </div>
         </div>
       )}
       {expired && status !== "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}

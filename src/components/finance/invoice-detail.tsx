@@ -89,17 +89,17 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
         </div>
         <div className="flex flex-wrap gap-3">
           {inv.status === "draft" && (
-            <>
-              <Link href={`${doc.invoicesHref}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
-                <PencilSquareIcon aria-hidden="true" className="size-5" />
-                {t("edit")}
-              </Link>
-              <Button onClick={() => setPosting(true)}>
-                <CheckCircleIcon aria-hidden="true" className="size-5" />
-                {t("post")}
-              </Button>
-            </>
-          )}
+        <div
+          role="status"
+          className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 ring-inset dark:bg-amber-500/10 dark:ring-amber-500/30"
+        >
+          <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <p className="font-semibold text-amber-900 dark:text-amber-200">{t("draftBannerTitle")}</p>
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">{t(`draftBannerBody.${kind}`)}</p>
+          </div>
+        </div>
+      )}
           {kind === "ap" && (inv.status === "posted" || inv.status === "partially_paid" || inv.status === "paid") && (
             <Button variant="secondary" onClick={() => setWithholding(true)}>
               <ReceiptPercentIcon aria-hidden="true" className="size-5" />

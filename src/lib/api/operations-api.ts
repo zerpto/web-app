@@ -69,32 +69,32 @@ export function postDelivery(id: string, key: string) {
 
 /** POST /v1/purchasing/orders */
 export function createPurchaseOrder(body: PurchaseOrderInput, key: string) {
-  return callApi(() => sdk.purchasing.createPurchaseOrder({ idempotencyKey: key, purchaseOrderInput: body }));
+  return callApi(() => sdk.orders.createPurchaseOrder({ idempotencyKey: key, purchaseOrderInput: body }));
 }
 
 /** PATCH /v1/purchasing/orders/{id}. Drafts only. */
 export function updatePurchaseOrder(id: string, body: PurchaseOrderUpdate) {
-  return callApi(() => sdk.purchasing.updatePurchaseOrder({ id, purchaseOrderUpdate: body }));
+  return callApi(() => sdk.orders.updatePurchaseOrder({ id, purchaseOrderUpdate: body }));
 }
 
 /** POST /v1/purchasing/orders/{id}/submit. Goes to approval when a rule covers the total. */
 export function submitPurchaseOrder(id: string, key: string) {
   return callApi(() =>
-    sdk.purchasing.submitPurchaseOrder({ id, idempotencyKey: key }),
+    sdk.orders.submitPurchaseOrder({ id, idempotencyKey: key }),
   );
 }
 
 /** POST /v1/purchasing/orders/{id}/cancel */
 export function cancelPurchaseOrder(id: string, key: string) {
   return callApi(() =>
-    sdk.purchasing.cancelPurchaseOrder({ id, idempotencyKey: key }),
+    sdk.orders.cancelPurchaseOrder({ id, idempotencyKey: key }),
   );
 }
 
 /** POST /v1/purchasing/orders/{id}/close. Releases the quantity not yet received. */
 export function closePurchaseOrder(id: string, key: string) {
   return callApi(() =>
-    sdk.purchasing.closePurchaseOrder({ id, idempotencyKey: key }),
+    sdk.orders.closePurchaseOrder({ id, idempotencyKey: key }),
   );
 }
 
