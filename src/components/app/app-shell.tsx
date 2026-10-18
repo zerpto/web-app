@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="lg:pl-72">
           <PastDueBanner />
-          <div className="mx-auto px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</div>
+          <div className="mx-auto px-(--gutter) py-4 lg:py-6">{children}</div>
         </main>
       </div>
     </RequireSession>

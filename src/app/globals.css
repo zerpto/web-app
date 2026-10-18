@@ -75,3 +75,26 @@
     @apply bg-brand-100 text-brand-900 dark:bg-brand-500/30 dark:text-white;
   }
 }
+
+/*
+ * Page gutter: the side padding of the app shell. Tables use `bleed` to cancel it and run to the
+ * edge of the content area, and pad their first/last cell with the same value so their text lines
+ * up with the page title. Change it here to retune every page at once.
+ */
+:root {
+  --gutter: 0.75rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --gutter: 1rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --gutter: 1.5rem;
+  }
+}
+
+@utility bleed {
+  margin-inline: calc(var(--gutter) * -1);
+}

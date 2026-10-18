@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
-import { Card, QueryError, TableSkeleton } from "./page";
+import { QueryError, TableSkeleton } from "./page";
 
 export type Column<T> = {
   id: string;
@@ -28,10 +28,32 @@ export type TableList<T> = {
   fetchNextPage: () => unknown;
 };
 
+/**
+ * Shared look of every list table: compact rows, and the first/last cell padded with the page
+ * gutter so their text lines up with the page title while the row rules run edge to edge.
+ */
+export const tableStyles = {
+  table: "min-w-full divide-y divide-zinc-200 text-[13px] dark:divide-white/10",
+  thead: "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
+  tbody: "divide-y divide-zinc-200 dark:divide-white/10",
+  row: "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]",
+  th: "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)",
+  td: "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)",
+};
+
+/** Full-bleed frame for a list table: runs to the edge of the content area, rules top and bottom only. */
+export function TableFrame({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={clsx("bleed border-y border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5", className)}>
+      {children}
+    </div>
+  );
+}
+
 const hide = { sm: "hidden sm:table-cell", md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell" };
 
 /**
- * Card with a table that handles loading, error, empty, "no matches" and "load more" for a
+ * Full-bleed table that handles loading, error, empty, "no matches" and "load more" for a
  * cursor-paginated list.
  */
 export function DataTable<T>({
@@ -55,14 +77,14 @@ export function DataTable<T>({
   const { rows } = list;
 
   return (
-    <Card className="overflow-hidden">
+    <TableFrame>
       {list.isPending ? (
         <TableSkeleton rows={4} />
       ) : list.isError ? (
         <QueryError error={list.error} onRetry={() => list.refetch()} />
       ) : rows.length === 0 ? (
         filtered ? (
-          <div className="px-6 py-14 text-center">
+          <div className="px-(--gutter) py-10 text-center">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("noResults")}</h3>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("noResultsBody")}</p>
           </div>
@@ -71,15 +93,15 @@ export function DataTable<T>({
         )
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-            <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+          <table className={tableStyles.table}>
+            <thead className={tableStyles.thead}>
               <tr>
                 {columns.map((column) => (
                   <th
                     key={column.id}
                     scope="col"
                     className={clsx(
-                      "px-4 py-3 whitespace-nowrap sm:px-6",
+                      tableStyles.th,
                       column.align === "right" && "text-right",
                       column.hideBelow && hide[column.hideBelow],
                     )}
@@ -89,17 +111,17 @@ export function DataTable<T>({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+            <tbody className={tableStyles.tbody}>
               {rows.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className={clsx("hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]", rowClassName?.(row))}
+                  className={clsx(tableStyles.row, rowClassName?.(row))}
                 >
                   {columns.map((column) => (
                     <td
                       key={column.id}
                       className={clsx(
-                        "px-4 py-3.5 whitespace-nowrap sm:px-6",
+                        tableStyles.td,
                         column.align === "right" && "text-right tabular-nums",
                         column.hideBelow && hide[column.hideBelow],
                       )}
@@ -114,7 +136,7 @@ export function DataTable<T>({
         </div>
       )}
       {list.hasNextPage && (
-        <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+        <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
           <Button
             variant="ghost"
             size="sm"
@@ -125,6 +147,6 @@ export function DataTable<T>({
           </Button>
         </div>
       )}
-    </Card>
+    </TableFrame>
   );
 }

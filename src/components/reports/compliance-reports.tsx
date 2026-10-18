@@ -10,6 +10,7 @@ import { useState } from "react";
 import { PartyField } from "@/components/finance/party-field";
 import { AssetStatusBadge } from "@/components/assets/status-badges";
 import { Badge } from "@/components/ui/badge";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { Stat } from "@/components/ui/stat";
@@ -20,8 +21,8 @@ import { rangePreset, today, useFormatDay, useFormatMoney, toDate, dayKey } from
 import { useAssetCategories } from "@/lib/assets";
 import { AsOfControls, RangeControls, ReportShell } from "./report-shell";
 
-const cell = "px-4 py-3 whitespace-nowrap sm:px-6";
-const head = "px-4 py-3 font-medium whitespace-nowrap sm:px-6";
+const cell = tableStyles.td;
+const head = clsx(tableStyles.th, "font-medium");
 
 /** Skeleton, error or the report body. */
 function Body({
@@ -101,16 +102,16 @@ export function PpnReport() {
               const dpp = direction === "output" ? data.outputDpp : data.inputDpp;
               const ppn = direction === "output" ? data.outputPpn : data.inputPpn;
               return (
-                <Card key={direction} className="overflow-hidden">
-                  <h2 className="border-b border-zinc-200 px-6 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
+                <TableFrame key={direction}>
+                  <h2 className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
                     {tp(`directions.${direction}`)}
                   </h2>
                   {lines.length === 0 ? (
                     <EmptyState icon={ReceiptPercentIcon} title={tp("noLines")} />
                   ) : (
                     <div className="overflow-x-auto">
-                      <table className="min-w-full text-sm">
-                        <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                      <table className={tableStyles.table}>
+                        <thead className={tableStyles.thead}>
                           <tr>
                             <th scope="col" className={head}>{tp("document")}</th>
                             <th scope="col" className={clsx(head, "hidden md:table-cell")}>{tp("counterparty")}</th>
@@ -118,7 +119,7 @@ export function PpnReport() {
                             <th scope="col" className={clsx(head, "text-right")}>{tp("ppn")}</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                        <tbody className={tableStyles.tbody}>
                           {lines.map((line) => (
                             <tr key={`${line.documentType}:${line.documentId}`}>
                               <td className={cell}>
@@ -150,7 +151,7 @@ export function PpnReport() {
                       </table>
                     </div>
                   )}
-                </Card>
+                </TableFrame>
               );
             })}
           </div>
@@ -201,13 +202,13 @@ export function WithholdingReport() {
               <Stat label={tw("totalBase")} value={formatMoney(data.totalBase, data.currency)} />
               <Stat label={tw("totalWithheld")} value={formatMoney(data.totalWithheld, data.currency)} note={tw("withheldNote")} />
             </div>
-            <Card className="overflow-hidden">
+            <TableFrame>
               {data.lines.length === 0 ? (
                 <EmptyState icon={ReceiptPercentIcon} title={tw("empty")} description={tw("emptyBody")} />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                  <table className={tableStyles.table}>
+                    <thead className={tableStyles.thead}>
                       <tr>
                         <th scope="col" className={head}>{tw("vendor")}</th>
                         <th scope="col" className={clsx(head, "hidden sm:table-cell")}>{tw("date")}</th>
@@ -215,7 +216,7 @@ export function WithholdingReport() {
                         <th scope="col" className={clsx(head, "text-right")}>{tw("withheld")}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                    <tbody className={tableStyles.tbody}>
                       {data.lines.map((line) => (
                         <tr key={line.withholdingId}>
                           <td className={cell}>
@@ -242,7 +243,7 @@ export function WithholdingReport() {
                   </table>
                 </div>
               )}
-            </Card>
+            </TableFrame>
           </div>
         )}
       </Body>
@@ -293,13 +294,13 @@ export function AssetRegisterReport() {
               <Stat label={ta("accumulated")} value={formatMoney(data.totalAccumulatedDepreciation, data.currency)} />
               <Stat label={ta("bookValue")} value={formatMoney(data.totalNetBookValue, data.currency)} note={ta("bookValueNote")} />
             </div>
-            <Card className="overflow-hidden">
+            <TableFrame>
               {data.lines.length === 0 ? (
                 <EmptyState icon={BuildingOffice2Icon} title={ta("empty")} description={ta("emptyBody")} />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                  <table className={tableStyles.table}>
+                    <thead className={tableStyles.thead}>
                       <tr>
                         <th scope="col" className={head}>{ta("name")}</th>
                         <th scope="col" className={clsx(head, "hidden lg:table-cell")}>{ta("category")}</th>
@@ -310,7 +311,7 @@ export function AssetRegisterReport() {
                         <th scope="col" className={clsx(head, "hidden sm:table-cell")}>{ta("status")}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                    <tbody className={tableStyles.tbody}>
                       {data.lines.map((line) => (
                         <tr key={line.assetId}>
                           <td className={cell}>
@@ -347,7 +348,7 @@ export function AssetRegisterReport() {
                   </table>
                 </div>
               )}
-            </Card>
+            </TableFrame>
           </div>
         )}
       </Body>

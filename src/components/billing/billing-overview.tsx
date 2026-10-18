@@ -20,6 +20,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
 import { cancelSubscription, deletePaymentMethod } from "@/lib/api/billing-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -474,7 +475,6 @@ function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
   );
 }
 
-const th = "px-4 py-3 font-medium sm:px-6";
 
 function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
   const t = useTranslations("billing");
@@ -485,7 +485,7 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
   const rows = invoices.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <Card className="overflow-hidden">
+    <TableFrame>
       {invoices.isPending ? (
         <TableSkeleton rows={3} />
       ) : invoices.isError ? (
@@ -494,20 +494,20 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
         <EmptyState icon={DocumentTextIcon} title={t("history.noInvoices")} description={t("history.noInvoicesBody")} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+          <table className={tableStyles.table}>
+            <thead className={tableStyles.thead}>
               <tr>
-                <th scope="col" className={th}>{t("history.invoice")}</th>
-                <th scope="col" className={clsx(th, "hidden sm:table-cell")}>{t("history.date")}</th>
-                <th scope="col" className={clsx(th, "text-right")}>{t("history.amount")}</th>
-                <th scope="col" className={clsx(th, "hidden sm:table-cell")}>{t("history.status")}</th>
-                <th scope="col" className={th}><span className="sr-only">{tc("actions")}</span></th>
+                <th scope="col" className={tableStyles.th}>{t("history.invoice")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("history.date")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "text-right")}>{t("history.amount")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("history.status")}</th>
+                <th scope="col" className={tableStyles.th}><span className="sr-only">{tc("actions")}</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+            <tbody className={tableStyles.tbody}>
               {rows.map((invoice) => (
-                <tr key={invoice.id} className="hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]">
-                  <td className="px-4 py-4 sm:px-6">
+                <tr key={invoice.id} className={tableStyles.row}>
+                  <td className={tableStyles.td}>
                     <Link
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(invoice.id)}`}
                       className="font-medium whitespace-nowrap text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
@@ -521,16 +521,16 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
                       <InvoiceStatusBadge status={invoice.status} />
                     </div>
                   </td>
-                  <td className="hidden px-4 py-4 sm:px-6 text-zinc-500 sm:table-cell dark:text-zinc-400">
+                  <td className={clsx(tableStyles.td, "hidden text-zinc-500 sm:table-cell dark:text-zinc-400")}>
                     {format.dateTime(new Date(invoice.date), DAY)}
                   </td>
-                  <td className="px-4 py-4 text-right font-medium whitespace-nowrap sm:px-6 text-zinc-900 tabular-nums dark:text-white">
+                  <td className={clsx(tableStyles.td, "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white")}>
                     {formatMoney(invoice.total.amount, invoice.total.currency)}
                   </td>
-                  <td className="hidden px-4 py-4 sm:px-6 sm:table-cell">
+                  <td className={clsx(tableStyles.td, "hidden sm:table-cell")}>
                     <InvoiceStatusBadge status={invoice.status} />
                   </td>
-                  <td className="px-4 py-4 sm:px-6">
+                  <td className={tableStyles.td}>
                     <div className="flex items-center justify-end gap-2">
                       {/* On phones the banner and invoice page carry the Pay action. */}
                       {invoice.status === "open" && (
@@ -560,7 +560,7 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
         </div>
       )}
       <LoadMore list={invoices} />
-    </Card>
+    </TableFrame>
   );
 }
 
@@ -572,7 +572,7 @@ function PaymentsTable() {
   const rows = payments.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <Card className="overflow-hidden">
+    <TableFrame>
       {payments.isPending ? (
         <TableSkeleton rows={3} />
       ) : payments.isError ? (
@@ -581,22 +581,22 @@ function PaymentsTable() {
         <EmptyState icon={BanknotesIcon} title={t("history.noPayments")} description={t("history.noPaymentsBody")} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+          <table className={tableStyles.table}>
+            <thead className={tableStyles.thead}>
               <tr>
-                <th scope="col" className={th}>{t("history.date")}</th>
-                <th scope="col" className={clsx(th, "hidden md:table-cell")}>{t("history.method")}</th>
-                <th scope="col" className={clsx(th, "text-right")}>{t("history.amount")}</th>
-                <th scope="col" className={th}>{t("history.status")}</th>
-                <th scope="col" className={clsx(th, "hidden sm:table-cell")}>
+                <th scope="col" className={tableStyles.th}>{t("history.date")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("history.method")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "text-right")}>{t("history.amount")}</th>
+                <th scope="col" className={tableStyles.th}>{t("history.status")}</th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
                   <span className="sr-only">{t("history.invoice")}</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+            <tbody className={tableStyles.tbody}>
               {rows.map((payment) => (
                 <tr key={payment.id}>
-                  <td className="px-4 py-4 sm:px-6 text-zinc-900 dark:text-white">
+                  <td className={clsx(tableStyles.td, "text-zinc-900 dark:text-white")}>
                     {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -605,16 +605,16 @@ function PaymentsTable() {
                       <PaymentMethodLabel payment={payment} />
                     </div>
                   </td>
-                  <td className="hidden px-4 py-4 sm:px-6 text-zinc-600 md:table-cell dark:text-zinc-300">
+                  <td className={clsx(tableStyles.td, "hidden text-zinc-600 md:table-cell dark:text-zinc-300")}>
                     <PaymentMethodLabel payment={payment} />
                   </td>
-                  <td className="px-4 py-4 text-right font-medium whitespace-nowrap sm:px-6 text-zinc-900 tabular-nums dark:text-white">
+                  <td className={clsx(tableStyles.td, "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white")}>
                     {formatMoney(payment.amount.amount, payment.amount.currency)}
                   </td>
-                  <td className="px-4 py-4 sm:px-6">
+                  <td className={tableStyles.td}>
                     <PaymentStatusBadge status={payment.status} />
                   </td>
-                  <td className="hidden px-4 py-4 sm:px-6 text-right sm:table-cell">
+                  <td className={clsx(tableStyles.td, "hidden text-right sm:table-cell")}>
                     <Link
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
                       className="text-sm font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-400"
@@ -629,7 +629,7 @@ function PaymentsTable() {
         </div>
       )}
       <LoadMore list={payments} />
-    </Card>
+    </TableFrame>
   );
 }
 
@@ -641,7 +641,7 @@ function LoadMore({
   const tc = useTranslations("common");
   if (!list.hasNextPage) return null;
   return (
-    <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+    <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
       <Button
         variant="ghost"
         size="sm"

@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
@@ -23,7 +24,7 @@ const bucketBar = {
   days_61_90: "bg-danger-500",
   days_over_90: "bg-brand-600",
 } as const;
-const cell = "px-4 py-3 whitespace-nowrap sm:px-6";
+const cell = tableStyles.td;
 
 /** GET /v1/reports/ar-aging and /ap-aging: who owes whom, bucketed by how overdue. */
 export function AgingReport({ kind }: { kind: DocKind }) {
@@ -118,13 +119,13 @@ export function AgingReport({ kind }: { kind: DocKind }) {
             </div>
           )}
 
-          <Card className="overflow-hidden">
+          <TableFrame>
             {rows.length === 0 ? (
               <EmptyState icon={ChartBarIcon} title={ta(kind === "ar" ? "nothingOwedAr" : "nothingOwedAp")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <table className={tableStyles.table}>
+                  <thead className={tableStyles.thead}>
                     <tr>
                       <th scope="col" className={clsx(cell, "font-medium")}>{ta(kind === "ar" ? "customer" : "vendor")}</th>
                       {BUCKETS.map((key) => (
@@ -138,7 +139,7 @@ export function AgingReport({ kind }: { kind: DocKind }) {
                       <th scope="col" className={clsx(cell, "text-right font-medium")}>{ta("total")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className={tableStyles.tbody}>
                     {rows.map((row) => (
                       <tr key={row.id}>
                         <td className={cell}>
@@ -172,7 +173,7 @@ export function AgingReport({ kind }: { kind: DocKind }) {
                 </table>
               </div>
             )}
-          </Card>
+          </TableFrame>
         </div>
       ) : null}
     </ReportShell>

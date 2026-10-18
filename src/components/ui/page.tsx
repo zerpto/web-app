@@ -19,7 +19,7 @@ export function PageContainer({
   children: React.ReactNode;
 }) {
   return (
-    <div className={clsx("space-y-6", !wide && "mx-auto max-w-5xl", className)}>
+    <div className={clsx("space-y-4", !wide && "mx-auto max-w-5xl", className)}>
       {children}
     </div>
   );
@@ -139,8 +139,8 @@ export function TableSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" className="animate-pulse divide-y divide-zinc-200 dark:divide-white/10">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 px-6 py-4">
-          <div className="size-9 rounded-full bg-zinc-200 dark:bg-white/10" />
+        <div key={i} className="flex items-center gap-4 px-(--gutter) py-2.5">
+          <div className="size-7 rounded-full bg-zinc-200 dark:bg-white/10" />
           <div className="flex-1 space-y-2">
             <div className="h-3.5 w-40 rounded bg-zinc-200 dark:bg-white/10" />
             <div className="h-3 w-56 rounded bg-zinc-200 dark:bg-white/10" />

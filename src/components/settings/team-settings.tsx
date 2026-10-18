@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import type { User } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
@@ -24,7 +25,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
+import { EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -97,7 +99,7 @@ export function TeamSettings() {
         }
       />
 
-      <Card className="overflow-hidden">
+      <TableFrame>
         {users.isPending ? (
           <TableSkeleton />
         ) : users.isError ? (
@@ -106,26 +108,26 @@ export function TeamSettings() {
           <EmptyState icon={UsersIcon} title={t("empty")} description={t("emptyBody")} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-              <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+            <table className={tableStyles.table}>
+              <thead className={tableStyles.thead}>
                 <tr>
-                  <th scope="col" className="px-6 py-3">{t("member")}</th>
-                  <th scope="col" className="px-6 py-3">{t("role")}</th>
-                  <th scope="col" className="hidden px-6 py-3 sm:table-cell">{t("status")}</th>
-                  <th scope="col" className="hidden px-6 py-3 md:table-cell">{t("joined")}</th>
-                  <th scope="col" className="px-6 py-3">
+                  <th scope="col" className={tableStyles.th}>{t("member")}</th>
+                  <th scope="col" className={tableStyles.th}>{t("role")}</th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("status")}</th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("joined")}</th>
+                  <th scope="col" className={tableStyles.th}>
                     <span className="sr-only">{tc("actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              <tbody className={tableStyles.tbody}>
                 {rows.map((user) => {
                   const isMe = user.id === me.data?.user.id;
                   return (
-                    <tr key={user.id} className="hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]">
-                      <td className="px-6 py-4">
+                    <tr key={user.id} className={tableStyles.row}>
+                      <td className={tableStyles.td}>
                         <div className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
+                          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
                             {initials(user.name)}
                           </span>
                           <div className="min-w-0">
@@ -141,23 +143,23 @@ export function TeamSettings() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className={tableStyles.td}>
                         <div className="flex flex-wrap gap-1.5">
                           {user.roleIds.map((id) => (
                             <Badge key={id} className="capitalize">{roleName(id)}</Badge>
                           ))}
                         </div>
                       </td>
-                      <td className="hidden px-6 py-4 sm:table-cell">
+                      <td className={clsx(tableStyles.td, "hidden sm:table-cell")}>
                         <Badge tone={statusTones[user.status]}>
                           {t(statusLabels[user.status])}
                         </Badge>
                       </td>
-                      <td className="hidden px-6 py-4 text-zinc-500 md:table-cell dark:text-zinc-400">
+                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 md:table-cell dark:text-zinc-400")}>
                         {user.createdAt &&
                           format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className={clsx(tableStyles.td, "text-right")}>
                         {user.status !== "deactivated" && (
                           <RowActions
                             label={tc("actions")}
@@ -175,7 +177,7 @@ export function TeamSettings() {
           </div>
         )}
         {users.hasNextPage && (
-          <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+          <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
             <Button
               variant="ghost"
               size="sm"
@@ -186,7 +188,7 @@ export function TeamSettings() {
             </Button>
           </div>
         )}
-      </Card>
+      </TableFrame>
 
       <InviteDialog open={inviting} onClose={() => setInviting(false)} roleOptions={roleOptions} />
       <EditDialog user={editing} onClose={() => setEditing(null)} roleOptions={roleOptions} />

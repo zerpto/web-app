@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { downloadCsv } from "@/lib/csv";
 import { useApiQuery } from "@/lib/api/query";
@@ -72,7 +73,7 @@ function AccountLink({ id, children }: { id: string; children: React.ReactNode }
   );
 }
 
-const cell = "px-4 py-3 sm:px-6";
+const cell = tableStyles.td;
 
 /** GET /v1/reports/trial-balance */
 export function TrialBalanceReport() {
@@ -108,13 +109,13 @@ export function TrialBalanceReport() {
     >
       <ReportState query={query}>
         {data && (
-          <Card className="overflow-hidden">
+          <TableFrame>
             {rows.length === 0 ? (
               <EmptyState icon={ChartBarIcon} title={t("noActivity")} description={t("noActivityBody")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <table className={tableStyles.table}>
+                  <thead className={tableStyles.thead}>
                     <tr>
                       <th scope="col" className={clsx(cell, "w-28 font-medium")}>{t("code")}</th>
                       <th scope="col" className={clsx(cell, "font-medium")}>{t("account")}</th>
@@ -122,7 +123,7 @@ export function TrialBalanceReport() {
                       <th scope="col" className={clsx(cell, "text-right font-medium")}>{t("credit")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className={tableStyles.tbody}>
                     {rows.map((row) => (
                       <tr key={row.id}>
                         <td className={clsx(cell, "font-mono text-xs text-zinc-600 dark:text-zinc-400")}>{row.code}</td>
@@ -146,12 +147,12 @@ export function TrialBalanceReport() {
                 </table>
               </div>
             )}
-            <div className="border-t border-zinc-200 px-6 py-4 dark:border-white/10">
+            <div className="border-t border-zinc-200 px-(--gutter) py-2 dark:border-white/10">
               <Check ok={diff.isZero()}>
                 {diff.isZero() ? t("balanced") : t("unbalanced", { amount: formatMoney(diff.abs(), data.currency) })}
               </Check>
             </div>
-          </Card>
+          </TableFrame>
         )}
       </ReportState>
     </ReportShell>
@@ -165,7 +166,7 @@ function SectionTable({ section, currency }: { section: Section; currency: strin
       <h3 className="bg-zinc-50 px-4 py-2.5 text-xs font-semibold tracking-wide text-zinc-600 uppercase sm:px-6 dark:bg-white/5 dark:text-zinc-400">
         {section.name}
       </h3>
-      <table className="min-w-full text-sm">
+      <table className={tableStyles.table}>
         <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
           {section.rows.map((row) => (
             <tr key={row.id}>

@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { TextField } from "@/components/ui/text-field";
@@ -67,7 +68,7 @@ export function ApiKeysSettings() {
 
       <UsageCard />
 
-      <Card className="overflow-hidden">
+      <TableFrame>
         {keys.isPending ? (
           <TableSkeleton rows={3} />
         ) : keys.isError ? (
@@ -86,24 +87,24 @@ export function ApiKeysSettings() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-              <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+            <table className={tableStyles.table}>
+              <thead className={tableStyles.thead}>
                 <tr>
-                  <th scope="col" className="px-6 py-3">{t("name")}</th>
-                  <th scope="col" className="px-6 py-3">{t("key")}</th>
-                  <th scope="col" className="hidden px-6 py-3 md:table-cell">{t("created")}</th>
-                  <th scope="col" className="hidden px-6 py-3 sm:table-cell">{t("lastUsed")}</th>
-                  <th scope="col" className="px-6 py-3">
+                  <th scope="col" className={tableStyles.th}>{t("name")}</th>
+                  <th scope="col" className={tableStyles.th}>{t("key")}</th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("created")}</th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("lastUsed")}</th>
+                  <th scope="col" className={tableStyles.th}>
                     <span className="sr-only">{tc("actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              <tbody className={tableStyles.tbody}>
                 {rows.map((key) => {
                   const revoked = Boolean(key.revokedAt);
                   return (
                     <tr key={key.id} className={clsx(revoked && "opacity-60")}>
-                      <td className="px-6 py-4">
+                      <td className={tableStyles.td}>
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-zinc-900 dark:text-white">{key.name}</span>
                           <Badge tone={key.mode === "live" ? "brand" : "neutral"}>
@@ -112,20 +113,20 @@ export function ApiKeysSettings() {
                           {revoked && <Badge tone="warning">{t("revoked")}</Badge>}
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                      <td className={clsx(tableStyles.td, "font-mono text-xs text-zinc-600 dark:text-zinc-400")}>
                         {key.prefix}
                         {"•".repeat(8)}
                         {key.last4}
                       </td>
-                      <td className="hidden px-6 py-4 text-zinc-500 md:table-cell dark:text-zinc-400">
+                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 md:table-cell dark:text-zinc-400")}>
                         {format.dateTime(new Date(key.createdAt), { dateStyle: "medium" })}
                       </td>
-                      <td className="hidden px-6 py-4 text-zinc-500 sm:table-cell dark:text-zinc-400">
+                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 sm:table-cell dark:text-zinc-400")}>
                         {key.lastUsedAt
                           ? format.relativeTime(new Date(key.lastUsedAt), now)
                           : tc("never")}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className={clsx(tableStyles.td, "text-right")}>
                         {!revoked && (
                           <KeyActions
                             label={tc("actions")}
@@ -142,7 +143,7 @@ export function ApiKeysSettings() {
           </div>
         )}
         {keys.hasNextPage && (
-          <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+          <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
             <Button
               variant="ghost"
               size="sm"
@@ -153,7 +154,7 @@ export function ApiKeysSettings() {
             </Button>
           </div>
         )}
-      </Card>
+      </TableFrame>
 
       <CreateKeyDialog
         open={creating}

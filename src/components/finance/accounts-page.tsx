@@ -16,7 +16,8 @@ import { CheckboxField } from "@/components/ui/checkbox-field";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
+import { EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
@@ -93,45 +94,45 @@ export function AccountsPage() {
       </div>
 
       {list.isPending ? (
-        <Card>
+        <TableFrame>
           <TableSkeleton rows={6} />
-        </Card>
+        </TableFrame>
       ) : list.isError ? (
-        <Card>
+        <TableFrame>
           <QueryError error={list.error} onRetry={() => list.refetch()} />
-        </Card>
+        </TableFrame>
       ) : list.accounts.length === 0 ? (
-        <Card>
+        <TableFrame>
           <EmptyState icon={BookOpenIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />
-        </Card>
+        </TableFrame>
       ) : (
         TYPES.filter((value) => visible.some((account) => account.type === value)).map((value) => (
-          <section key={value} className="space-y-3">
+          <section key={value} className="space-y-2">
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`types.${value}`)}</h2>
-            <Card className="overflow-hidden">
+            <TableFrame>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
-                  <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <table className={tableStyles.table}>
+                  <thead className={tableStyles.thead}>
                     <tr>
-                      <th scope="col" className="w-28 px-4 py-3 sm:px-6">{t("code")}</th>
-                      <th scope="col" className="px-4 py-3 sm:px-6">{t("name")}</th>
-                      <th scope="col" className="hidden px-4 py-3 sm:table-cell sm:px-6">{t("normalBalance")}</th>
-                      <th scope="col" className="px-4 py-3 sm:px-6"><span className="sr-only">{tc("actions")}</span></th>
+                      <th scope="col" className={clsx(tableStyles.th, "w-28")}>{t("code")}</th>
+                      <th scope="col" className={tableStyles.th}>{t("name")}</th>
+                      <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("normalBalance")}</th>
+                      <th scope="col" className={tableStyles.th}><span className="sr-only">{tc("actions")}</span></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className={tableStyles.tbody}>
                     {toTree(visible.filter((account) => account.type === value)).map(({ account, depth }) => (
                       <tr
                         key={account.id}
                         className={clsx(
-                          "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]",
+                          tableStyles.row,
                           account.status === "archived" && "opacity-60",
                         )}
                       >
-                        <td className="px-4 py-3 font-mono text-xs text-zinc-600 sm:px-6 dark:text-zinc-400">
+                        <td className={clsx(tableStyles.td, "font-mono text-xs text-zinc-600 dark:text-zinc-400")}>
                           {account.code}
                         </td>
-                        <td className="px-4 py-3 sm:px-6">
+                        <td className={tableStyles.td}>
                           <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 1.25}rem` }}>
                             <span className={clsx(!account.isPostable ? "font-semibold" : "font-medium", "text-zinc-900 dark:text-white")}>
                               {account.name}
@@ -140,10 +141,10 @@ export function AccountsPage() {
                             <ActiveBadge status={account.status} />
                           </div>
                         </td>
-                        <td className="hidden px-4 py-3 text-zinc-600 sm:table-cell sm:px-6 dark:text-zinc-300">
+                        <td className={clsx(tableStyles.td, "hidden text-zinc-600 sm:table-cell dark:text-zinc-300")}>
                           {t(account.normalBalance)}
                         </td>
-                        <td className="px-4 py-3 text-right sm:px-6">
+                        <td className={clsx(tableStyles.td, "text-right")}>
                           <RowMenu
                             items={[
                               { label: tc("edit"), icon: PencilSquareIcon, onClick: () => setEditing(account) },
@@ -168,7 +169,7 @@ export function AccountsPage() {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </TableFrame>
           </section>
         ))
       )}

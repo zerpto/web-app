@@ -10,6 +10,7 @@ import { ItemField } from "@/components/finance/item-field";
 import { ItemName, WarehouseName } from "@/components/inventory/lookups";
 import { MOVEMENT_SOURCE_HREF } from "@/components/inventory/movements-page";
 import { Badge } from "@/components/ui/badge";
+import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { useApiQuery } from "@/lib/api/query";
@@ -20,7 +21,7 @@ import { rangePreset, today, useFormatDay, useFormatMoney, toDate, dayKey } from
 import { useWarehouses } from "@/lib/inventory";
 import { AsOfControls, RangeControls, ReportShell } from "./report-shell";
 
-const cell = "px-4 py-3 whitespace-nowrap sm:px-6";
+const cell = tableStyles.td;
 
 /** GET /v1/reports/stock-card: every movement of one item, with a running balance. */
 export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { initialItem?: string; initialWarehouse?: string }) {
@@ -93,16 +94,16 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
               <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{format.number(Number(data.closingQuantity))}</p>
             </Card>
           </div>
-          <Card className="overflow-hidden">
-            <p className="border-b border-zinc-200 px-6 py-3 text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
+          <TableFrame>
+            <p className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
               <ItemName id={data.itemId} showSku />
             </p>
             {data.lines.length === 0 ? (
               <EmptyState icon={CubeIcon} title={ts("noMovements")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <table className={tableStyles.table}>
+                  <thead className={tableStyles.thead}>
                     <tr>
                       <th scope="col" className={clsx(cell, "font-medium")}>{ts("date")}</th>
                       <th scope="col" className={clsx(cell, "font-medium")}>{ts("type")}</th>
@@ -112,7 +113,7 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
                       <th scope="col" className={clsx(cell, "text-right font-medium")}>{ts("running")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className={tableStyles.tbody}>
                     <tr className="bg-zinc-50/60 text-zinc-600 dark:bg-white/[0.02] dark:text-zinc-400">
                       <td className={cell} colSpan={5}>{ts("opening")}</td>
                       <td className={clsx(cell, "text-right tabular-nums")}>{format.number(Number(data.openingQuantity))}</td>
@@ -155,7 +156,7 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
                 </table>
               </div>
             )}
-          </Card>
+          </TableFrame>
         </div>
       ) : null}
     </ReportShell>
@@ -212,13 +213,13 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
             <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{formatMoney(data.total, data.currency)}</p>
             <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{tv("tiesToGl")}</p>
           </Card>
-          <Card className="overflow-hidden">
+          <TableFrame>
             {data.lines.length === 0 ? (
               <EmptyState icon={CubeIcon} title={tv("empty")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <table className={tableStyles.table}>
+                  <thead className={tableStyles.thead}>
                     <tr>
                       <th scope="col" className={clsx(cell, "font-medium")}>{tv("item")}</th>
                       <th scope="col" className={clsx(cell, "hidden font-medium sm:table-cell")}>{tv("warehouse")}</th>
@@ -227,7 +228,7 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
                       <th scope="col" className={clsx(cell, "text-right font-medium")}>{tv("value")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                  <tbody className={tableStyles.tbody}>
                     {data.lines.map((line) => (
                       <tr key={`${line.itemId}:${line.warehouseId}`}>
                         <td className={cell}><span className="font-medium text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></span></td>
@@ -247,7 +248,7 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
                 </table>
               </div>
             )}
-          </Card>
+          </TableFrame>
         </div>
       ) : null}
     </ReportShell>
