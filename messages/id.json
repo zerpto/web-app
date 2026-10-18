@@ -526,6 +526,8 @@
     "signOut": "Keluar",
     "openSidebar": "Buka sidebar",
     "closeSidebar": "Tutup sidebar",
+    "collapseSidebar": "Ciutkan sidebar",
+    "expandSidebar": "Lebarkan sidebar",
     "switchWorkspace": "Ganti workspace",
     "workspaces": "Workspace Anda",
     "createWorkspace": "Buat workspace",

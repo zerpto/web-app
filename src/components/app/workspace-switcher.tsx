@@ -47,7 +47,8 @@ export function WorkspaceBrand({ className }: { className?: string }) {
 }
 
 /** GET /v1/auth/tenants + POST /v1/auth/switch-tenant. */
-export function WorkspaceSwitcher() {
+/** `compact` shows just the avatar (the collapsed sidebar); the menu opens beside it. */
+export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("shell");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
@@ -75,26 +76,30 @@ export function WorkspaceSwitcher() {
     <Menu>
       <MenuButton
         aria-label={t("switchWorkspace")}
-        className="group flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-zinc-200/60 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5"
+        title={compact ? tenant?.name : undefined}
+        className={`group flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
         {tenant ? (
           <WorkspaceAvatar name={tenant.name} />
         ) : (
           <span className="size-8 animate-pulse rounded-lg bg-zinc-200 dark:bg-white/10" />
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">
-            {tenant?.name ?? " "}
-          </span>
-          <span className="block truncate text-xs text-zinc-500 capitalize dark:text-zinc-400">
-            {tenant?.roles.join(", ") ?? " "}
-          </span>
-        </span>
-        <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-white">
+                {tenant?.name ?? " "}
+              </span>
+              <span className="block truncate text-xs text-zinc-500 capitalize dark:text-zinc-400">
+                {tenant?.roles.join(", ") ?? " "}
+              </span>
+            </span>
+            <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+          </>
+        )}
       </MenuButton>
-
       <MenuItems
-        anchor="bottom start"
+        anchor={compact ? "right start" : "bottom start"}
         transition
         className="z-50 w-(--button-width) min-w-64 origin-top-left rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur-xl ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] max-h-(--anchor-max-height) overflow-y-auto focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
       >

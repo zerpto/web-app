@@ -526,6 +526,8 @@
     "signOut": "Sign out",
     "openSidebar": "Open sidebar",
     "closeSidebar": "Close sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "switchWorkspace": "Switch workspace",
     "workspaces": "Your workspaces",
     "createWorkspace": "Create workspace",

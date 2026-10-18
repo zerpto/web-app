@@ -9,6 +9,7 @@ import {
   DisclosurePanel,
 } from "@headlessui/react";
 import { ChevronDownIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
+import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/20/solid";
 import {
   Bars3Icon,
   BanknotesIcon,
@@ -51,6 +52,7 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useMyPendingApprovals } from "@/lib/approvals";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
+import { useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
 import { settingsNav } from "./settings-nav";
@@ -141,6 +143,20 @@ const groups: NavGroup[] = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("shell");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+
+  // Ctrl/Cmd+B toggles the desktop sidebar.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b") {
+        if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
+        event.preventDefault();
+        setCollapsed(!collapsed);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [collapsed, setCollapsed]);
 
   return (
     <RequireSession
@@ -177,8 +193,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Dialog>
 
         {/* Desktop sidebar */}
-        <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col">
-          <SidebarContent />
+        <aside
+          className={clsx(
+            "hidden transition-[width] duration-200 lg:fixed lg:inset-y-0 lg:flex lg:flex-col",
+            collapsed ? "lg:w-16" : "lg:w-72",
+          )}
+        >
+          <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
         </aside>
 
         {/* Mobile top bar */}
@@ -194,7 +215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <WorkspaceBrand />
         </div>
 
-        <main className="lg:pl-72">
+        <main className={clsx("transition-[padding] duration-200", collapsed ? "lg:pl-16" : "lg:pl-72")}>
           <PastDueBanner />
           <div className="mx-auto px-(--gutter) py-4 lg:py-6">{children}</div>
         </main>
@@ -217,24 +238,46 @@ function RequireTenant() {
   return null;
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+/**
+ * `collapsed` is the desktop icon rail (icons with tooltips, avatars only); `onToggle` is passed on
+ * desktop only, so the mobile drawer (always full) has no collapse button.
+ */
+function SidebarContent({
+  onNavigate,
+  collapsed = false,
+  onToggle,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+  onToggle?: () => void;
+}) {
   const t = useTranslations("shell");
   const router = useRouter();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const glass = "relative z-10 bg-zinc-50/70 px-4 backdrop-blur-md dark:bg-zinc-900/60";
+  const glass = clsx("relative z-10 bg-zinc-50/70 backdrop-blur-md dark:bg-zinc-900/60", collapsed ? "px-2" : "px-4");
 
   // Ctrl/Cmd+K jumps to the search box.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        searchRef.current?.focus();
+        focusSearch();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  });
+
+  // The search box only exists in the full sidebar: expand first, then focus it once it is there.
+  function focusSearch() {
+    if (collapsed && onToggle) {
+      onToggle();
+      window.setTimeout(() => searchRef.current?.focus(), 250);
+    } else {
+      searchRef.current?.focus();
+    }
+  }
 
   // Every page that has a menu entry, with the section it lives in.
   const entries = useMemo(() => {
@@ -265,7 +308,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       {/* The list scrolls behind the translucent workspace and account bars. */}
       <nav
         aria-label={t("navigation")}
-        className="absolute inset-0 flex flex-col gap-1.5 overflow-y-auto px-3 pt-[7.5rem] pb-[5.5rem]"
+        className={clsx(
+          "absolute inset-0 flex flex-col gap-1.5 overflow-y-auto pb-[5.5rem]",
+          collapsed ? "px-2 pt-[10.5rem]" : "px-3 pt-[7.5rem]",
+        )}
       >
         {needle ? (
           results.length ? (
@@ -292,52 +338,112 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           )
         ) : (
           <>
-            <NavList items={topNav} onNavigate={onNavigate} />
+            <NavList items={topNav} onNavigate={onNavigate} collapsed={collapsed} />
             {groups.filter((group) => group.daily).map((group) => (
-              <NavSection key={group.id} group={group} onNavigate={onNavigate} />
+              <NavSection key={group.id} group={group} onNavigate={onNavigate} collapsed={collapsed} />
             ))}
-            <NavList items={reportsNav} onNavigate={onNavigate} />
+            <NavList items={reportsNav} onNavigate={onNavigate} collapsed={collapsed} />
             {groups.filter((group) => !group.daily).map((group) => (
-              <NavSection key={group.id} group={group} onNavigate={onNavigate} />
+              <NavSection key={group.id} group={group} onNavigate={onNavigate} collapsed={collapsed} />
             ))}
           </>
         )}
       </nav>
 
       <div className={clsx(glass, "space-y-2 pt-2 pb-2")}>
-        <WorkspaceSwitcher />
-        <div className="relative">
-          <MagnifyingGlassIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400"
-          />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            aria-label={t("searchMenu")}
-            placeholder={t("searchPlaceholder")}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setQuery("");
-              if (event.key === "Enter" && results[0]) open(results[0].href);
-            }}
-            className="block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-600 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10 dark:focus:ring-brand-400"
-          />
-        </div>
+        {collapsed ? (
+          <div className="flex flex-col items-center gap-1.5">
+            <WorkspaceSwitcher compact />
+            <ToggleButton collapsed onToggle={onToggle} />
+            <button
+              type="button"
+              onClick={focusSearch}
+              aria-label={t("searchMenu")}
+              title={t("searchMenu")}
+              className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+            >
+              <MagnifyingGlassIcon aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <WorkspaceSwitcher />
+              </div>
+              <ToggleButton collapsed={false} onToggle={onToggle} />
+            </div>
+            <div className="relative">
+              <MagnifyingGlassIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400"
+              />
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                aria-label={t("searchMenu")}
+                placeholder={t("searchPlaceholder")}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setQuery("");
+                  if (event.key === "Enter" && results[0]) open(results[0].href);
+                }}
+                className="block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-600 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10 dark:focus:ring-brand-400"
+              />
+            </div>
+          </>
+        )}
       </div>
       <div className="pointer-events-none flex-1" />
       <div className={clsx(glass, "border-t border-zinc-200/70 pt-3 pb-4 dark:border-white/10")}>
-        <AccountMenu />
+        <AccountMenu compact={collapsed} />
       </div>
     </div>
   );
 }
 
-/** Collapsible group; open by default, and always open while one of its pages is active. */
-function NavSection({ group, onNavigate }: { group: NavGroup; onNavigate?: () => void }) {
+/** Collapses the desktop sidebar to an icon rail and back (also Ctrl/Cmd+B). */
+function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
+  const t = useTranslations("shell");
+  if (!onToggle) return null;
+  const label = `${t(collapsed ? "expandSidebar" : "collapseSidebar")} (Ctrl/⌘ B)`;
+  const Icon = collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      aria-expanded={!collapsed}
+      title={label}
+      className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+    >
+      <Icon aria-hidden="true" className="size-4" />
+    </button>
+  );
+}
+
+/** Collapsible group; open by default. In the icon rail the groups are flat, split by a thin rule. */
+function NavSection({
+  group,
+  onNavigate,
+  collapsed = false,
+}: {
+  group: NavGroup;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const t = useTranslations("shell");
   const name = t(`groups.${group.id}`);
+
+  if (collapsed) {
+    return (
+      <div>
+        <div aria-hidden="true" className="mx-2 mb-1 h-px bg-zinc-200 dark:bg-white/10" />
+        <NavList items={group.items} onNavigate={onNavigate} collapsed />
+      </div>
+    );
+  }
 
   return (
     <Disclosure as="div" defaultOpen>
@@ -355,7 +461,15 @@ function NavSection({ group, onNavigate }: { group: NavGroup; onNavigate?: () =>
   );
 }
 
-function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+function NavList({
+  items,
+  onNavigate,
+  collapsed = false,
+}: {
+  items: NavItem[];
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
   const t = useTranslations("shell");
   const pathname = usePathname();
 
@@ -363,14 +477,17 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
     <ul>
       {items.map(({ href, label, icon: Icon, badge }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
+        const text = t(label as Parameters<typeof t>[0]);
         return (
           <li key={href}>
             <Link
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
+              title={collapsed ? text : undefined}
               className={clsx(
-                "group flex items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600",
+                "group relative flex items-center rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600",
+                collapsed ? "justify-center py-2" : "gap-2.5 px-2.5 py-1",
                 active
                   ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10"
                   : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
@@ -379,14 +496,15 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
               <Icon
                 aria-hidden="true"
                 className={clsx(
-                  "size-4 shrink-0",
+                  collapsed ? "size-5" : "size-4",
+                  "shrink-0",
                   active
                     ? "text-brand-600 dark:text-brand-400"
                     : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
                 )}
               />
-              <span className="flex-1">{t(label as Parameters<typeof t>[0])}</span>
-              {badge === "approvals" && <ApprovalsBadge />}
+              <span className={collapsed ? "sr-only" : "flex-1"}>{text}</span>
+              {badge === "approvals" && <ApprovalsBadge compact={collapsed} />}
             </Link>
           </li>
         );
@@ -395,17 +513,21 @@ function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
   );
 }
 
-/** How many approval requests wait for the signed-in user (hidden at zero). */
-function ApprovalsBadge() {
+/** How many approval requests wait for the signed-in user (hidden at zero). `compact` is a dot on the icon. */
+function ApprovalsBadge({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("shell");
   const { count, more } = useMyPendingApprovals();
   if (count === 0) return null;
   return (
     <span
       aria-label={t("pendingApprovals", { count })}
-      className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums"
+      className={
+        compact
+          ? "absolute top-1 right-2 size-2 rounded-full bg-brand-600"
+          : "grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums"
+      }
     >
-      {more ? `${count}+` : count}
+      {compact ? null : more ? `${count}+` : count}
     </span>
   );
 }

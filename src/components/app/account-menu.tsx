@@ -94,7 +94,8 @@ function LanguageSegmented() {
   );
 }
 
-export function AccountMenu() {
+/** `compact` shows just the avatar (the collapsed sidebar); the menu opens beside it. */
+export function AccountMenu({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("shell");
   const { data } = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const user = data?.user;
@@ -105,24 +106,29 @@ export function AccountMenu() {
     <Menu>
       <MenuButton
         aria-label={t("accountMenu")}
-        className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-zinc-200/60 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5"
+        title={compact ? user?.name : undefined}
+        className={`flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-white dark:text-zinc-900">
           {user ? initials(user.name) : ""}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">
-            {user?.name ?? " "}
-          </span>
-          <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
-            {user?.email ?? " "}
-          </span>
-        </span>
-        <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">
+                {user?.name ?? " "}
+              </span>
+              <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                {user?.email ?? " "}
+              </span>
+            </span>
+            <ChevronUpDownIcon aria-hidden="true" className="size-5 shrink-0 text-zinc-400" />
+          </>
+        )}
       </MenuButton>
 
       <MenuItems
-        anchor="top start"
+        anchor={compact ? "right end" : "top start"}
         transition
         className="z-50 w-(--button-width) min-w-56 origin-bottom-left rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur-xl ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
       >
