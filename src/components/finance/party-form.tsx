@@ -17,6 +17,7 @@ import { createCustomer, createVendor, updateCustomer, updateVendor } from "@/li
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS, type DocKind } from "@/lib/finance";
+import { useBackTarget } from "@/lib/use-back-target";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { createPartySchema, emptyParty, partyToBody, partyToUpdate, partyToValues, type PartyValues } from "@/lib/validations/finance";
 import { useParty } from "./lookups";
@@ -59,6 +60,7 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   const queryClient = useQueryClient();
   const router = useRouter();
   const doc = DOCS[kind];
+  const back = useBackTarget(doc.partiesHref, partyId && `${doc.partiesHref}/${encodeURIComponent(partyId)}`);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createPartySchema(tv), [tv]);
@@ -91,12 +93,12 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
     }
     await invalidateResource(queryClient, doc.partyPath);
     toast.success(t(partyId ? "saved" : "created", { name: result.data.name }));
-    router.push(doc.partiesHref);
+    router.push(back.href);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
+      <BackLink href={back.href}>{back.fromDetail ? initial.name : t(`title.${noun}`)}</BackLink>
       <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -140,7 +142,7 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push(doc.partiesHref)} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

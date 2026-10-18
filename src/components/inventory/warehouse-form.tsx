@@ -18,6 +18,7 @@ import { createWarehouse, updateWarehouse } from "@/lib/api/operations-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useBackTarget } from "@/lib/use-back-target";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   createWarehouseSchema,
@@ -61,6 +62,7 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const back = useBackTarget("/inventory/warehouses", warehouseId && `/inventory/warehouses/${encodeURIComponent(warehouseId)}`);
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createWarehouseSchema(tv), [tv]);
@@ -84,12 +86,12 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
     }
     await invalidateResource(queryClient, "/v1/inventory/warehouses");
     toast.success(t(warehouseId ? "saved" : "created", { name: result.data.name }));
-    router.push("/inventory/warehouses");
+    router.push(back.href);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href="/inventory/warehouses">{t("title")}</BackLink>
+      <BackLink href={back.href}>{back.fromDetail ? initial.name : t("title")}</BackLink>
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -130,7 +132,7 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push("/inventory/warehouses")} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

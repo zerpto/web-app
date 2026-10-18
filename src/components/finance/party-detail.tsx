@@ -58,7 +58,7 @@ export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string 
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{party.code}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`${doc.partiesHref}/${encodeURIComponent(partyId)}/edit`} className={buttonStyles("secondary")}>
+          <Link href={`${doc.partiesHref}/${encodeURIComponent(partyId)}/edit?from=detail`} className={buttonStyles("secondary")}>
             <PencilSquareIcon aria-hidden="true" className="size-5" />
             {tc("edit")}
           </Link>

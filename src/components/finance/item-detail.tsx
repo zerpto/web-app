@@ -60,7 +60,7 @@ export function ItemDetail({ itemId }: { itemId: string }) {
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{item.sku}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`/catalog/items/${encodeURIComponent(itemId)}/edit`} className={buttonStyles("secondary")}>
+          <Link href={`/catalog/items/${encodeURIComponent(itemId)}/edit?from=detail`} className={buttonStyles("secondary")}>
             <PencilSquareIcon aria-hidden="true" className="size-5" />
             {tc("edit")}
           </Link>

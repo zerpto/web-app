@@ -25,6 +25,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountOptions, taxLabel, useAccounts, useBaseCurrency, useTaxRates } from "@/lib/finance";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useWarehouses } from "@/lib/inventory";
+import { useBackTarget } from "@/lib/use-back-target";
 import { createItemSchema, emptyItem, itemToBody, itemToUpdate, itemToValues, type ItemValues } from "@/lib/validations/finance";
 
 /** Create (no id) or edit an item on its own page. */
@@ -59,6 +60,7 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
   const { accounts } = useAccounts();
   const { taxRates } = useTaxRates();
   const { options: warehouseOptions } = useWarehouses();
+  const back = useBackTarget("/catalog/items", itemId && `/catalog/items/${encodeURIComponent(itemId)}`);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createItemSchema(tv), [tv]);
@@ -114,12 +116,12 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     }
     await invalidateResource(queryClient, "/v1/items");
     toast.success(t(itemId ? "saved" : "created", { name: result.data.name }));
-    router.push("/catalog/items");
+    router.push(back.href);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href="/catalog/items">{t("title")}</BackLink>
+      <BackLink href={back.href}>{back.fromDetail ? initial.name : t("title")}</BackLink>
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -298,7 +300,7 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push("/catalog/items")} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>
