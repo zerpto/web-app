@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
+import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useItem } from "@/components/inventory/lookups";
 import { Alert } from "@/components/ui/alert";
@@ -24,7 +25,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountOptions, taxLabel, useAccounts, useBaseCurrency, useTaxRates } from "@/lib/finance";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useWarehouses } from "@/lib/inventory";
-import { createItemSchema, emptyItem, itemToBody, itemToValues, type ItemValues } from "@/lib/validations/finance";
+import { createItemSchema, emptyItem, itemToBody, itemToUpdate, itemToValues, type ItemValues } from "@/lib/validations/finance";
 
 /** Create (no id) or edit an item on its own page. */
 export function ItemForm({ itemId }: { itemId?: string }) {
@@ -66,8 +67,10 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<ItemValues>({ resolver: zodResolver(schema), defaultValues: initial });
+  const { fields: unitFields, append: addUnit, remove: removeUnit } = useFieldArray({ control, name: "units" });
+  const baseUnit = useWatch({ control, name: "unit" });
   const type = useWatch({ control, name: "type" });
   const isStocked = useWatch({ control, name: "isStocked" });
 
@@ -90,15 +93,18 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
 
   async function onSubmit(values: ItemValues) {
     setFormError(null);
-    const body = itemToBody(values, currency);
-    const result = itemId ? await updateItem(itemId, body) : await createItem(body, idempotencyKey);
+    const result = itemId
+      ? await updateItem(itemId, itemToUpdate(values, dirtyFields, currency))
+      : await createItem(itemToBody(values, currency), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
         applyActionError(result, errorMessage(result), setError, {
           sku: "sku",
           name: "name",
+          description: "description",
           unit: "unit",
+          default_warehouse_id: "defaultWarehouseId",
           tax_rate_id: "taxRateId",
           sales_account_id: "salesAccountId",
           purchase_account_id: "purchaseAccountId",
@@ -160,6 +166,59 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
               error={errors.purchasePrice?.message}
               {...register("purchasePrice")}
             />
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title={t("units")} description={t("unitsBody", { unit: baseUnit || t("unitFallback") })}>
+          <div className="space-y-3">
+            {unitFields.map((field, index) => (
+              <div
+                key={field.id}
+                className="grid gap-3.5 rounded-xl bg-zinc-50 p-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-start dark:bg-white/5"
+              >
+                <TextField
+                  label={t("unitName")}
+                  placeholder={t("unitNamePlaceholder")}
+                  error={errors.units?.[index]?.unit?.message}
+                  {...register(`units.${index}.unit`)}
+                />
+                <TextField
+                  label={t("factor")}
+                  hint={t("factorHint", { unit: baseUnit || t("unitFallback") })}
+                  inputMode="decimal"
+                  error={errors.units?.[index]?.factor?.message}
+                  {...register(`units.${index}.factor`)}
+                />
+                <TextField
+                  label={t("salesPrice")}
+                  hint={t("unitPriceHint")}
+                  inputMode="decimal"
+                  error={errors.units?.[index]?.salesPrice?.message}
+                  {...register(`units.${index}.salesPrice`)}
+                />
+                <TextField
+                  label={t("purchasePrice")}
+                  hint={t("unitPriceHint")}
+                  inputMode="decimal"
+                  error={errors.units?.[index]?.purchasePrice?.message}
+                  {...register(`units.${index}.purchasePrice`)}
+                />
+                <div className="flex justify-end lg:mt-7">
+                  <button
+                    type="button"
+                    aria-label={t("removeUnit")}
+                    onClick={() => removeUnit(index)}
+                    className="rounded-md p-2 text-zinc-500 hover:bg-zinc-200/60 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10"
+                  >
+                    <TrashIcon aria-hidden="true" className="size-5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+            <Button variant="secondary" onClick={() => addUnit({ unit: "", factor: "", salesPrice: "", purchasePrice: "" })}>
+              <PlusIcon aria-hidden="true" className="size-5" />
+              {t("addUnit")}
+            </Button>
           </div>
         </SettingsSection>
 

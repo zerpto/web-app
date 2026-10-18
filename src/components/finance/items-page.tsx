@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { RowMenu } from "@/components/ui/row-menu";
+import { CheckboxField } from "@/components/ui/checkbox-field";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { archiveItem } from "@/lib/api/finance-api";
@@ -38,10 +39,17 @@ export function ItemsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
   const q = useDebouncedValue(search.trim());
+  const [type, setType] = useState<"all" | "goods" | "service">("all");
+  const [stockedOnly, setStockedOnly] = useState(false);
   const [archiving, setArchiving] = useState<Item | null>(null);
 
   const list = useCursorList("/v1/items", {
-    filters: { ...(q && { q }), ...(status !== "all" && { status }) },
+    filters: {
+      ...(q && { q }),
+      ...(status !== "all" && { status }),
+      ...(type !== "all" && { type }),
+      ...(stockedOnly && { isStocked: true }),
+    },
   });
 
   const columns: Column<Item>[] = [
@@ -141,11 +149,24 @@ export function ItemsPage() {
           ]}
         />
       </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SegmentedControl
+          label={t("type")}
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "all", label: tf("all") },
+            { value: "goods", label: t("goods") },
+            { value: "service", label: t("service") },
+          ]}
+        />
+        <CheckboxField checked={stockedOnly} onChange={setStockedOnly} label={t("stockedOnly")} />
+      </div>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(item) => item.id}
-        filtered={Boolean(q) || status !== "active"}
+        filtered={Boolean(q) || status !== "active" || type !== "all" || stockedOnly}
         empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
       />
       <ArchiveItemDialog item={archiving} onClose={() => setArchiving(null)} />
