@@ -4,7 +4,7 @@ import { ArchiveBoxIcon, BuildingStorefrontIcon, PencilSquareIcon, PlusIcon } fr
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActiveBadge } from "@/components/finance/status-badges";
@@ -25,6 +25,7 @@ export function WarehousesPage() {
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
   const router = useRouter();
+  const pathname = usePathname();
   const [status, setStatus] = useState<"active" | "archived">("active");
   const [archiving, setArchiving] = useState<Warehouse | null>(null);
   const list = useCursorList("/v1/inventory/warehouses", { filters: { status } });
@@ -37,6 +38,10 @@ export function WarehousesPage() {
         <div className="min-w-0">
           <Link
             href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}`}
+            // Re-opening the record that is already open would refresh the route and drop its side panel.
+            onClick={(event) => {
+              if (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`) event.preventDefault();
+            }}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {warehouse.name}
@@ -101,6 +106,8 @@ export function WarehousesPage() {
         list={list}
         columns={columns}
         rowKey={(warehouse) => warehouse.id}
+        // The row whose detail is open in the side panel.
+        rowClassName={(warehouse) => (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}` ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
         filtered={status !== "active"}
         empty={<EmptyState icon={BuildingStorefrontIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
       />

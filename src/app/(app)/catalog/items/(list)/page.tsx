@@ -1,8 +1,8 @@
-import { ItemsPage } from "@/components/finance/items-page";
 import { pageMetadata } from "@/i18n/metadata";
 
 export const generateMetadata = pageMetadata("items");
 
+// The list is rendered by the layout.
 export default function Page() {
-  return <ItemsPage />;
+  return null;
 }

@@ -5,7 +5,8 @@
       "ClaudeInChromeDomain(localhost:3100)",
       "ClaudeInChromeDomain(localhost:3000)",
       "ClaudeInChromeDomain(localhost:5150)",
-      "ClaudeInChromeDomain(localhost:3001)"
+      "ClaudeInChromeDomain(localhost:3001)",
+      "mcp__claude-in-chrome__browser_batch"
     ]
   }
 }

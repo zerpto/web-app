@@ -12,8 +12,8 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { ArchiveWarehouseDialog } from "./warehouses-page";
 
-/** One warehouse, read-only. Editing is a separate action. */
-export function WarehouseDetail({ warehouseId }: { warehouseId: string }) {
+/** One warehouse, read-only. Editing is a separate action. `embedded` is the side-panel version. */
+export function WarehouseDetail({ warehouseId, embedded = false }: { warehouseId: string; embedded?: boolean }) {
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
   const query = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId }, (request) => sdk.warehouses.getWarehouse(request));
@@ -25,7 +25,7 @@ export function WarehouseDetail({ warehouseId }: { warehouseId: string }) {
   if (query.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href="/inventory/warehouses">{t("title")}</BackLink>
+        {!embedded && <BackLink href="/inventory/warehouses">{t("title")}</BackLink>}
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Card>
@@ -43,13 +43,13 @@ export function WarehouseDetail({ warehouseId }: { warehouseId: string }) {
   ].filter(Boolean);
 
   return (
-    <div className="space-y-6">
-      <BackLink href="/inventory/warehouses">{t("title")}</BackLink>
+    <div className={embedded ? "space-y-4" : "space-y-6"}>
+      {!embedded && <BackLink href="/inventory/warehouses">{t("title")}</BackLink>}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className={embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"}>
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{warehouse.name}</h1>
+            <h1 className={embedded ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white" : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"}>{warehouse.name}</h1>
             <ActiveBadge status={warehouse.status} />
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{warehouse.code}</p>
@@ -68,16 +68,21 @@ export function WarehouseDetail({ warehouseId }: { warehouseId: string }) {
         </div>
       </div>
 
-      <Card className="p-6 sm:p-8">
+      <Details embedded={embedded}>
         <dl className="text-sm">
           <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("address")}</dt>
           <dd className="mt-0.5 space-y-0.5 font-medium text-zinc-900 dark:text-white">
             {addressLines.length > 0 ? addressLines.map((line) => <span key={line} className="block">{line}</span>) : "—"}
           </dd>
         </dl>
-      </Card>
+      </Details>
 
       <ArchiveWarehouseDialog warehouse={archiving ? warehouse : null} onClose={() => setArchiving(false)} />
     </div>
   );
+}
+
+/** The fields block: a card on a page, plain content in the side panel. */
+function Details({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
+  return embedded ? <div>{children}</div> : <Card className="p-6 sm:p-8">{children}</Card>;
 }

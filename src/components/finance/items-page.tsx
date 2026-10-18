@@ -5,7 +5,7 @@ import { ArchiveBoxIcon, CubeIcon, PencilSquareIcon, PlusIcon } from "@heroicons
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,7 @@ export function ItemsPage() {
   const tf = useTranslations("finance.statusFilter");
   const formatMoney = useFormatMoney();
   const router = useRouter();
+  const pathname = usePathname();
   const { byId: taxRates } = useTaxRates();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
@@ -60,6 +61,10 @@ export function ItemsPage() {
         <div className="min-w-0">
           <Link
             href={`/catalog/items/${encodeURIComponent(item.id)}`}
+            // Re-opening the record that is already open would refresh the route and drop its side panel.
+            onClick={(event) => {
+              if (pathname === `/catalog/items/${encodeURIComponent(item.id)}`) event.preventDefault();
+            }}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {item.name}
@@ -166,6 +171,8 @@ export function ItemsPage() {
         list={list}
         columns={columns}
         rowKey={(item) => item.id}
+        // The row whose detail is open in the side panel.
+        rowClassName={(item) => (pathname === `/catalog/items/${encodeURIComponent(item.id)}` ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
         filtered={Boolean(q) || status !== "active" || type !== "all" || stockedOnly}
         empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
       />

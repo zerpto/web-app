@@ -14,8 +14,11 @@ import { useFormatMoney } from "@/lib/format";
 import { ArchiveItemDialog } from "./items-page";
 import { ActiveBadge } from "./status-badges";
 
-/** One item, read-only. Editing is a separate action. */
-export function ItemDetail({ itemId }: { itemId: string }) {
+/**
+ * One item, read-only. Editing is a separate action. `embedded` is the side-panel version: no
+ * back link, no card frame, and the fields stack in one column.
+ */
+export function ItemDetail({ itemId, embedded = false }: { itemId: string; embedded?: boolean }) {
   const t = useTranslations("items");
   const tc = useTranslations("common");
   const format = useFormatter();
@@ -31,7 +34,7 @@ export function ItemDetail({ itemId }: { itemId: string }) {
   if (query.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href="/catalog/items">{t("title")}</BackLink>
+        {!embedded && <BackLink href="/catalog/items">{t("title")}</BackLink>}
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Card>
@@ -46,13 +49,13 @@ export function ItemDetail({ itemId }: { itemId: string }) {
   const price = (money?: { amount: string; currency: string }) => (money ? formatMoney(money.amount, money.currency) : undefined);
 
   return (
-    <div className="space-y-6">
-      <BackLink href="/catalog/items">{t("title")}</BackLink>
+    <div className={embedded ? "space-y-4" : "space-y-6"}>
+      {!embedded && <BackLink href="/catalog/items">{t("title")}</BackLink>}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className={embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"}>
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{item.name}</h1>
+            <h1 className={embedded ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white" : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"}>{item.name}</h1>
             <ActiveBadge status={item.status} />
             <Badge>{t(item.type)}</Badge>
             {item.isStocked && <Badge tone="brand">{t("stocked")}</Badge>}
@@ -73,27 +76,27 @@ export function ItemDetail({ itemId }: { itemId: string }) {
         </div>
       </div>
 
-      <Card className="divide-y divide-zinc-200 dark:divide-white/10">
-        <Section title={t("general")}>
+      <Body embedded={embedded}>
+        <Section embedded={embedded} title={t("general")}>
           <Field label={t("unit")}>{item.unit}</Field>
-          <div className="sm:col-span-2">
+          <div className={embedded ? undefined : "sm:col-span-2"}>
             <Field label={t("descriptionLabel")}>{item.description}</Field>
           </div>
         </Section>
 
-        <Section title={t("pricing")}>
+        <Section embedded={embedded} title={t("pricing")}>
           <Field label={t("salesPrice")}>{price(item.salesPrice)}</Field>
           <Field label={t("purchasePrice")}>{price(item.purchasePrice)}</Field>
         </Section>
 
-        <Section title={t("accounting")}>
+        <Section embedded={embedded} title={t("accounting")}>
           <Field label={t("salesAccount")}>{salesAccount ? accountLabel(salesAccount) : undefined}</Field>
           <Field label={t("purchaseAccount")}>{purchaseAccount ? accountLabel(purchaseAccount) : undefined}</Field>
           <Field label={t("taxRate")}>{taxRate ? taxLabel(taxRate) : undefined}</Field>
         </Section>
 
         {item.type === "goods" && (
-          <Section title={t("inventory")}>
+          <Section embedded={embedded} title={t("inventory")}>
             <Field label={t("isStocked")}>{item.isStocked ? t("stocked") : t("notStocked")}</Field>
             <Field label={t("defaultWarehouse")}>
               {item.defaultWarehouseId ? <WarehouseName id={item.defaultWarehouseId} /> : undefined}
@@ -102,7 +105,7 @@ export function ItemDetail({ itemId }: { itemId: string }) {
         )}
 
         {item.units.length > 0 && (
-          <div className="p-6 sm:p-8">
+          <div className={embedded ? "py-4" : "p-6 sm:p-8"}>
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("units")}</h2>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full text-sm">
@@ -134,18 +137,24 @@ export function ItemDetail({ itemId }: { itemId: string }) {
             </div>
           </div>
         )}
-      </Card>
+      </Body>
 
       <ArchiveItemDialog item={archiving ? item : null} onClose={() => setArchiving(false)} />
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** The sections block: a card on a page, plain stacked content in the side panel. */
+function Body({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
+  const divide = "divide-y divide-zinc-200 dark:divide-white/10";
+  return embedded ? <div className={divide}>{children}</div> : <Card className={divide}>{children}</Card>;
+}
+
+function Section({ title, embedded, children }: { title: string; embedded: boolean; children: React.ReactNode }) {
   return (
-    <section className="p-6 sm:p-8">
+    <section className={embedded ? "py-4" : "p-6 sm:p-8"}>
       <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</h2>
-      <dl className="mt-4 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-3">{children}</dl>
+      <dl className={embedded ? "mt-3 grid gap-y-4 text-sm" : "mt-4 grid gap-x-8 gap-y-5 text-sm sm:grid-cols-3"}>{children}</dl>
     </section>
   );
 }
