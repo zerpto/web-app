@@ -62,3 +62,17 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Clicking a row (or its name) in a list goes to the read-only detail page (`/…/[id]`), not `/…/[id]/edit`.
    - Edit is a separate action: an "Edit" button on the view page and an "Edit" item in the row menu, both leading to `/…/[id]/edit`.
    - Roll this out per list as pages are reviewed; a list without a view page yet keeps linking to edit until it gets one.
+
+8. **Lists use the compact, full-bleed table.**
+   - Every list page shows its rows with `DataTable` (`components/ui/data-table.tsx`). A table that `DataTable` can't express (grouped, tree, report) wraps in `TableFrame` and takes its classes from `tableStyles` in the same file. Don't put a list table in a `Card` or copy cell padding.
+   - The table runs to the edge of the content area (`bleed`, top and bottom rules only, no ring or rounding). The first and last cell pad with `--gutter`, so their text lines up with the page title.
+   - Compact rows: `py-2` cells, 13px text, `text-xs` header. Keep row content to one line where it can; shrink avatars and badges to fit rather than adding padding.
+   - Page side padding is `--gutter` (`globals.css`), the only value to change when retuning spacing. Don't hard-code `px-4 sm:px-6 lg:px-10` on pages or tables.
+   - Tables inside a document (invoice and order lines, journal lines) stay in their `Card`; this rule is for list pages.
+
+9. **Small records open in a side panel from the list.**
+   - For records with few fields (vendors first), clicking a row opens the same detail page in a full-height panel on the right, with the URL `/…/[id]`. The list stays beside it and usable. Reloading or sharing the URL shows the normal full detail page.
+   - Built from a parallel-route slot plus an intercepting route, next to the list: `layout.tsx` renders `<SidePanelLayout panel={panel}>` (`components/ui/side-panel.tsx`); `@panel/default.tsx`, `@panel/page.tsx` and `@panel/[...catchAll]/page.tsx` return `null`; `@panel/(.)[id]/page.tsx` renders `<SidePanel closeHref fullHref>` around the detail component with `embedded`. See `purchases/vendors/` for the pattern.
+   - `/…/new` is a sibling of `[id]`, so the interceptor also matches it: the list's create button must be a plain `<a>` (full load), not `<Link>`.
+   - Edit stays a full page. Its back link, Cancel and save use `useBackTarget().go()`, which steps back in history, so the user lands on the panel (or full detail page) they came from.
+   - Other lists (customers, items, warehouses) adopt this when asked; until then they keep opening the full detail page.

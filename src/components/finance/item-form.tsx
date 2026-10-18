@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
@@ -55,7 +54,6 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
   const tv = useTranslations("validation");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
-  const router = useRouter();
   const currency = useBaseCurrency();
   const { accounts } = useAccounts();
   const { taxRates } = useTaxRates();
@@ -116,12 +114,12 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     }
     await invalidateResource(queryClient, "/v1/items");
     toast.success(t(itemId ? "saved" : "created", { name: result.data.name }));
-    router.push(back.href);
+    back.go();
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href}>{back.fromDetail ? initial.name : t("title")}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t("title")}</BackLink>
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -300,7 +298,7 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

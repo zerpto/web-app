@@ -12,8 +12,11 @@ import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
 import { ActiveBadge } from "./status-badges";
 
-/** One customer / vendor, read-only. Editing is a separate action. */
-export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string }) {
+/**
+ * One customer / vendor, read-only. Editing is a separate action. `embedded` is the side-panel
+ * version: no back link, no card frame, and the fields stack in one column.
+ */
+export function PartyDetail({ kind, partyId, embedded = false }: { kind: DocKind; partyId: string; embedded?: boolean }) {
   const noun = kind === "ar" ? "customer" : "vendor";
   const t = useTranslations("parties");
   const tc = useTranslations("common");
@@ -27,7 +30,7 @@ export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string 
   if (query.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
+        {!embedded && <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>}
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Card>
@@ -46,13 +49,13 @@ export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string 
   const archived = party.status === "archived";
 
   return (
-    <div className="space-y-6">
-      <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
+    <div className={embedded ? "space-y-4" : "space-y-6"}>
+      {!embedded && <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className={embedded ? "space-y-3" : "flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"}>
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{party.name}</h1>
+            <h1 className={embedded ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white" : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"}>{party.name}</h1>
             <ActiveBadge status={party.status} />
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{party.code}</p>
@@ -81,13 +84,13 @@ export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string 
         </div>
       </div>
 
-      <Card className="p-6 sm:p-8">
-        <dl className="grid gap-x-8 gap-y-6 text-sm sm:grid-cols-2">
+      <Details embedded={embedded}>
+        <dl className={embedded ? "grid gap-y-4 text-sm" : "grid gap-x-8 gap-y-6 text-sm sm:grid-cols-2"}>
           <Field label={t("email")}>{party.email}</Field>
           <Field label={t("phone")}>{party.phone}</Field>
           <Field label={t("taxId")}>{party.taxId}</Field>
           <Field label={t("paymentTerms")}>{t("termsDays", { days: party.paymentTermsDays ?? 0 })}</Field>
-          <div className="sm:col-span-2">
+          <div className={embedded ? undefined : "sm:col-span-2"}>
             <Field label={t("address")}>
               {addressLines.length > 0 && (
                 <span className="block space-y-0.5">
@@ -101,7 +104,7 @@ export function PartyDetail({ kind, partyId }: { kind: DocKind; partyId: string 
             </Field>
           </div>
         </dl>
-      </Card>
+      </Details>
 
       <ArchiveDialog kind={kind} party={archiving ? party : null} onClose={() => setArchiving(false)} />
     </div>
@@ -115,4 +118,9 @@ function Field({ label, children }: { label: string; children?: React.ReactNode 
       <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children || "—"}</dd>
     </div>
   );
+}
+
+/** The fields block: a card on the full page, plain content in the side panel. */
+function Details({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
+  return embedded ? <div>{children}</div> : <Card className="p-6 sm:p-8">{children}</Card>;
 }

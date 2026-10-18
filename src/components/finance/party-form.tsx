@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -58,7 +57,6 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   const tv = useTranslations("validation");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
-  const router = useRouter();
   const doc = DOCS[kind];
   const back = useBackTarget(doc.partiesHref, partyId && `${doc.partiesHref}/${encodeURIComponent(partyId)}`);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
@@ -93,12 +91,12 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
     }
     await invalidateResource(queryClient, doc.partyPath);
     toast.success(t(partyId ? "saved" : "created", { name: result.data.name }));
-    router.push(back.href);
+    back.go();
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href}>{back.fromDetail ? initial.name : t(`title.${noun}`)}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t(`title.${noun}`)}</BackLink>
       <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -142,7 +140,7 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

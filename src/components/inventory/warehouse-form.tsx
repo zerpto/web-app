@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -61,7 +60,6 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
   const tv = useTranslations("validation");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
-  const router = useRouter();
   const back = useBackTarget("/inventory/warehouses", warehouseId && `/inventory/warehouses/${encodeURIComponent(warehouseId)}`);
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
@@ -86,12 +84,12 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
     }
     await invalidateResource(queryClient, "/v1/inventory/warehouses");
     toast.success(t(warehouseId ? "saved" : "created", { name: result.data.name }));
-    router.push(back.href);
+    back.go();
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href}>{back.fromDetail ? initial.name : t("title")}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t("title")}</BackLink>
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -132,7 +130,7 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
       </div>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push(back.href)} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting}>

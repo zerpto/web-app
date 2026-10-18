@@ -5,7 +5,7 @@ import { ArchiveBoxIcon, DocumentPlusIcon, DocumentTextIcon, PencilSquareIcon, P
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   const tc = useTranslations("common");
   const tf = useTranslations("finance.statusFilter");
   const router = useRouter();
+  const pathname = usePathname();
   const doc = DOCS[kind];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
@@ -124,11 +125,14 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     },
   ];
 
+  // Vendors open their detail in a side panel by intercepting `/vendors/[id]`, and that pattern also
+  // matches `/vendors/new`. A plain anchor loads the page normally and skips the interception.
+  const CreateLink = kind === "ap" ? "a" : Link;
   const createButton = (
-    <Link href={`${doc.partiesHref}/new`} className={buttonStyles("primary")}>
+    <CreateLink href={`${doc.partiesHref}/new`} className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${noun}`)}
-    </Link>
+    </CreateLink>
   );
 
   return (
@@ -158,6 +162,8 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         list={list}
         columns={columns}
         rowKey={(party) => party.id}
+        // The row whose detail is open in the side panel.
+        rowClassName={(party) => (pathname === rowHref(party) ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
         filtered={Boolean(q) || status !== "active"}
         empty={
           <EmptyState
