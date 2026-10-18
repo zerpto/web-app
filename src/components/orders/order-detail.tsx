@@ -12,6 +12,7 @@ import {
   TruckIcon,
 } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
+import Decimal from "decimal.js";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,6 +53,14 @@ import { OrderStatusBadge } from "./status-badges";
 
 type Confirming = "cancel" | "close" | "convert" | null;
 
+/** Quantities handled so far, per line (purchase orders receive and bill, sales orders deliver and invoice). */
+type LineProgress = {
+  receivedQuantity?: string;
+  billedQuantity?: string;
+  deliveredQuantity?: string;
+  invoicedQuantity?: string;
+};
+
 /** One quotation / sales order / purchase order with the actions its status allows. */
 export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
   const t = useTranslations("orders");
@@ -85,21 +94,15 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
   }
 
   const o = query.data!;
-  const lines = o.lines as ((typeof o.lines)[number] & {
-    received_quantity?: string;
-    billed_quantity?: string;
-    delivered_quantity?: string;
-    invoiced_quantity?: string;
-  })[];
+  const lines = o.lines as ((typeof o.lines)[number] & LineProgress)[];
   const progress = kind === "purchase_order" ? "received" : kind === "sales_order" ? "delivered" : null;
   const secondary = kind === "purchase_order" ? "billed" : kind === "sales_order" ? "invoiced" : null;
-  const sum = (key: "received_quantity" | "billed_quantity" | "delivered_quantity" | "invoiced_quantity") =>
-    lines.reduce((total, line) => total + Number(line[key] ?? 0), 0);
-  const ordered = lines.reduce((total, line) => total + Number(line.quantity), 0);
-  const done = progress ? sum(`${progress}_quantity`) : 0;
-  const doneSecondary = secondary ? sum(`${secondary}_quantity`) : 0;
-  const donePercent = ordered > 0 ? Math.min(100, (done / ordered) * 100) : 0;
-  const canBill = progress ? done - doneSecondary > 0 : false;
+  const sum = (key: keyof LineProgress) => lines.reduce((total, line) => total.plus(line[key] ?? 0), new Decimal(0));
+  const ordered = lines.reduce((total, line) => total.plus(line.quantity), new Decimal(0));
+  const done = progress ? sum(`${progress}Quantity`) : new Decimal(0);
+  const doneSecondary = secondary ? sum(`${secondary}Quantity`) : new Decimal(0);
+  const donePercent = ordered.gt(0) ? Decimal.min(100, done.div(ordered).times(100)).toNumber() : 0;
+  const canBill = progress ? done.minus(doneSecondary).gt(0) : false;
   const expired = kind === "quotation" && "validUntil" in o && o.validUntil && dayKey(o.validUntil) < today() && o.status !== "converted";
 
   async function refresh() {
@@ -222,13 +225,15 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
                   {t("createBill")}
                 </Button>
               )}
-              {(status === "approved" || status === "partially_received" || status === "received") && (
+              {/* Closing is for orders that were approved but won't be completed. */}
+              {(status === "approved" || status === "partially_received") && (
                 <Button variant="secondary" onClick={() => setConfirming("close")}>
                   <LockClosedIcon aria-hidden="true" className="size-5" />
                   {t("close")}
                 </Button>
               )}
-              {(status === "draft" || status === "approved") && (
+              {/* Cancelling is only possible before any goods are received. */}
+              {(status === "draft" || status === "pending_approval" || status === "approved") && (
                 <Button variant="secondary" onClick={() => setConfirming("cancel")}>
                   <NoSymbolIcon aria-hidden="true" className="size-5" />
                   {t("cancel")}
@@ -273,11 +278,11 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
         <Card className="p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="font-medium text-zinc-900 dark:text-white">
-              {t(`progress.${progress}`, { done: format.number(done), total: format.number(ordered) })}
+              {t(`progress.${progress}`, { done: format.number(done.toNumber()), total: format.number(ordered.toNumber()) })}
             </span>
             {secondary && (
               <span className="text-zinc-500 dark:text-zinc-400">
-                {t(`progress.${secondary}`, { done: format.number(doneSecondary), total: format.number(done) })}
+                {t(`progress.${secondary}`, { done: format.number(doneSecondary.toNumber()), total: format.number(done.toNumber()) })}
               </span>
             )}
           </div>
@@ -341,12 +346,12 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
                     <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
                     {progress && showProgress && (
                       <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
-                        {format.number(Number(line[`${progress}_quantity`] ?? 0))}
+                        {format.number(Number(line[`${progress}Quantity`] ?? 0))}
                       </td>
                     )}
                     {secondary && showProgress && (
                       <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
-                        {format.number(Number(line[`${secondary}_quantity`] ?? 0))}
+                        {format.number(Number(line[`${secondary}Quantity`] ?? 0))}
                       </td>
                     )}
                     <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
@@ -385,6 +390,18 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
               <dt>{t("total")}</dt>
               <dd className="tabular-nums">{formatMoney(o.total, o.currency)}</dd>
             </div>
+            {"downPaymentPaid" in o && o.downPaymentPaid && !new Decimal(o.downPaymentPaid).isZero() && (
+              <>
+                <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                  <dt>{t("downPaymentPaid")}</dt>
+                  <dd className="tabular-nums">{formatMoney(o.downPaymentPaid, o.currency)}</dd>
+                </div>
+                <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                  <dt>{t("downPaymentBalance")}</dt>
+                  <dd className="tabular-nums">{formatMoney(o.downPaymentBalance ?? "0", o.currency)}</dd>
+                </div>
+              </>
+            )}
           </dl>
         </div>
       </Card>

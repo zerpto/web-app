@@ -29,7 +29,7 @@ import {
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useBaseCurrency } from "@/lib/finance";
 import { useCurrencies } from "@/lib/currencies";
-import { today, toDateInput } from "@/lib/format";
+import { optDate, today, toDateInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   type AnyOrder,
@@ -157,7 +157,7 @@ function OrderFormBody({
             ? await updateSalesOrder(orderId, salesOrderBody(values))
             : await createSalesOrder(salesOrderBody(values), idempotencyKey)
           : orderId
-            ? await updatePurchaseOrder(orderId, purchaseOrderBody(values))
+            ? await updatePurchaseOrder(orderId, { ...purchaseOrderBody(values), expectedDate: optDate(values.secondDate) ?? null })
             : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
