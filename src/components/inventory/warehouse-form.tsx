@@ -5,8 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ import {
 /** Create (no id) or edit a warehouse on its own page. */
 export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   const t = useTranslations("warehouses");
-  const existing = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId ?? "" }, (request) => sdk.inventory.getWarehouse(request), { enabled: Boolean(warehouseId) });
+  const existing = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId ?? "" }, (request) => sdk.warehouses.getWarehouse(request), { enabled: Boolean(warehouseId) });
 
   if (warehouseId && existing.isPending) {
     return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
@@ -65,15 +66,16 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
   const schema = useMemo(() => createWarehouseSchema(tv), [tv]);
   const {
     register,
+    control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<WarehouseValues>({ resolver: zodResolver(schema), defaultValues: initial });
 
   async function onSubmit(values: WarehouseValues) {
     setFormError(null);
     const result = warehouseId
-      ? await updateWarehouse(warehouseId, warehouseToUpdate(values))
+      ? await updateWarehouse(warehouseId, warehouseToUpdate(values, dirtyFields))
       : await createWarehouse(warehouseToBody(values), key);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
@@ -107,13 +109,23 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
         </SettingsSection>
 
         <SettingsSection title={t("address")} description={t("addressBody")}>
-          <TextField label={t("line1")} {...register("line1")} />
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <TextField label={t("city")} {...register("city")} />
-            <TextField label={t("province")} {...register("province")} />
-            <TextField label={t("postalCode")} {...register("postalCode")} />
-            <TextField label={t("country")} hint={t("countryHint")} maxLength={2} error={errors.country?.message} {...register("country")} />
-          </div>
+          <Controller
+            name="address"
+            control={control}
+            render={({ field }) => (
+              <AddressFields
+                value={field.value}
+                onChange={field.onChange}
+                errors={{
+                  country: errors.address?.country?.message,
+                  province: errors.address?.province?.message,
+                  district: errors.address?.district?.message,
+                  subDistrict: errors.address?.subDistrict?.message,
+                  village: errors.address?.village?.message,
+                }}
+              />
+            )}
+          />
         </SettingsSection>
       </div>
 

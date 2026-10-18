@@ -1,9 +1,11 @@
-import type { Address, StockAdjustmentInput, StockTransferInput, Warehouse, WarehouseInput, WarehouseUpdate } from "@zerpto/sdk";
+import type { StockAdjustmentInput, StockTransferInput, Warehouse, WarehouseInput, WarehouseUpdate } from "@zerpto/sdk";
+import { addressFromApi, addressToBody, emptyAddress } from "@/lib/address";
 import { toDate } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import type { ValidationT } from "./auth";
 import { decimalText } from "./finance";
+import { createAddressSchema } from "./platform";
 
 const text = z.string().trim();
 
@@ -22,46 +24,27 @@ export function createWarehouseSchema(t: ValidationT) {
   return z.object({
     code: text.min(1, t("codeRequired")),
     name: text.min(1, t("nameRequiredShort")),
-    line1: text,
-    city: text,
-    province: text,
-    postalCode: text,
-    country: text.regex(/^([A-Za-z]{2})?$/, t("countryInvalid")),
+    address: createAddressSchema(t),
   });
 }
 export type WarehouseValues = z.infer<ReturnType<typeof createWarehouseSchema>>;
 
-export const emptyWarehouse: WarehouseValues = { code: "", name: "", line1: "", city: "", province: "", postalCode: "", country: "" };
+export const emptyWarehouse: WarehouseValues = { code: "", name: "", address: emptyAddress };
 
 export function warehouseToValues(warehouse: Warehouse): WarehouseValues {
-  return {
-    code: warehouse.code,
-    name: warehouse.name,
-    line1: warehouse.address?.line1 ?? "",
-    city: warehouse.address?.district ?? "",
-    province: warehouse.address?.province ?? "",
-    postalCode: warehouse.address?.postalCode ?? "",
-    country: warehouse.address?.country ?? "",
-  };
-}
-
-function warehouseAddress(v: WarehouseValues): Address | undefined {
-  const address = {
-    line1: v.line1 || undefined,
-    district: v.city || undefined,
-    province: v.province || undefined,
-    postalCode: v.postalCode || undefined,
-    country: v.country ? v.country.toUpperCase() : undefined,
-  };
-  return Object.values(address).some(Boolean) ? address : undefined;
+  return { code: warehouse.code, name: warehouse.name, address: addressFromApi(warehouse.address) };
 }
 
 export function warehouseToBody(v: WarehouseValues): WarehouseInput {
-  return { code: v.code, name: v.name, address: warehouseAddress(v) };
+  return { code: v.code, name: v.name, address: addressToBody(v.address) };
 }
 
-export function warehouseToUpdate(v: WarehouseValues): WarehouseUpdate {
-  return { name: v.name, address: warehouseAddress(v) };
+/** Only the sections the user changed (`dirty` is react-hook-form's `dirtyFields`). */
+export function warehouseToUpdate(v: WarehouseValues, dirty: Partial<Record<keyof WarehouseValues, unknown>>): WarehouseUpdate {
+  return {
+    ...(dirty.name ? { name: v.name } : {}),
+    ...(dirty.address ? { address: addressToBody(v.address) } : {}),
+  };
 }
 
 // ---- Stock adjustments ----

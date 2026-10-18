@@ -31,6 +31,7 @@ import {
   TenantApi,
   TenantsApi,
   UsersApi,
+  WarehousesApi,
   WebhooksApi,
   type Middleware,
 } from "@zerpto/sdk";
@@ -193,6 +194,7 @@ export const sdk = {
   purchasing: new PurchasingApi(configuration),
   sales: new SalesApi(configuration),
   inventory: new InventoryApi(configuration),
+  warehouses: new WarehousesApi(configuration),
   approvals: new ApprovalsApi(configuration),
   tax: new TaxApi(configuration),
   assets: new FixedAssetsApi(configuration),

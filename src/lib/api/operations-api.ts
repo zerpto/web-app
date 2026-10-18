@@ -121,17 +121,17 @@ export function postGoodsReceipt(id: string, key: string) {
 
 /** POST /v1/inventory/warehouses */
 export function createWarehouse(body: WarehouseInput, key: string) {
-  return callApi(() => sdk.inventory.createWarehouse({ idempotencyKey: key, warehouseInput: body }));
+  return callApi(() => sdk.warehouses.createWarehouse({ idempotencyKey: key, warehouseInput: body }));
 }
 
 /** PATCH /v1/inventory/warehouses/{id} */
 export function updateWarehouse(id: string, body: WarehouseUpdate) {
-  return callApi(() => sdk.inventory.updateWarehouse({ id, warehouseUpdate: body }));
+  return callApi(() => sdk.warehouses.updateWarehouse({ id, warehouseUpdate: body }));
 }
 
 /** DELETE /v1/inventory/warehouses/{id} (archives; refused while stock remains). */
 export function archiveWarehouse(id: string) {
-  return callApi(() => sdk.inventory.archiveWarehouse({ id }));
+  return callApi(() => sdk.warehouses.archiveWarehouse({ id }));
 }
 
 /** POST /v1/inventory/adjustments */

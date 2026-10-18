@@ -36,7 +36,7 @@ export const LISTS = {
   "/v1/sales/quotations": sdk.sales.listQuotations.bind(sdk.sales),
   "/v1/sales/orders": sdk.sales.listSalesOrders.bind(sdk.sales),
   "/v1/sales/deliveries": sdk.sales.listDeliveries.bind(sdk.sales),
-  "/v1/inventory/warehouses": sdk.inventory.listWarehouses.bind(sdk.inventory),
+  "/v1/inventory/warehouses": sdk.warehouses.listWarehouses.bind(sdk.warehouses),
   "/v1/inventory/stock": sdk.inventory.listStock.bind(sdk.inventory),
   "/v1/inventory/movements": sdk.inventory.listStockMovements.bind(sdk.inventory),
   "/v1/inventory/adjustments": sdk.inventory.listStockAdjustments.bind(sdk.inventory),
