@@ -314,6 +314,8 @@
       "nothing_to_bill": "Belum ada yang diterima yang perlu ditagih.",
       "nothing_to_invoice": "Belum ada yang dikirim yang perlu difakturkan.",
       "insufficient_stock": "Stok tidak cukup.",
+      "order_not_receivable": "Pesanan pembelian ini belum disetujui, atau sudah diterima seluruhnya.",
+      "unknown_po_line": "Salah satu baris tidak ada di pesanan pembelian ini.",
       "over_receipt": "Tidak bisa menerima lebih dari yang dipesan.",
       "over_delivery": "Tidak bisa mengirim lebih dari yang dipesan.",
       "has_receipts": "Barang sudah diterima. Tutup pesanan sebagai gantinya.",
@@ -1842,8 +1844,16 @@
     }
   },
   "fulfilment": {
+    "billing": {
+      "unbilled": "Belum ditagih",
+      "billed": "Sudah ditagih"
+    },
+    "billingStatus": "Penagihan",
+    "vendor": "Vendor",
+    "returned": "Dikembalikan",
+    "viewBill": "Lihat tagihan",
     "postedToast": {
-      "receipt": "{number} diposting. Stok diperbarui.",
+      "receipt": "{number} dikonfirmasi. Stok diperbarui.",
       "delivery": "{number} diposting. Stok diperbarui."
     },
     "dialogBody": {
@@ -1859,12 +1869,12 @@
     "item": "Barang",
     "quantity": "Jumlah",
     "draftNote": {
-      "receipt": "Penerimaan ini masih draf. Memostingnya menambah barang ke stok dan mencatat akrual di buku besar.",
+      "receipt": "Penerimaan ini masih draf. Mengonfirmasinya menambah barang ke stok dan mencatat akrual di buku besar.",
       "delivery": "Pengiriman ini masih draf. Memostingnya mengeluarkan barang dari stok dan mencatat harga pokok penjualan."
     },
     "viewJournal": "Lihat jurnal",
     "post": {
-      "receipt": "Posting penerimaan",
+      "receipt": "Konfirmasi penerimaan",
       "delivery": "Posting pengiriman"
     },
     "sectionTitle": {
@@ -1889,7 +1899,7 @@
       "delivery": "Pengiriman"
     },
     "description": {
-      "receipt": "Barang yang tiba untuk pesanan pembelian. Posting penerimaan untuk menambahnya ke stok.",
+      "receipt": "Barang yang tiba untuk pesanan pembelian. Konfirmasi penerimaan untuk menambahnya ke stok.",
       "delivery": "Barang yang keluar untuk pesanan penjualan. Posting pengiriman untuk mengeluarkannya dari stok."
     },
     "draft": "Draf",

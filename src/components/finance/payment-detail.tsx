@@ -19,7 +19,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const doc = DOCS[kind];
   const { byId: accounts } = useAccounts();
   const ar = useApiQuery("/v1/ar/payments/{id}", { id }, (request) => sdk.receivable.getArPayment(request), { enabled: kind === "ar" });
-  const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.payable.getApPayment(request), { enabled: kind === "ap" });
+  const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.apPayments.getApPayment(request), { enabled: kind === "ap" });
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
   const party = useParty(kind, payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined);

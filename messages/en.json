@@ -314,6 +314,8 @@
       "nothing_to_bill": "Nothing has been received that still needs billing.",
       "nothing_to_invoice": "Nothing has been delivered that still needs invoicing.",
       "insufficient_stock": "Not enough stock for this.",
+      "order_not_receivable": "This purchase order is not approved yet, or is already fully received.",
+      "unknown_po_line": "One of the lines is not on this purchase order.",
       "over_receipt": "You can't receive more than was ordered.",
       "over_delivery": "You can't deliver more than was ordered.",
       "has_receipts": "Goods have already been received. Close the order instead.",
@@ -1842,8 +1844,16 @@
     }
   },
   "fulfilment": {
+    "billing": {
+      "unbilled": "Unbilled",
+      "billed": "Billed"
+    },
+    "billingStatus": "Billing",
+    "vendor": "Vendor",
+    "returned": "Returned",
+    "viewBill": "View bill",
     "postedToast": {
-      "receipt": "{number} posted. Stock updated.",
+      "receipt": "{number} confirmed. Stock updated.",
       "delivery": "{number} posted. Stock updated."
     },
     "dialogBody": {
@@ -1859,12 +1869,12 @@
     "item": "Item",
     "quantity": "Quantity",
     "draftNote": {
-      "receipt": "This receipt is a draft. Posting it adds the goods to stock and records the accrual in the ledger.",
+      "receipt": "This receipt is a draft. Confirming it adds the goods to stock and records the accrual in the ledger.",
       "delivery": "This delivery is a draft. Posting it takes the goods out of stock and records the cost of goods sold."
     },
     "viewJournal": "View journal entry",
     "post": {
-      "receipt": "Post receipt",
+      "receipt": "Confirm receipt",
       "delivery": "Post delivery"
     },
     "sectionTitle": {
@@ -1889,7 +1899,7 @@
       "delivery": "Deliveries"
     },
     "description": {
-      "receipt": "Goods arriving against purchase orders. Post a receipt to add them to stock.",
+      "receipt": "Goods arriving against purchase orders. Confirm a receipt to add them to stock.",
       "delivery": "Goods leaving against sales orders. Post a delivery to take them out of stock."
     },
     "draft": "Draft",

@@ -101,19 +101,19 @@ export function closePurchaseOrder(id: string, key: string) {
 /** POST /v1/purchasing/orders/{id}/bill. Creates a draft AP bill (three-way match). */
 export function createBillFromPurchaseOrder(id: string, body: BillFromPurchaseOrderInput, key: string) {
   return callApi(() =>
-    sdk.purchasing.createBillFromPurchaseOrder({ id, idempotencyKey: key, billFromPurchaseOrderInput: body }),
+    sdk.purchaseBills.createBillFromPurchaseOrder({ id, idempotencyKey: key, billFromPurchaseOrderInput: body }),
   );
 }
 
 /** POST /v1/purchasing/receipts */
 export function createGoodsReceipt(body: GoodsReceiptInput, key: string) {
-  return callApi(() => sdk.purchasing.createGoodsReceipt({ idempotencyKey: key, goodsReceiptInput: body }));
+  return callApi(() => sdk.goodsReceipts.createGoodsReceipt({ idempotencyKey: key, goodsReceiptInput: body }));
 }
 
-/** POST /v1/purchasing/receipts/{id}/post. Moves stock in and posts the GRNI accrual. */
+/** POST /v1/purchasing/receipts/{id}/confirm. Moves stock in and posts the GRNI accrual. */
 export function postGoodsReceipt(id: string, key: string) {
   return callApi(() =>
-    sdk.purchasing.postGoodsReceipt({ id, idempotencyKey: key }),
+    sdk.goodsReceipts.postGoodsReceipt({ id, idempotencyKey: key }),
   );
 }
 

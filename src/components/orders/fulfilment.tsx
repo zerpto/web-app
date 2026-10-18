@@ -23,9 +23,14 @@ import {
   fulfilOrderId,
 } from "@/lib/fulfilment";
 import { useFormatDay } from "@/lib/format";
+import type { GoodsReceipt } from "@zerpto/sdk";
 import { ORDERS, useOrder } from "@/lib/orders";
 import { useDocActions } from "@/lib/use-doc-actions";
-import { PostStatusBadge } from "./status-badges";
+import { PartyName } from "@/components/finance/lookups";
+import { BillingBadge, PostStatusBadge } from "./status-badges";
+
+/** Goods receipts carry vendor, billing and returned quantities that deliveries do not. */
+const isReceipt = (doc: FulfilmentDoc): doc is GoodsReceipt => "billingStatus" in doc;
 
 function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) {
   const config = FULFIL[kind];
@@ -101,6 +106,30 @@ export function FulfilmentDialog({
               <PostStatusBadge status={doc.status} />
             </dd>
           </div>
+          {isReceipt(doc) && doc.vendorId && (
+            <div>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("vendor")}</dt>
+              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
+                <PartyName kind="ap" id={doc.vendorId} />
+              </dd>
+            </div>
+          )}
+          {isReceipt(doc) && doc.status === "posted" && (
+            <div>
+              <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("billingStatus")}</dt>
+              <dd className="mt-0.5 flex items-center gap-2">
+                <BillingBadge status={doc.billingStatus} />
+                {doc.billId && (
+                  <Link
+                    href={`/purchases/bills/${encodeURIComponent(doc.billId)}`}
+                    className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+                  >
+                    {t("viewBill")}
+                  </Link>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
 
         <div className="overflow-hidden rounded-xl ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
@@ -109,6 +138,7 @@ export function FulfilmentDialog({
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-medium">{t("item")}</th>
                 <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("quantity")}</th>
+                {isReceipt(doc) && <th scope="col" className="px-4 py-2.5 text-right font-medium">{t("returned")}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -116,6 +146,11 @@ export function FulfilmentDialog({
                 <tr key={line.id}>
                   <td className="px-4 py-2.5 text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></td>
                   <td className="px-4 py-2.5 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
+                  {isReceipt(doc) && (
+                    <td className="px-4 py-2.5 text-right text-zinc-700 tabular-nums dark:text-zinc-300">
+                      {format.number(Number("returnedQuantity" in line ? (line.returnedQuantity ?? 0) : 0))}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -226,6 +261,16 @@ export function FulfilmentPage({ kind, initialOrder = "" }: { kind: FulfilmentKi
       ),
     },
     { id: "order", header: t(`order.${kind}`), hideBelow: "sm", cell: (doc) => <OrderNumber kind={kind} id={fulfilOrderId(doc)} /> },
+    ...(kind === "receipt"
+      ? [
+          {
+            id: "vendor",
+            header: t("vendor"),
+            hideBelow: "lg" as const,
+            cell: (doc: FulfilmentDoc) => (isReceipt(doc) && doc.vendorId ? <PartyName kind="ap" id={doc.vendorId} /> : "—"),
+          },
+        ]
+      : []),
     { id: "date", header: t("date"), hideBelow: "md", cell: (doc) => formatDay(fulfilDate(doc)) },
     { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (doc) => <WarehouseName id={doc.warehouseId} /> },
     {
@@ -236,6 +281,17 @@ export function FulfilmentPage({ kind, initialOrder = "" }: { kind: FulfilmentKi
       cell: (doc) => format.number(doc.lines.reduce((sum, line) => sum + Number(line.quantity), 0)),
     },
     { id: "status", header: t("status"), cell: (doc) => <PostStatusBadge status={doc.status} /> },
+    ...(kind === "receipt"
+      ? [
+          {
+            id: "billing",
+            header: t("billingStatus"),
+            hideBelow: "md" as const,
+            cell: (doc: FulfilmentDoc) =>
+              isReceipt(doc) && doc.status === "posted" ? <BillingBadge status={doc.billingStatus} /> : "—",
+          },
+        ]
+      : []),
     {
       id: "actions",
       header: tc("actions"),

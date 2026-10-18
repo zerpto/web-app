@@ -32,3 +32,9 @@ export function PostStatusBadge({ status }: { status: "draft" | "posted" }) {
   const t = useTranslations("orders.status");
   return <Badge tone={status === "posted" ? "success" : "neutral"}>{t(status === "posted" ? "posted" : "draft")}</Badge>;
 }
+
+/** Whether a goods receipt has been billed (vendor invoice recorded against it). */
+export function BillingBadge({ status }: { status: "unbilled" | "billed" }) {
+  const t = useTranslations("fulfilment.billing");
+  return <Badge tone={status === "billed" ? "success" : "warning"}>{t(status)}</Badge>;
+}
