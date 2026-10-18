@@ -5,8 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { createPartySchema, emptyParty, partyToBody, partyToValues, type PartyValues } from "@/lib/validations/finance";
+import { createPartySchema, emptyParty, partyToBody, partyToUpdate, partyToValues, type PartyValues } from "@/lib/validations/finance";
 import { useParty } from "./lookups";
 
 /** Create (no id) or edit a customer / vendor on its own page. */
@@ -63,17 +64,17 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   const schema = useMemo(() => createPartySchema(tv), [tv]);
   const {
     register,
+    control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, dirtyFields },
   } = useForm<PartyValues>({ resolver: zodResolver(schema), defaultValues: initial });
 
   async function onSubmit(values: PartyValues) {
     setFormError(null);
-    const body = partyToBody(values);
     const result = partyId
-      ? await (kind === "ar" ? updateCustomer : updateVendor)(partyId, body)
-      : await (kind === "ar" ? createCustomer : createVendor)(body, idempotencyKey);
+      ? await (kind === "ar" ? updateCustomer : updateVendor)(partyId, partyToUpdate(values, dirtyFields))
+      : await (kind === "ar" ? createCustomer : createVendor)(partyToBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
@@ -118,18 +119,23 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
         </SettingsSection>
 
         <SettingsSection title={t("address")} description={t(`addressBody.${noun}`)}>
-          <TextField label={t("line1")} autoComplete="off" {...register("line1")} />
-          <TextField label={t("line2")} autoComplete="off" {...register("line2")} />
-          <div className="grid gap-3 sm:grid-cols-4">
-            <div className="sm:col-span-2">
-              <TextField label={t("city")} autoComplete="off" {...register("city")} />
-            </div>
-            <TextField label={t("province")} autoComplete="off" {...register("province")} />
-            <TextField label={t("postalCode")} autoComplete="off" {...register("postalCode")} />
-          </div>
-          <div className="sm:w-1/4">
-            <TextField label={t("country")} maxLength={2} error={errors.country?.message} {...register("country")} />
-          </div>
+          <Controller
+            name="address"
+            control={control}
+            render={({ field }) => (
+              <AddressFields
+                value={field.value}
+                onChange={field.onChange}
+                errors={{
+                  country: errors.address?.country?.message,
+                  province: errors.address?.province?.message,
+                  district: errors.address?.district?.message,
+                  subDistrict: errors.address?.subDistrict?.message,
+                  village: errors.address?.village?.message,
+                }}
+              />
+            )}
+          />
         </SettingsSection>
       </div>
 

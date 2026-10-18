@@ -1,9 +1,10 @@
-import type { ApInvoice, ApInvoiceInput, ArInvoice, ArInvoiceInput, BusinessPartner, CustomerInput, InvoiceLine, InvoiceLineInput, Item, ItemInput, ItemUpdate, JournalEntryInput, PurchaseOrderInput, QuotationInput, SalesOrderInput, TaxRateInput } from "@zerpto/sdk";
+import type { ApInvoice, ApInvoiceInput, ArInvoice, ArInvoiceInput, BusinessPartner, CustomerInput, CustomerUpdate, InvoiceLine, InvoiceLineInput, Item, ItemInput, ItemUpdate, JournalEntryInput, PurchaseOrderInput, QuotationInput, SalesOrderInput, TaxRateInput } from "@zerpto/sdk";
 import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import type { ValidationT } from "./auth";
-import { normalizeTaxId } from "./platform";
+import { addressFromApi, addressToBody, emptyAddress } from "@/lib/address";
+import { createAddressSchema, normalizeTaxId } from "./platform";
 
 const text = z.string().trim();
 
@@ -29,19 +30,14 @@ export function createPartySchema(t: ValidationT) {
       return digits.length === 0 || digits.length === 15 || digits.length === 16;
     }, t("taxIdInvalid")),
     paymentTermsDays: text.regex(/^\d{0,4}$/, t("termsInvalid")),
-    line1: text,
-    line2: text,
-    city: text,
-    province: text,
-    postalCode: text,
-    country: text.regex(/^([A-Za-z]{2})?$/, t("countryInvalid")),
+    address: createAddressSchema(t),
   });
 }
 export type PartyValues = z.infer<ReturnType<typeof createPartySchema>>;
 
 export const emptyParty: PartyValues = {
-  code: "", name: "", email: "", phone: "", taxId: "", paymentTermsDays: "",
-  line1: "", line2: "", city: "", province: "", postalCode: "", country: "ID",
+  // The API's default payment terms are 30 days.
+  code: "", name: "", email: "", phone: "", taxId: "", paymentTermsDays: "30", address: emptyAddress,
 };
 
 type Party = BusinessPartner;
@@ -54,35 +50,38 @@ export function partyToValues(party: Party): PartyValues {
     phone: party.phone ?? "",
     taxId: party.taxId ?? "",
     paymentTermsDays: party.paymentTermsDays?.toString() ?? "",
-    line1: party.address?.line1 ?? "",
-    line2: party.address?.line2 ?? "",
-    city: party.address?.district ?? "",
-    province: party.address?.province ?? "",
-    postalCode: party.address?.postalCode ?? "",
-    country: party.address?.country ?? "",
+    address: addressFromApi(party.address),
   };
 }
 
 /** Shared by `CustomerInput` and `VendorInput` (identical shapes). */
 export function partyToBody(v: PartyValues): CustomerInput {
-  const address = {
-    line1: v.line1 || undefined,
-    line2: v.line2 || null,
-    district: v.city || undefined,
-    province: v.province || undefined,
-    postalCode: v.postalCode || undefined,
-    country: v.country ? v.country.toUpperCase() : undefined,
-  };
-  const hasAddress = Object.values(address).some((value) => value);
   return {
     code: v.code,
     name: v.name,
     email: v.email || null,
     phone: v.phone || null,
     taxId: normalizeTaxId(v.taxId) || null,
-    paymentTermsDays: Number(v.paymentTermsDays || 0),
-    address: hasAddress ? address : undefined,
+    // Left empty, the API applies its default (30 days).
+    paymentTermsDays: v.paymentTermsDays === "" ? undefined : Number(v.paymentTermsDays),
+    address: addressToBody(v.address),
   };
+}
+
+/**
+ * Only the fields the user changed (`dirty` is react-hook-form's `dirtyFields`). An address is
+ * sent whole, because it replaces the old one.
+ */
+export function partyToUpdate(v: PartyValues, dirty: Partial<Record<keyof PartyValues, unknown>>): CustomerUpdate {
+  const body: CustomerUpdate = {};
+  if (dirty.code) body.code = v.code;
+  if (dirty.name) body.name = v.name;
+  if (dirty.email) body.email = v.email || null;
+  if (dirty.phone) body.phone = v.phone || null;
+  if (dirty.taxId) body.taxId = normalizeTaxId(v.taxId) || null;
+  if (dirty.paymentTermsDays && v.paymentTermsDays !== "") body.paymentTermsDays = Number(v.paymentTermsDays);
+  if (dirty.address) body.address = addressToBody(v.address);
+  return body;
 }
 
 // ---- Items ----
