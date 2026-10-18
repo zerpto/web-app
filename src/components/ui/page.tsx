@@ -3,6 +3,7 @@
 import { ExclamationTriangleIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import { useNavIcon } from "@/components/app/use-nav-icon";
 import { Button } from "./button";
 
 /**
@@ -25,21 +26,29 @@ export function PageContainer({
   );
 }
 
-/** Title row for app pages. */
+/**
+ * Title row for app pages. The title carries the page's left-menu icon (found from the URL, see
+ * `useNavIcon`); pass `icon` to override it, or `icon={null}` for none.
+ */
 export function PageHeader({
   title,
   description,
   actions,
+  icon,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | null;
 }) {
+  const navIcon = useNavIcon();
+  const shown = icon === undefined ? navIcon : icon ? { icon } : undefined;
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-          {title}
+      <div className="min-w-0">
+        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+          {shown && <shown.icon aria-hidden="true" className="size-6 shrink-0 text-brand-600 dark:text-brand-400" />}
+          <span className="min-w-0">{title}</span>
         </h1>
         {description && (
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>

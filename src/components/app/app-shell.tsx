@@ -12,33 +12,6 @@ import { ChevronDownIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid"
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/20/solid";
 import {
   Bars3Icon,
-  BanknotesIcon,
-  BookOpenIcon,
-  BuildingStorefrontIcon,
-  CalendarDaysIcon,
-  AdjustmentsHorizontalIcon,
-  ArchiveBoxIcon,
-  ArrowTrendingDownIcon,
-  DocumentCheckIcon,
-  Squares2X2Icon,
-  ArrowPathRoundedSquareIcon,
-  ArrowsRightLeftIcon,
-  BuildingLibraryIcon,
-  CheckBadgeIcon,
-  ChartBarIcon,
-  ClipboardDocumentCheckIcon,
-  ClipboardDocumentListIcon,
-  CubeIcon,
-  CubeTransparentIcon,
-  DocumentTextIcon,
-  HomeIcon,
-  HomeModernIcon,
-  InboxArrowDownIcon,
-  QueueListIcon,
-  ReceiptPercentIcon,
-  ReceiptRefundIcon,
-  TruckIcon,
-  UsersIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -55,89 +28,9 @@ import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
+import { groups, type NavGroup, type NavItem, reportsNav, topNav } from "./nav-config";
 import { settingsNav } from "./settings-nav";
 import { WorkspaceBrand, WorkspaceSwitcher } from "./workspace-switcher";
-
-type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
-type NavItem = { href: string; label: string; icon: Icon; badge?: "approvals" };
-type NavGroup = {
-  id: "sales" | "purchases" | "inventory" | "accounting" | "taxAssets" | "catalog";
-  items: NavItem[];
-  /** Placed above the Reports link (the day-to-day groups); the rest go below it. */
-  daily?: boolean;
-};
-
-const topNav: NavItem[] = [
-  { href: "/dashboard", label: "dashboard", icon: HomeIcon },
-  { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon, badge: "approvals" },
-];
-const reportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
-
-/** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
-const groups: NavGroup[] = [
-  {
-    id: "sales",
-    daily: true,
-    items: [
-      { href: "/sales/quotations", label: "nav.quotations", icon: ClipboardDocumentListIcon },
-      { href: "/sales/orders", label: "nav.salesOrders", icon: ClipboardDocumentCheckIcon },
-      { href: "/sales/deliveries", label: "nav.deliveries", icon: TruckIcon },
-      { href: "/sales/invoices", label: "nav.invoices", icon: DocumentTextIcon },
-      { href: "/sales/payments", label: "nav.customerPayments", icon: BanknotesIcon },
-      { href: "/sales/customers", label: "nav.customers", icon: UsersIcon },
-    ],
-  },
-  {
-    id: "purchases",
-    daily: true,
-    items: [
-      { href: "/purchases/orders", label: "nav.purchaseOrders", icon: ClipboardDocumentCheckIcon },
-      { href: "/purchases/receipts", label: "nav.receipts", icon: InboxArrowDownIcon },
-      { href: "/purchases/bills", label: "nav.bills", icon: ReceiptRefundIcon },
-      { href: "/purchases/payments", label: "nav.vendorPayments", icon: BanknotesIcon },
-      { href: "/purchases/vendors", label: "nav.vendors", icon: BuildingStorefrontIcon },
-    ],
-  },
-  {
-    id: "inventory",
-    daily: true,
-    items: [
-      { href: "/inventory/stock", label: "nav.stock", icon: CubeTransparentIcon },
-      { href: "/inventory/movements", label: "nav.movements", icon: ArrowsRightLeftIcon },
-      { href: "/inventory/adjustments", label: "nav.adjustments", icon: AdjustmentsHorizontalIcon },
-      { href: "/inventory/transfers", label: "nav.transfers", icon: ArrowPathRoundedSquareIcon },
-      { href: "/inventory/warehouses", label: "nav.warehouses", icon: HomeModernIcon },
-    ],
-  },
-  {
-    id: "accounting",
-    daily: true,
-    items: [
-      { href: "/accounting/bank", label: "nav.bank", icon: BuildingLibraryIcon },
-      { href: "/accounting/journal", label: "nav.journal", icon: QueueListIcon },
-      { href: "/accounting/accounts", label: "nav.accounts", icon: BookOpenIcon },
-      { href: "/accounting/periods", label: "nav.periods", icon: CalendarDaysIcon },
-    ],
-  },
-  {
-    id: "taxAssets",
-    daily: true,
-    items: [
-      { href: "/accounting/tax-invoices", label: "nav.taxInvoices", icon: DocumentCheckIcon },
-      { href: "/accounting/withholdings", label: "nav.withholdings", icon: ReceiptPercentIcon },
-      { href: "/accounting/assets", label: "nav.fixedAssets", icon: ArchiveBoxIcon },
-      { href: "/accounting/depreciation", label: "nav.depreciation", icon: ArrowTrendingDownIcon },
-    ],
-  },
-  {
-    id: "catalog",
-    items: [
-      { href: "/catalog/items", label: "nav.items", icon: CubeIcon },
-      { href: "/catalog/tax-rates", label: "nav.taxRates", icon: ReceiptPercentIcon },
-      { href: "/catalog/asset-categories", label: "nav.assetCategories", icon: Squares2X2Icon },
-    ],
-  },
-];
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
 export function AppShell({ children }: { children: React.ReactNode }) {

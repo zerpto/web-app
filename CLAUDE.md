@@ -76,3 +76,7 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - The panel is resizable by dragging its left edge (min 22rem, max half the window up to 80rem, default 28rem; double-click resets, arrow keys/Home/End work on the handle). The width is remembered in the browser and drives both the panel and the list's right padding through the `--side-panel-w` CSS variable in `globals.css`; use that variable, never a fixed width, for anything that sits beside the panel.
    - Edit stays a full page. Its back link, Cancel and save use `useBackTarget().go()`, which steps back in history, so the user lands on the list with the panel they came from.
    - Other lists (customers so far) adopt this when asked; until then they keep opening the full detail page. A detail component used in the panel takes an `embedded` prop (no back link, no card frame, one column), and the list highlights the open row and ignores a click on it.
+
+10. **Page titles carry their left-menu icon.**
+   - `PageHeader` shows the icon of the left-menu entry whose link best matches the URL (`useNavIcon`, from `components/app/nav-config.ts` and `settings-nav.ts`), so `/…/new` and `/…/[id]/edit` pages keep their section's icon. A new menu entry gets it automatically; define its icon once, in the nav config.
+   - A page with no menu entry shows none. Pass `icon` to `PageHeader` to override it, or `icon={null}` to hide it.
