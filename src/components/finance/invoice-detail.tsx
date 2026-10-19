@@ -20,6 +20,7 @@ import { accountLabel, type AnyPayment, DOCS, type DocKind, dec, isOverdue, taxL
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { InvoiceFileLink } from "./invoice-file";
+import { InvoiceFileSplit } from "./invoice-file-split";
 import { useInvoice, useParty } from "./lookups";
 import { WithholdingDialog } from "@/components/tax/withholding-dialog";
 import { DocStatusBadge } from "./status-badges";
@@ -74,6 +75,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   }
 
   return (
+    <InvoiceFileSplit documentId={"documentId" in inv ? inv.documentId : null}>
     <div className="space-y-6">
       <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
 
@@ -357,6 +359,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
         }}
       />
     </div>
+    </InvoiceFileSplit>
   );
 }
 

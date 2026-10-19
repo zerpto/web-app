@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Controller, FormProvider, type UseFormReturn, useForm } from "react-hook-form";
+import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
@@ -42,6 +42,7 @@ import {
 } from "@/lib/validations/finance";
 import { useInvoice } from "./lookups";
 import { InvoiceFileField } from "./invoice-file";
+import { InvoiceFileSplit } from "./invoice-file-split";
 import { LineItemsEditor, type LinesFormValues } from "./line-items-editor";
 import { PartyField } from "./party-field";
 
@@ -141,6 +142,8 @@ function InvoiceFormBody({
         : [{ value: initial.currency, label: initial.currency }],
     [currencies.rows, initial.currency],
   );
+  const attachedFile = useWatch({ control, name: "documentId" });
+
   async function onSubmit(values: InvoiceValues) {
     setFormError(null);
     let result;
@@ -173,6 +176,7 @@ function InvoiceFormBody({
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
+    <InvoiceFileSplit documentId={attachedFile}>
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <BackLink href={invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref}>
         {invoiceId && number ? number : t(`backTo.${kind}`)}
@@ -276,6 +280,7 @@ function InvoiceFormBody({
         </div>
       </div>
     </form>
+    </InvoiceFileSplit>
     </FormProvider>
   );
 }

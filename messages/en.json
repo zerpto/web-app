@@ -1365,6 +1365,10 @@
       "replace": "Replace",
       "remove": "Remove",
       "uploading": "Uploading…",
+      "previewFailed": "The file can't be shown here. Open it in a new tab or download it.",
+      "openNewTab": "Open in new tab",
+      "hidePreview": "Hide file",
+      "showPreview": "Show invoice file",
       "download": "Download",
       "unsupported": "Upload a PDF, JPEG or PNG file.",
       "tooLarge": "That file is larger than 10 MB."

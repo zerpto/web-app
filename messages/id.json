@@ -1365,6 +1365,10 @@
       "replace": "Ganti",
       "remove": "Hapus",
       "uploading": "Mengunggah…",
+      "previewFailed": "File tidak bisa ditampilkan di sini. Buka di tab baru atau unduh.",
+      "openNewTab": "Buka di tab baru",
+      "hidePreview": "Sembunyikan file",
+      "showPreview": "Tampilkan file faktur",
       "download": "Unduh",
       "unsupported": "Unggah file PDF, JPEG, atau PNG.",
       "tooLarge": "File lebih besar dari 10 MB."
