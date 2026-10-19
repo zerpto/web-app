@@ -14,7 +14,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -36,6 +36,7 @@ import {
   emptyAsset,
   emptyAssetFromBill,
 } from "@/lib/validations/tax-assets";
+import { DetailSection } from "@/components/ui/detail";
 
 const LIST = "/accounting/assets";
 type Mode = "bill" | "existing";
@@ -153,10 +154,10 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("purchase")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("purchaseBody")}</p>
@@ -222,9 +223,9 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
             {t("costFromLine", { amount: formatMoney(line.lineSubtotal, bill.currency) })}
           </p>
         )}
-      </Card>
+      </DetailSection>
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <Controller
           name="categoryId"
@@ -256,7 +257,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
           <TextField label={t("startDate")} type="date" hint={t("startDateHint")} error={errors.startDate?.message} {...register("startDate")} />
         </div>
         <TextField label={t("location")} autoComplete="off" {...register("location")} />
-      </Card>
+      </DetailSection>
 
       <FormActions isSubmitting={isSubmitting} />
     </form>
@@ -328,11 +329,11 @@ function ExistingAssetForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       {formError && <Alert>{formError}</Alert>}
       <Alert tone="info">{t("existingNote")}</Alert>
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
@@ -355,9 +356,9 @@ function ExistingAssetForm() {
           <TextField label={t("cost")} inputMode="decimal" error={errors.cost?.message} {...register("cost")} />
           <TextField label={t("location")} autoComplete="off" {...register("location")} />
         </div>
-      </Card>
+      </DetailSection>
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{category ? t("depreciationBody") : t("depreciationPickCategory")}</p>
@@ -417,7 +418,7 @@ function ExistingAssetForm() {
               : t("estimate", { amount: formatMoney(monthly, baseCurrency) })}
           </p>
         )}
-      </Card>
+      </DetailSection>
 
       <FormActions isSubmitting={isSubmitting} />
     </form>

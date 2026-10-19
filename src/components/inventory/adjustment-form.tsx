@@ -13,7 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -25,6 +25,7 @@ import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from 
 import { useWarehouses } from "@/lib/inventory";
 import { adjustmentToBody, type AdjustmentValues, createAdjustmentSchema } from "@/lib/validations/operations";
 import { useStockQuantity } from "./lookups";
+import { DetailSection } from "@/components/ui/detail";
 
 /** New stock adjustment: enter what you counted; the difference is computed when it is posted. */
 export function AdjustmentForm() {
@@ -80,12 +81,12 @@ export function AdjustmentForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href="/inventory/adjustments">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
         <Controller
           name="warehouseId"
           control={control}
@@ -120,9 +121,9 @@ export function AdjustmentForm() {
         <div className="sm:col-span-2 lg:col-span-4">
           <TextField label={t("reason")} placeholder={t("reasonPlaceholder")} {...register("reason")} />
         </div>
-      </Card>
+      </DetailSection>
 
-      <Card className="p-6">
+      <DetailSection className="px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("countSheet")}</h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("countSheetBody")}</p>
         <div className="mt-4 space-y-3">
@@ -154,7 +155,7 @@ export function AdjustmentForm() {
         {typeof errors.lines?.root?.message === "string" && (
           <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.root.message}</p>
         )}
-      </Card>
+      </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>

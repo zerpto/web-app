@@ -12,7 +12,7 @@ import { ItemField } from "@/components/finance/item-field";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -23,6 +23,7 @@ import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from 
 import { useWarehouses } from "@/lib/inventory";
 import { createTransferSchema, transferToBody, type TransferValues } from "@/lib/validations/operations";
 import { useStockQuantity } from "./lookups";
+import { DetailSection } from "@/components/ui/detail";
 
 /** New stock transfer between two warehouses. */
 export function TransferForm() {
@@ -71,12 +72,12 @@ export function TransferForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href="/inventory/transfers">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-3.5 p-6 sm:grid-cols-3">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-3">
         <Controller
           name="fromWarehouseId"
           control={control}
@@ -92,9 +93,9 @@ export function TransferForm() {
           )}
         />
         <TextField label={t("date")} type="date" error={errors.date?.message} {...register("date")} />
-      </Card>
+      </DetailSection>
 
-      <Card className="p-6">
+      <DetailSection className="px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("items")}</h2>
         <div className="mt-4 space-y-3">
           {fields.map((field, index) => (
@@ -122,7 +123,7 @@ export function TransferForm() {
         {typeof errors.lines?.message === "string" && (
           <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
         )}
-      </Card>
+      </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>

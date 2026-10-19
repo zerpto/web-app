@@ -70,14 +70,14 @@ export function SettingsSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-6 border-t border-zinc-200 pt-8 first:border-t-0 first:pt-0 lg:grid-cols-3 dark:border-white/10">
+    <section className="grid gap-3 border-t border-zinc-200 pt-4 first:border-t-0 first:pt-0 lg:grid-cols-3 dark:border-white/10">
       <div>
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</h2>
         {description && (
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
         )}
       </div>
-      <div className="space-y-5 lg:col-span-2">{children}</div>
+      <div className="space-y-3 lg:col-span-2">{children}</div>
     </section>
   );
 }

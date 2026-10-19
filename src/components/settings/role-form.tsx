@@ -13,7 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
@@ -24,6 +24,7 @@ import { applyActionError } from "@/lib/forms";
 import { type Role, useMyPermissions, useRoles } from "@/lib/roles";
 import { createRoleSchema, type RoleValues } from "@/lib/validations/platform";
 import { PermissionPicker } from "./permission-picker";
+import { DetailSection } from "@/components/ui/detail";
 
 const LIST = "/settings/roles";
 
@@ -42,9 +43,9 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
     return (
       <div className="space-y-6">
         <BackLink href={LIST}>{t("title")}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={error} onRetry={() => refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -54,9 +55,9 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
     return (
       <div className="space-y-6">
         <BackLink href={LIST}>{t("title")}</BackLink>
-        <Card>
+        <DetailSection>
           <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">{t("notFound")}</p>
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -120,7 +121,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href={LIST}>{t("title")}</BackLink>
       <PageHeader
         title={readOnly ? role.name : role ? t("editTitle", { name: role.name }) : t("createTitle")}
@@ -139,7 +140,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
       )}
 
-      <Card className="space-y-4 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
           {readOnly && <Badge>{t("systemBadge")}</Badge>}
@@ -167,9 +168,9 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
           )}
         </div>
         <TextAreaField label={t("descriptionLabel")} rows={2} disabled={readOnly} error={errors.description?.message} {...register("description")} />
-      </Card>
+      </DetailSection>
 
-      <Card className="space-y-4 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("permissions")}</h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{readOnly ? t("permissionsReadOnly") : t("permissionsHint")}</p>
@@ -187,7 +188,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
           )}
         />
         {errors.permissions?.message && <p role="alert" className="text-sm text-danger-700">{errors.permissions.message}</p>}
-      </Card>
+      </DetailSection>
 
       {!readOnly && (
         <div className="flex justify-end gap-3">

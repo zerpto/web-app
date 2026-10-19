@@ -81,9 +81,10 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - `PageHeader` shows the icon of the left-menu entry whose link best matches the URL (`useNavIcon`, from `components/app/nav-config.ts` and `settings-nav.ts`), so `/…/new` and `/…/[id]/edit` pages keep their section's icon. A new menu entry gets it automatically; define its icon once, in the nav config.
    - A page with no menu entry shows none. Pass `icon` to `PageHeader` to override it, or `icon={null}` to hide it.
 
-11. **Detail pages are compact and full-bleed.**
-   - A detail page (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`DetailSection`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
+11. **Detail, create and edit pages are compact and full-bleed.**
+   - A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`DetailSection`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
    - Like list tables (rule 8), sections run to the edge of the content area (`bleed`, rules above and below, no ring, no rounding). Side padding is `--gutter` only, so text lines up with the page title: no card margin plus inner padding (that wastes the space twice).
    - Blocks stack with `space-y-3`. The title is `text-xl`, subtitle `mt-0.5`. Section content pads `px-(--gutter) py-3`; facts grids use `detailStyles.grid`; table cells use `px-3 py-2` with `first:pl-(--gutter) last:pr-(--gutter)` and a `text-xs` header; list rows use `px-(--gutter) py-2.5`.
    - Banners and alerts on a detail page are full-bleed too (`bleed border-y px-(--gutter) py-2.5`). Side-panel detail views (rule 9) follow the same density.
    - Retune density in `detailStyles`, not page by page.
+   - Create/edit form pages use the same sections: each group of fields is a `DetailSection` with `px-(--gutter) py-3` and `gap-3` between fields, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.

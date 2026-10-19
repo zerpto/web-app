@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@headlessui/react";
 import { CheckIcon } from "@heroicons/react/16/solid";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { createApPayment, createArPayment } from "@/lib/api/finance-api";
@@ -41,6 +41,7 @@ import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from 
 import { createPaymentSchema, PAYMENT_METHODS, type PaymentValues } from "@/lib/validations/finance";
 import { useInvoice } from "./lookups";
 import { PartyField } from "./party-field";
+import { DetailSection } from "@/components/ui/detail";
 
 /** Record a customer/vendor payment and apply it to open documents. `?invoice=` prefills it. */
 export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvoice?: string }) {
@@ -56,9 +57,9 @@ export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvo
     return (
       <div className="space-y-6">
         <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={preset.error} onRetry={() => preset.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -248,12 +249,12 @@ function PaymentFormBody({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-1">
           <Controller
             name="partyId"
@@ -333,16 +334,16 @@ function PaymentFormBody({
             onChange={(event) => setAmountOverride(event.target.value)}
           />
         </div>
-      </Card>
+      </DetailSection>
 
-      <Card className="overflow-hidden">
-        <div className="p-6">
+      <DetailSection>
+        <div className="px-(--gutter) py-3">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`applyTitle.${kind}`)}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("applyBody")}</p>
           {kind === "ap" && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("downPaymentNote")}</p>}
         </div>
         {!partyId ? (
-          <p className="border-t border-zinc-200 px-6 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 px-(--gutter) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`pickParty.${kind}`)}
           </p>
         ) : invoices.isPending || !invoices.isComplete ? (
@@ -350,7 +351,7 @@ function PaymentFormBody({
         ) : invoices.isError ? (
           <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
         ) : open.length === 0 ? (
-          <p className="border-t border-zinc-200 px-6 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 px-(--gutter) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`noOpen.${kind}`, { currency })}
           </p>
         ) : (
@@ -361,7 +362,7 @@ function PaymentFormBody({
                 <li
                   key={invoice.id}
                   className={clsx(
-                    "flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4",
+                    "flex flex-wrap items-center gap-x-4 gap-y-3 px-(--gutter) py-2.5",
                     selected && "bg-brand-50/40 dark:bg-brand-500/5",
                   )}
                 >
@@ -415,7 +416,7 @@ function PaymentFormBody({
             })}
           </ul>
         )}
-        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 px-6 py-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 px-(--gutter) py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
           <span className="font-semibold text-zinc-900 dark:text-white">
             {t("totalApplied")}: <span className="tabular-nums">{formatMoney(totalApplied, currency)}</span>
           </span>
@@ -425,10 +426,10 @@ function PaymentFormBody({
             </span>
           )}
         </div>
-      </Card>
+      </DetailSection>
 
       {kind === "ap" && partyId && totalApplied.isZero() && (
-        <Card className="p-6">
+        <DetailSection className="px-(--gutter) py-3">
           <div className="grid items-end gap-3.5 sm:grid-cols-2">
             <ComboboxField
               label={t("purchaseOrder")}
@@ -445,7 +446,7 @@ function PaymentFormBody({
               </div>
             )}
           </div>
-        </Card>
+        </DetailSection>
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

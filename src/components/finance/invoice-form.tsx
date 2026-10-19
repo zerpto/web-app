@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -45,6 +45,7 @@ import { InvoiceFileField } from "./invoice-file";
 import { InvoiceFileSplit } from "./invoice-file-split";
 import { LineItemsEditor, type LinesFormValues } from "./line-items-editor";
 import { PartyField } from "./party-field";
+import { DetailSection } from "@/components/ui/detail";
 
 /** Create (no id) or edit (draft id) a sales invoice / purchase bill. */
 export function InvoiceForm({
@@ -69,9 +70,9 @@ export function InvoiceForm({
       return (
         <div className="space-y-6">
           <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
-          <Card>
+          <DetailSection>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
-          </Card>
+          </DetailSection>
         </div>
       );
     }
@@ -177,7 +178,7 @@ function InvoiceFormBody({
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
     <InvoiceFileSplit documentId={attachedFile}>
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href={invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref}>
         {invoiceId && number ? number : t(`backTo.${kind}`)}
       </BackLink>
@@ -187,7 +188,7 @@ function InvoiceFormBody({
       />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
           <Controller
             name="partyId"
@@ -234,12 +235,12 @@ function InvoiceFormBody({
             />
           )}
         />
-      </Card>
+      </DetailSection>
 
       <LineItemsEditor kind={kind} />
 
       {kind === "ap" && (
-        <Card className="space-y-5 p-6">
+        <DetailSection className="space-y-4 px-(--gutter) py-3">
           <Controller
             name="documentId"
             control={control}
@@ -257,12 +258,12 @@ function InvoiceFormBody({
               />
             )}
           />
-        </Card>
+        </DetailSection>
       )}
 
-      <Card className="p-6">
+      <DetailSection className="px-(--gutter) py-3">
         <TextAreaField label={t("notes")} placeholder={t("notesPlaceholder")} {...register("notes")} />
-      </Card>
+      </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>

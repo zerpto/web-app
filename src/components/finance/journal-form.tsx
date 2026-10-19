@@ -13,7 +13,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { createJournalEntry } from "@/lib/api/finance-api";
@@ -24,6 +24,7 @@ import { useCurrencies } from "@/lib/currencies";
 import { today, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { createJournalSchema, type JournalValues, journalToBody } from "@/lib/validations/finance";
+import { DetailSection } from "@/components/ui/detail";
 
 const blankLine = { accountId: "", description: "", debit: "", credit: "" };
 
@@ -95,12 +96,12 @@ export function JournalForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href="/accounting/journal">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="grid gap-3.5 p-6 sm:grid-cols-3">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-3">
         <TextField label={tc("date")} type="date" error={errors.date?.message} {...register("date")} />
         <div className="sm:col-span-2">
           <TextField
@@ -118,9 +119,9 @@ export function JournalForm() {
             <SelectField label={t("currency")} value={field.value} onChange={field.onChange} options={currencyOptions} />
           )}
         />
-      </Card>
+      </DetailSection>
 
-      <Card className="p-6">
+      <DetailSection className="px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
         <div className="mt-4 hidden grid-cols-12 gap-3 px-1 text-xs font-medium text-zinc-500 md:grid dark:text-zinc-400">
           <span className="col-span-4">{t("line")}</span>
@@ -235,7 +236,7 @@ export function JournalForm() {
             </div>
           </dl>
         </div>
-      </Card>
+      </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("postNote")}</p>

@@ -11,7 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { TextField } from "@/components/ui/text-field";
 import { createAssetCategory, updateAssetCategory } from "@/lib/api/assets-api";
@@ -28,6 +28,7 @@ import {
   createAssetCategorySchema,
   emptyAssetCategory,
 } from "@/lib/validations/tax-assets";
+import { DetailSection } from "@/components/ui/detail";
 
 const LIST = "/catalog/asset-categories";
 
@@ -43,9 +44,9 @@ export function CategoryForm({ categoryId }: { categoryId?: string }) {
     return (
       <div className="space-y-6">
         <BackLink href={LIST}>{t("title")}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -104,13 +105,13 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <BackLink href={LIST}>{t("title")}</BackLink>
       <PageHeader title={t(categoryId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
       {categoryId && <Alert tone="info">{t("editNote")}</Alert>}
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
         <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
         <Controller
@@ -147,9 +148,9 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
             />
           )}
         </div>
-      </Card>
+      </DetailSection>
 
-      <Card className="space-y-5 p-6">
+      <DetailSection className="space-y-4 px-(--gutter) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("accounts")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("accountsBody")}</p>
@@ -199,7 +200,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
             />
           )}
         />
-      </Card>
+      </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={() => router.push(LIST)} disabled={isSubmitting}>

@@ -93,7 +93,7 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <div className="space-y-8">
+      <div className="space-y-4">
         <SettingsSection title={t("details")} description={t("detailsBody")}>
           <div className="grid gap-3.5 sm:grid-cols-2">
             <TextField

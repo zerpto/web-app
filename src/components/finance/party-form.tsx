@@ -100,7 +100,7 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
       <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <div className="space-y-8">
+      <div className="space-y-4">
         <SettingsSection title={t("details")} description={t(`detailsBody.${noun}`)}>
           <div className="grid gap-3.5 sm:grid-cols-2">
             <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />

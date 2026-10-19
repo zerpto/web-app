@@ -13,7 +13,7 @@ import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
@@ -49,6 +49,7 @@ import {
   quotationBody,
   salesOrderBody,
 } from "@/lib/validations/finance";
+import { DetailSection } from "@/components/ui/detail";
 
 /** Create (no id) or edit (draft id) a quotation, sales order or purchase order. */
 export function OrderForm({
@@ -73,9 +74,9 @@ export function OrderForm({
       return (
         <div className="space-y-6">
           <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
-          <Card>
+          <DetailSection>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
-          </Card>
+          </DetailSection>
         </div>
       );
     }
@@ -182,7 +183,7 @@ function OrderFormBody({
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
         <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
           {orderId && number ? number : t(`backTo.${kind}`)}
         </BackLink>
@@ -192,7 +193,7 @@ function OrderFormBody({
         />
         {formError && <Alert>{formError}</Alert>}
 
-        <Card className="grid gap-3.5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+        <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <Controller
               name="partyId"
@@ -229,13 +230,13 @@ function OrderFormBody({
               />
             )}
           />
-        </Card>
+        </DetailSection>
 
         <LineItemsEditor kind={config.party} />
 
-        <Card className="p-6">
+        <DetailSection className="px-(--gutter) py-3">
           <TextAreaField label={td("notes")} placeholder={td("notesPlaceholder")} {...register("notes")} />
-        </Card>
+        </DetailSection>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>

@@ -8,7 +8,6 @@ import { useMemo } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import {
@@ -23,6 +22,7 @@ import {
 import { useFormatMoney } from "@/lib/format";
 import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance";
 import { ItemField } from "./item-field";
+import { DetailSection } from "@/components/ui/detail";
 
 
 /** The fields this editor reads and writes; any form with these can host it. */
@@ -79,8 +79,8 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
   }
 
   return (
-    <Card className="overflow-hidden">
-      <h2 className="px-6 pt-5 pb-4 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
+    <DetailSection>
+      <h2 className="px-(--gutter) pt-3 pb-2 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
       <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
         <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
           <thead className="bg-zinc-50 dark:bg-white/5">
@@ -222,6 +222,6 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
           <p className="pt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("estimateNote")}</p>
         </dl>
       </div>
-    </Card>
+    </DetailSection>
   );
 }

@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import Link from "next/link";
@@ -35,6 +35,7 @@ import {
   type SalesOrder,
   useOrder,
 } from "@/lib/orders";
+import { DetailSection } from "@/components/ui/detail";
 
 type OrderLine = (PurchaseOrder | SalesOrder)["lines"][number] & {
   receivedQuantity?: string;
@@ -74,7 +75,7 @@ export function FulfilmentForm({ kind, presetOrder = "" }: { kind: FulfilmentKin
       {presetOrder ? (
         <OrderSummary kind={kind} orderId={presetOrder} order={order.data} />
       ) : (
-        <Card className="grid gap-5 p-6 sm:grid-cols-2">
+        <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2">
           <ComboboxField
             label={t(`order.${kind}`)}
             value={orderId}
@@ -90,13 +91,13 @@ export function FulfilmentForm({ kind, presetOrder = "" }: { kind: FulfilmentKin
               <PartyName kind={config.party} id={orderPartyId(order.data)} />
             </div>
           )}
-        </Card>
+        </DetailSection>
       )}
 
       {orderId && order.isError && (
-        <Card>
+        <DetailSection>
           <QueryError error={order.error} onRetry={() => order.refetch()} />
-        </Card>
+        </DetailSection>
       )}
       {orderId && order.data && <FulfilmentLines key={orderId} kind={kind} orderId={orderId} lines={order.data.lines as OrderLine[]} />}
     </div>
@@ -180,7 +181,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
   return (
     <>
       {error && <Alert>{error}</Alert>}
-      <Card className="grid gap-5 p-6 sm:grid-cols-2">
+      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2">
         <SelectField
           label={t("warehouse")}
           value={warehouseId}
@@ -190,17 +191,17 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
           error={showErrors && !warehouseId ? t("warehouseRequired") : undefined}
         />
         <TextField label={t(`dateLabel.${kind}`)} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-      </Card>
+      </DetailSection>
 
-      <Card className="overflow-hidden">
+      <DetailSection>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
             <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-4 py-3 sm:px-6">{t("item")}</th>
-                <th scope="col" className="px-4 py-3 text-right">{t("ordered")}</th>
-                <th scope="col" className="px-4 py-3 text-right">{t(`done.${kind}`)}</th>
-                <th scope="col" className="w-40 px-4 py-3 text-right sm:px-6">{t(`now.${kind}`)}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">{t("item")}</th>
+                <th scope="col" className="px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t("ordered")}</th>
+                <th scope="col" className="px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t(`done.${kind}`)}</th>
+                <th scope="col" className="w-40 px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t(`now.${kind}`)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -208,15 +209,15 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
                 const left = remaining(line.quantity, handled(line));
                 return (
                   <tr key={line.id}>
-                    <td className="px-4 py-3 sm:px-6">
+                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">
                       <p className="font-medium text-zinc-900 dark:text-white">
                         <ItemName id={line.itemId as string} />
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>
                     </td>
-                    <td className="px-4 py-3 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(line.quantity)}</td>
-                    <td className="px-4 py-3 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(handled(line) ?? 0)}</td>
-                    <td className="px-4 py-3 sm:px-6">
+                    <td className="px-3 py-2 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(line.quantity)}</td>
+                    <td className="px-3 py-2 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(handled(line) ?? 0)}</td>
+                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">
                       <TextField
                         compact
                         align="right"
@@ -235,7 +236,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
             </tbody>
           </table>
         </div>
-      </Card>
+      </DetailSection>
       {showErrors && entered.length === 0 && (
         <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{t("nothingEntered")}</p>
       )}
@@ -269,7 +270,7 @@ function OrderSummary({
   const day = (value?: Date | string | null) => (value ? formatDay(value) : "—");
 
   return (
-    <Card className="p-6">
+    <DetailSection className="px-(--gutter) py-3">
       <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
         <Fact label={t(`order.${kind}`)}>
           {order ? (
@@ -293,7 +294,7 @@ function OrderSummary({
           <OrderStatusBadge status={order.status as never} />
         </div>
       )}
-    </Card>
+    </DetailSection>
   );
 }
 

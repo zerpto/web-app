@@ -123,7 +123,7 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <div className="space-y-8">
+      <div className="space-y-4">
         <SettingsSection title={t("general")} description={t("generalBody")}>
           <Controller
             name="type"
