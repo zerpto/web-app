@@ -6,7 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { Card, QueryError } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/page";
 import { InvoiceSkeleton } from "@/components/ui/skeletons";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiQuery } from "@/lib/api/query";
@@ -23,6 +23,7 @@ import {
   PaymentStatusBadge,
   SUBSCRIPTION_KEY,
 } from "./shared";
+import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 export type CheckoutReturn = "success" | "cancelled" | null;
 
@@ -68,11 +69,11 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
   if (invoice.isPending) return <InvoiceSkeleton />;
   if (invoice.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackToBilling />
-        <Card>
+        <DetailSection>
           <QueryError error={invoice.error} onRetry={() => invoice.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -84,18 +85,18 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
   const address = billedTo?.address;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackToBilling />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
               {t("title", { number: data.number })}
             </h1>
             <InvoiceStatusBadge status={data.status} />
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
             {t("issued", { date: format.dateTime(new Date(data.date), DAY) })}
           </p>
         </div>
@@ -125,8 +126,8 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
         onRetry={() => setPaying(true)}
       />
 
-      <Card className="overflow-hidden">
-        <div className="grid gap-8 p-6 sm:grid-cols-2 sm:p-8">
+      <DetailSection>
+        <div className="grid gap-4 px-(--gutter) py-3 sm:grid-cols-2">
           <div>
             <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
               {t("billedTo")}
@@ -147,16 +148,16 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
               <div className="mt-2 h-10 w-40 animate-pulse rounded bg-zinc-100 dark:bg-white/10" />
             )}
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-            <Meta label={t("issuedOn")}>{format.dateTime(new Date(data.date), DAY)}</Meta>
-            <Meta label={t("due")}>{format.dateTime(new Date(data.dueDate), DAY)}</Meta>
-            <Meta label={t("period")}>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <DetailMeta label={t("issuedOn")}>{format.dateTime(new Date(data.date), DAY)}</DetailMeta>
+            <DetailMeta label={t("due")}>{format.dateTime(new Date(data.dueDate), DAY)}</DetailMeta>
+            <DetailMeta label={t("period")}>
               {format.dateTimeRange(new Date(data.periodStart), new Date(data.periodEnd), DAY)}
-            </Meta>
+            </DetailMeta>
             {data.paidAt && (
-              <Meta label={t("paidOn")}>
+              <DetailMeta label={t("paidOn")}>
                 {format.dateTime(new Date(data.paidAt), { dateStyle: "medium" })}
-              </Meta>
+              </DetailMeta>
             )}
           </dl>
         </div>
@@ -165,23 +166,23 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
           <table className="min-w-full text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-6 py-3 font-medium sm:px-8">{t("item")}</th>
-                <th scope="col" className="px-6 py-3 text-right font-medium">{t("qty")}</th>
-                <th scope="col" className="hidden px-6 py-3 text-right font-medium sm:table-cell">{t("unitPrice")}</th>
-                <th scope="col" className="px-6 py-3 text-right font-medium sm:px-8">{t("amount")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) font-medium">{t("item")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("qty")}</th>
+                <th scope="col" className="hidden px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium sm:table-cell">{t("unitPrice")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("amount")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
               {data.lines.map((line, index) => (
                 <tr key={index}>
-                  <td className="px-6 py-4 text-zinc-900 sm:px-8 dark:text-white">{line.description}</td>
-                  <td className="px-6 py-4 text-right text-zinc-600 tabular-nums dark:text-zinc-300">
+                  <td className="px-(--gutter) py-2.5 text-zinc-900 dark:text-white">{line.description}</td>
+                  <td className="px-(--gutter) py-2.5 text-right text-zinc-600 tabular-nums dark:text-zinc-300">
                     {format.number(Number(line.quantity))}
                   </td>
-                  <td className="hidden px-6 py-4 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                  <td className="hidden px-(--gutter) py-2.5 text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
                     {money(line.unitPrice)}
                   </td>
-                  <td className="px-6 py-4 text-right font-medium text-zinc-900 tabular-nums sm:px-8 dark:text-white">
+                  <td className="px-(--gutter) py-2.5 text-right font-medium text-zinc-900 tabular-nums dark:text-white">
                     {money(line.amount)}
                   </td>
                 </tr>
@@ -190,7 +191,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
           </table>
         </div>
 
-        <div className="flex justify-end border-t border-zinc-200 bg-zinc-50/60 px-6 py-6 sm:px-8 dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex justify-end border-t border-zinc-200 bg-zinc-50/60 px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) dark:border-white/10 dark:bg-white/[0.02]">
           <dl className="w-full max-w-xs space-y-2 text-sm">
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <dt>{t("subtotal")}</dt>
@@ -206,7 +207,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
             </div>
           </dl>
         </div>
-      </Card>
+      </DetailSection>
 
       <InvoicePayments invoiceId={id} />
 
@@ -219,14 +220,6 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
   );
 }
 
-function Meta({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
-    </div>
-  );
-}
 
 function CheckoutBanner({
   checkout,
@@ -245,7 +238,7 @@ function CheckoutBanner({
     return (
       <div
         role="status"
-        className="motion-safe:animate-fade-up flex items-start gap-3 rounded-2xl bg-accent-50 p-5 ring-1 ring-accent-200 ring-inset dark:bg-accent-500/10 dark:ring-accent-500/20"
+        className="motion-safe:animate-fade-up flex items-start gap-3 bleed border-y border-accent-200 bg-accent-50 px-(--gutter) py-2.5 dark:bg-accent-500/10 dark:border-accent-500/20"
       >
         <CheckCircleIcon aria-hidden="true" className="size-6 shrink-0 text-accent-600 dark:text-accent-400" />
         <div className="text-sm">
@@ -261,7 +254,7 @@ function CheckoutBanner({
     return (
       <div
         role="status"
-        className="flex items-start gap-3 rounded-2xl bg-zinc-50 p-5 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10"
+        className="flex items-start gap-3 bleed border-y border-zinc-200 bg-zinc-50 px-(--gutter) py-2.5 dark:border-white/10 dark:bg-white/5"
       >
         <Spinner className="mt-0.5 size-5 shrink-0 text-brand-600 dark:text-brand-400" />
         <div className="text-sm">
@@ -301,9 +294,9 @@ function InvoicePayments({ invoiceId }: { invoiceId: string }) {
   return (
     <section>
       <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("invoice.attempts")}</h2>
-      <Card className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+      <DetailSection className="mt-2 divide-y divide-zinc-200 dark:divide-white/10">
         {rows.map((payment) => (
-          <div key={payment.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm">
+          <div key={payment.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-(--gutter) py-2.5 text-sm">
             <span className="min-w-40 text-zinc-900 dark:text-white">
               {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
                 dateStyle: "medium",
@@ -319,7 +312,7 @@ function InvoicePayments({ invoiceId }: { invoiceId: string }) {
             <PaymentStatusBadge status={payment.status} />
           </div>
         ))}
-      </Card>
+      </DetailSection>
     </section>
   );
 }

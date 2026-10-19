@@ -1,0 +1,85 @@
+import clsx from "clsx";
+
+/**
+ * Compact spacing for detail pages (invoice, order, payment, journal…). Use these instead of
+ * hand-picking paddings, so every detail page has the same density (CLAUDE.md rule 11).
+ */
+export const detailStyles = {
+  /** Gap between the blocks of a detail page. */
+  stack: "space-y-3",
+  /** Page title: smaller than a list page's, since the facts below it matter more. */
+  title: "text-xl font-semibold tracking-tight text-zinc-900 dark:text-white",
+  subtitle: "mt-0.5 text-sm text-zinc-600 dark:text-zinc-400",
+  /**
+   * Padding inside a section (facts grid, totals, notes). Sections run to the edge of the content
+   * area, so the only side padding is the page `--gutter`: text lines up with the page title.
+   */
+  block: "px-(--gutter) py-3",
+  /** Facts laid out in columns inside a block. */
+  grid: "grid gap-x-6 gap-y-3 px-(--gutter) py-3",
+  /** Table cells inside a section: first and last cell pad with the gutter. */
+  th: "px-3 py-2 text-xs font-medium first:pl-(--gutter) last:pr-(--gutter)",
+  td: "px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)",
+  /** Rows of a list inside a section. */
+  row: "px-(--gutter) py-2.5",
+  /** Alert-like banners. */
+  banner: "rounded-xl p-3 text-sm ring-1 ring-inset",
+} as const;
+
+/**
+ * A block of a detail page: full width of the content area with rules above and below, no card
+ * frame and no side margin. Put `detailStyles.block`/`grid`/`row` inside for padding.
+ */
+export function DetailSection({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <section className={clsx("bleed border-y border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5", className)}>
+      {children}
+    </section>
+  );
+}
+
+/** One fact: small label over its value. Put several in a `<dl className={detailStyles.grid}>`. */
+export function DetailMeta({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={clsx("min-w-0", className)}>
+      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium text-zinc-900 dark:text-white">{children}</dd>
+    </div>
+  );
+}
+
+/** Two or more panels side by side inside one bleed section; they stack on small screens. */
+export function DetailSplit({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <DetailSection className={clsx("grid divide-y divide-zinc-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-white/10", className)}>
+      {children}
+    </DetailSection>
+  );
+}
+
+/** Headline figures in a row (cost, book value…), separated by rules instead of cards. */
+export function DetailStats({
+  items,
+}: {
+  items: { label: string; value: React.ReactNode; note?: React.ReactNode }[];
+}) {
+  return (
+    <DetailSection className="grid divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/10">
+      {items.map((item) => (
+        <div key={item.label} className="px-(--gutter) py-3 sm:first:pl-(--gutter) sm:px-4">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
+          <p className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{item.value}</p>
+          {item.note && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.note}</p>}
+        </div>
+      ))}
+    </DetailSection>
+  );
+}

@@ -1,15 +1,26 @@
 "use client";
 
+import { XMarkIcon } from "@heroicons/react/20/solid";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
-import { Card, QueryError } from "@/components/ui/page";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { QueryError } from "@/components/ui/page";
+import { removeApPaymentAllocation } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { ApplyPaymentDialog } from "./apply-payment-dialog";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { accountLabel, DOCS, type DocKind, dec, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useInvoice, useParty } from "./lookups";
+import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 /** One payment with the documents it was applied to. */
 export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
@@ -22,42 +33,56 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.apPayments.getApPayment(request), { enabled: kind === "ap" });
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
+  const [applying, setApplying] = useState(false);
   const party = useParty(kind, payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined);
 
   if (query.isPending) return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
   const data = query.data!;
   const applied = data.allocations.reduce((sum, a) => sum.plus(dec(a.amount)), dec(0));
-  const unapplied = dec(data.amount).minus(applied);
+  const unapplied =
+    "unallocatedAmount" in data && data.unallocatedAmount !== undefined ? dec(data.unallocatedAmount) : dec(data.amount).minus(applied);
+  const purchaseOrderId = "purchaseOrderId" in data ? data.purchaseOrderId : null;
+  const vendorId = "vendorId" in data ? data.vendorId : null;
   const bank = accounts.get(data.bankAccountId ?? "");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
           {t("detailTitle", { amount: formatMoney(data.amount, data.currency) })}
         </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
           {party.data?.name ?? "…"} · {formatDay(data.paymentDate)}
         </p>
       </div>
 
-      <Card className="overflow-hidden">
-        <dl className="grid gap-6 p-6 sm:grid-cols-2 sm:p-8 lg:grid-cols-4">
-          <Meta label={t("method")}>{data.method ? <Badge>{t(`methods.${data.method}`)}</Badge> : "—"}</Meta>
-          <Meta label={t("reference")}>{data.reference ?? "—"}</Meta>
-          <Meta label={t(`depositAccount.${kind}`)}>{bank ? accountLabel(bank) : "—"}</Meta>
-          <Meta label={t("journalEntry")}>
+      <DetailSection>
+        <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
+          <DetailMeta label={t("method")}>{data.method ? <Badge>{t(`methods.${data.method}`)}</Badge> : "—"}</DetailMeta>
+          <DetailMeta label={t("reference")}>{data.reference ?? "—"}</DetailMeta>
+          <DetailMeta label={t(`depositAccount.${kind}`)}>{bank ? accountLabel(bank) : "—"}</DetailMeta>
+          {purchaseOrderId && (
+            <DetailMeta label={t("downPaymentFor")}>
+              <Link
+                href={`/purchases/orders/${encodeURIComponent(purchaseOrderId)}`}
+                className="text-brand-700 hover:underline dark:text-brand-400"
+              >
+                {t("purchaseOrder")}
+              </Link>
+            </DetailMeta>
+          )}
+          <DetailMeta label={t("journalEntry")}>
             {data.journalEntryId ? (
               <Link
                 href={`/accounting/journal/${encodeURIComponent(data.journalEntryId)}`}
@@ -68,60 +93,99 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
             ) : (
               "—"
             )}
-          </Meta>
+          </DetailMeta>
         </dl>
 
         <div className="border-t border-zinc-200 dark:border-white/10">
-          <h2 className="px-6 pt-5 text-sm font-semibold text-zinc-900 sm:px-8 dark:text-white">{t("appliedTo")}</h2>
+          <h2 className="px-(--gutter) pt-3 text-sm font-semibold text-zinc-900 dark:text-white">{t("appliedTo")}</h2>
           {data.allocations.length === 0 ? (
-            <p className="px-6 py-5 text-sm text-zinc-500 sm:px-8 dark:text-zinc-400">{t("nothingApplied")}</p>
+            <p className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-sm text-zinc-500 dark:text-zinc-400">{t("nothingApplied")}</p>
           ) : (
-            <ul className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
+            <ul className="mt-2 divide-y divide-zinc-200 dark:divide-white/10">
               {data.allocations.map((allocation) => (
-                <AllocationRow key={allocation.invoiceId} kind={kind} allocation={allocation} currency={data.currency} />
+                <AllocationRow key={allocation.invoiceId} kind={kind} paymentId={id} allocation={allocation} currency={data.currency} />
               ))}
             </ul>
           )}
           {unapplied.gt(0) && (
-            <p className="border-t border-zinc-200 px-6 py-4 text-sm text-zinc-600 sm:px-8 dark:border-white/10 dark:text-zinc-400">
-              {t("unapplied", { amount: formatMoney(unapplied, data.currency) })} · {t("unappliedNote")}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-(--gutter) py-2.5 text-sm text-zinc-600 dark:border-white/10 dark:text-zinc-400">
+              <p>
+                {t("unapplied", { amount: formatMoney(unapplied, data.currency) })} · {t("unappliedNote")}
+              </p>
+              {kind === "ap" && vendorId && (
+                <Button size="sm" variant="secondary" onClick={() => setApplying(true)}>
+                  {t("applyToBills")}
+                </Button>
+              )}
+            </div>
           )}
         </div>
-      </Card>
+      </DetailSection>
+      {applying && vendorId && (
+        <ApplyPaymentDialog
+          paymentId={id}
+          vendorId={vendorId}
+          currency={data.currency}
+          unallocated={unapplied.toFixed(2)}
+          onClose={() => setApplying(false)}
+        />
+      )}
     </div>
   );
 }
 
 function AllocationRow({
   kind,
+  paymentId,
   allocation,
   currency,
 }: {
   kind: DocKind;
+  paymentId: string;
   allocation: { invoiceId: string; amount: string };
   currency: string;
 }) {
+  const t = useTranslations("payments");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const [removing, setRemoving] = useState(false);
   const formatMoney = useFormatMoney();
   const invoice = useInvoice(kind, allocation.invoiceId);
   return (
-    <li className="flex items-center justify-between gap-4 px-6 py-3.5 text-sm sm:px-8">
+    <li className="flex items-center justify-between gap-4 px-(--gutter) py-2.5 text-sm">
       <Link
         href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoiceId)}`}
         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
       >
         {invoice.data?.number ?? allocation.invoiceId}
       </Link>
-      <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(allocation.amount, currency)}</span>
+      <span className="flex items-center gap-2">
+        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(allocation.amount, currency)}</span>
+        {kind === "ap" && (
+          <Button size="sm" variant="ghost" onClick={() => setRemoving(true)} aria-label={`${t("removeAllocation")} ${invoice.data?.number ?? ""}`}>
+            <XMarkIcon aria-hidden="true" className="size-4" />
+            {t("removeAllocation")}
+          </Button>
+        )}
+      </span>
+      <ConfirmDialog
+        open={removing}
+        onClose={() => setRemoving(false)}
+        title={t("removeAllocationTitle")}
+        description={t("removeAllocationBody", { amount: formatMoney(allocation.amount, currency), number: invoice.data?.number ?? "" })}
+        confirmLabel={t("removeAllocationSubmit")}
+        onConfirm={async () => {
+          const result = await removeApPaymentAllocation(paymentId, allocation.invoiceId);
+          if (!result.ok) {
+            toast.error(errorMessage(result));
+            return false;
+          }
+          await invalidateResource(queryClient, "/v1/ap/payments", "/v1/ap/invoices", "/v1/gl/journal-entries", "/v1/reports");
+          toast.success(t("allocationRemoved"));
+          return true;
+        }}
+      />
     </li>
   );
 }
 
-function Meta({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
-    </div>
-  );
-}

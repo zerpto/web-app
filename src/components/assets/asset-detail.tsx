@@ -10,8 +10,8 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, QueryError } from "@/components/ui/page";
-import { Stat } from "@/components/ui/stat";
+import { DetailSection, DetailSplit, DetailStats, detailStyles } from "@/components/ui/detail";
+import { QueryError } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { depreciationPercent, useAsset, useAssetCategories } from "@/lib/assets";
@@ -38,11 +38,11 @@ export function AssetDetail({ id }: { id: string }) {
   }
   if (query.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackLink href={LIST}>{t("back")}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -53,16 +53,16 @@ export function AssetDetail({ id }: { id: string }) {
   const disposed = asset.status === "disposed";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink href={LIST}>{t("back")}</BackLink>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{asset.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{asset.name}</h1>
             <AssetStatusBadge status={asset.status} />
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
             {asset.code} · {category?.name ?? "…"}
             {asset.location && ` · ${asset.location}`}
           </p>
@@ -83,13 +83,15 @@ export function AssetDetail({ id }: { id: string }) {
 
       {asset.status === "fully_depreciated" && <Alert tone="info">{t("fullyDepreciated")}</Alert>}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label={t("cost")} value={formatMoney(asset.acquisitionCost, asset.currency)} note={formatDay(asset.acquisitionDate)} />
-        <Stat label={t("accumulated")} value={formatMoney(asset.accumulatedDepreciation, asset.currency)} />
-        <Stat label={t("bookValue")} value={formatMoney(asset.netBookValue, asset.currency)} note={t("bookValueNote")} />
-      </div>
+      <DetailStats
+        items={[
+          { label: t("cost"), value: formatMoney(asset.acquisitionCost, asset.currency), note: formatDay(asset.acquisitionDate) },
+          { label: t("accumulated"), value: formatMoney(asset.accumulatedDepreciation, asset.currency) },
+          { label: t("bookValue"), value: formatMoney(asset.netBookValue, asset.currency), note: t("bookValueNote") },
+        ]}
+      />
 
-      <Card className="p-5">
+      <DetailSection className="px-(--gutter) py-3">
         <div className="flex items-baseline justify-between gap-4 text-sm">
           <span className="font-medium text-zinc-900 dark:text-white">{t("progress")}</span>
           <span className="text-zinc-600 tabular-nums dark:text-zinc-400">{t("progressValue", { percent: Math.round(percent) })}</span>
@@ -97,12 +99,12 @@ export function AssetDetail({ id }: { id: string }) {
         <div className="mt-3">
           <DepreciationBar percent={percent} label={t("progress")} />
         </div>
-      </Card>
+      </DetailSection>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-6">
+      <DetailSplit>
+        <div className={detailStyles.block}>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
-          <dl className="mt-4 divide-y divide-zinc-200 text-sm dark:divide-white/10">
+          <dl className="mt-2 divide-y divide-zinc-200 text-sm dark:divide-white/10">
             <Row label={t("category")}>{category?.name ?? "—"}</Row>
             <Row label={t("method")}>
               {t(`methods.${asset.depreciationMethod}`)}
@@ -119,15 +121,15 @@ export function AssetDetail({ id }: { id: string }) {
               </Row>
             )}
           </dl>
-        </Card>
+        </div>
 
         {asset.disposal ? (
-          <Card className="p-6">
+          <div className={detailStyles.block}>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("disposal")}</h2>
               <Badge>{t(`types.${asset.disposal.type}`)}</Badge>
             </div>
-            <dl className="mt-4 divide-y divide-zinc-200 text-sm dark:divide-white/10">
+            <dl className="mt-2 divide-y divide-zinc-200 text-sm dark:divide-white/10">
               <Row label={t("disposalDate")}>{formatDay(asset.disposal.disposalDate)}</Row>
               <Row label={t("proceeds")}>{formatMoney(asset.disposal.proceeds, asset.currency)}</Row>
               <Row label={Number(asset.disposal.gainLoss) < 0 ? t("loss") : t("gain")}>
@@ -149,9 +151,9 @@ export function AssetDetail({ id }: { id: string }) {
                 </Link>
               </Row>
             </dl>
-          </Card>
+          </div>
         ) : null}
-      </div>
+      </DetailSplit>
 
       <Schedule id={id} currency={asset.currency} />
 
@@ -163,7 +165,7 @@ export function AssetDetail({ id }: { id: string }) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-6 py-2.5 first:pt-0 last:pb-0">
+    <div className="flex justify-between gap-6 py-1.5 first:pt-0 last:pb-0">
       <dt className="text-zinc-600 dark:text-zinc-400">{label}</dt>
       <dd className="text-right text-zinc-900 dark:text-white">{children}</dd>
     </div>
@@ -182,17 +184,17 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
   const projected = lines.filter((line) => line.status === "projected");
   const visible = showAll ? lines : [...lines.filter((line) => line.status === "posted"), ...projected.slice(0, PROJECTED_PREVIEW)];
   const hidden = lines.length - visible.length;
-  const cell = "px-4 py-3 whitespace-nowrap sm:px-6";
+  const cell = "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)";
 
   return (
-    <Card className="overflow-hidden">
-      <h2 className="border-b border-zinc-200 px-6 py-3 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">{t("schedule")}</h2>
+    <DetailSection>
+      <h2 className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">{t("schedule")}</h2>
       {query.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse bg-zinc-50 dark:bg-white/[0.02]" />
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => query.refetch()} />
       ) : lines.length === 0 ? (
-        <p className="px-6 py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">{t("scheduleEmpty")}</p>
+        <p className="px-(--gutter) py-6 text-center text-sm text-zinc-600 dark:text-zinc-400">{t("scheduleEmpty")}</p>
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -234,7 +236,7 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
             </table>
           </div>
           {(hidden > 0 || showAll) && projected.length > PROJECTED_PREVIEW && (
-            <div className="border-t border-zinc-200 px-6 py-3 text-center dark:border-white/10">
+            <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
               <Button variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? t("showFewer") : t("showAll", { count: hidden })}
               </Button>
@@ -242,6 +244,6 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
           )}
         </>
       )}
-    </Card>
+    </DetailSection>
   );
 }

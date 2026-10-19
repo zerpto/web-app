@@ -102,6 +102,7 @@ function PaymentFormBody({
   const [amountOverride, setAmountOverride] = useState<string | null>(null);
   const [rowErrors, setRowErrors] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState(false);
+  const [purchaseOrderId, setPurchaseOrderId] = useState("");
   const schema = useMemo(() => createPaymentSchema(tv), [tv]);
   const {
     register,
@@ -138,6 +139,19 @@ function PaymentFormBody({
         )
         .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime()),
     [invoices.rows, currency],
+  );
+
+  // A vendor payment with no bills is a down payment, optionally for one purchase order.
+  const orders = useAllRows("/v1/purchasing/orders", {
+    filters: { vendorId: partyId } as never,
+    enabled: kind === "ap" && Boolean(partyId),
+  });
+  const orderOptions = useMemo(
+    () =>
+      orders.rows
+        .filter((order) => order.status !== "cancelled" && order.status !== "closed")
+        .map((order) => ({ value: order.id, label: order.number, description: formatMoney(order.total, order.currency) })),
+    [orders.rows, formatMoney],
   );
 
   const totalApplied = useMemo(
@@ -179,7 +193,8 @@ function PaymentFormBody({
       setFormError(t("applyBody"));
       return;
     }
-    if (applied.length === 0) {
+    // Customers pay invoices; a vendor payment may also stand alone as a down payment.
+    if (applied.length === 0 && kind === "ar") {
       setFormError(tv("allocationsRequired"));
       return;
     }
@@ -205,7 +220,14 @@ function PaymentFormBody({
     const result =
       kind === "ar"
         ? await createArPayment({ customerId: values.partyId, ...common }, idempotencyKey)
-        : await createApPayment({ vendorId: values.partyId, ...common }, idempotencyKey);
+        : await createApPayment(
+            {
+              vendorId: values.partyId,
+              ...common,
+              ...(applied.length === 0 && purchaseOrderId && { purchaseOrderId }),
+            },
+            idempotencyKey,
+          );
     setPending(false);
 
     if (!result.ok) {
@@ -244,6 +266,7 @@ function PaymentFormBody({
                 onChange={(id) => {
                   field.onChange(id);
                   setAllocations({});
+                  setPurchaseOrderId("");
                   setAmountOverride(null);
                 }}
                 error={errors.partyId?.message}
@@ -316,6 +339,7 @@ function PaymentFormBody({
         <div className="p-6">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`applyTitle.${kind}`)}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("applyBody")}</p>
+          {kind === "ap" && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("downPaymentNote")}</p>}
         </div>
         {!partyId ? (
           <p className="border-t border-zinc-200 px-6 py-8 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
@@ -402,6 +426,27 @@ function PaymentFormBody({
           )}
         </div>
       </Card>
+
+      {kind === "ap" && partyId && totalApplied.isZero() && (
+        <Card className="p-6">
+          <div className="grid items-end gap-3.5 sm:grid-cols-2">
+            <ComboboxField
+              label={t("purchaseOrder")}
+              hint={t("purchaseOrderHint")}
+              value={purchaseOrderId}
+              onChange={setPurchaseOrderId}
+              options={orderOptions}
+              loading={orders.isPending}
+              emptyText={t("noPurchaseOrders")}
+            />
+            {purchaseOrderId && (
+              <div>
+                <Button variant="ghost" size="sm" onClick={() => setPurchaseOrderId("")}>{t("clear")}</Button>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={() => router.push(doc.paymentsHref)} disabled={pending}>

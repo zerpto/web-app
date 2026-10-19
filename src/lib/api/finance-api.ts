@@ -1,5 +1,5 @@
 import { sdk } from "@/lib/api/sdk";
-import type { AccountInput, AccountUpdate, ApInvoiceInput, ApInvoiceUpdate, ApPaymentInput, ArInvoiceInput, ArInvoiceUpdate, ArPaymentInput, CustomerInput, CustomerUpdate, ItemInput, ItemUpdate, JournalEntryInput, NotificationSettingsUpdate, TaxRateInput, TaxRateUpdate, VendorInput, VendorUpdate } from "@zerpto/sdk";
+import type { AccountInput, AccountUpdate, ApInvoiceInput, ApInvoiceUpdate, AllocationsInput, ApPaymentInput, ArInvoiceInput, ArInvoiceUpdate, ArPaymentInput, CustomerInput, CustomerUpdate, ItemInput, ItemUpdate, JournalEntryInput, NotificationSettingsUpdate, TaxRateInput, TaxRateUpdate, VendorInput, VendorUpdate } from "@zerpto/sdk";
 import { callApi } from "./result";
 
 
@@ -183,6 +183,18 @@ export function createApPayment(body: ApPaymentInput, idempotencyKey: string) {
   return callApi(() =>
     sdk.apPayments.createApPayment({ idempotencyKey: idempotencyKey, apPaymentInput: body }),
   );
+}
+
+/** POST /v1/ap/payments/{id}/allocations. Applies the unallocated balance to posted bills of the vendor. */
+export function allocateApPayment(id: string, body: AllocationsInput, idempotencyKey: string) {
+  return callApi(() =>
+    sdk.apPayments.allocateApPayment({ id, idempotencyKey: idempotencyKey, allocationsInput: body }),
+  );
+}
+
+/** DELETE /v1/ap/payments/{id}/allocations/{invoice_id}. Takes the amount back to the unallocated balance. */
+export function removeApPaymentAllocation(id: string, invoiceId: string) {
+  return callApi(() => sdk.apPayments.removeApPaymentAllocation({ id, invoiceId }));
 }
 
 // ---- Notifications ----

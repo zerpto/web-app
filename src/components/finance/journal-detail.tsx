@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Card, QueryError } from "@/components/ui/page";
+import { QueryError } from "@/components/ui/page";
 import { reverseJournalEntry } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiQuery } from "@/lib/api/query";
@@ -23,6 +23,7 @@ import { accountLabel, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { entryTotal } from "./journal-page";
 import { JournalBadge } from "./status-badges";
+import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 /** Where a journal entry's source document lives; `list` sources have no detail page by id. */
 const sourceHref = {
@@ -61,11 +62,11 @@ export function JournalDetail({ id }: { id: string }) {
   }
   if (entry.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackLink href="/accounting/journal">{t("title")}</BackLink>
-        <Card>
+        <DetailSection>
           <QueryError error={entry.error} onRetry={() => entry.refetch()} />
-        </Card>
+        </DetailSection>
       </div>
     );
   }
@@ -81,18 +82,18 @@ export function JournalDetail({ id }: { id: string }) {
       : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink href="/accounting/journal">{t("title")}</BackLink>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
               {t("detailTitle", { number: data.number })}
             </h1>
             <JournalBadge status={data.status} />
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{data.description}</p>
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{data.description}</p>
         </div>
         <div className="flex shrink-0 gap-3">
           {source && (
@@ -112,20 +113,20 @@ export function JournalDetail({ id }: { id: string }) {
 
       {data.status === "reversed" && <Alert tone="info">{t("reversalNote")}</Alert>}
 
-      <Card className="overflow-hidden">
-        <dl className="grid gap-6 p-6 sm:grid-cols-4 sm:p-8">
-          <Meta label={tc("date")}>{formatDay(data.date)}</Meta>
-          <Meta label={t("source")}>{t(`sources.${data.source}`)}</Meta>
-          <Meta label={t("currency")}>{data.currency}</Meta>
-          <Meta label={t("amount")}>{formatMoney(total, data.currency)}</Meta>
+      <DetailSection>
+        <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-4">
+          <DetailMeta label={tc("date")}>{formatDay(data.date)}</DetailMeta>
+          <DetailMeta label={t("source")}>{t(`sources.${data.source}`)}</DetailMeta>
+          <DetailMeta label={t("currency")}>{data.currency}</DetailMeta>
+          <DetailMeta label={t("amount")}>{formatMoney(total, data.currency)}</DetailMeta>
         </dl>
         <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
           <table className="min-w-full text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-4 py-3 font-medium sm:px-8">{t("line")}</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium">{t("debit")}</th>
-                <th scope="col" className="px-4 py-3 text-right font-medium sm:px-8">{t("credit")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) font-medium">{t("line")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("debit")}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("credit")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -133,7 +134,7 @@ export function JournalDetail({ id }: { id: string }) {
                 const account = accounts.get(line.accountId);
                 return (
                   <tr key={index}>
-                    <td className="px-4 py-3.5 sm:px-8">
+                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">
                       <Link
                         href={`/accounting/journal?account=${line.accountId}`}
                         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
@@ -144,10 +145,10 @@ export function JournalDetail({ id }: { id: string }) {
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 dark:text-white">
+                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right tabular-nums text-zinc-900 dark:text-white">
                       {!new Decimal(line.debit).isZero() ? formatMoney(line.debit, data.currency) : ""}
                     </td>
-                    <td className="px-4 py-3.5 text-right tabular-nums text-zinc-900 sm:px-8 dark:text-white">
+                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right tabular-nums text-zinc-900 dark:text-white">
                       {!new Decimal(line.credit).isZero() ? formatMoney(line.credit, data.currency) : ""}
                     </td>
                   </tr>
@@ -156,14 +157,14 @@ export function JournalDetail({ id }: { id: string }) {
             </tbody>
             <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
               <tr>
-                <td className="px-4 py-3.5 sm:px-8">{tc("total")}</td>
-                <td className="px-4 py-3.5 text-right tabular-nums">{formatMoney(total, data.currency)}</td>
-                <td className="px-4 py-3.5 text-right tabular-nums sm:px-8">{formatMoney(total, data.currency)}</td>
+                <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">{tc("total")}</td>
+                <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right tabular-nums">{formatMoney(total, data.currency)}</td>
+                <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-right tabular-nums">{formatMoney(total, data.currency)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
-      </Card>
+      </DetailSection>
 
       <ConfirmDialog
         open={reversing}
@@ -188,11 +189,3 @@ export function JournalDetail({ id }: { id: string }) {
   );
 }
 
-function Meta({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
-    </div>
-  );
-}

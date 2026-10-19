@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type Column, DataTable } from "@/components/ui/data-table";
-import { EmptyState, Card, QueryError } from "@/components/ui/page";
+import { DetailSection, DetailSplit, detailStyles } from "@/components/ui/detail";
+import { EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -47,9 +48,9 @@ export function WebhookDetail({ id }: { id: string }) {
   if (query.isPending) return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackLink href="/settings/webhooks">{t("title")}</BackLink>
-        <Card><QueryError error={query.error} onRetry={() => query.refetch()} /></Card>
+        <DetailSection><QueryError error={query.error} onRetry={() => query.refetch()} /></DetailSection>
       </div>
     );
   }
@@ -66,7 +67,7 @@ export function WebhookDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink href="/settings/webhooks">{t("title")}</BackLink>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -75,7 +76,7 @@ export function WebhookDetail({ id }: { id: string }) {
             <h1 className="min-w-0 truncate font-mono text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{webhook.url}</h1>
             <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>{t(webhook.status)}</Badge>
           </div>
-          {webhook.description && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>}
+          {webhook.description && <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>}
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -89,8 +90,8 @@ export function WebhookDetail({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="space-y-4 p-6">
+      <DetailSplit>
+        <div className={`${detailStyles.block} space-y-3`}>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("subscriptions")}</h2>
           <EventChips events={webhook.eventTypes} max={8} />
           <div className="border-t border-zinc-200 pt-4 dark:border-white/10">
@@ -101,17 +102,17 @@ export function WebhookDetail({ id }: { id: string }) {
               onChange={toggle}
             />
           </div>
-        </Card>
+        </div>
 
-        <Card className="space-y-4 p-6">
+        <div className={`${detailStyles.block} space-y-3`}>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("secretSection")}</h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("secretSectionBody")}</p>
           <Button variant="secondary" onClick={() => setRotating(true)}>
             <ArrowPathIcon aria-hidden="true" className="size-5" />
             {t("rotate")}
           </Button>
-        </Card>
-      </div>
+        </div>
+      </DetailSplit>
 
       <SignatureGuide />
 
@@ -181,10 +182,10 @@ function TestPanel({ id, eventTypes }: { id: string; eventTypes: string[] }) {
   }
 
   return (
-    <Card className="space-y-4 p-6">
+    <DetailSection className={`${detailStyles.block} space-y-3`}>
       <div>
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("testTitle")}</h2>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("testBody")}</p>
+        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{t("testBody")}</p>
       </div>
       {error && <Alert>{error}</Alert>}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -220,7 +221,7 @@ function TestPanel({ id, eventTypes }: { id: string; eventTypes: string[] }) {
           </p>
         </div>
       )}
-    </Card>
+    </DetailSection>
   );
 }
 

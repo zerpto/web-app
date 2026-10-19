@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Card, EmptyState, QueryError } from "@/components/ui/page";
+import { DetailSection } from "@/components/ui/detail";
+import { EmptyState, QueryError } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createReconciliation } from "@/lib/api/operations-api";
@@ -50,9 +51,9 @@ export function BankAccountDetail({ id }: { id: string }) {
   }
   if (account.isError) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-3">
         <BackLink href="/accounting/bank">{t("title")}</BackLink>
-        <Card><QueryError error={account.error} onRetry={() => account.refetch()} /></Card>
+        <DetailSection><QueryError error={account.error} onRetry={() => account.refetch()} /></DetailSection>
       </div>
     );
   }
@@ -119,16 +120,16 @@ export function BankAccountDetail({ id }: { id: string }) {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <BackLink href="/accounting/bank">{t("title")}</BackLink>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">{a.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{a.name}</h1>
             {a.status === "archived" && <Badge>{t("archived")}</Badge>}
           </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
             {a.bankName} · {maskAccountNumber(a.accountNumber)} · {a.currency}
             {gl ? ` · ${accountLabel(gl)}` : ""}
           </p>
@@ -142,7 +143,7 @@ export function BankAccountDetail({ id }: { id: string }) {
       </div>
 
       {inProgress && (
-        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-danger-50/60 p-5 ring-1 ring-danger-200 ring-inset sm:flex-row sm:items-center dark:bg-danger-500/10 dark:ring-danger-500/20">
+        <div role="status" className="flex flex-col gap-3 bleed border-y border-danger-200 bg-danger-50/60 px-(--gutter) py-2.5 sm:flex-row sm:items-center dark:bg-danger-500/10 dark:border-danger-500/20">
           <div className="flex-1 text-sm">
             <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
             <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">

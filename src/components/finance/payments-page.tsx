@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { SwitchField } from "@/components/ui/switch-field";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { type AnyPayment, DOCS, type DocKind, partyIdOf } from "@/lib/finance";
@@ -21,10 +22,14 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [party, setParty] = useState(initialParty);
+  const [unallocatedOnly, setUnallocatedOnly] = useState(false);
   const td = useTranslations("documents");
 
   const list = useCursorList(doc.paymentsPath, {
-    filters: (party ? { [kind === "ar" ? "customerId" : "vendorId"]: party } : {}) as never,
+    filters: {
+      ...(party && { [kind === "ar" ? "customerId" : "vendorId"]: party }),
+      ...(kind === "ap" && unallocatedOnly && { hasUnallocated: true }),
+    } as never,
   });
 
   const columns: Column<AnyPayment>[] = [
@@ -75,6 +80,24 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
         </span>
       ),
     },
+    ...(kind === "ap"
+      ? [
+          {
+            id: "unallocated",
+            header: t("unallocated"),
+            align: "right" as const,
+            hideBelow: "lg" as const,
+            cell: (payment: AnyPayment) => {
+              const left = "unallocatedAmount" in payment ? payment.unallocatedAmount : undefined;
+              return left && Number(left) > 0 ? (
+                <span className="font-medium text-amber-700 dark:text-amber-400">{formatMoney(left, payment.currency)}</span>
+              ) : (
+                <span className="text-zinc-400">—</span>
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
   const createButton = (
@@ -87,14 +110,19 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
   return (
     <div className="space-y-6">
       <PageHeader title={t(`title.${kind}`)} description={t(`description.${kind}`)} actions={createButton} />
-      <div className="w-full sm:max-w-xs">
-        <PartyField kind={kind} value={party} onChange={setParty} label={t(`party.${kind}`)} anyLabel={td(`anyParty.${kind}`)} />
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="w-full sm:max-w-xs">
+          <PartyField kind={kind} value={party} onChange={setParty} label={t(`party.${kind}`)} anyLabel={td(`anyParty.${kind}`)} />
+        </div>
+        {kind === "ap" && (
+          <SwitchField label={t("onlyUnallocated")} checked={unallocatedOnly} onChange={setUnallocatedOnly} />
+        )}
       </div>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(payment) => payment.id}
-        filtered={Boolean(party)}
+        filtered={Boolean(party) || unallocatedOnly}
         empty={
           <EmptyState icon={BanknotesIcon} title={t(`empty.${kind}`)} description={t(`emptyBody.${kind}`)} action={createButton} />
         }
