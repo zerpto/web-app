@@ -311,6 +311,12 @@
       "not_an_approver": "Peran Anda tidak diizinkan memutuskan permintaan ini.",
       "self_approval": "Anda tidak bisa menyetujui permintaan Anda sendiri.",
       "three_way_mismatch": "Tagihan tidak cocok dengan pesanan pembelian dan penerimaan.",
+      "receipt_not_posted": "Hanya penerimaan yang sudah diposting yang bisa ditagih.",
+      "receipt_already_billed": "Salah satu penerimaan ini sudah masuk tagihan lain.",
+      "document_already_used": "File faktur itu sudah dipakai tagihan lain.",
+      "vendor_mismatch": "Semua penerimaan dalam satu tagihan harus dari vendor yang sama.",
+      "unsupported_file_type": "Unggah file PDF, JPEG, atau PNG.",
+      "file_too_large": "File lebih besar dari 10 MB.",
       "nothing_to_bill": "Belum ada yang diterima yang perlu ditagih.",
       "nothing_to_invoice": "Belum ada yang dikirim yang perlu difakturkan.",
       "insufficient_stock": "Stok tidak cukup.",
@@ -1352,6 +1358,30 @@
     "status": "Status",
     "overdue": "Terlambat",
     "vendorInvoiceNumber": "Nomor faktur pemasok",
+    "file": {
+      "label": "File faktur vendor",
+      "hint": "Opsional. PDF, JPEG, atau PNG, maksimal 10 MB.",
+      "choose": "Pilih file",
+      "replace": "Ganti",
+      "remove": "Hapus",
+      "uploading": "Mengunggah…",
+      "download": "Unduh",
+      "unsupported": "Unggah file PDF, JPEG, atau PNG.",
+      "tooLarge": "File lebih besar dari 10 MB."
+    },
+    "viewReceipts": "Lihat penerimaan",
+    "yes": "Ya",
+    "applyDownPayments": "Terapkan uang muka",
+    "applyDownPaymentsHint": "Kurangkan uang muka yang sudah dibayar pada pesanan pembelian dari tagihan ini.",
+    "invoiceFile": "File faktur vendor",
+    "downPaymentsApplied": "Uang muka diterapkan",
+    "fromReceipts": "Dari {count, plural, one {# penerimaan} other {# penerimaan}}",
+    "match": {
+      "label": "Pencocokan tiga arah",
+      "matched": "Cocok",
+      "within_tolerance": "Dalam toleransi",
+      "exceeds_tolerance": "Melebihi toleransi"
+    },
     "vendorInvoiceNumberHint": "Nomor yang tercetak pada faktur yang Anda terima.",
     "newTitle": {
       "ar": "Faktur baru",
@@ -1844,6 +1874,14 @@
     }
   },
   "fulfilment": {
+    "billFromReceipts": {
+      "action": "Buat tagihan ({count})",
+      "title": "Buat tagihan dari penerimaan",
+      "body": "Satu draf tagihan untuk {count, plural, one {# penerimaan} other {# penerimaan}}, diisi dari baris penerimaan dengan harga pesanan. Periksa, lalu posting.",
+      "select": "Pilih penerimaan {number}",
+      "otherVendor": "Vendor berbeda dari penerimaan yang dipilih",
+      "submit": "Buat tagihan"
+    },
     "billing": {
       "unbilled": "Belum ditagih",
       "billed": "Sudah ditagih"
@@ -1853,7 +1891,7 @@
     "returned": "Dikembalikan",
     "viewBill": "Lihat tagihan",
     "postedToast": {
-      "receipt": "{number} dikonfirmasi. Stok diperbarui.",
+      "receipt": "{number} diposting. Stok diperbarui.",
       "delivery": "{number} diposting. Stok diperbarui."
     },
     "dialogBody": {
@@ -1869,12 +1907,12 @@
     "item": "Barang",
     "quantity": "Jumlah",
     "draftNote": {
-      "receipt": "Penerimaan ini masih draf. Mengonfirmasinya menambah barang ke stok dan mencatat akrual di buku besar.",
+      "receipt": "Penerimaan ini masih draf. Memostingnya menambah barang ke stok dan mencatat akrual di buku besar.",
       "delivery": "Pengiriman ini masih draf. Memostingnya mengeluarkan barang dari stok dan mencatat harga pokok penjualan."
     },
     "viewJournal": "Lihat jurnal",
     "post": {
-      "receipt": "Konfirmasi penerimaan",
+      "receipt": "Posting penerimaan",
       "delivery": "Posting pengiriman"
     },
     "sectionTitle": {
@@ -1899,7 +1937,7 @@
       "delivery": "Pengiriman"
     },
     "description": {
-      "receipt": "Barang yang tiba untuk pesanan pembelian. Konfirmasi penerimaan untuk menambahnya ke stok.",
+      "receipt": "Barang yang tiba untuk pesanan pembelian. Posting penerimaan untuk menambahnya ke stok.",
       "delivery": "Barang yang keluar untuk pesanan penjualan. Posting pengiriman untuk mengeluarkannya dari stok."
     },
     "draft": "Draf",

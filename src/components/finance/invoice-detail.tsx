@@ -19,6 +19,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountLabel, type AnyPayment, DOCS, type DocKind, dec, isOverdue, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { InvoiceFileLink } from "./invoice-file";
 import { useInvoice, useParty } from "./lookups";
 import { WithholdingDialog } from "@/components/tax/withholding-dialog";
 import { DocStatusBadge } from "./status-badges";
@@ -89,17 +90,17 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
         </div>
         <div className="flex flex-wrap gap-3">
           {inv.status === "draft" && (
-        <div
-          role="status"
-          className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 ring-inset dark:bg-amber-500/10 dark:ring-amber-500/30"
-        >
-          <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="font-semibold text-amber-900 dark:text-amber-200">{t("draftBannerTitle")}</p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">{t(`draftBannerBody.${kind}`)}</p>
-          </div>
-        </div>
-      )}
+            <>
+              <Link href={`${doc.invoicesHref}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
+                <PencilSquareIcon aria-hidden="true" className="size-5" />
+                {t("edit")}
+              </Link>
+              <Button onClick={() => setPosting(true)}>
+                <CheckCircleIcon aria-hidden="true" className="size-5" />
+                {t("post")}
+              </Button>
+            </>
+          )}
           {kind === "ap" && (inv.status === "posted" || inv.status === "partially_paid" || inv.status === "paid") && (
             <Button variant="secondary" onClick={() => setWithholding(true)}>
               <ReceiptPercentIcon aria-hidden="true" className="size-5" />
@@ -126,11 +127,12 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
       {inv.status === "draft" && (
         <div
           role="status"
-          className="flex flex-col gap-3 rounded-2xl bg-zinc-50 p-5 ring-1 ring-zinc-200 ring-inset sm:flex-row sm:items-center dark:bg-white/5 dark:ring-white/10"
+          className="flex gap-3 rounded-2xl bg-amber-50 p-4 text-sm ring-1 ring-amber-300 ring-inset dark:bg-amber-500/10 dark:ring-amber-500/30"
         >
-          <div className="flex-1 text-sm">
-            <p className="font-semibold text-zinc-900 dark:text-white">{t("draftBannerTitle")}</p>
-            <p className="mt-0.5 text-zinc-600 dark:text-zinc-400">{t(`draftBannerBody.${kind}`)}</p>
+          <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div>
+            <p className="font-semibold text-amber-900 dark:text-amber-200">{t("draftBannerTitle")}</p>
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">{t(`draftBannerBody.${kind}`)}</p>
           </div>
         </div>
       )}
@@ -193,6 +195,26 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
               <Meta label={t("vendorInvoiceNumber")}>{inv.vendorInvoiceNumber}</Meta>
             )}
             <Meta label={t("currency")}>{inv.currency}</Meta>
+            {"matchStatus" in inv && inv.matchStatus && inv.matchStatus !== "not_applicable" && (
+              <Meta label={t("match.label")}>
+                <Badge tone={inv.matchStatus === "exceeds_tolerance" ? "warning" : "success"}>{t(`match.${inv.matchStatus}`)}</Badge>
+              </Meta>
+            )}
+            {"receiptIds" in inv && inv.receiptIds && inv.receiptIds.length > 0 && (
+              <Meta label={t("fromReceipts", { count: inv.receiptIds.length })}>
+                <Link href={`/purchases/receipts`} className="text-brand-700 hover:underline dark:text-brand-400">
+                  {t("viewReceipts")}
+                </Link>
+              </Meta>
+            )}
+            {"applyDownPayments" in inv && inv.applyDownPayments && (
+              <Meta label={t("downPaymentsApplied")}>{t("yes")}</Meta>
+            )}
+            {"documentId" in inv && inv.documentId && (
+              <Meta label={t("invoiceFile")} className="col-span-2">
+                <InvoiceFileLink id={inv.documentId} />
+              </Meta>
+            )}
           </dl>
         </div>
 
@@ -338,9 +360,9 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   );
 }
 
-function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+function Meta({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div>
+    <div className={className}>
       <dt className="text-xs text-zinc-500 dark:text-zinc-400">{label}</dt>
       <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{children}</dd>
     </div>

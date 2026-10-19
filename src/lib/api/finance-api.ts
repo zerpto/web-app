@@ -164,7 +164,7 @@ export function updateApInvoice(id: string, body: ApInvoiceUpdate) {
   );
 }
 
-/** POST /v1/ap/invoices/{id}/post. Writes the journal entry and locks the invoice. */
+/** POST /v1/ap/invoices/{id}/confirm. Writes the journal entry and locks the invoice. */
 export function postApInvoice(id: string, idempotencyKey: string) {
   return callApi(() =>
     sdk.apInvoices.postApInvoice({ id, idempotencyKey: idempotencyKey }),

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { SwitchField } from "@/components/ui/switch-field";
+import { InvoiceFileField } from "@/components/finance/invoice-file";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { createBillFromPurchaseOrder, createInvoiceFromSalesOrder } from "@/lib/api/operations-api";
@@ -39,6 +41,9 @@ export function CreateFromOrderDialog({
   const [invoiceDate, setInvoiceDate] = useState(today());
   const [dueDate, setDueDate] = useState("");
   const [vendorNumber, setVendorNumber] = useState("");
+  const [documentId, setDocumentId] = useState("");
+  const [downPayments, setDownPayments] = useState(false);
+  const td = useTranslations("documents");
   const [key, setKey] = useState(newIdempotencyKey);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +58,12 @@ export function CreateFromOrderDialog({
         ? await createInvoiceFromSalesOrder(orderId, common, key)
         : await createBillFromPurchaseOrder(
             orderId,
-            { ...common, vendorInvoiceNumber: vendorNumber.trim() || null },
+            {
+              ...common,
+              vendorInvoiceNumber: vendorNumber.trim() || null,
+              documentId: documentId || null,
+              applyDownPayments: downPayments,
+            },
             key,
           );
     setPending(false);
@@ -88,12 +98,21 @@ export function CreateFromOrderDialog({
           />
         </div>
         {kind === "purchase_order" && (
-          <TextField
-            label={t("vendorInvoiceNumber")}
-            hint={t("vendorInvoiceNumberHint")}
-            value={vendorNumber}
-            onChange={(e) => setVendorNumber(e.target.value)}
-          />
+          <>
+            <TextField
+              label={t("vendorInvoiceNumber")}
+              hint={t("vendorInvoiceNumberHint")}
+              value={vendorNumber}
+              onChange={(e) => setVendorNumber(e.target.value)}
+            />
+            <InvoiceFileField value={documentId} onChange={setDocumentId} disabled={pending} />
+            <SwitchField
+              label={td("applyDownPayments")}
+              description={td("applyDownPaymentsHint")}
+              checked={downPayments}
+              onChange={setDownPayments}
+            />
+          </>
         )}
         <DialogActions>
           <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>

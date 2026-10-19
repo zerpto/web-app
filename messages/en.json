@@ -311,6 +311,12 @@
       "not_an_approver": "Your role is not allowed to decide this request.",
       "self_approval": "You can't approve your own request.",
       "three_way_mismatch": "The bill doesn't match the purchase order and receipts.",
+      "receipt_not_posted": "Only posted receipts can be billed.",
+      "receipt_already_billed": "One of these receipts is already on a bill.",
+      "document_already_used": "That invoice file already backs another bill.",
+      "vendor_mismatch": "All receipts on one bill must be from the same vendor.",
+      "unsupported_file_type": "Upload a PDF, JPEG or PNG file.",
+      "file_too_large": "That file is larger than 10 MB.",
       "nothing_to_bill": "Nothing has been received that still needs billing.",
       "nothing_to_invoice": "Nothing has been delivered that still needs invoicing.",
       "insufficient_stock": "Not enough stock for this.",
@@ -1352,6 +1358,30 @@
     "status": "Status",
     "overdue": "Overdue",
     "vendorInvoiceNumber": "Vendor's invoice number",
+    "file": {
+      "label": "Vendor's invoice file",
+      "hint": "Optional. PDF, JPEG or PNG, up to 10 MB.",
+      "choose": "Choose file",
+      "replace": "Replace",
+      "remove": "Remove",
+      "uploading": "Uploading…",
+      "download": "Download",
+      "unsupported": "Upload a PDF, JPEG or PNG file.",
+      "tooLarge": "That file is larger than 10 MB."
+    },
+    "viewReceipts": "View receipts",
+    "yes": "Yes",
+    "applyDownPayments": "Apply down payments",
+    "applyDownPaymentsHint": "Deduct down payments already paid on the purchase order from this bill.",
+    "invoiceFile": "Vendor's invoice file",
+    "downPaymentsApplied": "Down payments applied",
+    "fromReceipts": "From {count, plural, one {# receipt} other {# receipts}}",
+    "match": {
+      "label": "Three-way match",
+      "matched": "Matched",
+      "within_tolerance": "Within tolerance",
+      "exceeds_tolerance": "Exceeds tolerance"
+    },
     "vendorInvoiceNumberHint": "The number printed on the bill you received.",
     "newTitle": {
       "ar": "New invoice",
@@ -1844,6 +1874,14 @@
     }
   },
   "fulfilment": {
+    "billFromReceipts": {
+      "action": "Create bill ({count})",
+      "title": "Create bill from receipts",
+      "body": "One draft bill for {count, plural, one {# receipt} other {# receipts}}, filled from the receipt lines at the order price. Review it, then post it.",
+      "select": "Select receipt {number}",
+      "otherVendor": "Different vendor from the selected receipts",
+      "submit": "Create bill"
+    },
     "billing": {
       "unbilled": "Unbilled",
       "billed": "Billed"
@@ -1853,7 +1891,7 @@
     "returned": "Returned",
     "viewBill": "View bill",
     "postedToast": {
-      "receipt": "{number} confirmed. Stock updated.",
+      "receipt": "{number} posted. Stock updated.",
       "delivery": "{number} posted. Stock updated."
     },
     "dialogBody": {
@@ -1869,12 +1907,12 @@
     "item": "Item",
     "quantity": "Quantity",
     "draftNote": {
-      "receipt": "This receipt is a draft. Confirming it adds the goods to stock and records the accrual in the ledger.",
+      "receipt": "This receipt is a draft. Posting it adds the goods to stock and records the accrual in the ledger.",
       "delivery": "This delivery is a draft. Posting it takes the goods out of stock and records the cost of goods sold."
     },
     "viewJournal": "View journal entry",
     "post": {
-      "receipt": "Confirm receipt",
+      "receipt": "Post receipt",
       "delivery": "Post delivery"
     },
     "sectionTitle": {
@@ -1899,7 +1937,7 @@
       "delivery": "Deliveries"
     },
     "description": {
-      "receipt": "Goods arriving against purchase orders. Confirm a receipt to add them to stock.",
+      "receipt": "Goods arriving against purchase orders. Post a receipt to add them to stock.",
       "delivery": "Goods leaving against sales orders. Post a delivery to take them out of stock."
     },
     "draft": "Draft",

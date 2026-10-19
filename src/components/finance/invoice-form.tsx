@@ -15,6 +15,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
+import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import {
   createApInvoice,
@@ -40,6 +41,7 @@ import {
   type InvoiceValues,
 } from "@/lib/validations/finance";
 import { useInvoice } from "./lookups";
+import { InvoiceFileField } from "./invoice-file";
 import { LineItemsEditor, type LinesFormValues } from "./line-items-editor";
 import { PartyField } from "./party-field";
 
@@ -94,6 +96,8 @@ export function InvoiceForm({
         dueDate: "",
         currency: baseCurrency,
         notes: "",
+        documentId: "",
+        applyDownPayments: false,
         lines: [{ ...blankInvoiceLine }],
       };
 
@@ -154,6 +158,7 @@ function InvoiceFormBody({
           customer_id: "partyId",
           vendor_id: "partyId",
           vendor_invoice_number: "vendorInvoiceNumber",
+          document_id: "documentId",
           invoice_date: "invoiceDate",
           due_date: "dueDate",
           currency: "currency",
@@ -228,6 +233,28 @@ function InvoiceFormBody({
       </Card>
 
       <LineItemsEditor kind={kind} />
+
+      {kind === "ap" && (
+        <Card className="space-y-5 p-6">
+          <Controller
+            name="documentId"
+            control={control}
+            render={({ field }) => <InvoiceFileField value={field.value} onChange={field.onChange} disabled={isSubmitting} />}
+          />
+          <Controller
+            name="applyDownPayments"
+            control={control}
+            render={({ field }) => (
+              <SwitchField
+                label={t("applyDownPayments")}
+                description={t("applyDownPaymentsHint")}
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </Card>
+      )}
 
       <Card className="p-6">
         <TextAreaField label={t("notes")} placeholder={t("notesPlaceholder")} {...register("notes")} />

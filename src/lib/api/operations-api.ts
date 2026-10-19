@@ -1,5 +1,5 @@
 import { sdk } from "@/lib/api/sdk";
-import type { ApprovalRuleInput, ApprovalRuleUpdate, BankAccountInput, BankAccountUpdate, BankMatchInput, BankReconciliationInput, BillFromPurchaseOrderInput, DeliveryInput, GoodsReceiptInput, InvoiceFromSalesOrderInput, PurchaseOrderInput, PurchaseOrderUpdate, QuotationInput, QuotationUpdate, SalesOrderInput, SalesOrderUpdate, StockAdjustmentInput, StockTransferInput, WarehouseInput, WarehouseUpdate, WebhookInput, WebhookUpdate } from "@zerpto/sdk";
+import type { ApprovalRuleInput, ApprovalRuleUpdate, BankAccountInput, BankAccountUpdate, BankMatchInput, BankReconciliationInput, BillFromPurchaseOrderInput, BillFromReceiptsInput, DeliveryInput, GoodsReceiptInput, InvoiceFromSalesOrderInput, PurchaseOrderInput, PurchaseOrderUpdate, QuotationInput, QuotationUpdate, SalesOrderInput, SalesOrderUpdate, StockAdjustmentInput, StockTransferInput, WarehouseInput, WarehouseUpdate, WebhookInput, WebhookUpdate } from "@zerpto/sdk";
 import { callApi } from "./result";
 
 
@@ -115,6 +115,16 @@ export function postGoodsReceipt(id: string, key: string) {
   return callApi(() =>
     sdk.goodsReceipts.postGoodsReceipt({ id, idempotencyKey: key }),
   );
+}
+
+/** POST /v1/purchasing/bills. One draft bill from posted receipts of one vendor, across purchase orders. */
+export function createBillFromReceipts(body: BillFromReceiptsInput, key: string) {
+  return callApi(() => sdk.purchaseBills.createBillFromReceipts({ idempotencyKey: key, billFromReceiptsInput: body }));
+}
+
+/** POST /v1/purchasing/invoice-documents. Uploads the vendor's invoice (PDF, JPEG or PNG, up to 10 MB). */
+export function uploadInvoiceDocument(file: File, key: string) {
+  return callApi(() => sdk.purchaseBills.uploadInvoiceDocument({ idempotencyKey: key, file }));
 }
 
 // ---- Inventory ----

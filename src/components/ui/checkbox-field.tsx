@@ -8,19 +8,21 @@ type CheckboxFieldProps = {
   label: React.ReactNode;
   error?: string;
   name?: string;
+  disabled?: boolean;
 };
 
-export function CheckboxField({ checked, onChange, label, error, name }: CheckboxFieldProps) {
+export function CheckboxField({ checked, onChange, label, error, name, disabled }: CheckboxFieldProps) {
   return (
     <Field className="space-y-1 loose:space-y-1.5">
       <div className="flex items-start gap-3">
         <Checkbox
           name={name}
+          disabled={disabled}
           checked={checked}
           onChange={onChange}
           aria-invalid={Boolean(error) || undefined}
           className={clsx(
-            "group mt-0.5 grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset transition-colors",
+            "group mt-0.5 grid data-disabled:cursor-not-allowed data-disabled:opacity-50 size-4.5 shrink-0 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset transition-colors",
             "data-checked:bg-brand-600 data-checked:ring-brand-600",
             "data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600",
             "aria-invalid:ring-danger-500 dark:aria-invalid:ring-danger-400",

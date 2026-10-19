@@ -330,6 +330,8 @@ export function createLinesSchema(t: ValidationT) {
         unitPrice: decimalText(t, { required: true }).refine((v) => v !== "", t("amountInvalid")),
         taxRateId: z.string(),
         accountId: z.string(),
+        /** Set on bills made from receipts; kept so saving a draft doesn't unlink the line. */
+        receiptLineId: z.string(),
       }),
     )
     .min(1, t("linesRequired"));
@@ -343,13 +345,16 @@ export function createInvoiceSchema(t: ValidationT) {
     dueDate: z.string(),
     currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
     notes: text,
+    /** AP only: uploaded vendor invoice (`/v1/purchasing/invoice-documents`) and down payments. */
+    documentId: z.string(),
+    applyDownPayments: z.boolean(),
     lines: createLinesSchema(t),
   });
 }
 export type InvoiceValues = z.infer<ReturnType<typeof createInvoiceSchema>>;
 
 export const blankInvoiceLine: InvoiceValues["lines"][number] = {
-  itemId: "", description: "", quantity: "1", unitPrice: "", taxRateId: "", accountId: "",
+  itemId: "", description: "", quantity: "1", unitPrice: "", taxRateId: "", accountId: "", receiptLineId: "",
 };
 
 export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
@@ -360,6 +365,8 @@ export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
     dueDate: toDateInput(invoice.dueDate),
     currency: invoice.currency,
     notes: invoice.notes ?? "",
+    documentId: "documentId" in invoice ? (invoice.documentId ?? "") : "",
+    applyDownPayments: "applyDownPayments" in invoice ? Boolean(invoice.applyDownPayments) : false,
     lines: invoice.lines.map((line) => ({
       itemId: line.itemId ?? "",
       description: line.description,
@@ -367,6 +374,7 @@ export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
       unitPrice: line.unitPrice,
       taxRateId: line.taxRateId ?? "",
       accountId: line.accountId,
+      receiptLineId: line.receiptLineId ?? "",
     })),
   };
 }
@@ -379,6 +387,7 @@ export function invoiceLinesBody(lines: InvoiceValues["lines"]): InvoiceLineInpu
     unitPrice: new Decimal(line.unitPrice.replace(",", ".")).toFixed(2),
     taxRateId: line.taxRateId || null,
     accountId: line.accountId || undefined,
+    receiptLineId: line.receiptLineId || undefined,
   }));
 }
 
@@ -401,6 +410,8 @@ export function apInvoiceBody(v: InvoiceValues): ApInvoiceInput {
     dueDate: optDate(v.dueDate),
     currency: v.currency,
     notes: v.notes || null,
+    documentId: v.documentId || null,
+    applyDownPayments: v.applyDownPayments,
     lines: invoiceLinesBody(v.lines),
   };
 }
@@ -457,6 +468,7 @@ export function orderToValues(
       unitPrice: line.unitPrice,
       taxRateId: line.taxRateId ?? "",
       accountId: line.accountId,
+      receiptLineId: "",
     })),
   };
 }
