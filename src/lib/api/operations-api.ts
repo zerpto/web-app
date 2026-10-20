@@ -58,7 +58,7 @@ export function createDelivery(body: DeliveryInput, key: string) {
   return callApi(() => sdk.deliveries.createDelivery({ idempotencyKey: key, deliveryInput: body }));
 }
 
-/** POST /v1/sales/deliveries/{id}/post. Moves stock out and posts COGS. */
+/** POST /v1/sales/deliveries/{id}/confirm. Moves stock out and posts COGS. */
 export function postDelivery(id: string, key: string) {
   return callApi(() =>
     sdk.deliveries.postDelivery({ id, idempotencyKey: key }),
