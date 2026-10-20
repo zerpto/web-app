@@ -56,10 +56,19 @@ export function OrderForm({
   kind,
   orderId,
   presetParty = "",
+  lockParty = false,
+  top,
+  backHref,
 }: {
   kind: OrderKind;
   orderId?: string;
   presetParty?: string;
+  /** The order is for `presetParty` only: the party field is left out. */
+  lockParty?: boolean;
+  /** Replaces the default back link and title (the page supplies its own header). */
+  top?: React.ReactNode;
+  /** Where back and Cancel go for a new order (default: the order list). */
+  backHref?: string;
 }) {
   const t = useTranslations("orders");
   const baseCurrency = useBaseCurrency();
@@ -103,7 +112,17 @@ export function OrderForm({
       })
     : { partyId: presetParty, date: today(), secondDate: "", currency: baseCurrency, notes: "", lines: [{ ...blankInvoiceLine }] };
 
-  return <OrderFormBody kind={kind} orderId={orderId} number={order?.number} initial={initial} />;
+  return (
+    <OrderFormBody
+      kind={kind}
+      orderId={orderId}
+      number={order?.number}
+      initial={initial}
+      lockParty={lockParty}
+      top={top}
+      backHref={backHref}
+    />
+  );
 }
 
 function OrderFormBody({
@@ -111,11 +130,17 @@ function OrderFormBody({
   orderId,
   number,
   initial,
+  lockParty,
+  top,
+  backHref,
 }: {
   kind: OrderKind;
   orderId?: string;
   number?: string;
   initial: OrderValues;
+  lockParty: boolean;
+  top?: React.ReactNode;
+  backHref?: string;
 }) {
   const t = useTranslations("orders");
   const td = useTranslations("documents");
@@ -184,31 +209,37 @@ function OrderFormBody({
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-        <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
-          {orderId && number ? number : t(`backTo.${kind}`)}
-        </BackLink>
-        <PageHeader
-          title={orderId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
-          description={t(`newDescription.${kind}`)}
-        />
+        {top ?? (
+          <>
+            <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
+              {orderId && number ? number : t(`backTo.${kind}`)}
+            </BackLink>
+            <PageHeader
+              title={orderId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
+              description={t(`newDescription.${kind}`)}
+            />
+          </>
+        )}
         {formError && <Alert>{formError}</Alert>}
 
         <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <Controller
-              name="partyId"
-              control={control}
-              render={({ field }) => (
-                <PartyField
-                  kind={config.party}
-                  label={td(`party.${config.party}`)}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.partyId?.message}
-                />
-              )}
-            />
-          </div>
+          {!lockParty && (
+            <div className="sm:col-span-2">
+              <Controller
+                name="partyId"
+                control={control}
+                render={({ field }) => (
+                  <PartyField
+                    kind={config.party}
+                    label={td(`party.${config.party}`)}
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.partyId?.message}
+                  />
+                )}
+              />
+            </div>
+          )}
           <TextField label={t(`date.${kind}`)} type="date" error={errors.date?.message} {...register("date")} />
           <TextField
             label={t(`secondDate.${kind}`)}
@@ -243,7 +274,7 @@ function OrderFormBody({
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <Button
               variant="secondary"
-              onClick={() => router.push(orderId ? `${config.href}/${orderId}` : config.href)}
+              onClick={() => router.push(orderId ? `${config.href}/${orderId}` : (backHref ?? config.href))}
               disabled={isSubmitting}
             >
               {tc("cancel")}

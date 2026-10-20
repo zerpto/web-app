@@ -117,7 +117,7 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
           </ButtonGroup>
           {!archived && (
             <ButtonGroup>
-              <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("secondary")}>
+              <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("secondary")}>
                 <PlusIcon aria-hidden="true" className="size-5" />
                 {tv("newOrder")}
               </Link>
@@ -226,7 +226,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       <Toolbar
         action={
           archived ? undefined : (
-            <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+            <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("primary")}>
               <PlusIcon aria-hidden="true" className="size-5" />
               {tv("newOrder")}
             </Link>
@@ -255,7 +255,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
             description={tv("emptyOrdersBody")}
             action={
               archived ? undefined : (
-                <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+                <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("primary")}>
                   <PlusIcon aria-hidden="true" className="size-5" />
                   {tv("newOrder")}
                 </Link>
