@@ -1033,6 +1033,27 @@
     }
   },
   "parties": {
+    "vendorPage": {
+      "tabs": {
+        "orders": "Pesanan pembelian",
+        "receipts": "Penerimaan barang",
+        "bills": "Tagihan",
+        "payments": "Pembayaran"
+      },
+      "newOrder": "Pesanan baru",
+      "newBill": "Tagihan baru",
+      "recordPayment": "Catat pembayaran",
+      "emptyOrders": "Belum ada pesanan pembelian untuk vendor ini",
+      "emptyOrdersBody": "Pesanan yang Anda buat ke vendor ini muncul di sini.",
+      "emptyReceipts": "Belum ada penerimaan barang dari vendor ini",
+      "emptyReceiptsBody": "Penerimaan muncul saat barang untuk pesanan vendor ini tiba.",
+      "emptyBills": "Belum ada tagihan dari vendor ini",
+      "emptyBillsBody": "Catat tagihan saat vendor ini menagih Anda.",
+      "emptyPayments": "Belum ada pembayaran ke vendor ini",
+      "emptyPaymentsBody": "Pembayaran ke vendor ini dan tagihan yang dilunasinya muncul di sini.",
+      "contact": "Kontak",
+      "created": "Ditambahkan"
+    },
     "title": {
       "customer": "Pelanggan",
       "vendor": "Pemasok"

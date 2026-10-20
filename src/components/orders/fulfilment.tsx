@@ -34,7 +34,7 @@ import { BillingBadge, PostStatusBadge } from "./status-badges";
 /** Goods receipts carry vendor, billing and returned quantities that deliveries do not. */
 const isReceipt = (doc: FulfilmentDoc): doc is GoodsReceipt => "billingStatus" in doc;
 
-function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) {
+export function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) {
   const config = FULFIL[kind];
   const order = useOrder(config.orderKind, id);
   if (!order.data) return <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-zinc-200 align-middle dark:bg-white/10" />;

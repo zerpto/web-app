@@ -5,7 +5,7 @@ import { ArchiveBoxIcon, DocumentPlusIcon, DocumentTextIcon, PencilSquareIcon, P
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { buttonStyles } from "@/components/ui/button";
@@ -38,7 +38,6 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   const tc = useTranslations("common");
   const tf = useTranslations("finance.statusFilter");
   const router = useRouter();
-  const pathname = usePathname();
   const doc = DOCS[kind];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
@@ -50,7 +49,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     filters: { ...(q && { q }), ...(status !== "all" && { status }) },
   });
 
-  // Vendors open a view page; customers keep opening the edit form until they get one too.
+  // Vendors open their own page; customers keep opening the edit form until they get one too.
   const rowHref = (party: Party) =>
     `${doc.partiesHref}/${encodeURIComponent(party.id)}${kind === "ap" ? "" : "/edit"}`;
 
@@ -62,10 +61,6 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         <div className="min-w-0">
           <Link
             href={rowHref(party)}
-            // Re-opening the record that is already open would refresh the route and drop its side panel.
-            onClick={(event) => {
-              if (pathname === rowHref(party)) event.preventDefault();
-            }}
             className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
           >
             {party.name}
@@ -163,8 +158,6 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         list={list}
         columns={columns}
         rowKey={(party) => party.id}
-        // The row whose detail is open in the side panel.
-        rowClassName={(party) => (pathname === rowHref(party) ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
         filtered={Boolean(q) || status !== "active"}
         empty={
           <EmptyState

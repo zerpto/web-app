@@ -1033,6 +1033,27 @@
     }
   },
   "parties": {
+    "vendorPage": {
+      "tabs": {
+        "orders": "Purchase orders",
+        "receipts": "Goods receipts",
+        "bills": "Bills",
+        "payments": "Payments"
+      },
+      "newOrder": "New order",
+      "newBill": "New bill",
+      "recordPayment": "Record payment",
+      "emptyOrders": "No purchase orders for this vendor",
+      "emptyOrdersBody": "Orders you place with this vendor show up here.",
+      "emptyReceipts": "No goods receipts from this vendor",
+      "emptyReceiptsBody": "Receipts appear when goods against this vendor's orders arrive.",
+      "emptyBills": "No bills from this vendor",
+      "emptyBillsBody": "Record a bill when this vendor invoices you.",
+      "emptyPayments": "No payments to this vendor",
+      "emptyPaymentsBody": "Payments you make to this vendor and the bills they settled show up here.",
+      "contact": "Contact",
+      "created": "Added"
+    },
     "title": {
       "customer": "Customers",
       "vendor": "Vendors"

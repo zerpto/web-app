@@ -44,7 +44,7 @@ import { PartyField } from "./party-field";
 import { DetailSection } from "@/components/ui/detail";
 
 /** Record a customer/vendor payment and apply it to open documents. `?invoice=` prefills it. */
-export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvoice?: string }) {
+export function PaymentForm({ kind, presetInvoice, presetParty = "" }: { kind: DocKind; presetInvoice?: string; presetParty?: string }) {
   const t = useTranslations("payments");
   const doc = DOCS[kind];
   const preset = useInvoice(kind, presetInvoice);
@@ -67,7 +67,7 @@ export function PaymentForm({ kind, presetInvoice }: { kind: DocKind; presetInvo
   return (
     <PaymentFormBody
       kind={kind}
-      initialParty={invoice ? partyIdOf(invoice) : ""}
+      initialParty={invoice ? partyIdOf(invoice) : presetParty}
       initialCurrency={invoice?.currency ?? baseCurrency}
       initialAllocations={invoice ? { [invoice.id]: invoice.amountDue } : {}}
     />
