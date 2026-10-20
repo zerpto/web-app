@@ -127,7 +127,7 @@ export function updateArInvoice(id: string, body: ArInvoiceUpdate) {
   );
 }
 
-/** POST /v1/ar/invoices/{id}/post. Writes the journal entry and locks the invoice. */
+/** POST /v1/ar/invoices/{id}/confirm. Writes the journal entry and locks the invoice. */
 export function postArInvoice(id: string, idempotencyKey: string) {
   return callApi(() =>
     sdk.receivable.postArInvoice({ id, idempotencyKey: idempotencyKey }),
