@@ -1,19 +1,24 @@
 "use client";
 
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
-import { ArchiveBoxIcon, DocumentPlusIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/20/solid";
+import { ArchiveBoxIcon, DocumentPlusIcon, EyeIcon, PaperAirplaneIcon, PencilSquareIcon, PlusIcon, XCircleIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { BanknotesIcon, ClipboardDocumentListIcon, DocumentTextIcon, InboxArrowDownIcon } from "@heroicons/react/24/outline";
 import type { ApInvoice, ApPayment, GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { ComboboxField } from "@/components/ui/combobox-field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
+import { SearchField } from "@/components/ui/search-field";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -21,12 +26,17 @@ import { DetailMeta, DetailSection, detailStyles } from "@/components/ui/detail"
 import { EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchField } from "@/components/ui/switch-field";
+import { invalidateOperations } from "@/lib/api/invalidate";
+import { cancelPurchaseOrder, closePurchaseOrder, submitPurchaseOrder } from "@/lib/api/operations-api";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { newIdempotencyKey } from "@/lib/forms";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS, type InvoiceStatus, isOverdue } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
+import { VendorInsights } from "./vendor-insights";
 import { ActiveBadge, DocStatusBadge } from "./status-badges";
 
 const TABS = ["orders", "receipts", "bills", "payments"] as const;
@@ -142,6 +152,8 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
         </dl>
       </DetailSection>
 
+      <VendorInsights vendorId={vendorId} />
+
       <TabGroup selectedIndex={selected} onChange={selectTab}>
         <TabList className="bleed flex gap-6 overflow-x-auto border-b border-zinc-200 px-(--gutter) dark:border-white/10">
           {TABS.map((id, index) => {
@@ -178,6 +190,22 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
 const linkClass =
   "font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400";
 
+type OrderAction = "submit" | "close" | "cancel";
+
+/** What each order action calls, which statuses allow it, and its success toast (key in `orders`). */
+const ORDER_ACTIONS: Record<
+  OrderAction,
+  {
+    when: readonly string[];
+    call: typeof submitPurchaseOrder;
+    toast: "submittedToast" | "closedToast" | "cancelledToast";
+  }
+> = {
+  submit: { when: ["draft"], call: submitPurchaseOrder, toast: "submittedToast" },
+  close: { when: ["approved", "partially_received"], call: closePurchaseOrder, toast: "closedToast" },
+  cancel: { when: ["draft", "pending_approval", "approved"], call: cancelPurchaseOrder, toast: "cancelledToast" },
+};
+
 function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean }) {
   const t = useTranslations("orders");
   const tv = useTranslations("parties.vendorPage");
@@ -186,15 +214,53 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   const tc = useTranslations("common");
   const ts = useTranslations("orders.status");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState<{ action: OrderAction; orders: PurchaseOrder[] } | null>(null);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const errorMessage = useApiErrorMessage();
   const list = useCursorList("/v1/purchasing/orders", {
     filters: { vendorId, ...(status !== "all" && { status }) } as never,
   });
+  // The list endpoint has no text search yet: filter the loaded rows by number.
+  const needle = query.trim().toLowerCase();
+  const rows = needle ? list.rows.filter((order) => order.number.toLowerCase().includes(needle)) : list.rows;
+  const shown = { ...list, rows };
+  const chosen = list.rows.filter((order) => selected.has(order.id));
+
+  /** Runs one action on each order in turn (there is no bulk endpoint), then reports the tally. */
+  async function apply(action: OrderAction, orders: PurchaseOrder[]) {
+    const eligible = orders.filter((order) => ORDER_ACTIONS[action].when.includes(order.status));
+    let done = 0;
+    let failure: string | null = null;
+    for (const order of eligible) {
+      const result = await ORDER_ACTIONS[action].call(order.id, newIdempotencyKey());
+      if (result.ok) done += 1;
+      else failure ??= errorMessage(result);
+    }
+    await invalidateOperations(queryClient);
+    setSelected(new Set());
+    if (eligible.length === 1 && done === 1) toast.success(t(ORDER_ACTIONS[action].toast, { number: eligible[0].number }));
+    else if (done > 0) toast.success(tv("batchDone", { count: done }));
+    if (failure) toast.error(eligible.length > 1 ? tv("batchFailed", { count: eligible.length - done, message: failure }) : failure);
+    return failure === null;
+  }
+
+  const actionMeta = {
+    submit: { label: t("submit"), icon: PaperAirplaneIcon },
+    close: { label: t("close"), icon: XCircleIcon },
+    cancel: { label: t("cancel"), icon: XMarkIcon, tone: "danger" as const },
+  };
+  /** Submit runs straight away; close and cancel ask first. */
+  const request = (action: OrderAction, orders: PurchaseOrder[]) =>
+    action === "submit" ? void apply(action, orders) : setConfirming({ action, orders });
   const columns: Column<PurchaseOrder>[] = [
     {
       id: "number",
       header: t("number.purchase_order"),
       cell: (order) => (
-        <Link href={`${ORDERS.purchase_order.href}/${encodeURIComponent(order.id)}`} className={linkClass}>
+        <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders/${encodeURIComponent(order.id)}`} className={linkClass}>
           {order.number}
         </Link>
       ),
@@ -220,6 +286,28 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       cell: (order) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(order.total, order.currency)}</span>,
     },
     { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (order) => {
+        const orderHref = `${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders/${encodeURIComponent(order.id)}`;
+        return (
+          <RowMenu
+            items={[
+              { label: tc("view"), icon: EyeIcon, onClick: () => router.push(orderHref) },
+              { label: t("edit"), icon: PencilSquareIcon, hidden: order.status !== "draft", onClick: () => router.push(`${orderHref}/edit`) },
+              ...(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => ({
+                ...actionMeta[action],
+                hidden: !ORDER_ACTIONS[action].when.includes(order.status),
+                onClick: () => request(action, [order]),
+              })),
+            ]}
+          />
+        );
+      },
+    },
   ];
   return (
     <div className="space-y-3">
@@ -233,6 +321,8 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
           )
         }
       >
+        <div className="flex flex-wrap items-center gap-3">
+        <SearchField label={tv("searchOrders")} placeholder={tv("searchOrders")} value={query} onChange={setQuery} />
         <SegmentedControl
           label={t("statusLabel")}
           value={status}
@@ -242,12 +332,42 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
             ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
           ]}
         />
+        </div>
       </Toolbar>
+      {chosen.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm dark:bg-brand-500/10">
+          <span className="font-medium text-zinc-900 dark:text-white">{tv("selected", { count: chosen.length })}</span>
+          {(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => {
+            const count = chosen.filter((order) => ORDER_ACTIONS[action].when.includes(order.status)).length;
+            return (
+              <Button key={action} variant="secondary" size="sm" disabled={count === 0} onClick={() => request(action, chosen)}>
+                {actionMeta[action].label} ({count})
+              </Button>
+            );
+          })}
+          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+            {tv("clearSelection")}
+          </Button>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={
+          confirming && confirming.orders.length === 1
+            ? t(confirming.action === "cancel" ? "cancelTitle" : "closeTitle", { number: confirming.orders[0].number })
+            : tv(confirming?.action === "cancel" ? "batchCancelTitle" : "batchCloseTitle", { count: confirming?.orders.length ?? 0 })
+        }
+        description={confirming?.action === "cancel" ? t("cancelBody.purchase_order") : t("closeBody")}
+        confirmLabel={confirming?.action === "cancel" ? t("cancelSubmit") : t("closeSubmit")}
+        onConfirm={() => (confirming ? apply(confirming.action, confirming.orders) : Promise.resolve(true))}
+      />
       <DataTable
-        list={list}
+        list={shown}
         columns={columns}
         rowKey={(order) => order.id}
-        filtered={status !== "all"}
+        selection={{ selected, onChange: setSelected }}
+        filtered={status !== "all" || needle !== ""}
         empty={
           <EmptyState
             icon={ClipboardDocumentListIcon}

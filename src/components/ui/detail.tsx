@@ -68,11 +68,22 @@ export function DetailSplit({ children, className }: { children: React.ReactNode
 /** Headline figures in a row (cost, book value…), separated by rules instead of cards. */
 export function DetailStats({
   items,
+  columns = 3,
+  nested = false,
 }: {
   items: { label: string; value: React.ReactNode; note?: React.ReactNode }[];
+  columns?: 3 | 4;
+  /** Inside another `DetailSection`: no frame of its own (a second bleed would overshoot). */
+  nested?: boolean;
 }) {
+  const Frame = nested ? "div" : DetailSection;
   return (
-    <DetailSection className="grid divide-y divide-zinc-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-white/10">
+    <Frame
+      className={clsx(
+        "grid divide-y divide-zinc-200 sm:divide-x sm:divide-y-0 dark:divide-white/10",
+        columns === 3 ? "sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4",
+      )}
+    >
       {items.map((item) => (
         <div key={item.label} className="px-(--gutter) py-3 sm:first:pl-(--gutter) sm:px-4">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
@@ -80,6 +91,6 @@ export function DetailStats({
           {item.note && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.note}</p>}
         </div>
       ))}
-    </DetailSection>
+    </Frame>
   );
 }

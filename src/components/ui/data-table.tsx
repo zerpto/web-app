@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@headlessui/react";
+import { CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
@@ -52,6 +54,24 @@ export function TableFrame({ children, className }: { children: React.ReactNode;
 
 const hide = { sm: "hidden sm:table-cell", md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell" };
 
+/** Opt-in row selection: the ids of the selected rows, and how to change them. */
+export type TableSelection = { selected: ReadonlySet<string>; onChange: (selected: Set<string>) => void };
+
+function SelectBox({ checked, indeterminate, onChange, label }: { checked: boolean; indeterminate?: boolean; onChange: (checked: boolean) => void; label: string }) {
+  return (
+    <Checkbox
+      checked={checked}
+      indeterminate={indeterminate}
+      onChange={onChange}
+      aria-label={label}
+      className="group grid size-4 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-checked:bg-brand-600 data-checked:ring-brand-600 data-indeterminate:bg-brand-600 data-indeterminate:ring-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/5 dark:ring-white/20"
+    >
+      <CheckIcon aria-hidden="true" className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-checked:opacity-100" />
+      <MinusIcon aria-hidden="true" className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-indeterminate:opacity-100" />
+    </Checkbox>
+  );
+}
+
 /**
  * Full-bleed table that handles loading, error, empty, "no matches" and "load more" for a
  * cursor-paginated list.
@@ -63,6 +83,7 @@ export function DataTable<T>({
   empty,
   filtered = false,
   rowClassName,
+  selection,
 }: {
   list: TableList<T>;
   columns: Column<T>[];
@@ -72,9 +93,19 @@ export function DataTable<T>({
   /** True when a search or filter is active, so an empty list means "no matches". */
   filtered?: boolean;
   rowClassName?: (row: T) => string | undefined;
+  /** Adds a checkbox column (and a select-all in the header). */
+  selection?: TableSelection;
 }) {
   const t = useTranslations("common");
   const { rows } = list;
+  const chosen = selection ? rows.filter((row) => selection.selected.has(rowKey(row))).length : 0;
+  const toggle = (id: string, on: boolean) => {
+    if (!selection) return;
+    const next = new Set(selection.selected);
+    if (on) next.add(id);
+    else next.delete(id);
+    selection.onChange(next);
+  };
 
   return (
     <TableFrame>
@@ -96,6 +127,16 @@ export function DataTable<T>({
           <table className={tableStyles.table}>
             <thead className={tableStyles.thead}>
               <tr>
+                {selection && (
+                  <th scope="col" className={clsx(tableStyles.th, "w-px pr-0!")}>
+                    <SelectBox
+                      label={t("selectAll")}
+                      checked={chosen > 0 && chosen === rows.length}
+                      indeterminate={chosen > 0 && chosen < rows.length}
+                      onChange={(on) => selection.onChange(on ? new Set(rows.map(rowKey)) : new Set())}
+                    />
+                  </th>
+                )}
                 {columns.map((column) => (
                   <th
                     key={column.id}
@@ -115,8 +156,17 @@ export function DataTable<T>({
               {rows.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className={clsx(tableStyles.row, rowClassName?.(row))}
+                  className={clsx(tableStyles.row, selection?.selected.has(rowKey(row)) && "bg-brand-50/50 dark:bg-brand-500/5", rowClassName?.(row))}
                 >
+                  {selection && (
+                    <td className={clsx(tableStyles.td, "w-px pr-0!")}>
+                      <SelectBox
+                        label={t("selectRow")}
+                        checked={selection.selected.has(rowKey(row))}
+                        onChange={(on) => toggle(rowKey(row), on)}
+                      />
+                    </td>
+                  )}
                   {columns.map((column) => (
                     <td
                       key={column.id}

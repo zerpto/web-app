@@ -59,6 +59,8 @@ export function OrderForm({
   lockParty = false,
   top,
   backHref,
+  savedHref,
+  orderHref,
 }: {
   kind: OrderKind;
   orderId?: string;
@@ -69,6 +71,10 @@ export function OrderForm({
   top?: React.ReactNode;
   /** Where back and Cancel go for a new order (default: the order list). */
   backHref?: string;
+  /** Where to go after a new order is saved (default: the order's own page). */
+  savedHref?: (orderId: string) => string;
+  /** Where back, Cancel and save go for an existing order (default: the order's own page). */
+  orderHref?: (orderId: string) => string;
 }) {
   const t = useTranslations("orders");
   const baseCurrency = useBaseCurrency();
@@ -121,6 +127,8 @@ export function OrderForm({
       lockParty={lockParty}
       top={top}
       backHref={backHref}
+      savedHref={savedHref}
+      orderHref={orderHref}
     />
   );
 }
@@ -133,6 +141,8 @@ function OrderFormBody({
   lockParty,
   top,
   backHref,
+  savedHref,
+  orderHref,
 }: {
   kind: OrderKind;
   orderId?: string;
@@ -141,6 +151,8 @@ function OrderFormBody({
   lockParty: boolean;
   top?: React.ReactNode;
   backHref?: string;
+  savedHref?: (orderId: string) => string;
+  orderHref?: (orderId: string) => string;
 }) {
   const t = useTranslations("orders");
   const td = useTranslations("documents");
@@ -203,7 +215,13 @@ function OrderFormBody({
     }
     await invalidateResource(queryClient, config.path);
     toast.success(t(orderId ? "draftUpdated" : "draftCreated", { number: result.data.number }));
-    router.push(`${config.href}/${encodeURIComponent(result.data.id)}`);
+    router.push(
+      !orderId && savedHref
+        ? savedHref(result.data.id)
+        : orderId && orderHref
+          ? orderHref(orderId)
+          : `${config.href}/${encodeURIComponent(result.data.id)}`,
+    );
   }
 
   return (
@@ -211,7 +229,7 @@ function OrderFormBody({
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
         {top ?? (
           <>
-            <BackLink href={orderId ? `${config.href}/${orderId}` : config.href}>
+            <BackLink href={orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : config.href}>
               {orderId && number ? number : t(`backTo.${kind}`)}
             </BackLink>
             <PageHeader
@@ -274,7 +292,7 @@ function OrderFormBody({
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <Button
               variant="secondary"
-              onClick={() => router.push(orderId ? `${config.href}/${orderId}` : (backHref ?? config.href))}
+              onClick={() => router.push(orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : (backHref ?? config.href))}
               disabled={isSubmitting}
             >
               {tc("cancel")}

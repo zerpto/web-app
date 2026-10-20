@@ -89,3 +89,10 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Banners and alerts on a detail page are full-bleed too (`bleed border-y px-(--gutter) py-2.5`). Side-panel detail views (rule 9) follow the same density.
    - Retune density in `detailStyles`, not page by page.
    - Create/edit form pages use the same sections: each group of fields is a `DetailSection` with `px-(--gutter) py-3` and `gap-3` between fields, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
+
+12. **Charts use Recharts through `components/charts/`.**
+   - Pages never import `recharts` directly: use or add a themed wrapper in `components/charts/` (`MonthlyBars`, `StackedBar`, `FunnelChart` so far). Install nothing else for charts.
+   - Colors come from the `--viz-*` tokens in `globals.css` (light and dark steps chosen separately), never hard-coded hex. Billed/paid is a colorblind-validated pair; ordinal data (funnel steps, aging buckets) uses a one-hue or severity ramp. Don't use the brand red against green for two series. Check a new palette with the `dataviz` skill's validator.
+   - Every chart has a legend or direct labels (color is never the only identity), a tooltip, `role="img"` with an `aria-label`, and a visually hidden data table (`SrTable`). No animation. Money is a decimal string formatted with `useFormatMoney()`; compact axis numbers with `useFormatter()`.
+   - Charts on a record's page sit in a full-bleed `DetailSection` (rule 11). Data comes from one hook per page so a mock can be swapped for real aggregation without touching the UI (`useVendorInsights` is still mock data).
+

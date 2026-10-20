@@ -48,7 +48,9 @@
     "phone": "Telepon",
     "unknown": "Tidak diketahui",
     "dismiss": "Tutup",
-    "more": "Lainnya"
+    "more": "Lainnya",
+    "selectAll": "Pilih semua baris",
+    "selectRow": "Pilih baris"
   },
   "meta": {
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
@@ -1034,6 +1036,41 @@
   },
   "parties": {
     "vendorPage": {
+      "insights": {
+        "title": "Wawasan",
+        "sample": "Data contoh",
+        "hide": "Sembunyikan wawasan",
+        "show": "Tampilkan wawasan",
+        "kpi": {
+          "outstanding": "Belum dibayar",
+          "overdue": "Lewat jatuh tempo",
+          "billed": "Ditagih, 12 bulan terakhir",
+          "paid": "Dibayar, 12 bulan terakhir"
+        },
+        "monthly": {
+          "title": "Ditagih vs dibayar",
+          "aria": "Jumlah yang ditagih dan jumlah yang dibayar untuk tiap bulan dalam 12 bulan terakhir",
+          "billed": "Ditagih",
+          "paid": "Dibayar"
+        },
+        "aging": {
+          "title": "Umur utang",
+          "aria": "Jumlah yang masih terutang ke vendor ini, menurut lama keterlambatan",
+          "current": "Belum jatuh tempo",
+          "d1_30": "Telat 1-30 hari",
+          "d31_60": "Telat 31-60 hari",
+          "d61_90": "Telat 61-90 hari",
+          "d90plus": "Telat lebih dari 90 hari"
+        },
+        "funnel": {
+          "title": "Dari pesanan ke pembayaran",
+          "aria": "Jumlah dipesan, diterima, ditagih, dan dibayar, sebagai bagian dari yang dipesan",
+          "ordered": "Dipesan",
+          "received": "Diterima",
+          "billed": "Ditagih",
+          "paid": "Dibayar"
+        }
+      },
       "tabs": {
         "orders": "Pesanan pembelian",
         "receipts": "Penerimaan barang",
@@ -1063,7 +1100,14 @@
       "emptyPayments": "Belum ada pembayaran ke vendor ini",
       "emptyPaymentsBody": "Pembayaran ke vendor ini dan tagihan yang dilunasinya muncul di sini.",
       "contact": "Kontak",
-      "created": "Ditambahkan"
+      "created": "Ditambahkan",
+      "searchOrders": "Cari nomor pesanan",
+      "selected": "{count} dipilih",
+      "clearSelection": "Batal pilih",
+      "batchDone": "{count} pesanan diperbarui.",
+      "batchFailed": "{count} pesanan gagal diperbarui: {message}",
+      "batchCancelTitle": "Batalkan {count} pesanan?",
+      "batchCloseTitle": "Tutup {count} pesanan?"
     },
     "title": {
       "customer": "Pelanggan",
@@ -1130,6 +1174,12 @@
     }
   },
   "items": {
+    "quick": {
+      "title": "Tambah item baru",
+      "body": "Cukup data dasar agar Anda bisa lanjut. Akun, pajak, dan pelacakan stok bisa diatur nanti pada item.",
+      "unitPlaceholder": "mis. pcs (opsional)",
+      "submit": "Tambah item"
+    },
     "title": "Barang & jasa",
     "description": "Produk dan jasa yang Anda jual atau beli. Pilih di faktur untuk mengisi harga otomatis.",
     "create": "Item baru",
@@ -1333,7 +1383,6 @@
     "submitting": "Memposting…",
     "posted": "Entri {number} diposting",
     "detailTitle": "Entri {number}",
-    "period": "Periode",
     "sourceDocument": "Dokumen sumber",
     "openSource": "Buka",
     "reverse": "Balik entri",
@@ -1448,6 +1497,7 @@
     "lines": "Baris",
     "item": "Item",
     "itemPlaceholder": "Pilih item (opsional)",
+    "addItem": "Tambah item baru",
     "searchItem": "Cari item…",
     "noItem": "Item tidak ditemukan",
     "lineDescription": "Deskripsi",

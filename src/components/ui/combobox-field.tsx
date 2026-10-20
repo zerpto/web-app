@@ -10,7 +10,7 @@ import {
   Field,
   Label,
 } from "@headlessui/react";
-import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon } from "@heroicons/react/16/solid";
+import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon, PlusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
 
@@ -41,6 +41,8 @@ type ComboboxFieldProps = {
   seamless?: boolean;
   /** Cap on locally filtered options shown at once (default 100); raise it for short fixed lists. */
   maxResults?: number;
+  /** Pinned at the bottom of the open list, e.g. "Add new item". Receives what was typed so far. */
+  footer?: { label: string; onClick: (query: string) => void };
 };
 
 const MAX_LOCAL_RESULTS = 100;
@@ -62,6 +64,7 @@ export function ComboboxField({
   compact: compactProp,
   seamless,
   maxResults = MAX_LOCAL_RESULTS,
+  footer,
 }: ComboboxFieldProps) {
   const [query, setQuery] = useState("");
   const compact = compactProp || seamless;
@@ -154,6 +157,20 @@ export function ComboboxField({
               </span>
             </ComboboxOption>
           ))}
+          {footer && (
+            <div className="sticky bottom-0 -mx-1 -mb-1 mt-1 border-t border-zinc-200 bg-white p-1 dark:border-white/10 dark:bg-zinc-900">
+              <button
+                type="button"
+                // Keep focus in the input so the list isn't closed before the click lands.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => footer.onClick(query)}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-brand-700 hover:bg-zinc-100 focus:outline-none focus-visible:bg-zinc-100 dark:text-brand-400 dark:hover:bg-white/5 dark:focus-visible:bg-white/5"
+              >
+                <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
+                {footer.label}
+              </button>
+            </div>
+          )}
         </ComboboxOptions>
       </Combobox>
       {error ? (

@@ -113,6 +113,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
                       render={({ field: f }) => (
                         <ItemField
                           seamless
+                          priceKind={kind === "ar" ? "sales" : "purchase"}
                           label={t("item")}
                           value={f.value}
                           onChange={f.onChange}

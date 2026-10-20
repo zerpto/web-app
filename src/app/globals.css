@@ -132,3 +132,41 @@
   --side-panel-width: 28rem;
   --side-panel-w: clamp(22rem, var(--side-panel-width), min(80rem, 50vw));
 }
+
+/*
+ * Chart colors (CLAUDE.md rule 12). Billed/paid are a validated colorblind-safe pair; the funnel
+ * steps and the aging buckets are ordinal ramps (later = more emphasis). Dark mode has its own
+ * steps, chosen for the dark surface, not an automatic flip.
+ */
+:root {
+  --viz-billed: #2a78d6;
+  --viz-paid: #0f8f62;
+  --viz-grid: rgb(0 0 0 / 0.08);
+  --viz-surface: #ffffff;
+  --viz-axis: #71717a;
+  --viz-step-1: #86b6ef;
+  --viz-step-2: #5598e7;
+  --viz-step-3: #2a78d6;
+  --viz-step-4: #1c5cab;
+  --viz-age-0: #86b6ef;
+  --viz-age-1: #fab219;
+  --viz-age-2: #ec835a;
+  --viz-age-3: #d03b3b;
+  --viz-age-4: #8f2222;
+}
+.dark {
+  --viz-billed: #3987e5;
+  --viz-paid: #199e70;
+  --viz-grid: rgb(255 255 255 / 0.08);
+  --viz-surface: #131316;
+  --viz-axis: #a1a1aa;
+  --viz-step-1: #3987e5;
+  --viz-step-2: #5598e7;
+  --viz-step-3: #6da7ec;
+  --viz-step-4: #86b6ef;
+  --viz-age-0: #3987e5;
+  --viz-age-1: #fab219;
+  --viz-age-2: #ec835a;
+  --viz-age-3: #d03b3b;
+  --viz-age-4: #e66767;
+}

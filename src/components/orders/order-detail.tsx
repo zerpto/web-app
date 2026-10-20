@@ -63,7 +63,21 @@ type LineProgress = {
 };
 
 /** One quotation / sales order / purchase order with the actions its status allows. */
-export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
+export function OrderDetail({
+  kind,
+  id,
+  backHref,
+  backLabel,
+  editHref,
+}: {
+  kind: OrderKind;
+  id: string;
+  /** Where the back link goes, and what it says, when the page is opened from somewhere other than the order list. */
+  backHref?: string;
+  backLabel?: string;
+  /** Where the Edit button goes (default: the order's own edit page). */
+  editHref?: string;
+}) {
   const t = useTranslations("orders");
   const format = useFormatter();
   const formatDay = useFormatDay();
@@ -86,7 +100,7 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
+        <BackLink href={backHref ?? config.href}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
         <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </DetailSection>
@@ -125,7 +139,7 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
+      <BackLink href={backHref ?? config.href}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -140,7 +154,7 @@ export function OrderDetail({ kind, id }: { kind: OrderKind; id: string }) {
 
         <div className="flex flex-wrap gap-3">
           {status === "draft" && (
-            <Link href={`${config.href}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
+            <Link href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
               <PencilSquareIcon aria-hidden="true" className="size-5" />
               {t("edit")}
             </Link>

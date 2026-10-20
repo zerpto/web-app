@@ -48,7 +48,9 @@
     "phone": "Phone",
     "unknown": "Unknown",
     "dismiss": "Dismiss",
-    "more": "More"
+    "more": "More",
+    "selectAll": "Select all rows",
+    "selectRow": "Select row"
   },
   "meta": {
     "description": "Everything your team needs, in one calm place.",
@@ -1034,6 +1036,41 @@
   },
   "parties": {
     "vendorPage": {
+      "insights": {
+        "title": "Insights",
+        "sample": "Sample data",
+        "hide": "Hide insights",
+        "show": "Show insights",
+        "kpi": {
+          "outstanding": "Outstanding",
+          "overdue": "Overdue",
+          "billed": "Billed, last 12 months",
+          "paid": "Paid, last 12 months"
+        },
+        "monthly": {
+          "title": "Billed vs paid",
+          "aria": "Amount billed and amount paid for each of the last 12 months",
+          "billed": "Billed",
+          "paid": "Paid"
+        },
+        "aging": {
+          "title": "Payables aging",
+          "aria": "Amount still owed to this vendor, by how many days past due",
+          "current": "Not yet due",
+          "d1_30": "1-30 days late",
+          "d31_60": "31-60 days late",
+          "d61_90": "61-90 days late",
+          "d90plus": "Over 90 days late"
+        },
+        "funnel": {
+          "title": "Order to payment",
+          "aria": "Amount ordered, received, billed and paid, as a share of what was ordered",
+          "ordered": "Ordered",
+          "received": "Received",
+          "billed": "Billed",
+          "paid": "Paid"
+        }
+      },
       "tabs": {
         "orders": "Purchase orders",
         "receipts": "Goods receipts",
@@ -1063,7 +1100,14 @@
       "emptyPayments": "No payments to this vendor",
       "emptyPaymentsBody": "Payments you make to this vendor and the bills they settled show up here.",
       "contact": "Contact",
-      "created": "Added"
+      "created": "Added",
+      "searchOrders": "Search order number",
+      "selected": "{count} selected",
+      "clearSelection": "Clear",
+      "batchDone": "{count} orders updated.",
+      "batchFailed": "{count} orders could not be updated: {message}",
+      "batchCancelTitle": "Cancel {count} orders?",
+      "batchCloseTitle": "Close {count} orders?"
     },
     "title": {
       "customer": "Customers",
@@ -1130,6 +1174,12 @@
     }
   },
   "items": {
+    "quick": {
+      "title": "Add new item",
+      "body": "Just the basics so you can keep going. Accounts, tax and stock tracking can be set later on the item.",
+      "unitPlaceholder": "e.g. pcs (optional)",
+      "submit": "Add item"
+    },
     "title": "Items",
     "description": "Products and services you sell or buy. Pick them on invoices and bills to fill in prices.",
     "create": "New item",
@@ -1333,7 +1383,6 @@
     "submitting": "Posting…",
     "posted": "Entry {number} posted",
     "detailTitle": "Entry {number}",
-    "period": "Period",
     "sourceDocument": "Source document",
     "openSource": "Open",
     "reverse": "Reverse entry",
@@ -1448,6 +1497,7 @@
     "lines": "Lines",
     "item": "Item",
     "itemPlaceholder": "Pick an item (optional)",
+    "addItem": "Add new item",
     "searchItem": "Search items…",
     "noItem": "No items found",
     "lineDescription": "Description",

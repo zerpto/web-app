@@ -7,42 +7,42 @@ import { callApi } from "./result";
 
 /** POST /v1/sales/quotations */
 export function createQuotation(body: QuotationInput, key: string) {
-  return callApi(() => sdk.sales.createQuotation({ idempotencyKey: key, quotationInput: body }));
+  return callApi(() => sdk.quotations.createQuotation({ idempotencyKey: key, quotationInput: body }));
 }
 
 /** PATCH /v1/sales/quotations/{id}. `status` moves draft → sent → accepted. */
 export function updateQuotation(id: string, body: QuotationUpdate) {
-  return callApi(() => sdk.sales.updateQuotation({ id, quotationUpdate: body }));
+  return callApi(() => sdk.quotations.updateQuotation({ id, quotationUpdate: body }));
 }
 
 /** POST /v1/sales/quotations/{id}/convert */
 export function convertQuotation(id: string, key: string) {
   return callApi(() =>
-    sdk.sales.convertQuotation({ id, idempotencyKey: key }),
+    sdk.salesOrders.convertQuotation({ id, idempotencyKey: key }),
   );
 }
 
 /** POST /v1/sales/orders */
 export function createSalesOrder(body: SalesOrderInput, key: string) {
-  return callApi(() => sdk.sales.createSalesOrder({ idempotencyKey: key, salesOrderInput: body }));
+  return callApi(() => sdk.salesOrders.createSalesOrder({ idempotencyKey: key, salesOrderInput: body }));
 }
 
 /** PATCH /v1/sales/orders/{id}. Drafts only. */
 export function updateSalesOrder(id: string, body: SalesOrderUpdate) {
-  return callApi(() => sdk.sales.updateSalesOrder({ id, salesOrderUpdate: body }));
+  return callApi(() => sdk.salesOrders.updateSalesOrder({ id, salesOrderUpdate: body }));
 }
 
 /** POST /v1/sales/orders/{id}/confirm */
 export function confirmSalesOrder(id: string, key: string) {
   return callApi(() =>
-    sdk.sales.confirmSalesOrder({ id, idempotencyKey: key }),
+    sdk.salesOrders.confirmSalesOrder({ id, idempotencyKey: key }),
   );
 }
 
 /** POST /v1/sales/orders/{id}/cancel */
 export function cancelSalesOrder(id: string, key: string) {
   return callApi(() =>
-    sdk.sales.cancelSalesOrder({ id, idempotencyKey: key }),
+    sdk.salesOrders.cancelSalesOrder({ id, idempotencyKey: key }),
   );
 }
 
@@ -55,13 +55,13 @@ export function createInvoiceFromSalesOrder(id: string, body: InvoiceFromSalesOr
 
 /** POST /v1/sales/deliveries */
 export function createDelivery(body: DeliveryInput, key: string) {
-  return callApi(() => sdk.sales.createDelivery({ idempotencyKey: key, deliveryInput: body }));
+  return callApi(() => sdk.deliveries.createDelivery({ idempotencyKey: key, deliveryInput: body }));
 }
 
 /** POST /v1/sales/deliveries/{id}/post. Moves stock out and posts COGS. */
 export function postDelivery(id: string, key: string) {
   return callApi(() =>
-    sdk.sales.postDelivery({ id, idempotencyKey: key }),
+    sdk.deliveries.postDelivery({ id, idempotencyKey: key }),
   );
 }
 

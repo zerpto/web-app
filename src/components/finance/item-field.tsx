@@ -8,6 +8,7 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { QuickItemDialog } from "./quick-item-dialog";
 
 
 /** Item picker with server-side search. `onSelect` receives the full record to prefill a line. */
@@ -20,6 +21,7 @@ export function ItemField({
   compact = true,
   seamless,
   error,
+  priceKind,
 }: {
   value: string;
   onChange: (id: string) => void;
@@ -32,9 +34,12 @@ export function ItemField({
   /** Borderless table cell. */
   seamless?: boolean;
   error?: string;
+  /** Offer "Add new item" at the bottom of the list; the new item is priced as a sale or a purchase. */
+  priceKind?: "sales" | "purchase";
 }) {
   const t = useTranslations("documents");
   const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState<string | null>(null);
   const q = useDebouncedValue(query.trim(), 250);
   const list = useCursorList("/v1/items", { limit: 20, filters: { status: "active", ...(q && { q }) } });
   const selected = useApiQuery("/v1/items/{id}", { id: value }, (request) => sdk.items.getItem(request), { enabled: Boolean(value), staleTime: 5 * 60_000 });
@@ -53,6 +58,7 @@ export function ItemField({
     : { value: "", label: "" };
 
   return (
+    <>
     <ComboboxField
       compact={compact}
       seamless={seamless}
@@ -69,6 +75,22 @@ export function ItemField({
       loading={list.isFetching}
       placeholder={t("itemPlaceholder")}
       emptyText={t("noItem")}
+      footer={priceKind ? { label: t("addItem"), onClick: (typed) => setCreating(typed) } : undefined}
     />
+    {creating !== null && priceKind && (
+      <QuickItemDialog
+        initialName={creating}
+        priceKind={priceKind}
+        onClose={() => setCreating(null)}
+        onCreated={(item) => {
+          setCreating(null);
+          onChange(item.id);
+          onSelect?.(item);
+          // The dialog hands focus back to the picker, which would reopen its list: let it go.
+          window.setTimeout(() => (document.activeElement as HTMLElement | null)?.blur(), 150);
+        }}
+      />
+    )}
+    </>
   );
 }
