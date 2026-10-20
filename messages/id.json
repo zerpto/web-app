@@ -1040,6 +1040,13 @@
         "bills": "Tagihan",
         "payments": "Pembayaran"
       },
+      "items": "Item",
+      "receiveGoods": "Terima barang",
+      "receiveTitle": "Terima barang",
+      "receiveBody": "Pilih pesanan pembelian yang barangnya tiba. Jumlah diisi di langkah berikutnya.",
+      "pickOrder": "Pesanan pembelian",
+      "noOpenOrders": "Vendor ini tidak punya pesanan pembelian yang disetujui dan menunggu barang.",
+      "continue": "Lanjut",
       "newOrder": "Pesanan baru",
       "newBill": "Tagihan baru",
       "recordPayment": "Catat pembayaran",

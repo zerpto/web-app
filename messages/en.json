@@ -1040,6 +1040,13 @@
         "bills": "Bills",
         "payments": "Payments"
       },
+      "items": "Items",
+      "receiveGoods": "Receive goods",
+      "receiveTitle": "Receive goods",
+      "receiveBody": "Pick the purchase order the goods arrived for. You will enter the quantities next.",
+      "pickOrder": "Purchase order",
+      "noOpenOrders": "This vendor has no approved purchase orders waiting for goods.",
+      "continue": "Continue",
       "newOrder": "New order",
       "newBill": "New bill",
       "recordPayment": "Record payment",

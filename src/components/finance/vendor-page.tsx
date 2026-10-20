@@ -7,20 +7,24 @@ import type { ApInvoice, ApPayment, GoodsReceipt, PurchaseOrder } from "@zerpto/
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
 import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
+import { ComboboxField } from "@/components/ui/combobox-field";
+import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { DetailMeta, DetailSection, detailStyles } from "@/components/ui/detail";
 import { EmptyState, QueryError } from "@/components/ui/page";
-import { useCursorList } from "@/lib/api/use-cursor-list";
-import { DOCS, isOverdue } from "@/lib/finance";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SwitchField } from "@/components/ui/switch-field";
+import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
+import { DOCS, type InvoiceStatus, isOverdue } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
-import { ORDERS } from "@/lib/orders";
+import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
 import { ActiveBadge, DocStatusBadge } from "./status-badges";
@@ -29,6 +33,7 @@ const TABS = ["orders", "receipts", "bills", "payments"] as const;
 type TabId = (typeof TABS)[number];
 
 const doc = DOCS.ap;
+const BILL_STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /**
  * A vendor's own page: who they are on top, and everything bought from them in tabs (purchase
@@ -154,7 +159,7 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
             <OrdersTab vendorId={vendorId} archived={archived} />
           </TabPanel>
           <TabPanel className="focus:outline-none">
-            <ReceiptsTab vendorId={vendorId} />
+            <ReceiptsTab vendorId={vendorId} archived={archived} />
           </TabPanel>
           <TabPanel className="focus:outline-none">
             <BillsTab vendorId={vendorId} archived={archived} />
@@ -178,7 +183,12 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   const tv = useTranslations("parties.vendorPage");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const list = useCursorList("/v1/purchasing/orders", { filters: { vendorId } as never });
+  const tc = useTranslations("common");
+  const ts = useTranslations("orders.status");
+  const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const list = useCursorList("/v1/purchasing/orders", {
+    filters: { vendorId, ...(status !== "all" && { status }) } as never,
+  });
   const columns: Column<PurchaseOrder>[] = [
     {
       id: "number",
@@ -197,6 +207,13 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       cell: (order) => (order.expectedDate ? formatDay(order.expectedDate) : "—"),
     },
     {
+      id: "items",
+      header: tv("items"),
+      align: "right",
+      hideBelow: "sm",
+      cell: (order) => order.lines.length,
+    },
+    {
       id: "total",
       header: t("total"),
       align: "right",
@@ -205,34 +222,62 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
     { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
   ];
   return (
-    <DataTable
-      list={list}
-      columns={columns}
-      rowKey={(order) => order.id}
-      empty={
-        <EmptyState
-          icon={ClipboardDocumentListIcon}
-          title={tv("emptyOrders")}
-          description={tv("emptyOrdersBody")}
-          action={
-            archived ? undefined : (
-              <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
-                <PlusIcon aria-hidden="true" className="size-5" />
-                {tv("newOrder")}
-              </Link>
-            )
-          }
+    <div className="space-y-3">
+      <Toolbar
+        action={
+          archived ? undefined : (
+            <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+              <PlusIcon aria-hidden="true" className="size-5" />
+              {tv("newOrder")}
+            </Link>
+          )
+        }
+      >
+        <SegmentedControl
+          label={t("statusLabel")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
+          ]}
         />
-      }
-    />
+      </Toolbar>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(order) => order.id}
+        filtered={status !== "all"}
+        empty={
+          <EmptyState
+            icon={ClipboardDocumentListIcon}
+            title={tv("emptyOrders")}
+            description={tv("emptyOrdersBody")}
+            action={
+              archived ? undefined : (
+                <Link href={`${ORDERS.purchase_order.href}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+                  <PlusIcon aria-hidden="true" className="size-5" />
+                  {tv("newOrder")}
+                </Link>
+              )
+            }
+          />
+        }
+      />
+    </div>
   );
 }
 
-function ReceiptsTab({ vendorId }: { vendorId: string }) {
+function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boolean }) {
   const t = useTranslations("fulfilment");
   const tv = useTranslations("parties.vendorPage");
   const formatDay = useFormatDay();
-  const list = useCursorList("/v1/purchasing/receipts", { filters: { vendorId } as never });
+  const tc = useTranslations("common");
+  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [receiving, setReceiving] = useState(false);
+  const list = useCursorList("/v1/purchasing/receipts", {
+    filters: { vendorId, ...(status !== "all" && { status }) } as never,
+  });
   const columns: Column<GoodsReceipt>[] = [
     {
       id: "number",
@@ -267,12 +312,37 @@ function ReceiptsTab({ vendorId }: { vendorId: string }) {
     },
   ];
   return (
-    <DataTable
-      list={list}
-      columns={columns}
-      rowKey={(receipt) => receipt.id}
-      empty={<EmptyState icon={InboxArrowDownIcon} title={tv("emptyReceipts")} description={tv("emptyReceiptsBody")} />}
-    />
+    <div className="space-y-3">
+      <Toolbar
+        action={
+          archived ? undefined : (
+            <Button onClick={() => setReceiving(true)}>
+              <InboxArrowDownIcon aria-hidden="true" className="size-5" />
+              {tv("receiveGoods")}
+            </Button>
+          )
+        }
+      >
+        <SegmentedControl
+          label={t("status")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            { value: "draft", label: t("draft") },
+            { value: "posted", label: t("posted") },
+          ]}
+        />
+      </Toolbar>
+      {receiving && <ReceiveGoodsDialog vendorId={vendorId} onClose={() => setReceiving(false)} />}
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(receipt) => receipt.id}
+        filtered={status !== "all"}
+        empty={<EmptyState icon={InboxArrowDownIcon} title={tv("emptyReceipts")} description={tv("emptyReceiptsBody")} />}
+      />
+    </div>
   );
 }
 
@@ -282,7 +352,12 @@ function BillsTab({ vendorId, archived }: { vendorId: string; archived: boolean 
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const now = today();
-  const list = useCursorList(doc.invoicesPath, { filters: { vendorId } as never });
+  const tc = useTranslations("common");
+  const tf = useTranslations("finance.docStatus");
+  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
+  const list = useCursorList(doc.invoicesPath, {
+    filters: { vendorId, ...(status !== "all" && { status }) } as never,
+  });
   const columns: Column<ApInvoice>[] = [
     {
       id: "number",
@@ -324,26 +399,49 @@ function BillsTab({ vendorId, archived }: { vendorId: string; archived: boolean 
     { id: "status", header: t("status"), cell: (bill) => <DocStatusBadge status={bill.status} /> },
   ];
   return (
-    <DataTable
-      list={list}
-      columns={columns}
-      rowKey={(bill) => bill.id}
-      empty={
-        <EmptyState
-          icon={DocumentTextIcon}
-          title={tv("emptyBills")}
-          description={tv("emptyBillsBody")}
-          action={
-            archived ? undefined : (
-              <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("primary")}>
-                <PlusIcon aria-hidden="true" className="size-5" />
-                {tv("newBill")}
-              </Link>
-            )
-          }
+    <div className="space-y-3">
+      <Toolbar
+        action={
+          archived ? undefined : (
+            <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("primary")}>
+              <PlusIcon aria-hidden="true" className="size-5" />
+              {tv("newBill")}
+            </Link>
+          )
+        }
+      >
+        <SegmentedControl
+          label={t("status")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            ...BILL_STATUSES.map((value) => ({ value, label: tf(value) })),
+          ]}
         />
-      }
-    />
+      </Toolbar>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(bill) => bill.id}
+        filtered={status !== "all"}
+        empty={
+          <EmptyState
+            icon={DocumentTextIcon}
+            title={tv("emptyBills")}
+            description={tv("emptyBillsBody")}
+            action={
+              archived ? undefined : (
+                <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("primary")}>
+                  <PlusIcon aria-hidden="true" className="size-5" />
+                  {tv("newBill")}
+                </Link>
+              )
+            }
+          />
+        }
+      />
+    </div>
   );
 }
 
@@ -352,7 +450,10 @@ function PaymentsTab({ vendorId, archived }: { vendorId: string; archived: boole
   const tv = useTranslations("parties.vendorPage");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const list = useCursorList(doc.paymentsPath, { filters: { vendorId } as never });
+  const [unallocatedOnly, setUnallocatedOnly] = useState(false);
+  const list = useCursorList(doc.paymentsPath, {
+    filters: { vendorId, ...(unallocatedOnly && { hasUnallocated: true }) } as never,
+  });
   const columns: Column<ApPayment>[] = [
     {
       id: "date",
@@ -395,25 +496,94 @@ function PaymentsTab({ vendorId, archived }: { vendorId: string; archived: boole
     },
   ];
   return (
-    <DataTable
-      list={list}
-      columns={columns}
-      rowKey={(payment) => payment.id}
-      empty={
-        <EmptyState
-          icon={BanknotesIcon}
-          title={tv("emptyPayments")}
-          description={tv("emptyPaymentsBody")}
-          action={
-            archived ? undefined : (
-              <Link href={`${doc.paymentsHref}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
-                <PlusIcon aria-hidden="true" className="size-5" />
-                {tv("recordPayment")}
-              </Link>
-            )
-          }
+    <div className="space-y-3">
+      <Toolbar
+        action={
+          archived ? undefined : (
+            <Link href={`${doc.paymentsHref}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+              <PlusIcon aria-hidden="true" className="size-5" />
+              {tv("recordPayment")}
+            </Link>
+          )
+        }
+      >
+        <SwitchField label={t("onlyUnallocated")} checked={unallocatedOnly} onChange={setUnallocatedOnly} />
+      </Toolbar>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(payment) => payment.id}
+        filtered={unallocatedOnly}
+        empty={
+          <EmptyState
+            icon={BanknotesIcon}
+            title={tv("emptyPayments")}
+            description={tv("emptyPaymentsBody")}
+            action={
+              archived ? undefined : (
+                <Link href={`${doc.paymentsHref}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
+                  <PlusIcon aria-hidden="true" className="size-5" />
+                  {tv("recordPayment")}
+                </Link>
+              )
+            }
+          />
+        }
+      />
+    </div>
+  );
+}
+
+/** Filter on the left, the tab's create action on the right. */
+function Toolbar({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/** Receipts are made against a purchase order: pick one of this vendor's open orders, then fill in the quantities. */
+function ReceiveGoodsDialog({ vendorId, onClose }: { vendorId: string; onClose: () => void }) {
+  const tv = useTranslations("parties.vendorPage");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const formatMoney = useFormatMoney();
+  const [orderId, setOrderId] = useState("");
+  const approved = useAllRows("/v1/purchasing/orders", { filters: { vendorId, status: "approved" } as never });
+  const partial = useAllRows("/v1/purchasing/orders", { filters: { vendorId, status: "partially_received" } as never });
+  const options = useMemo(
+    () =>
+      [...approved.rows, ...partial.rows].map((order) => ({
+        value: order.id,
+        label: order.number,
+        description: formatMoney(order.total, order.currency),
+      })),
+    [approved.rows, partial.rows, formatMoney],
+  );
+
+  return (
+    <Dialog open onClose={onClose} icon={InboxArrowDownIcon} title={tv("receiveTitle")} description={tv("receiveBody")}>
+      <div className="space-y-4">
+        <ComboboxField
+          label={tv("pickOrder")}
+          value={orderId}
+          onChange={setOrderId}
+          options={options}
+          loading={approved.isPending || partial.isPending}
+          emptyText={tv("noOpenOrders")}
         />
-      }
-    />
+        <DialogActions>
+          <Button variant="secondary" onClick={onClose}>{tc("cancel")}</Button>
+          <Button
+            disabled={!orderId}
+            onClick={() => router.push(`/purchases/receipts/new?order=${encodeURIComponent(orderId)}`)}
+          >
+            {tv("continue")}
+          </Button>
+        </DialogActions>
+      </div>
+    </Dialog>
   );
 }
