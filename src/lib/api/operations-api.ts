@@ -172,32 +172,32 @@ export function postStockTransfer(id: string, key: string) {
 
 /** POST /v1/bank/accounts */
 export function createBankAccount(body: BankAccountInput, key: string) {
-  return callApi(() => sdk.bank.createBankAccount({ idempotencyKey: key, bankAccountInput: body }));
+  return callApi(() => sdk.bankAccounts.createBankAccount({ idempotencyKey: key, bankAccountInput: body }));
 }
 
 /** PATCH /v1/bank/accounts/{id} */
 export function updateBankAccount(id: string, body: BankAccountUpdate) {
-  return callApi(() => sdk.bank.updateBankAccount({ id, bankAccountUpdate: body }));
+  return callApi(() => sdk.bankAccounts.updateBankAccount({ id, bankAccountUpdate: body }));
 }
 
 /** POST /v1/bank/accounts/{id}/statements (multipart). */
 export function uploadBankStatement(id: string, file: File, format: "csv" | "mt940", key: string) {
   return callApi(() =>
-    sdk.bank.uploadBankStatement({ id, idempotencyKey: key, file, format }),
+    sdk.statements.uploadBankStatement({ id, idempotencyKey: key, file, format }),
   );
 }
 
 /** POST /v1/bank/statement-lines/{id}/match */
 export function matchStatementLine(id: string, body: BankMatchInput, key: string) {
   return callApi(() =>
-    sdk.bank.matchBankStatementLine({ id, idempotencyKey: key, bankMatchInput: body }),
+    sdk.statements.matchBankStatementLine({ id, idempotencyKey: key, bankMatchInput: body }),
   );
 }
 
 /** POST /v1/bank/statement-lines/{id}/unmatch */
 export function unmatchStatementLine(id: string, key: string) {
   return callApi(() =>
-    sdk.bank.unmatchBankStatementLine({ id, idempotencyKey: key }),
+    sdk.statements.unmatchBankStatementLine({ id, idempotencyKey: key }),
   );
 }
 

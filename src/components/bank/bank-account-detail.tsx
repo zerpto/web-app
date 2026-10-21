@@ -22,7 +22,7 @@ import { createReconciliation } from "@/lib/api/operations-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountLabel, dec, useAccounts } from "@/lib/finance";
-import { rangePreset, useFormatDay, useFormatMoney } from "@/lib/format";
+import { rangePreset, toDate, useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { type BankReconciliation, type BankStatement, maskAccountNumber, useBankAccount } from "@/lib/bank";
 import { BankAccountDialog } from "./bank-accounts-page";
@@ -212,7 +212,7 @@ function NewReconciliationDialog({ accountId, onClose }: { accountId: string; on
   async function submit() {
     setPending(true);
     setError(null);
-    const result = await createReconciliation({ bankAccountId: accountId, periodStart: start, periodEnd: end }, key);
+    const result = await createReconciliation({ bankAccountId: accountId, periodStart: toDate(start), periodEnd: toDate(end) }, key);
     setPending(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());

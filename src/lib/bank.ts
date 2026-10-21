@@ -21,7 +21,7 @@ export function useBankAccounts() {
 }
 
 export function useBankAccount(id: string) {
-  return useApiQuery("/v1/bank/accounts/{id}", { id }, (request) => sdk.bank.getBankAccount(request));
+  return useApiQuery("/v1/bank/accounts/{id}", { id }, (request) => sdk.bankAccounts.getBankAccount(request));
 }
 
 /** Where the record behind a match or an unreconciled book item lives. */
