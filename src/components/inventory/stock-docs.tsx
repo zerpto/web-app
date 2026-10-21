@@ -14,6 +14,8 @@ import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
+import { useWarehouses } from "@/lib/inventory";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { postStockAdjustment, postStockTransfer } from "@/lib/api/operations-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -49,7 +51,11 @@ export function AdjustmentsPage() {
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
   const [open, setOpen] = useState<Adjustment | null>(null);
   const { post, busy } = usePostStock();
-  const list = useCursorList("/v1/inventory/adjustments", { filters: status === "all" ? {} : { status } });
+  const [warehouse, setWarehouse] = useState("");
+  const { options: warehouseOptions } = useWarehouses();
+  const list = useCursorList("/v1/inventory/adjustments", {
+    filters: { ...(status !== "all" && { status }), ...(warehouse && { warehouseId: warehouse }) },
+  });
 
   const columns: Column<Adjustment>[] = [
     {
@@ -94,21 +100,31 @@ export function AdjustmentsPage() {
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
-      <SegmentedControl
-        label={tc("status")}
-        value={status}
-        onChange={setStatus}
-        options={[
-          { value: "all", label: tc("all") },
-          { value: "draft", label: t("draft") },
-          { value: "posted", label: t("posted") },
-        ]}
-      />
+      <div className="flex flex-wrap items-end gap-4">
+        <SegmentedControl
+          label={tc("status")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            { value: "draft", label: t("draft") },
+            { value: "posted", label: t("posted") },
+          ]}
+        />
+        <div className="w-full sm:w-64">
+          <SelectField
+            label={t("warehouse")}
+            value={warehouse}
+            onChange={setWarehouse}
+            options={[{ value: "", label: t("allWarehouses") }, ...warehouseOptions]}
+          />
+        </div>
+      </div>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(doc) => doc.id}
-        filtered={status !== "all"}
+        filtered={status !== "all" || Boolean(warehouse)}
         empty={<EmptyState icon={AdjustmentsHorizontalIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
       />
       {open && <AdjustmentDialog doc={open} onClose={() => setOpen(null)} />}

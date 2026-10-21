@@ -2351,7 +2351,8 @@
     "addLine": "Tambah barang",
     "removeLine": "Hapus baris",
     "draftHint": "Disimpan sebagai draf dulu. Posting untuk memperbarui stok.",
-    "save": "Simpan penyesuaian"
+    "save": "Simpan penyesuaian",
+    "allWarehouses": "Semua gudang"
   },
   "transfers": {
     "title": "Transfer stok",

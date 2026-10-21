@@ -2351,7 +2351,8 @@
     "addLine": "Add item",
     "removeLine": "Remove line",
     "draftHint": "Saved as a draft first. Post it to update stock.",
-    "save": "Save adjustment"
+    "save": "Save adjustment",
+    "allWarehouses": "All warehouses"
   },
   "transfers": {
     "title": "Stock transfers",

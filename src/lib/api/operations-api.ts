@@ -149,7 +149,7 @@ export function createStockAdjustment(body: StockAdjustmentInput, key: string) {
   return callApi(() => sdk.adjustments.createStockAdjustment({ idempotencyKey: key, stockAdjustmentInput: body }));
 }
 
-/** POST /v1/inventory/adjustments/{id}/post */
+/** POST /v1/inventory/adjustments/{id}/confirm */
 export function postStockAdjustment(id: string, key: string) {
   return callApi(() =>
     sdk.adjustments.postStockAdjustment({ id, idempotencyKey: key }),
@@ -161,7 +161,7 @@ export function createStockTransfer(body: StockTransferInput, key: string) {
   return callApi(() => sdk.transfers.createStockTransfer({ idempotencyKey: key, stockTransferInput: body }));
 }
 
-/** POST /v1/inventory/transfers/{id}/post */
+/** POST /v1/inventory/transfers/{id}/confirm */
 export function postStockTransfer(id: string, key: string) {
   return callApi(() =>
     sdk.transfers.postStockTransfer({ id, idempotencyKey: key }),
