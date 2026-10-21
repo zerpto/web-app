@@ -13,23 +13,25 @@ import { QueryError } from "@/components/ui/page";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";
 import { useStoredFlag } from "@/lib/use-stored-flag";
-import { AGING_BUCKETS, FUNNEL_STEPS, useVendorInsights } from "@/lib/vendor-insights";
+import { AGING_BUCKETS, FUNNEL_STEPS, type InsightsKind, usePartyInsights } from "@/lib/party-insights";
 
 const AGING_COLORS = ["var(--viz-age-0)", "var(--viz-age-1)", "var(--viz-age-2)", "var(--viz-age-3)", "var(--viz-age-4)"];
 const FUNNEL_COLORS = ["var(--viz-step-1)", "var(--viz-step-2)", "var(--viz-step-3)", "var(--viz-step-4)"];
 
 /**
- * How the relationship with a vendor is going, above the tabs: key figures and three charts
- * (billed vs paid by month, payables aging, order-to-payment funnel). Collapsible, and the choice
- * is remembered in this browser. The numbers are samples for now (see `useVendorInsights`).
+ * How the relationship with a vendor or customer is going, above the tabs: key figures and three
+ * charts (billed vs paid by month, aging, order-to-payment funnel). Collapsible, and the choice is
+ * remembered in this browser. The numbers are samples for now (see `usePartyInsights`).
  */
-export function VendorInsights({ vendorId }: { vendorId: string }) {
-  const t = useTranslations("parties.vendorPage.insights");
+export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: string }) {
+  const ts = useTranslations("parties.insights");
+  // Same wording keys under `ap` and `ar`; only the text differs (billed/invoiced, received/delivered).
+  const t = (key: string, values?: Record<string, string | number>) => ts(`${kind}.${key}` as "ap.kpi.paid", values);
   const format = useFormatter();
   const formatMoney = useFormatMoney();
   const currency = useBaseCurrency();
-  const query = useVendorInsights(vendorId);
-  const [collapsed, setCollapsed] = useStoredFlag("zerpto.vendor-insights-collapsed");
+  const query = usePartyInsights(kind, partyId);
+  const [collapsed, setCollapsed] = useStoredFlag(`zerpto.${kind === "ap" ? "vendor" : "customer"}-insights-collapsed`);
 
   const money = (value: number) => formatMoney(String(value), currency);
   // Short form for the small charts: IDR 63.2M, IDR 1.2B.
@@ -65,8 +67,8 @@ export function VendorInsights({ vendorId }: { vendorId: string }) {
   return (
     <DetailSection>
       <div className="flex items-center gap-3 px-(--gutter) py-2">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("title")}</h2>
-        {data?.sample && <Badge tone="warning">{t("sample")}</Badge>}
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{ts("title")}</h2>
+        {data?.sample && <Badge tone="warning">{ts("sample")}</Badge>}
         {collapsed && data && (
           <div className="ml-2 hidden items-center gap-6 border-l border-zinc-200 pl-4 lg:flex dark:border-white/10">
             <MiniLines
@@ -99,7 +101,7 @@ export function VendorInsights({ vendorId }: { vendorId: string }) {
           onClick={() => setCollapsed(!collapsed)}
           className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-300 dark:hover:bg-white/10"
         >
-          {collapsed ? t("show") : t("hide")}
+          {collapsed ? ts("show") : ts("hide")}
           <ChevronDownIcon aria-hidden="true" className={`size-4 transition-transform ${collapsed ? "" : "rotate-180"}`} />
         </button>
       </div>

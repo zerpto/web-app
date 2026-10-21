@@ -6,12 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 export const AGING_BUCKETS = ["current", "d1_30", "d31_60", "d61_90", "d90plus"] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number];
 
-/** Order-to-pay steps, in order. */
-export const FUNNEL_STEPS = ["ordered", "received", "billed", "paid"] as const;
+/** Order-to-pay (vendors) / order-to-cash (customers) steps, in order. The labels differ per kind. */
+export const FUNNEL_STEPS = ["ordered", "fulfilled", "invoiced", "paid"] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 
 /** Amounts are decimal strings in the tenant's base currency. */
-export type VendorInsights = {
+export type PartyInsights = {
   /** Last 12 months, oldest first. `month` is the first day of the month. */
   monthly: { month: Date; billed: string; paid: string }[];
   aging: { bucket: AgingBucket; amount: string }[];
@@ -21,13 +21,15 @@ export type VendorInsights = {
   sample: boolean;
 };
 
+export type InsightsKind = "ap" | "ar";
+
 function seedFrom(text: string) {
   let h = 2166136261;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
 }
 
-/** Small deterministic PRNG: the same vendor id always gives the same numbers. */
+/** Small deterministic PRNG: the same party id always gives the same numbers. */
 function random(seed: number) {
   let a = seed;
   return () => {
@@ -41,14 +43,14 @@ function random(seed: number) {
 const money = (value: number) => String(Math.round(value / 1000) * 1000);
 
 /**
- * MOCK data for the vendor page insights. Replace the body (not the shape) with real aggregation
- * of `/v1/ap/invoices`, `/v1/ap/payments` and `/v1/purchasing/orders`:
- *  - billed: posted, partly paid and paid bills, by `invoiceDate` month; paid: payments by `paymentDate` month
- *  - aging: `amountDue` of open bills by days past `dueDate`
- *  - funnel: ordered -> received -> billed -> paid amounts
+ * MOCK data for the vendor and customer page insights. Replace the body (not the shape) with real
+ * aggregation of `/v1/ap/*` + `/v1/purchasing/orders` (vendors) or `/v1/ar/*` + `/v1/sales/orders` (customers):
+ *  - billed: posted, partly paid and paid invoices, by `invoiceDate` month; paid: payments by `paymentDate` month
+ *  - aging: `amountDue` of open invoices by days past `dueDate`
+ *  - funnel: ordered -> received/delivered -> billed/invoiced -> paid amounts
  */
-export function buildMockInsights(vendorId: string, now = new Date()): VendorInsights {
-  const rand = random(seedFrom(vendorId));
+export function buildMockInsights(kind: InsightsKind, partyId: string, now = new Date()): PartyInsights {
+  const rand = random(seedFrom(`${kind}:${partyId}`));
   const scale = 12_000_000 + rand() * 60_000_000;
 
   const monthly = Array.from({ length: 12 }, (_, index) => {
@@ -84,14 +86,14 @@ export function buildMockInsights(vendorId: string, now = new Date()): VendorIns
   };
 }
 
-/** The numbers behind the vendor page insights band. Mock for now; see `buildMockInsights`. */
-export function useVendorInsights(vendorId: string) {
+/** The numbers behind the vendor / customer page insights band. Mock for now; see `buildMockInsights`. */
+export function usePartyInsights(kind: InsightsKind, partyId: string) {
   return useQuery({
-    queryKey: ["mock", "vendor-insights", vendorId],
+    queryKey: ["mock", "party-insights", kind, partyId],
     queryFn: async () => {
       // A short wait so loading states are real while the data is made up.
       await new Promise((resolve) => setTimeout(resolve, 350));
-      return buildMockInsights(vendorId);
+      return buildMockInsights(kind, partyId);
     },
     staleTime: Number.POSITIVE_INFINITY,
   });

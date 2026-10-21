@@ -1036,41 +1036,6 @@
   },
   "parties": {
     "vendorPage": {
-      "insights": {
-        "title": "Insights",
-        "sample": "Sample data",
-        "hide": "Hide insights",
-        "show": "Show insights",
-        "kpi": {
-          "outstanding": "Outstanding",
-          "overdue": "Overdue",
-          "billed": "Billed, last 12 months",
-          "paid": "Paid, last 12 months"
-        },
-        "monthly": {
-          "title": "Billed vs paid",
-          "aria": "Amount billed and amount paid for each of the last 12 months",
-          "billed": "Billed",
-          "paid": "Paid"
-        },
-        "aging": {
-          "title": "Payables aging",
-          "aria": "Amount still owed to this vendor, by how many days past due",
-          "current": "Not yet due",
-          "d1_30": "1-30 days late",
-          "d31_60": "31-60 days late",
-          "d61_90": "61-90 days late",
-          "d90plus": "Over 90 days late"
-        },
-        "funnel": {
-          "title": "Order to payment",
-          "aria": "Amount ordered, received, billed and paid, as a share of what was ordered",
-          "ordered": "Ordered",
-          "received": "Received",
-          "billed": "Billed",
-          "paid": "Paid"
-        }
-      },
       "tabs": {
         "orders": "Purchase orders",
         "receipts": "Goods receipts",
@@ -1171,6 +1136,101 @@
     "addressBody": {
       "customer": "Where invoices and deliveries go.",
       "vendor": "Where the vendor is based."
+    },
+    "insights": {
+      "title": "Insights",
+      "sample": "Sample data",
+      "hide": "Hide insights",
+      "show": "Show insights",
+      "ap": {
+        "kpi": {
+          "outstanding": "Outstanding",
+          "overdue": "Overdue",
+          "billed": "Billed, last 12 months",
+          "paid": "Paid, last 12 months"
+        },
+        "monthly": {
+          "title": "Billed vs paid",
+          "aria": "Amount billed and amount paid for each of the last 12 months",
+          "billed": "Billed",
+          "paid": "Paid"
+        },
+        "aging": {
+          "title": "Payables aging",
+          "aria": "Amount still owed to this vendor, by how many days past due",
+          "current": "Not yet due",
+          "d1_30": "1-30 days late",
+          "d31_60": "31-60 days late",
+          "d61_90": "61-90 days late",
+          "d90plus": "Over 90 days late"
+        },
+        "funnel": {
+          "title": "Order to payment",
+          "aria": "Amount ordered, received, billed and paid, as a share of what was ordered",
+          "ordered": "Ordered",
+          "fulfilled": "Received",
+          "invoiced": "Billed",
+          "paid": "Paid"
+        }
+      },
+      "ar": {
+        "kpi": {
+          "outstanding": "Outstanding",
+          "overdue": "Overdue",
+          "billed": "Invoiced, last 12 months",
+          "paid": "Collected, last 12 months"
+        },
+        "monthly": {
+          "title": "Invoiced vs collected",
+          "aria": "Amount invoiced and amount collected for each of the last 12 months",
+          "billed": "Invoiced",
+          "paid": "Collected"
+        },
+        "aging": {
+          "title": "Receivables aging",
+          "aria": "Amount this customer still owes, by how many days past due",
+          "current": "Not yet due",
+          "d1_30": "1-30 days late",
+          "d31_60": "31-60 days late",
+          "d61_90": "61-90 days late",
+          "d90plus": "Over 90 days late"
+        },
+        "funnel": {
+          "title": "Order to cash",
+          "aria": "Amount ordered, delivered, invoiced and collected, as a share of what was ordered",
+          "ordered": "Ordered",
+          "fulfilled": "Delivered",
+          "invoiced": "Invoiced",
+          "paid": "Collected"
+        }
+      }
+    },
+    "customerPage": {
+      "tabs": {
+        "orders": "Sales orders",
+        "deliveries": "Deliveries",
+        "invoices": "Invoices",
+        "payments": "Payments"
+      },
+      "newOrder": "New order",
+      "newInvoice": "New invoice",
+      "recordPayment": "Record payment",
+      "newDelivery": "New delivery",
+      "deliverTitle": "New delivery",
+      "deliverBody": "Pick the sales order the goods are leaving for. You will enter the quantities next.",
+      "pickOrder": "Sales order",
+      "noOpenOrders": "This customer has no confirmed sales orders waiting for delivery.",
+      "continue": "Continue",
+      "archived": "This customer is archived. Restore it before creating new documents.",
+      "emptyOrders": "No sales orders for this customer",
+      "emptyOrdersBody": "Orders you take from this customer show up here.",
+      "emptyDeliveries": "No deliveries to this customer",
+      "emptyDeliveriesBody": "Deliveries appear when goods against this customer's orders are sent out.",
+      "emptyInvoices": "No invoices for this customer",
+      "emptyInvoicesBody": "Create an invoice when you bill this customer.",
+      "emptyPayments": "No payments from this customer",
+      "emptyPaymentsBody": "Payments received from this customer and the invoices they settled show up here.",
+      "deliveriesNote": "Deliveries are matched to this customer through their sales orders."
     }
   },
   "items": {

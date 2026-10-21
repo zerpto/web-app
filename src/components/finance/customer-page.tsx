@@ -1,0 +1,260 @@
+"use client";
+
+import { ArchiveBoxIcon, DocumentPlusIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/20/solid";
+import { BanknotesIcon, ClipboardDocumentListIcon, DocumentTextIcon, TruckIcon } from "@heroicons/react/24/outline";
+import type { Delivery, SalesOrder } from "@zerpto/sdk";
+import { useFormatter, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { useNavIcon } from "@/components/app/use-nav-icon";
+import { OrderNumber } from "@/components/orders/fulfilment";
+import { OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
+import { BackLink } from "@/components/ui/back-link";
+import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { detailStyles } from "@/components/ui/detail";
+import { EmptyState } from "@/components/ui/page";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
+import { DOCS } from "@/lib/finance";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { ORDERS, type OrderStatus } from "@/lib/orders";
+import { useParty } from "./lookups";
+import { PartyInsights } from "./party-insights";
+import {
+  InvoicesTab,
+  linkClass,
+  PartyInfoBand,
+  PartyPageState,
+  PartyTabs,
+  PaymentsTab,
+  PickOrderDialog,
+  Toolbar,
+} from "./party-page-parts";
+import { ArchiveDialog } from "./parties-page";
+import { ActiveBadge } from "./status-badges";
+
+const doc = DOCS.ar;
+
+/**
+ * A customer's own page, laid out like a vendor's: who they are on top, insights, and everything
+ * sold to them in tabs (sales orders, deliveries, invoices, payments). The tab is kept in the URL
+ * (`?tab=invoices`) so a link opens on it; only the open tab loads its list.
+ */
+export function CustomerPage({ customerId }: { customerId: string }) {
+  const t = useTranslations("parties");
+  const tu = useTranslations("parties.customerPage");
+  const tc = useTranslations("common");
+  const navIcon = useNavIcon();
+  const query = useParty("ar", customerId);
+  const [archiving, setArchiving] = useState(false);
+
+  if (!query.data) return <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.customer")} />;
+
+  const customer = query.data;
+  const archived = customer.status === "archived";
+  const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
+
+  return (
+    <div className={detailStyles.stack}>
+      <BackLink href={doc.partiesHref}>{t("title.customer")}</BackLink>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
+              {navIcon && <navIcon.icon aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />}
+              <span className="min-w-0">{customer.name}</span>
+            </h1>
+            <ActiveBadge status={customer.status} />
+          </div>
+          <p className={detailStyles.subtitle}>{customer.code}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <ButtonGroup>
+            <Link href={`${customerHref}/edit?from=detail`} className={buttonStyles("secondary")}>
+              <PencilSquareIcon aria-hidden="true" className="size-5" />
+              {tc("edit")}
+            </Link>
+            {!archived && (
+              <Button variant="secondary" onClick={() => setArchiving(true)}>
+                <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+                {tc("archive")}
+              </Button>
+            )}
+          </ButtonGroup>
+          {!archived && (
+            <ButtonGroup>
+              <Link href={`/sales/orders/new?customer=${customerId}`} className={buttonStyles("secondary")}>
+                <PlusIcon aria-hidden="true" className="size-5" />
+                {tu("newOrder")}
+              </Link>
+              <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${customerId}`} className={buttonStyles("secondary")}>
+                <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                {tu("newInvoice")}
+              </Link>
+            </ButtonGroup>
+          )}
+        </div>
+      </div>
+
+      <PartyInfoBand party={customer} />
+
+      <PartyInsights kind="ar" partyId={customerId} />
+
+      <PartyTabs
+        tabs={[
+          { id: "orders", label: tu("tabs.orders"), icon: ClipboardDocumentListIcon, panel: <OrdersTab customerId={customerId} archived={archived} /> },
+          { id: "deliveries", label: tu("tabs.deliveries"), icon: TruckIcon, panel: <DeliveriesTab customerId={customerId} archived={archived} /> },
+          { id: "invoices", label: tu("tabs.invoices"), icon: DocumentTextIcon, panel: <InvoicesTab kind="ar" partyId={customerId} archived={archived} /> },
+          { id: "payments", label: tu("tabs.payments"), icon: BanknotesIcon, panel: <PaymentsTab kind="ar" partyId={customerId} archived={archived} /> },
+        ]}
+      />
+
+      <ArchiveDialog kind="ar" party={archiving ? customer : null} onClose={() => setArchiving(false)} />
+    </div>
+  );
+}
+
+function OrdersTab({ customerId, archived }: { customerId: string; archived: boolean }) {
+  const t = useTranslations("orders");
+  const tv = useTranslations("parties.vendorPage");
+  const tu = useTranslations("parties.customerPage");
+  const tc = useTranslations("common");
+  const ts = useTranslations("orders.status");
+  const formatDay = useFormatDay();
+  const formatMoney = useFormatMoney();
+  const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const list = useCursorList("/v1/sales/orders", {
+    filters: { customerId, ...(status !== "all" && { status }) } as never,
+  });
+  const create = archived ? undefined : (
+    <Link href={`/sales/orders/new?customer=${customerId}`} className={buttonStyles("primary")}>
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {tu("newOrder")}
+    </Link>
+  );
+
+  const columns: Column<SalesOrder>[] = [
+    {
+      id: "number",
+      header: t("number.sales_order"),
+      cell: (order) => (
+        <Link href={`${ORDERS.sales_order.href}/${encodeURIComponent(order.id)}`} className={linkClass}>
+          {order.number}
+        </Link>
+      ),
+    },
+    { id: "date", header: t("date.sales_order"), hideBelow: "md", cell: (order) => formatDay(order.orderDate) },
+    {
+      id: "delivery",
+      header: t("secondDate.sales_order"),
+      hideBelow: "lg",
+      cell: (order) => (order.deliveryDate ? formatDay(order.deliveryDate) : "—"),
+    },
+    { id: "items", header: tv("items"), align: "right", hideBelow: "sm", cell: (order) => order.lines.length },
+    {
+      id: "total",
+      header: t("total"),
+      align: "right",
+      cell: (order) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(order.total, order.currency)}</span>,
+    },
+    { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <Toolbar action={create}>
+        <SegmentedControl
+          label={t("statusLabel")}
+          value={status}
+          onChange={setStatus}
+          options={[{ value: "all", label: tc("all") }, ...ORDERS.sales_order.statuses.map((value) => ({ value, label: ts(value) }))]}
+        />
+      </Toolbar>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(order) => order.id}
+        filtered={status !== "all"}
+        empty={<EmptyState icon={ClipboardDocumentListIcon} title={tu("emptyOrders")} description={tu("emptyOrdersBody")} action={create} />}
+      />
+    </div>
+  );
+}
+
+/**
+ * Deliveries have no customer filter in the API, only an order one, so they are matched to the
+ * customer through the customer's sales orders (both lists are loaded in full).
+ */
+function DeliveriesTab({ customerId, archived }: { customerId: string; archived: boolean }) {
+  const t = useTranslations("fulfilment");
+  const tu = useTranslations("parties.customerPage");
+  const tc = useTranslations("common");
+  const formatDay = useFormatDay();
+  const format = useFormatter();
+  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [delivering, setDelivering] = useState(false);
+  const orders = useAllRows("/v1/sales/orders", { filters: { customerId } as never });
+  const deliveries = useAllRows("/v1/sales/deliveries", { filters: { ...(status !== "all" && { status }) } as never });
+
+  const orderIds = new Set(orders.rows.map((order) => order.id));
+  const list = {
+    ...deliveries,
+    rows: deliveries.rows.filter((delivery) => orderIds.has(delivery.salesOrderId)),
+    isPending: orders.isPending || deliveries.isPending,
+    isError: orders.isError || deliveries.isError,
+    error: orders.error ?? deliveries.error,
+    refetch: () => Promise.all([orders.refetch(), deliveries.refetch()]),
+    hasNextPage: false,
+  };
+  const create = archived ? undefined : (
+    <Button onClick={() => setDelivering(true)}>
+      <TruckIcon aria-hidden="true" className="size-5" />
+      {tu("newDelivery")}
+    </Button>
+  );
+
+  const columns: Column<Delivery>[] = [
+    {
+      id: "number",
+      header: t("number.delivery"),
+      cell: (delivery) => <span className="font-medium text-zinc-900 dark:text-white">{delivery.number}</span>,
+    },
+    { id: "order", header: t("order.delivery"), hideBelow: "sm", cell: (delivery) => <OrderNumber kind="delivery" id={delivery.salesOrderId} /> },
+    { id: "date", header: t("date"), hideBelow: "md", cell: (delivery) => formatDay(delivery.deliveryDate) },
+    {
+      id: "quantity",
+      header: t("quantity"),
+      align: "right",
+      hideBelow: "md",
+      cell: (delivery) => format.number(delivery.lines.reduce((sum, line) => sum + Number(line.quantity), 0)),
+    },
+    { id: "status", header: t("status"), cell: (delivery) => <PostStatusBadge status={delivery.status} /> },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <Toolbar action={create}>
+        <SegmentedControl
+          label={t("status")}
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: tc("all") },
+            { value: "draft", label: t("draft") },
+            { value: "posted", label: t("posted") },
+          ]}
+        />
+      </Toolbar>
+      {delivering && <PickOrderDialog kind="ar" partyId={customerId} onClose={() => setDelivering(false)} />}
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(delivery) => delivery.id}
+        filtered={status !== "all"}
+        empty={<EmptyState icon={TruckIcon} title={tu("emptyDeliveries")} description={tu("emptyDeliveriesBody")} />}
+      />
+    </div>
+  );
+}

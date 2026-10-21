@@ -1,49 +1,41 @@
 "use client";
 
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { ArchiveBoxIcon, DocumentPlusIcon, EyeIcon, PaperAirplaneIcon, PencilSquareIcon, PlusIcon, XCircleIcon, XMarkIcon } from "@heroicons/react/20/solid";
 import { BanknotesIcon, ClipboardDocumentListIcon, DocumentTextIcon, InboxArrowDownIcon } from "@heroicons/react/24/outline";
-import type { ApInvoice, ApPayment, GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
+import type { GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
 import { BackLink } from "@/components/ui/back-link";
-import { Badge } from "@/components/ui/badge";
-import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
-import { DetailMeta, DetailSection, detailStyles } from "@/components/ui/detail";
-import { EmptyState, QueryError } from "@/components/ui/page";
+import { detailStyles } from "@/components/ui/detail";
+import { EmptyState } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { SwitchField } from "@/components/ui/switch-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { cancelPurchaseOrder, closePurchaseOrder, submitPurchaseOrder } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey } from "@/lib/forms";
-import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
-import { DOCS, type InvoiceStatus, isOverdue } from "@/lib/finance";
-import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { useCursorList } from "@/lib/api/use-cursor-list";
+import { DOCS } from "@/lib/finance";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
-import { VendorInsights } from "./vendor-insights";
-import { ActiveBadge, DocStatusBadge } from "./status-badges";
-
-const TABS = ["orders", "receipts", "bills", "payments"] as const;
-type TabId = (typeof TABS)[number];
+import { PartyInsights } from "./party-insights";
+import { InvoicesTab, linkClass, PartyInfoBand, PartyPageState, PartyTabs, PaymentsTab, PickOrderDialog, Toolbar } from "./party-page-parts";
+import { ActiveBadge } from "./status-badges";
 
 const doc = DOCS.ap;
-const BILL_STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /**
  * A vendor's own page: who they are on top, and everything bought from them in tabs (purchase
@@ -54,49 +46,14 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
   const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
   const tc = useTranslations("common");
-  const router = useRouter();
-  const params = useSearchParams();
   const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const [archiving, setArchiving] = useState(false);
 
-  const requested = params.get("tab");
-  const selected = Math.max(0, TABS.indexOf(requested as TabId));
-
-  if (query.isPending) return <div aria-busy="true" className="h-80 animate-pulse bg-zinc-100 dark:bg-white/5" />;
-  if (query.isError) {
-    return (
-      <div className={detailStyles.stack}>
-        <BackLink href={doc.partiesHref}>{t("title.vendor")}</BackLink>
-        <DetailSection>
-          <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </DetailSection>
-      </div>
-    );
-  }
+  if (!query.data) return <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.vendor")} />;
 
   const vendor = query.data;
   const archived = vendor.status === "archived";
-  const address = vendor.address;
-  const addressText = [
-    [address?.line1, address?.line2].filter(Boolean).join(", "),
-    [address?.village, address?.subDistrict, address?.district].filter(Boolean).join(", "),
-    [address?.province, address?.postalCode].filter(Boolean).join(" "),
-    address?.country,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  function selectTab(index: number) {
-    const next = new URLSearchParams(params.toString());
-    next.set("tab", TABS[index]);
-    router.replace(`?${next.toString()}`, { scroll: false });
-  }
-
-  const tabClass =
-    "relative -mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-1 pb-2.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
-  const tabIcons = [ClipboardDocumentListIcon, InboxArrowDownIcon, DocumentTextIcon, BanknotesIcon];
-
   return (
     <div className={detailStyles.stack}>
       <BackLink href={doc.partiesHref}>{t("title.vendor")}</BackLink>
@@ -140,55 +97,23 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
         </div>
       </div>
 
-      <DetailSection>
-        <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-5">
-          <DetailMeta label={t("email")}>{vendor.email || "—"}</DetailMeta>
-          <DetailMeta label={t("phone")}>{vendor.phone || "—"}</DetailMeta>
-          <DetailMeta label={t("taxId")}>{vendor.taxId || "—"}</DetailMeta>
-          <DetailMeta label={t("paymentTerms")}>{t("termsDays", { days: vendor.paymentTermsDays ?? 0 })}</DetailMeta>
-          <DetailMeta label={t("address")} className="sm:col-span-2 lg:col-span-1">
-            {addressText || "—"}
-          </DetailMeta>
-        </dl>
-      </DetailSection>
+      <PartyInfoBand party={vendor} />
 
-      <VendorInsights vendorId={vendorId} />
+      <PartyInsights kind="ap" partyId={vendorId} />
 
-      <TabGroup selectedIndex={selected} onChange={selectTab}>
-        <TabList className="bleed flex gap-6 overflow-x-auto border-b border-zinc-200 px-(--gutter) dark:border-white/10">
-          {TABS.map((id, index) => {
-            const Icon = tabIcons[index];
-            return (
-              <Tab key={id} className={tabClass}>
-                <Icon aria-hidden="true" className="size-4" />
-                {tv(`tabs.${id}`)}
-              </Tab>
-            );
-          })}
-        </TabList>
-        <TabPanels className="mt-3">
-          <TabPanel className="focus:outline-none">
-            <OrdersTab vendorId={vendorId} archived={archived} />
-          </TabPanel>
-          <TabPanel className="focus:outline-none">
-            <ReceiptsTab vendorId={vendorId} archived={archived} />
-          </TabPanel>
-          <TabPanel className="focus:outline-none">
-            <BillsTab vendorId={vendorId} archived={archived} />
-          </TabPanel>
-          <TabPanel className="focus:outline-none">
-            <PaymentsTab vendorId={vendorId} archived={archived} />
-          </TabPanel>
-        </TabPanels>
-      </TabGroup>
+      <PartyTabs
+        tabs={[
+          { id: "orders", label: tv("tabs.orders"), icon: ClipboardDocumentListIcon, panel: <OrdersTab vendorId={vendorId} archived={archived} /> },
+          { id: "receipts", label: tv("tabs.receipts"), icon: InboxArrowDownIcon, panel: <ReceiptsTab vendorId={vendorId} archived={archived} /> },
+          { id: "bills", label: tv("tabs.bills"), icon: DocumentTextIcon, panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} /> },
+          { id: "payments", label: tv("tabs.payments"), icon: BanknotesIcon, panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} /> },
+        ]}
+      />
 
       <ArchiveDialog kind="ap" party={archiving ? vendor : null} onClose={() => setArchiving(false)} />
     </div>
   );
 }
-
-const linkClass =
-  "font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400";
 
 type OrderAction = "submit" | "close" | "cancel";
 
@@ -454,7 +379,7 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
           ]}
         />
       </Toolbar>
-      {receiving && <ReceiveGoodsDialog vendorId={vendorId} onClose={() => setReceiving(false)} />}
+      {receiving && <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />}
       <DataTable
         list={list}
         columns={columns}
@@ -463,247 +388,5 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         empty={<EmptyState icon={InboxArrowDownIcon} title={tv("emptyReceipts")} description={tv("emptyReceiptsBody")} />}
       />
     </div>
-  );
-}
-
-function BillsTab({ vendorId, archived }: { vendorId: string; archived: boolean }) {
-  const t = useTranslations("documents");
-  const tv = useTranslations("parties.vendorPage");
-  const formatDay = useFormatDay();
-  const formatMoney = useFormatMoney();
-  const now = today();
-  const tc = useTranslations("common");
-  const tf = useTranslations("finance.docStatus");
-  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
-  const list = useCursorList(doc.invoicesPath, {
-    filters: { vendorId, ...(status !== "all" && { status }) } as never,
-  });
-  const columns: Column<ApInvoice>[] = [
-    {
-      id: "number",
-      header: t("number.ap"),
-      cell: (bill) => (
-        <div className="min-w-0">
-          <Link href={`${doc.invoicesHref}/${encodeURIComponent(bill.id)}`} className={linkClass}>
-            {bill.number}
-          </Link>
-          {bill.vendorInvoiceNumber && <p className="text-xs text-zinc-500 dark:text-zinc-400">{bill.vendorInvoiceNumber}</p>}
-        </div>
-      ),
-    },
-    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (bill) => formatDay(bill.invoiceDate) },
-    {
-      id: "due",
-      header: t("dueDate"),
-      hideBelow: "md",
-      cell: (bill) => (
-        <span className="flex items-center gap-2">
-          {formatDay(bill.dueDate)}
-          {isOverdue(bill, now) && <Badge tone="warning">{t("overdue")}</Badge>}
-        </span>
-      ),
-    },
-    {
-      id: "total",
-      header: t("total"),
-      align: "right",
-      cell: (bill) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(bill.total, bill.currency)}</span>,
-    },
-    {
-      id: "due-amount",
-      header: t("amountDue"),
-      align: "right",
-      hideBelow: "md",
-      cell: (bill) => (bill.status === "draft" || bill.status === "void" ? "—" : formatMoney(bill.amountDue, bill.currency)),
-    },
-    { id: "status", header: t("status"), cell: (bill) => <DocStatusBadge status={bill.status} /> },
-  ];
-  return (
-    <div className="space-y-3">
-      <Toolbar
-        action={
-          archived ? undefined : (
-            <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("primary")}>
-              <PlusIcon aria-hidden="true" className="size-5" />
-              {tv("newBill")}
-            </Link>
-          )
-        }
-      >
-        <SegmentedControl
-          label={t("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            ...BILL_STATUSES.map((value) => ({ value, label: tf(value) })),
-          ]}
-        />
-      </Toolbar>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(bill) => bill.id}
-        filtered={status !== "all"}
-        empty={
-          <EmptyState
-            icon={DocumentTextIcon}
-            title={tv("emptyBills")}
-            description={tv("emptyBillsBody")}
-            action={
-              archived ? undefined : (
-                <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("primary")}>
-                  <PlusIcon aria-hidden="true" className="size-5" />
-                  {tv("newBill")}
-                </Link>
-              )
-            }
-          />
-        }
-      />
-    </div>
-  );
-}
-
-function PaymentsTab({ vendorId, archived }: { vendorId: string; archived: boolean }) {
-  const t = useTranslations("payments");
-  const tv = useTranslations("parties.vendorPage");
-  const formatDay = useFormatDay();
-  const formatMoney = useFormatMoney();
-  const [unallocatedOnly, setUnallocatedOnly] = useState(false);
-  const list = useCursorList(doc.paymentsPath, {
-    filters: { vendorId, ...(unallocatedOnly && { hasUnallocated: true }) } as never,
-  });
-  const columns: Column<ApPayment>[] = [
-    {
-      id: "date",
-      header: t("date"),
-      cell: (payment) => (
-        <Link href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`} className={linkClass}>
-          {formatDay(payment.paymentDate)}
-        </Link>
-      ),
-    },
-    {
-      id: "method",
-      header: t("method"),
-      hideBelow: "md",
-      cell: (payment) => (payment.method ? <Badge>{t(`methods.${payment.method}`)}</Badge> : "—"),
-    },
-    {
-      id: "reference",
-      header: t("reference"),
-      hideBelow: "lg",
-      cell: (payment) => <span className="text-zinc-600 dark:text-zinc-300">{payment.reference ?? "—"}</span>,
-    },
-    {
-      id: "amount",
-      header: t("amount"),
-      align: "right",
-      cell: (payment) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(payment.amount, payment.currency)}</span>,
-    },
-    {
-      id: "unallocated",
-      header: t("unallocated"),
-      align: "right",
-      hideBelow: "md",
-      cell: (payment) =>
-        payment.unallocatedAmount && Number(payment.unallocatedAmount) > 0 ? (
-          <span className="font-medium text-amber-700 dark:text-amber-400">{formatMoney(payment.unallocatedAmount, payment.currency)}</span>
-        ) : (
-          <span className="text-zinc-400">—</span>
-        ),
-    },
-  ];
-  return (
-    <div className="space-y-3">
-      <Toolbar
-        action={
-          archived ? undefined : (
-            <Link href={`${doc.paymentsHref}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
-              <PlusIcon aria-hidden="true" className="size-5" />
-              {tv("recordPayment")}
-            </Link>
-          )
-        }
-      >
-        <SwitchField label={t("onlyUnallocated")} checked={unallocatedOnly} onChange={setUnallocatedOnly} />
-      </Toolbar>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(payment) => payment.id}
-        filtered={unallocatedOnly}
-        empty={
-          <EmptyState
-            icon={BanknotesIcon}
-            title={tv("emptyPayments")}
-            description={tv("emptyPaymentsBody")}
-            action={
-              archived ? undefined : (
-                <Link href={`${doc.paymentsHref}/new?vendor=${vendorId}`} className={buttonStyles("primary")}>
-                  <PlusIcon aria-hidden="true" className="size-5" />
-                  {tv("recordPayment")}
-                </Link>
-              )
-            }
-          />
-        }
-      />
-    </div>
-  );
-}
-
-/** Filter on the left, the tab's create action on the right. */
-function Toolbar({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
-  );
-}
-
-/** Receipts are made against a purchase order: pick one of this vendor's open orders, then fill in the quantities. */
-function ReceiveGoodsDialog({ vendorId, onClose }: { vendorId: string; onClose: () => void }) {
-  const tv = useTranslations("parties.vendorPage");
-  const tc = useTranslations("common");
-  const router = useRouter();
-  const formatMoney = useFormatMoney();
-  const [orderId, setOrderId] = useState("");
-  const approved = useAllRows("/v1/purchasing/orders", { filters: { vendorId, status: "approved" } as never });
-  const partial = useAllRows("/v1/purchasing/orders", { filters: { vendorId, status: "partially_received" } as never });
-  const options = useMemo(
-    () =>
-      [...approved.rows, ...partial.rows].map((order) => ({
-        value: order.id,
-        label: order.number,
-        description: formatMoney(order.total, order.currency),
-      })),
-    [approved.rows, partial.rows, formatMoney],
-  );
-
-  return (
-    <Dialog open onClose={onClose} icon={InboxArrowDownIcon} title={tv("receiveTitle")} description={tv("receiveBody")}>
-      <div className="space-y-4">
-        <ComboboxField
-          label={tv("pickOrder")}
-          value={orderId}
-          onChange={setOrderId}
-          options={options}
-          loading={approved.isPending || partial.isPending}
-          emptyText={tv("noOpenOrders")}
-        />
-        <DialogActions>
-          <Button variant="secondary" onClick={onClose}>{tc("cancel")}</Button>
-          <Button
-            disabled={!orderId}
-            onClick={() => router.push(`/purchases/receipts/new?order=${encodeURIComponent(orderId)}`)}
-          >
-            {tv("continue")}
-          </Button>
-        </DialogActions>
-      </div>
-    </Dialog>
   );
 }

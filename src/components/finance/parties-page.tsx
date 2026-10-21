@@ -49,9 +49,8 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     filters: { ...(q && { q }), ...(status !== "all" && { status }) },
   });
 
-  // Vendors open their own page; customers keep opening the edit form until they get one too.
-  const rowHref = (party: Party) =>
-    `${doc.partiesHref}/${encodeURIComponent(party.id)}${kind === "ap" ? "" : "/edit"}`;
+  // Vendors and customers each open their own page (tabs for their documents).
+  const rowHref = (party: Party) => `${doc.partiesHref}/${encodeURIComponent(party.id)}`;
 
   const columns: Column<Party>[] = [
     {

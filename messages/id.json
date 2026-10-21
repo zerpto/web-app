@@ -1036,41 +1036,6 @@
   },
   "parties": {
     "vendorPage": {
-      "insights": {
-        "title": "Wawasan",
-        "sample": "Data contoh",
-        "hide": "Sembunyikan wawasan",
-        "show": "Tampilkan wawasan",
-        "kpi": {
-          "outstanding": "Belum dibayar",
-          "overdue": "Lewat jatuh tempo",
-          "billed": "Ditagih, 12 bulan terakhir",
-          "paid": "Dibayar, 12 bulan terakhir"
-        },
-        "monthly": {
-          "title": "Ditagih vs dibayar",
-          "aria": "Jumlah yang ditagih dan jumlah yang dibayar untuk tiap bulan dalam 12 bulan terakhir",
-          "billed": "Ditagih",
-          "paid": "Dibayar"
-        },
-        "aging": {
-          "title": "Umur utang",
-          "aria": "Jumlah yang masih terutang ke vendor ini, menurut lama keterlambatan",
-          "current": "Belum jatuh tempo",
-          "d1_30": "Telat 1-30 hari",
-          "d31_60": "Telat 31-60 hari",
-          "d61_90": "Telat 61-90 hari",
-          "d90plus": "Telat lebih dari 90 hari"
-        },
-        "funnel": {
-          "title": "Dari pesanan ke pembayaran",
-          "aria": "Jumlah dipesan, diterima, ditagih, dan dibayar, sebagai bagian dari yang dipesan",
-          "ordered": "Dipesan",
-          "received": "Diterima",
-          "billed": "Ditagih",
-          "paid": "Dibayar"
-        }
-      },
       "tabs": {
         "orders": "Pesanan pembelian",
         "receipts": "Penerimaan barang",
@@ -1171,6 +1136,101 @@
     "addressBody": {
       "customer": "Tujuan faktur dan pengiriman.",
       "vendor": "Lokasi vendor."
+    },
+    "insights": {
+      "title": "Wawasan",
+      "sample": "Data contoh",
+      "hide": "Sembunyikan wawasan",
+      "show": "Tampilkan wawasan",
+      "ap": {
+        "kpi": {
+          "outstanding": "Belum dibayar",
+          "overdue": "Lewat jatuh tempo",
+          "billed": "Ditagih, 12 bulan terakhir",
+          "paid": "Dibayar, 12 bulan terakhir"
+        },
+        "monthly": {
+          "title": "Ditagih vs dibayar",
+          "aria": "Jumlah yang ditagih dan jumlah yang dibayar untuk tiap bulan dalam 12 bulan terakhir",
+          "billed": "Ditagih",
+          "paid": "Dibayar"
+        },
+        "aging": {
+          "title": "Umur utang",
+          "aria": "Jumlah yang masih terutang ke vendor ini, menurut lama keterlambatan",
+          "current": "Belum jatuh tempo",
+          "d1_30": "Telat 1-30 hari",
+          "d31_60": "Telat 31-60 hari",
+          "d61_90": "Telat 61-90 hari",
+          "d90plus": "Telat lebih dari 90 hari"
+        },
+        "funnel": {
+          "title": "Dari pesanan ke pembayaran",
+          "aria": "Jumlah dipesan, diterima, ditagih, dan dibayar, sebagai bagian dari yang dipesan",
+          "ordered": "Dipesan",
+          "fulfilled": "Diterima",
+          "invoiced": "Ditagih",
+          "paid": "Dibayar"
+        }
+      },
+      "ar": {
+        "kpi": {
+          "outstanding": "Belum dibayar",
+          "overdue": "Lewat jatuh tempo",
+          "billed": "Ditagihkan, 12 bulan terakhir",
+          "paid": "Diterima, 12 bulan terakhir"
+        },
+        "monthly": {
+          "title": "Ditagihkan vs diterima",
+          "aria": "Jumlah yang ditagihkan dan jumlah yang diterima untuk tiap bulan dalam 12 bulan terakhir",
+          "billed": "Ditagihkan",
+          "paid": "Diterima"
+        },
+        "aging": {
+          "title": "Umur piutang",
+          "aria": "Jumlah yang masih terutang oleh pelanggan ini, menurut lama keterlambatan",
+          "current": "Belum jatuh tempo",
+          "d1_30": "Telat 1-30 hari",
+          "d31_60": "Telat 31-60 hari",
+          "d61_90": "Telat 61-90 hari",
+          "d90plus": "Telat lebih dari 90 hari"
+        },
+        "funnel": {
+          "title": "Dari pesanan ke kas",
+          "aria": "Jumlah dipesan, dikirim, ditagihkan, dan diterima, sebagai bagian dari yang dipesan",
+          "ordered": "Dipesan",
+          "fulfilled": "Dikirim",
+          "invoiced": "Ditagihkan",
+          "paid": "Diterima"
+        }
+      }
+    },
+    "customerPage": {
+      "tabs": {
+        "orders": "Pesanan penjualan",
+        "deliveries": "Pengiriman",
+        "invoices": "Faktur",
+        "payments": "Pembayaran"
+      },
+      "newOrder": "Pesanan baru",
+      "newInvoice": "Faktur baru",
+      "recordPayment": "Catat pembayaran",
+      "newDelivery": "Pengiriman baru",
+      "deliverTitle": "Pengiriman baru",
+      "deliverBody": "Pilih pesanan penjualan yang barangnya dikirim. Jumlah diisi di langkah berikutnya.",
+      "pickOrder": "Pesanan penjualan",
+      "noOpenOrders": "Pelanggan ini tidak punya pesanan penjualan terkonfirmasi yang menunggu pengiriman.",
+      "continue": "Lanjut",
+      "archived": "Pelanggan ini diarsipkan. Pulihkan sebelum membuat dokumen baru.",
+      "emptyOrders": "Belum ada pesanan penjualan untuk pelanggan ini",
+      "emptyOrdersBody": "Pesanan yang Anda terima dari pelanggan ini muncul di sini.",
+      "emptyDeliveries": "Belum ada pengiriman ke pelanggan ini",
+      "emptyDeliveriesBody": "Pengiriman muncul saat barang untuk pesanan pelanggan ini dikirim.",
+      "emptyInvoices": "Belum ada faktur untuk pelanggan ini",
+      "emptyInvoicesBody": "Buat faktur saat Anda menagih pelanggan ini.",
+      "emptyPayments": "Belum ada pembayaran dari pelanggan ini",
+      "emptyPaymentsBody": "Pembayaran dari pelanggan ini dan faktur yang dilunasinya muncul di sini.",
+      "deliveriesNote": "Pengiriman dikaitkan ke pelanggan ini lewat pesanan penjualannya."
     }
   },
   "items": {
