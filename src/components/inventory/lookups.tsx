@@ -44,7 +44,7 @@ export function WarehouseName({ id }: { id: string }) {
 
 /** On-hand quantity of one item in one warehouse (0 when there is no stock row). */
 export function useStockQuantity(itemId: string | undefined, warehouseId: string | undefined) {
-  const query = useApiQuery("/v1/inventory/stock", { itemId: itemId ?? "", warehouseId: warehouseId ?? "", limit: 1 }, (request) => sdk.inventory.listStock(request), { enabled: Boolean(itemId && warehouseId), staleTime: 15_000 });
+  const query = useApiQuery("/v1/inventory/stock", { itemId: itemId ?? "", warehouseId: warehouseId ?? "", perPage: 1 }, (request) => sdk.inventory.listStock(request), { enabled: Boolean(itemId && warehouseId), staleTime: 15_000 });
   const row = query.data?.data[0];
   return { ...query, quantity: query.data ? Number(row?.quantity ?? 0) : undefined };
 }
