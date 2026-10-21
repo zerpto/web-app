@@ -177,7 +177,7 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
   const t = useTranslations("assetDetail");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
-  const query = useApiQuery("/v1/assets/{id}/schedule", { id }, (request) => sdk.assets.getAssetSchedule(request));
+  const query = useApiQuery("/v1/assets/{id}/schedule", { id }, (request) => sdk.depreciation.getAssetSchedule(request));
   const [showAll, setShowAll] = useState(false);
 
   const lines = query.data?.lines ?? [];

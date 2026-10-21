@@ -45,7 +45,7 @@ export const LISTS = {
   "/v1/approvals": sdk.approvals.listApprovals.bind(sdk.approvals),
   "/v1/tax/invoices": sdk.tax.listTaxInvoices.bind(sdk.tax),
   "/v1/tax/withholdings": sdk.tax.listTaxWithholdings.bind(sdk.tax),
-  "/v1/assets/categories": sdk.assets.listAssetCategories.bind(sdk.assets),
+  "/v1/assets/categories": sdk.assetCategories.listAssetCategories.bind(sdk.assetCategories),
   "/v1/assets": sdk.assets.listAssets.bind(sdk.assets),
   "/v1/billing/usage/history": sdk.api.listBillingUsageHistory.bind(sdk.api),
   "/v1/billing/api-plans": sdk.api.listApiPlans.bind(sdk.api),

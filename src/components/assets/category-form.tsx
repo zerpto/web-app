@@ -35,7 +35,7 @@ const LIST = "/catalog/asset-categories";
 /** Create (no id) or edit an asset category on its own page. */
 export function CategoryForm({ categoryId }: { categoryId?: string }) {
   const t = useTranslations("assetCategories");
-  const existing = useApiQuery("/v1/assets/categories/{id}", { id: categoryId ?? "" }, (request) => sdk.assets.getAssetCategory(request), { enabled: Boolean(categoryId) });
+  const existing = useApiQuery("/v1/assets/categories/{id}", { id: categoryId ?? "" }, (request) => sdk.assetCategories.getAssetCategory(request), { enabled: Boolean(categoryId) });
 
   if (categoryId && existing.isPending) {
     return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;

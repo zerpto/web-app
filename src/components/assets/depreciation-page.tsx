@@ -202,7 +202,7 @@ function RunDialog({ period, onClose }: { period: Period; onClose: () => void })
 
 function RunDetailsDialog({ period, entry, onClose }: { period: Period; entry: Entry; onClose: () => void }) {
   const t = useTranslations("depreciation");
-  const query = useApiQuery("/v1/assets/depreciation-runs/{id}", { id: entry.sourceId ?? "" }, (request) => sdk.assets.getDepreciationRun(request), { enabled: Boolean(entry.sourceId), retry: false });
+  const query = useApiQuery("/v1/assets/depreciation-runs/{id}", { id: entry.sourceId ?? "" }, (request) => sdk.depreciation.getDepreciationRun(request), { enabled: Boolean(entry.sourceId), retry: false });
 
   return (
     <Dialog open onClose={onClose} icon={CheckCircleIcon} title={t("resultTitle", { name: period.name })} size="lg">

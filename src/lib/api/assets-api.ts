@@ -5,12 +5,12 @@ import { callApi } from "./result";
 
 /** POST /v1/assets/categories */
 export function createAssetCategory(body: AssetCategoryInput, key: string) {
-  return callApi(() => sdk.assets.createAssetCategory({ idempotencyKey: key, assetCategoryInput: body }));
+  return callApi(() => sdk.assetCategories.createAssetCategory({ idempotencyKey: key, assetCategoryInput: body }));
 }
 
 /** PATCH /v1/assets/categories/{id}. Applies to assets registered afterwards. */
 export function updateAssetCategory(id: string, body: AssetCategoryUpdate) {
-  return callApi(() => sdk.assets.updateAssetCategory({ id, assetCategoryUpdate: body }));
+  return callApi(() => sdk.assetCategories.updateAssetCategory({ id, assetCategoryUpdate: body }));
 }
 
 /** POST /v1/assets. For assets bought before the system or outside AP; posts no journal entry. */
@@ -38,6 +38,6 @@ export function disposeAsset(id: string, body: AssetDisposeInput, key: string) {
 /** POST /v1/assets/depreciation-runs. One journal entry for every active asset in the period. */
 export function createDepreciationRun(periodId: string, key: string) {
   return callApi(() =>
-    sdk.assets.createDepreciationRun({ idempotencyKey: key, depreciationRunInput: { periodId: periodId } }),
+    sdk.depreciation.createDepreciationRun({ idempotencyKey: key, depreciationRunInput: { periodId: periodId } }),
   );
 }

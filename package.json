@@ -11,10 +11,10 @@
   "dependencies": {
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
-    "@hookform/resolvers": "^5.9.1",
-    "@tanstack/react-query": "^5.104.3",
+    "@hookform/resolvers": "^5.9.2",
+    "@tanstack/react-query": "^5.104.5",
     "@xyflow/react": "^12.12.0",
-    "@zerpto/sdk": "github:zerpto/sdk-ts#8189b8c78b84f48a67a2e48e841562b2db2eddd9",
+    "@zerpto/sdk": "github:zerpto/sdk-ts#dd77936af132acc8280cbe70e35589264d72f930",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "next": "16.3.8",
