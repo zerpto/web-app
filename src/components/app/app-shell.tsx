@@ -60,10 +60,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     >
       <RequireTenant />
-      {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it. */}
+      {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
+          The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands. */}
       <div
         className={clsx(
-          "min-h-dvh bg-white transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+          "min-h-dvh bg-zinc-100 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
           collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
         )}
       >

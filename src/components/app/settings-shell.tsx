@@ -35,7 +35,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
       }
     >
       {/* `--shell-rail` is the settings menu width on desktop; full-width blocks run on under the frosted menu. */}
-      <div className="min-h-dvh bg-white lg:[--shell-rail:16rem] dark:bg-zinc-950">
+      <div className="min-h-dvh bg-zinc-100 lg:[--shell-rail:16rem] dark:bg-zinc-950">
         <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
           <Link href="/dashboard" aria-label={t("backToApp")} className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
             <WorkspaceBrand />
