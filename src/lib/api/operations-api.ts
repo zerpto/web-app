@@ -146,25 +146,25 @@ export function archiveWarehouse(id: string) {
 
 /** POST /v1/inventory/adjustments */
 export function createStockAdjustment(body: StockAdjustmentInput, key: string) {
-  return callApi(() => sdk.inventory.createStockAdjustment({ idempotencyKey: key, stockAdjustmentInput: body }));
+  return callApi(() => sdk.adjustments.createStockAdjustment({ idempotencyKey: key, stockAdjustmentInput: body }));
 }
 
 /** POST /v1/inventory/adjustments/{id}/post */
 export function postStockAdjustment(id: string, key: string) {
   return callApi(() =>
-    sdk.inventory.postStockAdjustment({ id, idempotencyKey: key }),
+    sdk.adjustments.postStockAdjustment({ id, idempotencyKey: key }),
   );
 }
 
 /** POST /v1/inventory/transfers */
 export function createStockTransfer(body: StockTransferInput, key: string) {
-  return callApi(() => sdk.inventory.createStockTransfer({ idempotencyKey: key, stockTransferInput: body }));
+  return callApi(() => sdk.transfers.createStockTransfer({ idempotencyKey: key, stockTransferInput: body }));
 }
 
 /** POST /v1/inventory/transfers/{id}/post */
 export function postStockTransfer(id: string, key: string) {
   return callApi(() =>
-    sdk.inventory.postStockTransfer({ id, idempotencyKey: key }),
+    sdk.transfers.postStockTransfer({ id, idempotencyKey: key }),
   );
 }
 

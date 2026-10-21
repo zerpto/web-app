@@ -116,35 +116,35 @@ export function closePeriod(id: string) {
 /** POST /v1/ar/invoices. Creates a draft; nothing hits the ledger until it's posted. */
 export function createArInvoice(body: ArInvoiceInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.receivable.createArInvoice({ idempotencyKey: idempotencyKey, arInvoiceInput: body }),
+    sdk.customerInvoices.createArInvoice({ idempotencyKey: idempotencyKey, arInvoiceInput: body }),
   );
 }
 
 /** PATCH /v1/ar/invoices/{id}. Drafts only (posted invoices answer 409). */
 export function updateArInvoice(id: string, body: ArInvoiceUpdate) {
   return callApi(() =>
-    sdk.receivable.updateArInvoice({ id, arInvoiceUpdate: body }),
+    sdk.customerInvoices.updateArInvoice({ id, arInvoiceUpdate: body }),
   );
 }
 
 /** POST /v1/ar/invoices/{id}/confirm. Writes the journal entry and locks the invoice. */
 export function postArInvoice(id: string, idempotencyKey: string) {
   return callApi(() =>
-    sdk.receivable.postArInvoice({ id, idempotencyKey: idempotencyKey }),
+    sdk.customerInvoices.postArInvoice({ id, idempotencyKey: idempotencyKey }),
   );
 }
 
 /** POST /v1/ar/invoices/{id}/void. Reverses the journal entry; not allowed once paid against. */
 export function voidArInvoice(id: string, idempotencyKey: string) {
   return callApi(() =>
-    sdk.receivable.voidArInvoice({ id, idempotencyKey: idempotencyKey }),
+    sdk.customerInvoices.voidArInvoice({ id, idempotencyKey: idempotencyKey }),
   );
 }
 
 /** POST /v1/ar/payments. Posts to the ledger immediately and reduces `amount_due`. */
 export function createArPayment(body: ArPaymentInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.receivable.createArPayment({ idempotencyKey: idempotencyKey, arPaymentInput: body }),
+    sdk.customerPayments.createArPayment({ idempotencyKey: idempotencyKey, arPaymentInput: body }),
   );
 }
 

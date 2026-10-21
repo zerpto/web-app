@@ -15,7 +15,6 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useBaseCurrency } from "@/lib/finance";
 import { today, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
-import { ItemName, WarehouseName } from "./lookups";
 
 
 /** /v1/inventory/stock: quantity per item and warehouse, with the valuation total on top. */
@@ -38,11 +37,12 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       header: t("item"),
       cell: (row) => (
         <div className="min-w-0 font-medium text-zinc-900 dark:text-white">
-          <ItemName id={row.itemId} showSku />
+          {row.item.name}
+          {row.item.sku && <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">{row.item.sku}</span>}
         </div>
       ),
     },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "sm", cell: (row) => <WarehouseName id={row.warehouseId} /> },
+    { id: "warehouse", header: t("warehouse"), hideBelow: "sm", cell: (row) => row.warehouse.name },
     { id: "quantity", header: t("quantity"), align: "right", cell: (row) => <span className="font-medium text-zinc-900 dark:text-white">{Number(row.quantity)}</span> },
     {
       id: "cost",
@@ -65,7 +65,7 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       align: "right",
       cell: (row) => (
         <Link
-          href={`/reports/stock-card?item=${encodeURIComponent(row.itemId)}&warehouse=${encodeURIComponent(row.warehouseId)}`}
+          href={`/reports/stock-card?item=${encodeURIComponent(row.item.id)}&warehouse=${encodeURIComponent(row.warehouse.id)}`}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
         >
           <ArrowTrendingUpIcon aria-hidden="true" className="size-4" />
@@ -113,7 +113,7 @@ export function StockPage({ initialItem = "", initialWarehouse = "" }: { initial
       <DataTable
         list={list}
         columns={columns}
-        rowKey={(row) => `${row.itemId}:${row.warehouseId}`}
+        rowKey={(row) => `${row.item.id}:${row.warehouse.id}`}
         filtered={Boolean(item || warehouse)}
         empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} />}
       />

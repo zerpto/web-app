@@ -23,7 +23,7 @@ export function PartyName({ kind, id }: { kind: DocKind; id: string }) {
 
 /** One AR invoice or AP bill by id. */
 export function useInvoice(kind: DocKind, id: string | undefined) {
-  const ar = useApiQuery("/v1/ar/invoices/{id}", { id: id ?? "" }, (request) => sdk.receivable.getArInvoice(request), { enabled: kind === "ar" && Boolean(id) });
+  const ar = useApiQuery("/v1/ar/invoices/{id}", { id: id ?? "" }, (request) => sdk.customerInvoices.getArInvoice(request), { enabled: kind === "ar" && Boolean(id) });
   const ap = useApiQuery("/v1/ap/invoices/{id}", { id: id ?? "" }, (request) => sdk.apInvoices.getApInvoice(request), { enabled: kind === "ap" && Boolean(id) });
   return kind === "ar" ? ar : ap;
 }

@@ -40,7 +40,7 @@ export function PaymentDetail({
   const formatMoney = useFormatMoney();
   const doc = DOCS[kind];
   const { byId: accounts } = useAccounts();
-  const ar = useApiQuery("/v1/ar/payments/{id}", { id }, (request) => sdk.receivable.getArPayment(request), { enabled: kind === "ar" });
+  const ar = useApiQuery("/v1/ar/payments/{id}", { id }, (request) => sdk.customerPayments.getArPayment(request), { enabled: kind === "ar" });
   const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.apPayments.getApPayment(request), { enabled: kind === "ap" });
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
