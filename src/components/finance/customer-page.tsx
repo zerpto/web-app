@@ -125,6 +125,7 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const list = useCursorList("/v1/sales/orders", {
     filters: { customerId, ...(status !== "all" && { status }) } as never,
   });
@@ -140,7 +141,7 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
       id: "number",
       header: t("number.sales_order"),
       cell: (order) => (
-        <Link href={`${ORDERS.sales_order.href}/${encodeURIComponent(order.id)}`} className={linkClass}>
+        <Link href={`${customerHref}/orders/${encodeURIComponent(order.id)}`} className={linkClass}>
           {order.number}
         </Link>
       ),
@@ -195,6 +196,7 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   const format = useFormatter();
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
   const [delivering, setDelivering] = useState(false);
+  const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const orders = useAllRows("/v1/sales/orders", { filters: { customerId } as never });
   const deliveries = useAllRows("/v1/sales/deliveries", { filters: { ...(status !== "all" && { status }) } as never });
 
@@ -219,7 +221,11 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
     {
       id: "number",
       header: t("number.delivery"),
-      cell: (delivery) => <span className="font-medium text-zinc-900 dark:text-white">{delivery.number}</span>,
+      cell: (delivery) => (
+        <Link href={`${customerHref}/deliveries/${encodeURIComponent(delivery.id)}`} className={linkClass}>
+          {delivery.number}
+        </Link>
+      ),
     },
     { id: "order", header: t("order.delivery"), hideBelow: "sm", cell: (delivery) => <OrderNumber kind="delivery" id={delivery.salesOrderId} /> },
     { id: "date", header: t("date"), hideBelow: "md", cell: (delivery) => formatDay(delivery.deliveryDate) },

@@ -27,7 +27,18 @@ import { DocStatusBadge } from "./status-badges";
 import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 /** One AR invoice / AP bill: lines, totals, payments, and the draft → posted → paid actions. */
-export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
+export function InvoiceDetail({
+  kind,
+  id,
+  backHref,
+  backLabel,
+}: {
+  kind: DocKind;
+  id: string;
+  /** Where the back link goes (default: the invoice list); a party page sets its own. */
+  backHref?: string;
+  backLabel?: string;
+}) {
   const t = useTranslations("documents");
   const format = useFormatter();
   const formatDay = useFormatDay();
@@ -52,7 +63,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   if (invoice.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
+        <BackLink href={backHref ?? doc.invoicesHref}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
         <DetailSection>
           <QueryError error={invoice.error} onRetry={() => invoice.refetch()} />
         </DetailSection>
@@ -78,7 +89,7 @@ export function InvoiceDetail({ kind, id }: { kind: DocKind; id: string }) {
   return (
     <InvoiceFileSplit documentId={"documentId" in inv ? inv.documentId : null}>
     <div className="space-y-3">
-      <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
+      <BackLink href={backHref ?? doc.invoicesHref}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>

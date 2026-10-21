@@ -49,7 +49,7 @@ export function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) 
 }
 
 /** Post button + toast, shared by the dialog and the inline rows. */
-function usePostFulfilment(kind: FulfilmentKind) {
+export function usePostFulfilment(kind: FulfilmentKind) {
   const t = useTranslations("fulfilment");
   const queryClient = useQueryClient();
   const { run, busy } = useDocActions();

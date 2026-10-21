@@ -23,7 +23,18 @@ import { useInvoice, useParty } from "./lookups";
 import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 /** One payment with the documents it was applied to. */
-export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
+export function PaymentDetail({
+  kind,
+  id,
+  backHref,
+  backLabel,
+}: {
+  kind: DocKind;
+  id: string;
+  /** Where the back link goes (default: the payment list); a party page sets its own. */
+  backHref?: string;
+  backLabel?: string;
+}) {
   const t = useTranslations("payments");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
@@ -40,7 +51,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
+        <BackLink href={backHref ?? doc.paymentsHref}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
         <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </DetailSection>
@@ -57,7 +68,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
+      <BackLink href={backHref ?? doc.paymentsHref}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
           {t("detailTitle", { amount: formatMoney(data.amount, data.currency) })}

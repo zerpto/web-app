@@ -130,6 +130,15 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
   );
 }
 
+/**
+ * Where a row of a party's tab opens. Customers keep their documents under their own page
+ * (`/sales/customers/<id>/invoices/<id>`); vendors open the regular bill and payment pages.
+ */
+function documentHref(kind: DocKind, partyId: string, type: "invoices" | "payments", id: string) {
+  const base = kind === "ar" ? `${DOCS.ar.partiesHref}/${encodeURIComponent(partyId)}/${type}` : DOCS.ap[type === "invoices" ? "invoicesHref" : "paymentsHref"];
+  return `${base}/${encodeURIComponent(id)}`;
+}
+
 const INVOICE_STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /** The party's bills (vendor) or invoices (customer): status filter, create action, overdue flag. */
@@ -165,7 +174,7 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
       header: t(`number.${kind}`),
       cell: (invoice) => (
         <div className="min-w-0">
-          <Link href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`} className={linkClass}>
+          <Link href={documentHref(kind, partyId, "invoices", invoice.id)} className={linkClass}>
             {invoice.number}
           </Link>
           {invoice.vendorInvoiceNumber && <p className="text-xs text-zinc-500 dark:text-zinc-400">{invoice.vendorInvoiceNumber}</p>}
@@ -249,7 +258,7 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
       id: "date",
       header: t("date"),
       cell: (payment) => (
-        <Link href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`} className={linkClass}>
+        <Link href={documentHref(kind, partyId, "payments", payment.id)} className={linkClass}>
           {formatDay(payment.paymentDate)}
         </Link>
       ),
