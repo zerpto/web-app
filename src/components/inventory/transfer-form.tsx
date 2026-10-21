@@ -77,7 +77,7 @@ export function TransferForm() {
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-3">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-3">
         <Controller
           name="fromWarehouseId"
           control={control}
@@ -95,7 +95,7 @@ export function TransferForm() {
         <TextField label={t("date")} type="date" error={errors.date?.message} {...register("date")} />
       </DetailSection>
 
-      <DetailSection className="px-(--gutter) py-3">
+      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("items")}</h2>
         <div className="mt-4 space-y-3">
           {fields.map((field, index) => (

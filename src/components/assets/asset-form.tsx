@@ -157,7 +157,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("purchase")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("purchaseBody")}</p>
@@ -225,7 +225,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
         )}
       </DetailSection>
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <Controller
           name="categoryId"
@@ -333,7 +333,7 @@ function ExistingAssetForm() {
       {formError && <Alert>{formError}</Alert>}
       <Alert tone="info">{t("existingNote")}</Alert>
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
@@ -358,7 +358,7 @@ function ExistingAssetForm() {
         </div>
       </DetailSection>
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{category ? t("depreciationBody") : t("depreciationPickCategory")}</p>

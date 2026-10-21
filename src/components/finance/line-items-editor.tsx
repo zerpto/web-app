@@ -80,12 +80,12 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
 
   return (
     <DetailSection>
-      <h2 className="px-(--gutter) pt-3 pb-2 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
+      <h2 className="pr-(--gutter) pl-(--row-start) pt-3 pb-2 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
       <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
         <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
           <thead className="bg-zinc-50 dark:bg-white/5">
             <tr>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-64 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("item")}</th>
+              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-64 px-3 py-2 pl-[calc(var(--rail-offset)+0.75rem)] text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("item")}</th>
               <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-56 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("lineDescription")}</th>
               <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-24 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("quantity")}</th>
               <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-36 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("unitPrice")}</th>
@@ -102,7 +102,8 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
               const line = lines?.[index];
               const lineTotal = line ? dec(line.quantity).times(dec(line.unitPrice)) : new Decimal(0);
               const lineErrors = errors.lines?.[index];
-              const cell = "border-b border-zinc-200 p-0 align-top dark:border-white/10";
+              // The first cell starts after the sidebar the section runs under (`--rail-offset`).
+              const cell = "border-b border-zinc-200 p-0 align-top first:pl-(--rail-offset) dark:border-white/10";
               const border = "border-r border-zinc-200 dark:border-white/10";
               return (
                 <tr key={field.id} className="group">
@@ -196,14 +197,14 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
           </tbody>
         </table>
       </div>
-      <div className="px-3 py-2">
+      <div className="py-2 pr-3 pl-[calc(var(--rail-offset)+0.75rem)]">
         <Button variant="ghost" size="sm" onClick={() => append({ ...blankInvoiceLine })}>
           <PlusIcon aria-hidden="true" className="size-4" />
           {t("addLine")}
         </Button>
       </div>
       {typeof errors.lines?.message === "string" && (
-        <p role="alert" className="px-6 pb-2 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
+        <p role="alert" className="pr-6 pl-[calc(var(--rail-offset)+1.5rem)] pb-2 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
       )}
 
       <div className="flex justify-end border-t border-zinc-200 px-6 py-5 dark:border-white/10">

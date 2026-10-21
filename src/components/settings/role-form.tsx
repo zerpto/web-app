@@ -140,7 +140,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
       )}
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
           {readOnly && <Badge>{t("systemBadge")}</Badge>}
@@ -170,7 +170,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         <TextAreaField label={t("descriptionLabel")} rows={2} disabled={readOnly} error={errors.description?.message} {...register("description")} />
       </DetailSection>
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("permissions")}</h2>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{readOnly ? t("permissionsReadOnly") : t("permissionsHint")}</p>

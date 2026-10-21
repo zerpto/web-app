@@ -103,7 +103,7 @@ export function PpnReport() {
               const ppn = direction === "output" ? data.outputPpn : data.inputPpn;
               return (
                 <TableFrame key={direction}>
-                  <h2 className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
+                  <h2 className="border-b border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
                     {tp(`directions.${direction}`)}
                   </h2>
                   {lines.length === 0 ? (

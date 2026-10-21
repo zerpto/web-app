@@ -240,7 +240,7 @@ function OrderFormBody({
         )}
         {formError && <Alert>{formError}</Alert>}
 
-        <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
           {!lockParty && (
             <div className="sm:col-span-2">
               <Controller
@@ -283,7 +283,7 @@ function OrderFormBody({
 
         <LineItemsEditor kind={config.party} />
 
-        <DetailSection className="px-(--gutter) py-3">
+        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
           <TextAreaField label={td("notes")} placeholder={td("notesPlaceholder")} {...register("notes")} />
         </DetailSection>
 

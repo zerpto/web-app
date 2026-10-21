@@ -176,7 +176,7 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
       data-side-panel
       aria-label={t("details")}
       className={clsx(
-        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-zinc-200 bg-white shadow-xl sm:w-(--side-panel-w) dark:border-white/10 dark:bg-zinc-950",
+        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l [--shell-rail:0px] border-zinc-200 bg-white shadow-xl sm:w-(--side-panel-w) dark:border-white/10 dark:bg-zinc-950",
         closing ? "animate-panel-out" : slideIn && "animate-panel-in",
       )}
     >

@@ -111,7 +111,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
       {formError && <Alert>{formError}</Alert>}
       {categoryId && <Alert tone="info">{t("editNote")}</Alert>}
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
         <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
         <Controller
@@ -150,7 +150,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
         </div>
       </DetailSection>
 
-      <DetailSection className="space-y-4 px-(--gutter) py-3">
+      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("accounts")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("accountsBody")}</p>

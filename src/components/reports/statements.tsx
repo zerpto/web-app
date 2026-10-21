@@ -147,7 +147,7 @@ export function TrialBalanceReport() {
                 </table>
               </div>
             )}
-            <div className="border-t border-zinc-200 px-(--gutter) py-2 dark:border-white/10">
+            <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 dark:border-white/10">
               <Check ok={diff.isZero()}>
                 {diff.isZero() ? t("balanced") : t("unbalanced", { amount: formatMoney(diff.abs(), data.currency) })}
               </Check>

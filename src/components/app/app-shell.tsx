@@ -60,7 +60,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     >
       <RequireTenant />
-      <div className="min-h-dvh bg-white dark:bg-zinc-950">
+      {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it. */}
+      <div
+        className={clsx(
+          "min-h-dvh bg-white transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+          collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
+        )}
+      >
         {/* Mobile drawer */}
         <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
           <DialogBackdrop
@@ -86,12 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Dialog>
 
         {/* Desktop sidebar */}
-        <aside
-          className={clsx(
-            "hidden transition-[width] duration-200 lg:fixed lg:inset-y-0 lg:flex lg:flex-col",
-            collapsed ? "lg:w-16" : "lg:w-72",
-          )}
-        >
+        <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
           <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
         </aside>
 
@@ -108,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <WorkspaceBrand />
         </div>
 
-        <main className={clsx("transition-[padding] duration-200", collapsed ? "lg:pl-16" : "lg:pl-72")}>
+        <main className="lg:pl-(--shell-rail)">
           <PastDueBanner />
           <div className="mx-auto px-(--gutter) py-4 lg:py-6">{children}</div>
         </main>
@@ -197,7 +198,9 @@ function SidebarContent({
   }
 
   return (
-    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900/50">
+    // On desktop the menu is frosted glass: full-width blocks run on underneath it (`bleed`), and a
+    // light blur keeps their row bands visible through it. The mobile drawer stays opaque.
+    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
       {/* The list scrolls behind the translucent workspace and account bars. */}
       <nav
         aria-label={t("navigation")}

@@ -11,17 +11,18 @@ export const detailStyles = {
   title: "text-xl font-semibold tracking-tight text-zinc-900 dark:text-white",
   subtitle: "mt-0.5 text-sm text-zinc-600 dark:text-zinc-400",
   /**
-   * Padding inside a section (facts grid, totals, notes). Sections run to the edge of the content
-   * area, so the only side padding is the page `--gutter`: text lines up with the page title.
+   * Padding inside a section (facts grid, totals, notes). Sections run to the right edge of the
+   * content area and, on the left, under the frosted sidebar (`bleed`), so the left edge pads with
+   * `--row-start` and the right with `--gutter`: text lines up with the page title.
    */
-  block: "px-(--gutter) py-3",
+  block: "pr-(--gutter) pl-(--row-start) py-3",
   /** Facts laid out in columns inside a block. */
-  grid: "grid gap-x-6 gap-y-3 px-(--gutter) py-3",
-  /** Table cells inside a section: first and last cell pad with the gutter. */
-  th: "px-3 py-2 text-xs font-medium first:pl-(--gutter) last:pr-(--gutter)",
-  td: "px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)",
+  grid: "grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3",
+  /** Table cells inside a section: the first cell pads with `--row-start`, the last with the gutter. */
+  th: "px-3 py-2 text-xs font-medium first:pl-(--row-start) last:pr-(--gutter)",
+  td: "px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)",
   /** Rows of a list inside a section. */
-  row: "px-(--gutter) py-2.5",
+  row: "pr-(--gutter) pl-(--row-start) py-2.5",
   /** Alert-like banners. */
   banner: "rounded-xl p-3 text-sm ring-1 ring-inset",
 } as const;
@@ -59,7 +60,14 @@ export function DetailMeta({
 /** Two or more panels side by side inside one bleed section; they stack on small screens. */
 export function DetailSplit({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <DetailSection className={clsx("grid divide-y divide-zinc-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-white/10", className)}>
+    // The section runs on under the sidebar; padding by `--rail-offset` keeps the columns equal in the
+    // visible area, and each panel pads with the plain gutter.
+    <DetailSection
+      className={clsx(
+        "grid divide-y divide-zinc-200 pl-(--rail-offset) *:[--row-start:var(--gutter)] lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-white/10",
+        className,
+      )}
+    >
       {children}
     </DetailSection>
   );
@@ -80,12 +88,13 @@ export function DetailStats({
   return (
     <Frame
       className={clsx(
-        "grid divide-y divide-zinc-200 sm:divide-x sm:divide-y-0 dark:divide-white/10",
+        // Columns sit in the visible area (see `DetailSplit`), not under the sidebar.
+        "grid divide-y divide-zinc-200 pl-(--rail-offset) *:[--row-start:var(--gutter)] sm:divide-x sm:divide-y-0 dark:divide-white/10",
         columns === 3 ? "sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4",
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className="px-(--gutter) py-3 sm:first:pl-(--gutter) sm:px-4">
+        <div key={item.label} className="pr-(--gutter) pl-(--row-start) py-3 sm:first:pl-(--row-start) sm:px-4">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
           <p className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{item.value}</p>
           {item.note && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.note}</p>}

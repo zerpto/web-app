@@ -101,7 +101,7 @@ export function JournalForm() {
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-3">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-3">
         <TextField label={tc("date")} type="date" error={errors.date?.message} {...register("date")} />
         <div className="sm:col-span-2">
           <TextField
@@ -121,7 +121,7 @@ export function JournalForm() {
         />
       </DetailSection>
 
-      <DetailSection className="px-(--gutter) py-3">
+      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
         <div className="mt-4 hidden grid-cols-12 gap-3 px-1 text-xs font-medium text-zinc-500 md:grid dark:text-zinc-400">
           <span className="col-span-4">{t("line")}</span>

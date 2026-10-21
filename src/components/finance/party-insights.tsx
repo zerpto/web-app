@@ -66,7 +66,7 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
 
   return (
     <DetailSection>
-      <div className="flex items-center gap-3 px-(--gutter) py-2">
+      <div className="flex items-center gap-3 pr-(--gutter) pl-(--row-start) py-2">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{ts("title")}</h2>
         {data?.sample && <Badge tone="warning">{ts("sample")}</Badge>}
         {collapsed && data && (
@@ -110,7 +110,7 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
         (query.isError ? (
           <QueryError error={{ ok: false, code: "unknown", message: "" }} onRetry={() => query.refetch()} />
         ) : !data ? (
-          <div aria-busy="true" className="grid gap-4 border-t border-zinc-200 px-(--gutter) py-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] dark:border-white/10">
+          <div aria-busy="true" className="grid gap-4 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] dark:border-white/10">
             <div className="h-56 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5" />
             <div className="h-56 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5" />
           </div>
@@ -128,7 +128,7 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
                 ]}
               />
             </div>
-            <div className="grid gap-x-8 gap-y-6 border-t border-zinc-200 px-(--gutter) py-4 lg:grid-cols-2 xl:grid-cols-3 dark:border-white/10">
+            <div className="grid gap-x-8 gap-y-6 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-4 lg:grid-cols-2 xl:grid-cols-3 dark:border-white/10">
               <section className="min-w-0 lg:col-span-2 xl:col-span-1">
                 <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">{t("monthly.title")}</h3>
                 <MonthlyBars

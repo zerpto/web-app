@@ -83,7 +83,7 @@ export function PartyTabs({ tabs }: { tabs: PartyTab[] }) {
 
   return (
     <TabGroup selectedIndex={selected} onChange={selectTab}>
-      <TabList className="bleed flex gap-6 overflow-x-auto border-b border-zinc-200 px-(--gutter) dark:border-white/10">
+      <TabList className="bleed flex gap-6 overflow-x-auto border-b border-zinc-200 pr-(--gutter) pl-(--row-start) dark:border-white/10">
         {tabs.map(({ id, label, icon: Icon }) => (
           <Tab key={id} className={tabClass}>
             <Icon aria-hidden="true" className="size-4" />
@@ -117,7 +117,7 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
 
   return (
     <DetailSection>
-      <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-5">
         <DetailMeta label={t("email")}>{party.email || "—"}</DetailMeta>
         <DetailMeta label={t("phone")}>{party.phone || "—"}</DetailMeta>
         <DetailMeta label={t("taxId")}>{party.taxId || "—"}</DetailMeta>

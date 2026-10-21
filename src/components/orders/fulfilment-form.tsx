@@ -75,7 +75,7 @@ export function FulfilmentForm({ kind, presetOrder = "" }: { kind: FulfilmentKin
       {presetOrder ? (
         <OrderSummary kind={kind} orderId={presetOrder} order={order.data} />
       ) : (
-        <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2">
+        <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2">
           <ComboboxField
             label={t(`order.${kind}`)}
             value={orderId}
@@ -181,7 +181,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
   return (
     <>
       {error && <Alert>{error}</Alert>}
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2">
         <SelectField
           label={t("warehouse")}
           value={warehouseId}
@@ -198,10 +198,10 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
           <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">
             <thead className="bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">{t("item")}</th>
-                <th scope="col" className="px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t("ordered")}</th>
-                <th scope="col" className="px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t(`done.${kind}`)}</th>
-                <th scope="col" className="w-40 px-3 py-2 text-right first:pl-(--gutter) last:pr-(--gutter)">{t(`now.${kind}`)}</th>
+                <th scope="col" className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">{t("item")}</th>
+                <th scope="col" className="px-3 py-2 text-right first:pl-(--row-start) last:pr-(--gutter)">{t("ordered")}</th>
+                <th scope="col" className="px-3 py-2 text-right first:pl-(--row-start) last:pr-(--gutter)">{t(`done.${kind}`)}</th>
+                <th scope="col" className="w-40 px-3 py-2 text-right first:pl-(--row-start) last:pr-(--gutter)">{t(`now.${kind}`)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -209,7 +209,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
                 const left = remaining(line.quantity, handled(line));
                 return (
                   <tr key={line.id}>
-                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">
+                    <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
                       <p className="font-medium text-zinc-900 dark:text-white">
                         <ItemName id={line.itemId as string} />
                       </p>
@@ -217,7 +217,7 @@ function FulfilmentLines({ kind, orderId, lines }: { kind: FulfilmentKind; order
                     </td>
                     <td className="px-3 py-2 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(line.quantity)}</td>
                     <td className="px-3 py-2 text-right text-zinc-700 tabular-nums dark:text-zinc-300">{Number(handled(line) ?? 0)}</td>
-                    <td className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter)">
+                    <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
                       <TextField
                         compact
                         align="right"
@@ -270,7 +270,7 @@ function OrderSummary({
   const day = (value?: Date | string | null) => (value ? formatDay(value) : "—");
 
   return (
-    <DetailSection className="px-(--gutter) py-3">
+    <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
       <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
         <Fact label={t(`order.${kind}`)}>
           {order ? (

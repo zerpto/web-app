@@ -95,7 +95,7 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
             </Card>
           </div>
           <TableFrame>
-            <p className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
+            <p className="border-b border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
               <ItemName id={data.itemId} showSku />
             </p>
             {data.lines.length === 0 ? (

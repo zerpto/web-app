@@ -65,9 +65,10 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 
 8. **Lists use the compact, full-bleed table.**
    - Every list page shows its rows with `DataTable` (`components/ui/data-table.tsx`). A table that `DataTable` can't express (grouped, tree, report) wraps in `TableFrame` and takes its classes from `tableStyles` in the same file. Don't put a list table in a `Card` or copy cell padding.
-   - The table runs to the edge of the content area (`bleed`, top and bottom rules only, no ring or rounding). The first and last cell pad with `--gutter`, so their text lines up with the page title.
+   - The table runs to the edge of the content area, top and bottom rules only, no ring or rounding (`TableFrame`, which uses `bleed`). See "Full-width blocks" below for how it passes under the sidebar.
    - Compact rows: `py-2` cells, 13px text, `text-xs` header. Keep row content to one line where it can; shrink avatars and badges to fit rather than adding padding.
    - Page side padding is `--gutter` (`globals.css`), the only value to change when retuning spacing. Don't hard-code `px-4 sm:px-6 lg:px-10` on pages or tables.
+   - **Full-width blocks run under the frosted sidebar.** Every block with `bleed` (list tables, detail and form sections, tab bars, banners, insights) reaches the window's left edge on desktop, passing behind the translucent, blurred menu (main app and settings), so its bands show through. Content stays put: pad a block's left edge with `pl-(--row-start)` (table first cells `first:pl-(--row-start)`), the right edge with `pr-(--gutter)`; never pad a full-width block's left edge with `--gutter`. Centered or column content shifts by `--rail-offset` (`DetailSplit` and `DetailStats` do this for their columns). The sidebar width lives only in `--shell-rail` (set by `AppShell` and `SettingsShell`, animated on collapse, 0 on phones, in dialogs and in the side panel).
    - Tables inside a document (invoice and order lines, journal lines) stay in their `Card`; this rule is for list pages.
 
 9. **Small records open in a side panel from the list.**
@@ -84,11 +85,11 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 
 11. **Detail, create and edit pages are compact and full-bleed.**
    - A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`DetailSection`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
-   - Like list tables (rule 8), sections run to the edge of the content area (`bleed`, rules above and below, no ring, no rounding). Side padding is `--gutter` only, so text lines up with the page title: no card margin plus inner padding (that wastes the space twice).
-   - Blocks stack with `space-y-3`. The title is `text-xl`, subtitle `mt-0.5`. Section content pads `px-(--gutter) py-3`; facts grids use `detailStyles.grid`; table cells use `px-3 py-2` with `first:pl-(--gutter) last:pr-(--gutter)` and a `text-xs` header; list rows use `px-(--gutter) py-2.5`.
-   - Banners and alerts on a detail page are full-bleed too (`bleed border-y px-(--gutter) py-2.5`). Side-panel detail views (rule 9) follow the same density.
+   - Like list tables (rule 8), sections are full-width blocks (`bleed`, rules above and below, no ring, no rounding) that run under the frosted sidebar. Pad the left edge with `--row-start` and the right with `--gutter`, so text lines up with the page title: no card margin plus inner padding (that wastes the space twice).
+   - Blocks stack with `space-y-3`. The title is `text-xl`, subtitle `mt-0.5`. Section content uses `detailStyles.block` (`pr-(--gutter) pl-(--row-start) py-3`); facts grids use `detailStyles.grid`; table cells use `detailStyles.th/td` (`px-3 py-2`, `first:pl-(--row-start) last:pr-(--gutter)`) with a `text-xs` header; list rows use `detailStyles.row`.
+   - Banners and alerts on a detail page are full-bleed too (`bleed border-y pr-(--gutter) pl-(--row-start) py-2.5`). Side-panel detail views (rule 9) follow the same density.
    - Retune density in `detailStyles`, not page by page.
-   - Create/edit form pages use the same sections: each group of fields is a `DetailSection` with `px-(--gutter) py-3` and `gap-3` between fields, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
+   - Create/edit form pages use the same sections: each group of fields is a `DetailSection` with `pr-(--gutter) pl-(--row-start) py-3` and `gap-3` between fields, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
 
 12. **Charts use Recharts through `components/charts/`.**
    - Pages never import `recharts` directly: use or add a themed wrapper in `components/charts/` (`MonthlyBars`, `StackedBar`, `FunnelChart` so far). Install nothing else for charts.

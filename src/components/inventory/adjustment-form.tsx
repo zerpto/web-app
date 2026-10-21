@@ -86,7 +86,7 @@ export function AdjustmentForm() {
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
         <Controller
           name="warehouseId"
           control={control}
@@ -123,7 +123,7 @@ export function AdjustmentForm() {
         </div>
       </DetailSection>
 
-      <DetailSection className="px-(--gutter) py-3">
+      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("countSheet")}</h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("countSheetBody")}</p>
         <div className="mt-4 space-y-3">

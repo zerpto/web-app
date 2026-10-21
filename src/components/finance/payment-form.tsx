@@ -254,7 +254,7 @@ function PaymentFormBody({
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-3">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-1">
           <Controller
             name="partyId"
@@ -337,13 +337,13 @@ function PaymentFormBody({
       </DetailSection>
 
       <DetailSection>
-        <div className="px-(--gutter) py-3">
+        <div className="pr-(--gutter) pl-(--row-start) py-3">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`applyTitle.${kind}`)}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("applyBody")}</p>
           {kind === "ap" && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("downPaymentNote")}</p>}
         </div>
         {!partyId ? (
-          <p className="border-t border-zinc-200 px-(--gutter) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`pickParty.${kind}`)}
           </p>
         ) : invoices.isPending || !invoices.isComplete ? (
@@ -351,7 +351,7 @@ function PaymentFormBody({
         ) : invoices.isError ? (
           <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
         ) : open.length === 0 ? (
-          <p className="border-t border-zinc-200 px-(--gutter) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`noOpen.${kind}`, { currency })}
           </p>
         ) : (
@@ -362,7 +362,7 @@ function PaymentFormBody({
                 <li
                   key={invoice.id}
                   className={clsx(
-                    "flex flex-wrap items-center gap-x-4 gap-y-3 px-(--gutter) py-2.5",
+                    "flex flex-wrap items-center gap-x-4 gap-y-3 pr-(--gutter) pl-(--row-start) py-2.5",
                     selected && "bg-brand-50/40 dark:bg-brand-500/5",
                   )}
                 >
@@ -416,7 +416,7 @@ function PaymentFormBody({
             })}
           </ul>
         )}
-        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 px-(--gutter) py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 pr-(--gutter) pl-(--row-start) py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
           <span className="font-semibold text-zinc-900 dark:text-white">
             {t("totalApplied")}: <span className="tabular-nums">{formatMoney(totalApplied, currency)}</span>
           </span>
@@ -429,7 +429,7 @@ function PaymentFormBody({
       </DetailSection>
 
       {kind === "ap" && partyId && totalApplied.isZero() && (
-        <DetailSection className="px-(--gutter) py-3">
+        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
           <div className="grid items-end gap-3.5 sm:grid-cols-2">
             <ComboboxField
               label={t("purchaseOrder")}

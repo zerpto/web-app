@@ -79,7 +79,7 @@ export function PaymentDetail({
       </div>
 
       <DetailSection>
-        <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
           <DetailMeta label={t("method")}>{data.method ? <Badge>{t(`methods.${data.method}`)}</Badge> : "—"}</DetailMeta>
           <DetailMeta label={t("reference")}>{data.reference ?? "—"}</DetailMeta>
           <DetailMeta label={t(`depositAccount.${kind}`)}>{bank ? accountLabel(bank) : "—"}</DetailMeta>
@@ -108,9 +108,9 @@ export function PaymentDetail({
         </dl>
 
         <div className="border-t border-zinc-200 dark:border-white/10">
-          <h2 className="px-(--gutter) pt-3 text-sm font-semibold text-zinc-900 dark:text-white">{t("appliedTo")}</h2>
+          <h2 className="pr-(--gutter) pl-(--row-start) pt-3 text-sm font-semibold text-zinc-900 dark:text-white">{t("appliedTo")}</h2>
           {data.allocations.length === 0 ? (
-            <p className="px-3 py-2 first:pl-(--gutter) last:pr-(--gutter) text-sm text-zinc-500 dark:text-zinc-400">{t("nothingApplied")}</p>
+            <p className="py-2 pr-(--gutter) pl-(--row-start) text-sm text-zinc-500 dark:text-zinc-400">{t("nothingApplied")}</p>
           ) : (
             <ul className="mt-2 divide-y divide-zinc-200 dark:divide-white/10">
               {data.allocations.map((allocation) => (
@@ -119,7 +119,7 @@ export function PaymentDetail({
             </ul>
           )}
           {unapplied.gt(0) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-(--gutter) py-2.5 text-sm text-zinc-600 dark:border-white/10 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2.5 text-sm text-zinc-600 dark:border-white/10 dark:text-zinc-400">
               <p>
                 {t("unapplied", { amount: formatMoney(unapplied, data.currency) })} · {t("unappliedNote")}
               </p>
@@ -163,7 +163,7 @@ function AllocationRow({
   const formatMoney = useFormatMoney();
   const invoice = useInvoice(kind, allocation.invoiceId);
   return (
-    <li className="flex items-center justify-between gap-4 px-(--gutter) py-2.5 text-sm">
+    <li className="flex items-center justify-between gap-4 pr-(--gutter) pl-(--row-start) py-2.5 text-sm">
       <Link
         href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoiceId)}`}
         className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"

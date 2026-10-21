@@ -177,7 +177,7 @@ export function TeamSettings() {
           </div>
         )}
         {users.hasNextPage && (
-          <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
+          <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-center dark:border-white/10">
             <Button
               variant="ghost"
               size="sm"

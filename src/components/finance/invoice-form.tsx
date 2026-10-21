@@ -188,7 +188,7 @@ function InvoiceFormBody({
       />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-4">
+      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
           <Controller
             name="partyId"
@@ -240,7 +240,7 @@ function InvoiceFormBody({
       <LineItemsEditor kind={kind} />
 
       {kind === "ap" && (
-        <DetailSection className="space-y-4 px-(--gutter) py-3">
+        <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
           <Controller
             name="documentId"
             control={control}
@@ -261,7 +261,7 @@ function InvoiceFormBody({
         </DetailSection>
       )}
 
-      <DetailSection className="px-(--gutter) py-3">
+      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
         <TextAreaField label={t("notes")} placeholder={t("notesPlaceholder")} {...register("notes")} />
       </DetailSection>
 

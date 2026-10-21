@@ -143,7 +143,7 @@ export function BankAccountDetail({ id }: { id: string }) {
       </div>
 
       {inProgress && (
-        <div role="status" className="flex flex-col gap-3 bleed border-y border-danger-200 bg-danger-50/60 px-(--gutter) py-2.5 sm:flex-row sm:items-center dark:bg-danger-500/10 dark:border-danger-500/20">
+        <div role="status" className="flex flex-col gap-3 bleed border-y border-danger-200 bg-danger-50/60 pr-(--gutter) pl-(--row-start) py-2.5 sm:flex-row sm:items-center dark:bg-danger-500/10 dark:border-danger-500/20">
           <div className="flex-1 text-sm">
             <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
             <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">

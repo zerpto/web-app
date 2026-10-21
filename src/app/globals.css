@@ -101,12 +101,15 @@
 }
 
 /*
- * Page gutter: the side padding of the app shell. Tables use `bleed` to cancel it and run to the
- * edge of the content area, and pad their first/last cell with the same value so their text lines
- * up with the page title. Change it here to retune every page at once.
+ * Page gutter: the side padding of the app shell. Full-width blocks use `bleed` to cancel it, and
+ * pad their left edge with `--row-start` (the gutter, plus the sidebar they run under) so their text
+ * lines up with the page title. Change it here to retune every page at once.
  */
 :root {
   --gutter: 0.75rem;
+  /* Where a table's first cell starts, and how far a list frame reaches under the sidebar (see `bleed`). */
+  --row-start: var(--gutter);
+  --rail-offset: 0px;
 }
 @media (min-width: 40rem) {
   :root {
@@ -119,8 +122,27 @@
   }
 }
 
+/*
+ * Width of the desktop sidebar, set by the app shell (0 elsewhere). Registered so collapsing the
+ * sidebar animates the menu, the page padding and the list tables together.
+ */
+@property --shell-rail {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/*
+ * A full-width block (list table, detail/form section, tab bar, banner): runs to the right edge of
+ * the content area and, on the left, on under the frosted sidebar to the window edge, so it shows
+ * blurred through the menu. Content stays put: pad the left edge with `--row-start` (not `--gutter`),
+ * and shift centered blocks by `--rail-offset`. Outside the app shell `--shell-rail` is 0.
+ */
 @utility bleed {
-  margin-inline: calc(var(--gutter) * -1);
+  margin-left: calc((var(--gutter) + var(--shell-rail)) * -1);
+  margin-right: calc(var(--gutter) * -1);
+  --row-start: calc(var(--gutter) + var(--shell-rail));
+  --rail-offset: var(--shell-rail);
 }
 
 /*

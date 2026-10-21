@@ -91,7 +91,7 @@ export function AssetDetail({ id }: { id: string }) {
         ]}
       />
 
-      <DetailSection className="px-(--gutter) py-3">
+      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
         <div className="flex items-baseline justify-between gap-4 text-sm">
           <span className="font-medium text-zinc-900 dark:text-white">{t("progress")}</span>
           <span className="text-zinc-600 tabular-nums dark:text-zinc-400">{t("progressValue", { percent: Math.round(percent) })}</span>
@@ -184,17 +184,17 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
   const projected = lines.filter((line) => line.status === "projected");
   const visible = showAll ? lines : [...lines.filter((line) => line.status === "posted"), ...projected.slice(0, PROJECTED_PREVIEW)];
   const hidden = lines.length - visible.length;
-  const cell = "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)";
+  const cell = "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)";
 
   return (
     <DetailSection>
-      <h2 className="border-b border-zinc-200 px-(--gutter) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">{t("schedule")}</h2>
+      <h2 className="border-b border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-sm font-semibold text-zinc-900 dark:border-white/10 dark:text-white">{t("schedule")}</h2>
       {query.isPending ? (
         <div aria-busy="true" className="h-40 animate-pulse bg-zinc-50 dark:bg-white/[0.02]" />
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => query.refetch()} />
       ) : lines.length === 0 ? (
-        <p className="px-(--gutter) py-6 text-center text-sm text-zinc-600 dark:text-zinc-400">{t("scheduleEmpty")}</p>
+        <p className="pr-(--gutter) pl-(--row-start) py-6 text-center text-sm text-zinc-600 dark:text-zinc-400">{t("scheduleEmpty")}</p>
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -236,7 +236,7 @@ function Schedule({ id, currency }: { id: string; currency: string }) {
             </table>
           </div>
           {(hidden > 0 || showAll) && projected.length > PROJECTED_PREVIEW && (
-            <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
+            <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-center dark:border-white/10">
               <Button variant="ghost" size="sm" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? t("showFewer") : t("showAll", { count: hidden })}
               </Button>

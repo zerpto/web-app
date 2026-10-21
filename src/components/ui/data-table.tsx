@@ -39,11 +39,14 @@ export const tableStyles = {
   thead: "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
   tbody: "divide-y divide-zinc-200 dark:divide-white/10",
   row: "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]",
-  th: "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)",
-  td: "px-3 py-2 whitespace-nowrap first:pl-(--gutter) last:pr-(--gutter)",
+  th: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
+  td: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
 };
 
-/** Full-bleed frame for a list table: runs to the edge of the content area, rules top and bottom only. */
+/**
+ * Full-bleed frame for a list table: rules top and bottom only. On the left it runs on under the
+ * frosted sidebar (`bleed`); cells and blocks inside pad with `--row-start` so text stays put.
+ */
 export function TableFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={clsx("bleed border-y border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5", className)}>
@@ -115,7 +118,7 @@ export function DataTable<T>({
         <QueryError error={list.error} onRetry={() => list.refetch()} />
       ) : rows.length === 0 ? (
         filtered ? (
-          <div className="px-(--gutter) py-10 text-center">
+          <div className="py-10 pr-(--gutter) pl-(--row-start) text-center">
             <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("noResults")}</h3>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("noResultsBody")}</p>
           </div>
@@ -186,7 +189,7 @@ export function DataTable<T>({
         </div>
       )}
       {list.hasNextPage && (
-        <div className="border-t border-zinc-200 px-(--gutter) py-2 text-center dark:border-white/10">
+        <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
           <Button
             variant="ghost"
             size="sm"

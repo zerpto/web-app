@@ -265,7 +265,7 @@ export function OrderDetail({
       {status === "draft" && (
         <div
           role="status"
-          className="flex gap-3 bleed border-y border-amber-300 bg-amber-50 px-(--gutter) py-2.5 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+          className="flex gap-3 bleed border-y border-amber-300 bg-amber-50 pr-(--gutter) pl-(--row-start) py-2.5 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
         >
           <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
@@ -293,7 +293,7 @@ export function OrderDetail({
       )}
 
       {progress && showProgress && (
-        <DetailSection className="px-(--gutter) py-3">
+        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="font-medium text-zinc-900 dark:text-white">
               {t(`progress.${progress}`, { done: format.number(done.toNumber()), total: format.number(ordered.toNumber()) })}
@@ -311,7 +311,7 @@ export function OrderDetail({
       )}
 
       <DetailSection>
-        <div className="grid gap-4 px-(--gutter) py-3 sm:grid-cols-2">
+        <div className="grid gap-4 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2">
           <div>
             <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
               {t(`partyHeading.${config.party}`)}
@@ -342,13 +342,13 @@ export function OrderDetail({
           <table className="min-w-full text-[13px]">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) font-medium">{t("lineDescription")}</th>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("quantity")}</th>
-                {progress && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium sm:table-cell">{t(`col.${progress}`)}</th>}
-                {secondary && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium md:table-cell">{t(`col.${secondary}`)}</th>}
-                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium sm:table-cell">{t("unitPrice")}</th>
-                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) font-medium lg:table-cell">{t("tax")}</th>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium">{t("lineTotal")}</th>
+                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) font-medium">{t("lineDescription")}</th>
+                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("quantity")}</th>
+                {progress && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium sm:table-cell">{t(`col.${progress}`)}</th>}
+                {secondary && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium md:table-cell">{t(`col.${secondary}`)}</th>}
+                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium sm:table-cell">{t("unitPrice")}</th>
+                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) font-medium lg:table-cell">{t("tax")}</th>
+                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("lineTotal")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -357,26 +357,26 @@ export function OrderDetail({
                 const account = accounts.get(line.accountId);
                 return (
                   <tr key={line.id}>
-                    <td className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter)">
+                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter)">
                       <p className="text-zinc-900 dark:text-white">{line.description}</p>
                       {account && <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
                     </td>
-                    <td className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
+                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
                     {progress && showProgress && (
-                      <td className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                      <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${progress}Quantity`] ?? 0))}
                       </td>
                     )}
                     {secondary && showProgress && (
-                      <td className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
+                      <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${secondary}Quantity`] ?? 0))}
                       </td>
                     )}
-                    <td className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                    <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
                       {formatMoney(line.unitPrice, o.currency)}
                     </td>
-                    <td className="hidden px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-zinc-600 lg:table-cell dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</td>
-                    <td className="px-3 py-1.5 first:pl-(--gutter) last:pr-(--gutter) text-right font-medium text-zinc-900 tabular-nums dark:text-white">
+                    <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-zinc-600 lg:table-cell dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</td>
+                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium text-zinc-900 tabular-nums dark:text-white">
                       {formatMoney(line.lineSubtotal, o.currency)}
                     </td>
                   </tr>
@@ -386,7 +386,7 @@ export function OrderDetail({
           </table>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 px-(--gutter) py-3 sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 pr-(--gutter) pl-(--row-start) py-3 sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
           <div className="max-w-sm text-sm">
             {o.notes && (
               <>

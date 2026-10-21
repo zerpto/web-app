@@ -22,7 +22,7 @@ export function VendorInfo({ vendor }: { vendor: BusinessPartner }) {
 
   return (
     <DetailSection>
-      <dl className="grid gap-x-6 gap-y-3 px-(--gutter) py-3 sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-5">
         <DetailMeta label={t("code")}>{vendor.code}</DetailMeta>
         <DetailMeta label={t("email")}>{vendor.email || "—"}</DetailMeta>
         <DetailMeta label={t("phone")}>{vendor.phone || "—"}</DetailMeta>

@@ -107,7 +107,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="px-6 py-14 text-center">
+    <div className="ml-(--rail-offset) px-6 py-14 text-center">
       <span className="mx-auto grid size-12 place-items-center rounded-xl bg-zinc-100 text-zinc-500 dark:bg-white/10 dark:text-zinc-400">
         <Icon aria-hidden="true" className="size-6" />
       </span>
@@ -148,7 +148,7 @@ export function TableSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" className="animate-pulse divide-y divide-zinc-200 dark:divide-white/10">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 px-(--gutter) py-2.5">
+        <div key={i} className="flex items-center gap-4 py-2.5 pr-(--gutter) pl-(--row-start)">
           <div className="size-7 rounded-full bg-zinc-200 dark:bg-white/10" />
           <div className="flex-1 space-y-2">
             <div className="h-3.5 w-40 rounded bg-zinc-200 dark:bg-white/10" />

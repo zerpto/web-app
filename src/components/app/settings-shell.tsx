@@ -34,7 +34,8 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
-      <div className="min-h-dvh bg-white dark:bg-zinc-950">
+      {/* `--shell-rail` is the settings menu width on desktop; full-width blocks run on under the frosted menu. */}
+      <div className="min-h-dvh bg-white lg:[--shell-rail:16rem] dark:bg-zinc-950">
         <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
           <Link href="/dashboard" aria-label={t("backToApp")} className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
             <WorkspaceBrand />
@@ -44,10 +45,12 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
           </div>
         </header>
-        <PastDueBanner />
+        <div className="lg:ml-(--shell-rail)">
+          <PastDueBanner />
+        </div>
 
-        <div className="lg:grid lg:grid-cols-[16rem_1fr]">
-          <aside className="border-b border-zinc-200 bg-zinc-50 lg:sticky lg:top-[57px] lg:h-[calc(100dvh-57px)] lg:overflow-y-auto lg:border-r lg:border-b-0 dark:border-white/10 dark:bg-zinc-900/50">
+        <div>
+          <aside className="border-b border-zinc-200 bg-zinc-50 lg:fixed lg:top-[57px] lg:bottom-0 lg:left-0 lg:z-30 lg:w-(--shell-rail) lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
             <Link
               href="/dashboard"
               className="mx-3 mt-3 inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 lg:mt-4 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
@@ -81,7 +84,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             </nav>
           </aside>
 
-          <main className="min-w-0 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+          <main className="min-w-0 px-(--gutter) py-8 lg:ml-(--shell-rail) lg:py-10">{children}</main>
         </div>
       </div>
     </RequireSession>
