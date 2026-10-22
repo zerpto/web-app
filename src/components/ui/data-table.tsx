@@ -1,7 +1,7 @@
 "use client";
 
 import { Checkbox } from "@headlessui/react";
-import { CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
+import { ArrowDownIcon, ArrowUpIcon, ArrowsUpDownIcon, CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
@@ -16,7 +16,12 @@ export type Column<T> = {
   hideBelow?: "sm" | "md" | "lg" | "xl";
   /** Header is visually hidden (e.g. an actions column). */
   srOnly?: boolean;
+  /** Allow this column to be sorted. */
+  sortable?: boolean;
 };
+
+/** One column's sort state. */
+export type SortItem = { id: string; direction: "asc" | "desc" };
 
 /** The parts of a `useCursorList` result that the table needs. */
 export type TableList<T> = {
@@ -37,19 +42,20 @@ export type TableList<T> = {
 export const tableStyles = {
   table: "min-w-full divide-y divide-zinc-200 text-[13px] dark:divide-white/10",
   thead: "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
-  tbody: "divide-y divide-zinc-200 dark:divide-white/10",
-  row: "hover:bg-zinc-50/60 dark:hover:bg-white/[0.02]",
+  tbody: "divide-y-0 [&>tr:nth-child(odd)]:bg-zinc-50 dark:[&>tr:nth-child(odd)]:bg-white/[0.02]",
+  row: "hover:!bg-zinc-100 dark:hover:!bg-white/[0.06]",
   th: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
   td: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
 };
 
 /**
- * Full-bleed frame for a list table: rules top and bottom only. On the left it runs on under the
- * frosted sidebar (`bleed`); cells and blocks inside pad with `--row-start` so text stays put.
+ * Full-bleed container for a list table. No border of its own — wrap in `Section` when a bold
+ * section frame is needed. On the left it runs under the frosted sidebar (`bleed`); cells pad
+ * with `--row-start` so text lines up with the page title.
  */
 export function TableFrame({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={clsx("bleed border-y border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5", className)}>
+    <div className={clsx("bg-white dark:bg-white/5", className)}>
       {children}
     </div>
   );
@@ -87,6 +93,12 @@ export function DataTable<T>({
   filtered = false,
   rowClassName,
   selection,
+  toolbar,
+  search,
+  actions,
+  filters,
+  sort = [],
+  onSortChange,
 }: {
   list: TableList<T>;
   columns: Column<T>[];
@@ -98,10 +110,55 @@ export function DataTable<T>({
   rowClassName?: (row: T) => string | undefined;
   /** Adds a checkbox column (and a select-all in the header). */
   selection?: TableSelection;
+  /** Search field, filters, or other controls rendered above the table inside the section frame. */
+  toolbar?: React.ReactNode;
+  /** Search input rendered on the left of the top bar. */
+  search?: React.ReactNode;
+  /** Action buttons rendered on the right of the top bar. */
+  actions?: React.ReactNode;
+  /** Filter controls rendered in the second row below the top bar. */
+  filters?: React.ReactNode;
+  /** Current multi-column sort state. */
+  sort?: SortItem[];
+  /** Called when the user clicks a sortable column header. */
+  onSortChange?: (sort: SortItem[]) => void;
 }) {
   const t = useTranslations("common");
   const { rows } = list;
   const chosen = selection ? rows.filter((row) => selection.selected.has(rowKey(row))).length : 0;
+
+  function handleSortClick(id: string) {
+    if (!onSortChange) return;
+    const existing = sort.find((s) => s.id === id);
+    if (!existing) {
+      onSortChange([...sort, { id, direction: "asc" }]);
+    } else if (existing.direction === "asc") {
+      onSortChange(sort.map((s) => (s.id === id ? { ...s, direction: "desc" } : s)));
+    } else {
+      onSortChange(sort.filter((s) => s.id !== id));
+    }
+  }
+
+  function SortIcon({ id }: { id: string }) {
+    const item = sort.find((s) => s.id === id);
+    const orderIndex = sort.indexOf(item!);
+    return (
+      <span className="ml-1 inline-flex items-center gap-0.5">
+        {item?.direction === "asc" ? (
+          <ArrowUpIcon className="size-3 text-brand-600 dark:text-brand-400" />
+        ) : item?.direction === "desc" ? (
+          <ArrowDownIcon className="size-3 text-brand-600 dark:text-brand-400" />
+        ) : (
+          <ArrowsUpDownIcon className="size-3 text-zinc-400 opacity-0 group-hover:opacity-100" />
+        )}
+        {item && sort.length > 1 && (
+          <span className="text-[10px] font-semibold tabular-nums text-brand-600 dark:text-brand-400">
+            {orderIndex + 1}
+          </span>
+        )}
+      </span>
+    );
+  }
   const toggle = (id: string, on: boolean) => {
     if (!selection) return;
     const next = new Set(selection.selected);
@@ -111,7 +168,24 @@ export function DataTable<T>({
   };
 
   return (
+    <>
+      {(search || actions) && (
+        <div className={clsx("flex items-center gap-3 pr-(--gutter) pl-(--row-start)", filters ? "pt-2.5 pb-0" : "py-2.5 border-b border-zinc-200 dark:border-white/10")}>
+          {search && <div className="min-w-0 flex-1">{search}</div>}
+          {actions && <div className="shrink-0">{actions}</div>}
+        </div>
+      )}
+      {filters && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) dark:border-white/10">
+          {filters}
+        </div>
+      )}
     <TableFrame>
+      {toolbar && (
+        <div className="flex flex-col gap-3 border-b border-zinc-200 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+          {toolbar}
+        </div>
+      )}
       {list.isPending ? (
         <TableSkeleton rows={4} />
       ) : list.isError ? (
@@ -148,9 +222,20 @@ export function DataTable<T>({
                       tableStyles.th,
                       column.align === "right" && "text-right",
                       column.hideBelow && hide[column.hideBelow],
+                      column.sortable && onSortChange && "group cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-200",
                     )}
+                    onClick={column.sortable && onSortChange ? () => handleSortClick(column.id) : undefined}
                   >
-                    {column.srOnly ? <span className="sr-only">{column.header}</span> : column.header}
+                    {column.srOnly ? (
+                      <span className="sr-only">{column.header}</span>
+                    ) : column.sortable && onSortChange ? (
+                      <span className="inline-flex items-center">
+                        {column.header}
+                        <SortIcon id={column.id} />
+                      </span>
+                    ) : (
+                      column.header
+                    )}
                   </th>
                 ))}
               </tr>
@@ -201,5 +286,6 @@ export function DataTable<T>({
         </div>
       )}
     </TableFrame>
+    </>
   );
 }

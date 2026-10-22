@@ -6,7 +6,7 @@ import clsx from "clsx";
  */
 export const detailStyles = {
   /** Gap between the blocks of a detail page. */
-  stack: "space-y-3",
+  // stack: "space-y-3",
   /** Page title: smaller than a list page's, since the facts below it matter more. */
   title: "text-xl font-semibold tracking-tight text-zinc-900 dark:text-white",
   subtitle: "mt-0.5 text-sm text-zinc-600 dark:text-zinc-400",
@@ -28,12 +28,62 @@ export const detailStyles = {
 } as const;
 
 /**
+ * Full-bleed section frame: top and bottom rules heavier than row dividers (`border-zinc-300` vs
+ * `divide-zinc-200`), so stacked sections are clearly separated when scanning down the page. Runs
+ * under the frosted sidebar — pad content with `--row-start` / `--gutter`.
+ */
+function SectionContent({ children, className }: { children?: React.ReactNode; className?: string }) {
+  return <div className={clsx(detailStyles.block, className)}>{children}</div>;
+}
+SectionContent.className = detailStyles.block;
+
+export function Section({
+  children,
+  className,
+  title,
+  subtitle,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+}) {
+  return (
+    <div
+      className={clsx(
+        "bleed bg-white dark:bg-white/5",
+        "border-t border-t-zinc-300 border-b border-b-zinc-200",
+        "last:border-b-zinc-300",
+        "[&+&]:-mt-px",
+        "dark:border-t-white/20 dark:border-b-white/10 dark:last:border-b-white/20",
+        className,
+      )}
+    >
+      {(title || subtitle) && (
+        <div className="pr-(--gutter) pl-(--row-start) pt-3 pb-2">
+          {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
+          {subtitle && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+Section.Content = SectionContent;
+
+function SectionWrapper({ children, className }: { children?: React.ReactNode; className?: string }) {
+  return <div className={clsx("space-y-3", className)}>{children}</div>;
+}
+Section.Wrapper = SectionWrapper;
+
+/**
  * A block of a detail page: full width of the content area with rules above and below, no card
  * frame and no side margin. Put `detailStyles.block`/`grid`/`row` inside for padding.
  */
 export function DetailSection({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <section className={clsx("bleed border-y border-zinc-200 bg-white dark:border-white/10 dark:bg-white/5", className)}>
+    <section className={clsx("bleed border-y border-zinc-300 bg-white dark:border-white/20 dark:bg-white/5", className)}>
       {children}
     </section>
   );

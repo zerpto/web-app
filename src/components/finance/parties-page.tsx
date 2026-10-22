@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
+import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
@@ -134,30 +135,32 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
     <PageContainer wide>
       <PageHeader title={t(`title.${noun}`)} description={t(`description.${noun}`)} actions={createButton} />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder={t("searchPlaceholder")}
-          label={tc("search")}
-        />
-        <SegmentedControl
-          label={tc("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "active", label: tf("active") },
-            { value: "archived", label: tf("archived") },
-            { value: "all", label: tf("all") },
-          ]}
-        />
-      </div>
-
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(party) => party.id}
-        filtered={Boolean(q) || status !== "active"}
+      <Section>
+        <DataTable
+          list={list}
+          columns={columns}
+          rowKey={(party) => party.id}
+          filtered={Boolean(q) || status !== "active"}
+          toolbar={
+          <>
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              placeholder={t("searchPlaceholder")}
+              label={tc("search")}
+            />
+            <SegmentedControl
+              label={tc("status")}
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: "active", label: tf("active") },
+                { value: "archived", label: tf("archived") },
+                { value: "all", label: tf("all") },
+              ]}
+            />
+          </>
+        }
         empty={
           <EmptyState
             icon={UsersIcon}
@@ -166,7 +169,8 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
             action={createButton}
           />
         }
-      />
+        />
+      </Section>
 
       <ArchiveDialog kind={kind} party={archiving} onClose={() => setArchiving(null)} />
     </PageContainer>

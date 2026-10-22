@@ -84,12 +84,15 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - A page with no menu entry shows none. Pass `icon` to `PageHeader` to override it, or `icon={null}` to hide it.
 
 11. **Detail, create and edit pages are compact and full-bleed.**
-   - A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`DetailSection`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
-   - Like list tables (rule 8), sections are full-width blocks (`bleed`, rules above and below, no ring, no rounding) that run under the frosted sidebar. Pad the left edge with `--row-start` and the right with `--gutter`, so text lines up with the page title: no card margin plus inner padding (that wastes the space twice).
-   - Blocks stack with `space-y-3`. The title is `text-xl`, subtitle `mt-0.5`. Section content uses `detailStyles.block` (`pr-(--gutter) pl-(--row-start) py-3`); facts grids use `detailStyles.grid`; table cells use `detailStyles.th/td` (`px-3 py-2`, `first:pl-(--row-start) last:pr-(--gutter)`) with a `text-xs` header; list rows use `detailStyles.row`.
+   - A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`Section`, `Section.Content`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
+   - **`Section` is the default section wrapper for every page.** It is full-bleed (`bleed`), has a white background, and encodes its own border logic: bold top rule always, thin bottom rule between sections, bold bottom rule on the last section, adjacent sections overlap by 1 px so borders never double. Stack `<Section>` blocks directly — no wrapper div, no `space-y-*`, no `divide-*`.
+   - **`Section.Content` is the default content wrapper inside a section.** It applies `detailStyles.block` (`pr-(--gutter) pl-(--row-start) py-3`) so text lines up with the page title. Use it instead of writing the class string by hand. Pass `className` for extra overrides (e.g. `<Section.Content className="py-10">`).
+   - Components that are already full-bleed (e.g. `DataTable`) go directly inside `<Section>` without a `Section.Content` wrapper.
+   - Like list tables (rule 8), sections run under the frosted sidebar. Never pad a section's left edge with `--gutter`; always use `--row-start` (via `Section.Content` or `detailStyles.block`).
+   - Facts grids use `detailStyles.grid`; table cells use `detailStyles.th/td` (`px-3 py-2`, `first:pl-(--row-start) last:pr-(--gutter)`) with a `text-xs` header; list rows use `detailStyles.row`. The title is `text-xl`, subtitle `mt-0.5`.
    - Banners and alerts on a detail page are full-bleed too (`bleed border-y pr-(--gutter) pl-(--row-start) py-2.5`). Side-panel detail views (rule 9) follow the same density.
    - Retune density in `detailStyles`, not page by page.
-   - Create/edit form pages use the same sections: each group of fields is a `DetailSection` with `pr-(--gutter) pl-(--row-start) py-3` and `gap-3` between fields, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
+   - Create/edit form pages use the same sections: each group of fields sits in a `<Section><Section.Content className="flex flex-col gap-3">…</Section.Content></Section>`, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
 
 12. **Charts use Recharts through `components/charts/`.**
    - Pages never import `recharts` directly: use or add a themed wrapper in `components/charts/` (`MonthlyBars`, `StackedBar`, `FunnelChart` so far). Install nothing else for charts.
