@@ -33,22 +33,6 @@ import { clsx } from "clsx";
 export const linkClass =
   "font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400";
 
-/** Filter on the left, the tab's create action on the right. */
-export function Toolbar({
-  children,
-  action,
-}: {
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="min-w-0">{children}</div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
-  );
-}
-
 /** Loading, error and not-found frames shared by the vendor and customer pages. */
 export function PartyPageState({
   query,
@@ -267,10 +251,16 @@ export function InvoicesTab({
   ];
 
   return (
-    <div className="space-y-3">
-      <Toolbar action={create}>
+    <DataTable
+      list={list}
+      columns={columns}
+      rowKey={(invoice) => invoice.id}
+      filtered={status !== "all"}
+      actions={create}
+      filters={
         <SegmentedControl
           label={t("status")}
+          size="sm"
           value={status}
           onChange={setStatus}
           options={[
@@ -278,22 +268,16 @@ export function InvoicesTab({
             ...INVOICE_STATUSES.map((value) => ({ value, label: tf(value) })),
           ]}
         />
-      </Toolbar>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(invoice) => invoice.id}
-        filtered={status !== "all"}
-        empty={
-          <EmptyState
-            icon={DocumentTextIcon}
-            title={text.title}
-            description={text.body}
-            action={create}
-          />
-        }
-      />
-    </div>
+      }
+      empty={
+        <EmptyState
+          icon={DocumentTextIcon}
+          title={text.title}
+          description={text.body}
+          action={create}
+        />
+      }
+    />
   );
 }
 
@@ -389,31 +373,30 @@ export function PaymentsTab({
   ];
 
   return (
-    <div className="space-y-3">
-      <Toolbar action={create}>
-        {kind === "ap" && (
+    <DataTable
+      list={list}
+      columns={columns}
+      rowKey={(payment) => payment.id}
+      filtered={unallocatedOnly}
+      actions={create}
+      filters={
+        kind === "ap" && (
           <SwitchField
             label={t("onlyUnallocated")}
             checked={unallocatedOnly}
             onChange={setUnallocatedOnly}
           />
-        )}
-      </Toolbar>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(payment) => payment.id}
-        filtered={unallocatedOnly}
-        empty={
-          <EmptyState
-            icon={BanknotesIcon}
-            title={text.title}
-            description={text.body}
-            action={create}
-          />
-        }
-      />
-    </div>
+        )
+      }
+      empty={
+        <EmptyState
+          icon={BanknotesIcon}
+          title={text.title}
+          description={text.body}
+          action={create}
+        />
+      }
+    />
   );
 }
 

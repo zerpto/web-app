@@ -58,7 +58,6 @@ import {
   PartyTabs,
   PaymentsTab,
   PickOrderDialog,
-  Toolbar,
 } from "./party-page-parts";
 import { ActiveBadge } from "./status-badges";
 
@@ -512,28 +511,7 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
     },
   ];
   return (
-    <div className="space-y-3">
-      <Toolbar
-        action={
-          archived ? undefined : (
-            <Button onClick={() => setReceiving(true)}>
-              <InboxArrowDownIcon aria-hidden="true" className="size-5" />
-              {tv("receiveGoods")}
-            </Button>
-          )
-        }
-      >
-        <SegmentedControl
-          label={t("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            { value: "draft", label: t("draft") },
-            { value: "posted", label: t("posted") },
-          ]}
-        />
-      </Toolbar>
+    <>
       {receiving && (
         <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />
       )}
@@ -542,6 +520,27 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         columns={columns}
         rowKey={(receipt) => receipt.id}
         filtered={status !== "all"}
+        actions={
+          archived ? undefined : (
+            <Button onClick={() => setReceiving(true)}>
+              <InboxArrowDownIcon aria-hidden="true" className="size-5" />
+              {tv("receiveGoods")}
+            </Button>
+          )
+        }
+        filters={
+          <SegmentedControl
+            label={t("status")}
+            size="sm"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: tc("all") },
+              { value: "draft", label: t("draft") },
+              { value: "posted", label: t("posted") },
+            ]}
+          />
+        }
         empty={
           <EmptyState
             icon={InboxArrowDownIcon}
@@ -550,6 +549,6 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
           />
         }
       />
-    </div>
+    </>
   );
 }

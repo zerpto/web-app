@@ -39,7 +39,6 @@ import {
   PartyTabs,
   PaymentsTab,
   PickOrderDialog,
-  Toolbar,
 } from "./party-page-parts";
 import { ArchiveDialog } from "./parties-page";
 import { ActiveBadge } from "./status-badges";
@@ -231,10 +230,16 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
   ];
 
   return (
-    <div className="space-y-3">
-      <Toolbar action={create}>
+    <DataTable
+      list={list}
+      columns={columns}
+      rowKey={(order) => order.id}
+      filtered={status !== "all"}
+      actions={create}
+      filters={
         <SegmentedControl
           label={t("statusLabel")}
+          size="sm"
           value={status}
           onChange={setStatus}
           options={[
@@ -242,22 +247,16 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
             ...ORDERS.sales_order.statuses.map((value) => ({ value, label: ts(value) })),
           ]}
         />
-      </Toolbar>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(order) => order.id}
-        filtered={status !== "all"}
-        empty={
-          <EmptyState
-            icon={ClipboardDocumentListIcon}
-            title={tu("emptyOrders")}
-            description={tu("emptyOrdersBody")}
-            action={create}
-          />
-        }
-      />
-    </div>
+      }
+      empty={
+        <EmptyState
+          icon={ClipboardDocumentListIcon}
+          title={tu("emptyOrders")}
+          description={tu("emptyOrdersBody")}
+          action={create}
+        />
+      }
+    />
   );
 }
 
@@ -337,19 +336,7 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   ];
 
   return (
-    <div className="space-y-3">
-      <Toolbar action={create}>
-        <SegmentedControl
-          label={t("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            { value: "draft", label: t("draft") },
-            { value: "posted", label: t("posted") },
-          ]}
-        />
-      </Toolbar>
+    <>
       {delivering && (
         <PickOrderDialog kind="ar" partyId={customerId} onClose={() => setDelivering(false)} />
       )}
@@ -358,6 +345,20 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
         columns={columns}
         rowKey={(delivery) => delivery.id}
         filtered={status !== "all"}
+        actions={create}
+        filters={
+          <SegmentedControl
+            label={t("status")}
+            size="sm"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: tc("all") },
+              { value: "draft", label: t("draft") },
+              { value: "posted", label: t("posted") },
+            ]}
+          />
+        }
         empty={
           <EmptyState
             icon={TruckIcon}
@@ -366,6 +367,6 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
           />
         }
       />
-    </div>
+    </>
   );
 }
