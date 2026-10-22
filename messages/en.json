@@ -52,7 +52,9 @@
     "selectAll": "Select all rows",
     "selectRow": "Select row",
     "breadcrumb": "Breadcrumb",
-    "new": "New"
+    "new": "New",
+    "selectedCount": "{count, plural, one {# selected} other {# selected}}",
+    "clearSelection": "Clear selection"
   },
   "meta": {
     "description": "Everything your team needs, in one calm place.",
@@ -2053,8 +2055,6 @@
       "action": "Create bill ({count})",
       "title": "Create bill from receipts",
       "body": "One draft bill for {count, plural, one {# receipt} other {# receipts}}, filled from the receipt lines at the order price. Review it, then post it.",
-      "select": "Select receipt {number}",
-      "otherVendor": "Different vendor from the selected receipts",
       "submit": "Create bill"
     },
     "billing": {

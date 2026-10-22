@@ -140,29 +140,32 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   );
 
   return (
-    <PageContainer wide>
+    <PageContainer>
       <PageHeader
         title={t(`title.${noun}`)}
         description={t(`description.${noun}`)}
         actions={createButton}
       />
 
-      <Section>
-        <DataTable
-          list={list}
-          columns={columns}
-          rowKey={(party) => party.id}
-          filtered={Boolean(q) || status !== "active"}
-          toolbar={
-            <>
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(party) => party.id}
+            filtered={Boolean(q) || status !== "active"}
+            search={
               <SearchField
                 value={search}
                 onChange={setSearch}
                 placeholder={t("searchPlaceholder")}
                 label={tc("search")}
               />
+            }
+            filters={
               <SegmentedControl
                 label={tc("status")}
+                size="sm"
                 value={status}
                 onChange={setStatus}
                 options={[
@@ -171,18 +174,18 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
                   { value: "all", label: tf("all") },
                 ]}
               />
-            </>
-          }
-          empty={
-            <EmptyState
-              icon={UsersIcon}
-              title={t(`empty.${noun}`)}
-              description={t(`emptyBody.${noun}`)}
-              action={createButton}
-            />
-          }
-        />
-      </Section>
+            }
+            empty={
+              <EmptyState
+                icon={UsersIcon}
+                title={t(`empty.${noun}`)}
+                description={t(`emptyBody.${noun}`)}
+                action={createButton}
+              />
+            }
+          />
+        </Section>
+      </Section.Wrapper>
 
       <ArchiveDialog kind={kind} party={archiving} onClose={() => setArchiving(null)} />
     </PageContainer>

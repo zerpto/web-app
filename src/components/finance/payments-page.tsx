@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SwitchField } from "@/components/ui/switch-field";
-import { EmptyState, PageHeader } from "@/components/ui/page";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { type AnyPayment, DOCS, type DocKind, partyIdOf } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
+import { Section } from "@/components/ui/detail";
 
 /** /v1/ar/payments and /v1/ap/payments. */
 export function PaymentsPage({
@@ -29,10 +31,13 @@ export function PaymentsPage({
   const formatMoney = useFormatMoney();
   const [party, setParty] = useState(initialParty);
   const [unallocatedOnly, setUnallocatedOnly] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = useDebouncedValue(query.trim());
   const td = useTranslations("documents");
 
   const list = useCursorList(doc.paymentsPath, {
     filters: {
+      ...(q && { q }),
       ...(party && { [kind === "ar" ? "customerId" : "vendorId"]: party }),
       ...(kind === "ap" && unallocatedOnly && { hasUnallocated: true }),
     } as never,
@@ -120,44 +125,55 @@ export function PaymentsPage({
   );
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeader
         title={t(`title.${kind}`)}
         description={t(`description.${kind}`)}
         actions={createButton}
       />
-      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="w-full sm:max-w-xs">
-          <PartyField
-            kind={kind}
-            value={party}
-            onChange={setParty}
-            label={t(`party.${kind}`)}
-            anyLabel={td(`anyParty.${kind}`)}
+
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(payment) => payment.id}
+            filtered={Boolean(party) || unallocatedOnly || Boolean(q)}
+            isSearchable
+            searchValue={query}
+            onSearchChange={setQuery}
+            filters={
+              <>
+                <div className="w-full sm:w-64">
+                  <PartyField
+                    kind={kind}
+                    value={party}
+                    onChange={setParty}
+                    label={t(`party.${kind}`)}
+                    anyLabel={td(`anyParty.${kind}`)}
+                    compact
+                  />
+                </div>
+                {kind === "ap" && (
+                  <SwitchField
+                    label={t("onlyUnallocated")}
+                    checked={unallocatedOnly}
+                    onChange={setUnallocatedOnly}
+                  />
+                )}
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={BanknotesIcon}
+                title={t(`empty.${kind}`)}
+                description={t(`emptyBody.${kind}`)}
+                action={createButton}
+              />
+            }
           />
-        </div>
-        {kind === "ap" && (
-          <SwitchField
-            label={t("onlyUnallocated")}
-            checked={unallocatedOnly}
-            onChange={setUnallocatedOnly}
-          />
-        )}
-      </div>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(payment) => payment.id}
-        filtered={Boolean(party) || unallocatedOnly}
-        empty={
-          <EmptyState
-            icon={BanknotesIcon}
-            title={t(`empty.${kind}`)}
-            description={t(`emptyBody.${kind}`)}
-            action={createButton}
-          />
-        }
-      />
-    </div>
+        </Section>
+      </Section.Wrapper>
+    </PageContainer>
   );
 }

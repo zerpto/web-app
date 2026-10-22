@@ -6,8 +6,8 @@ import {
   BeakerIcon,
   CubeIcon,
   DocumentTextIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
+  TrashIcon,
 } from "@heroicons/react/24/outline";
 import type { BusinessPartner } from "@zerpto/sdk";
 import clsx from "clsx";
@@ -20,6 +20,7 @@ import { PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 
 const columns: Column<BusinessPartner>[] = [
   {
@@ -185,19 +186,18 @@ const filterChip = (active: boolean) =>
   );
 
 export default function PlaygroundPage() {
-  const list = useCursorList("/v1/vendors", { limit: 25 });
   const [sort, setSort] = useState<SortItem[]>([]);
   const [query, setQuery] = useState("");
   const [hasEmail, setHasEmail] = useState(false);
   const [hasPhone, setHasPhone] = useState(false);
   const [contact, setContact] = useState<"all" | "email" | "phone" | "both">("all");
   const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const q = useDebouncedValue(query.trim());
+
+  const list = useCursorList("/v1/vendors", { limit: 25, filters: { ...(q && { q }) } });
 
   const filteredList = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const filtered = list.rows.filter((v) => {
-      if (q && !v.name.toLowerCase().includes(q) && !(v.email ?? "").toLowerCase().includes(q))
-        return false;
       if (hasEmail && !v.email) return false;
       if (hasPhone && !v.phone) return false;
       if (contact === "email" && !v.email) return false;
@@ -206,10 +206,10 @@ export default function PlaygroundPage() {
       return true;
     });
     return { ...list, rows: filtered };
-  }, [list, query, hasEmail, hasPhone, contact]);
+  }, [list, hasEmail, hasPhone, contact]);
 
   const sortedList = useSortedList(filteredList, sort);
-  const isFiltered = !!query.trim() || hasEmail || hasPhone || contact !== "all";
+  const isFiltered = !!q || hasEmail || hasPhone || contact !== "all";
 
   return (
     <PageContainer>
@@ -244,18 +244,11 @@ export default function PlaygroundPage() {
             sort={sort}
             onSortChange={setSort}
             filtered={isFiltered}
-            search={
-              <div className="relative">
-                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400" />
-                <input
-                  type="search"
-                  placeholder="Search vendors…"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="focus:border-brand-500 focus:ring-brand-500 dark:focus:border-brand-400 w-full rounded-md border border-zinc-300 bg-white py-1.5 pr-3 pl-8 text-sm text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder-zinc-500"
-                />
-              </div>
-            }
+            isSearchable
+            searchValue={query}
+            onSearchChange={setQuery}
+            searchPlaceholder="Search vendors…"
+            searchLabel="Search vendors"
             actions={
               <Button>
                 <PlusIcon className="size-4" />
@@ -295,6 +288,21 @@ export default function PlaygroundPage() {
                 </button>
               </>
             }
+            bulkAction={(selected, clear) => (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  alert(
+                    `Deleting ${selected.length} vendor(s): ${selected.map((v) => v.name).join(", ")}`,
+                  );
+                  clear();
+                }}
+              >
+                <TrashIcon className="size-4" />
+                Delete
+              </Button>
+            )}
             empty={
               <Section.Content className="py-10 text-sm text-zinc-500">
                 No vendors yet.

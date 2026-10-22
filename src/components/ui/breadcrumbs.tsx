@@ -21,7 +21,7 @@ export function Breadcrumbs() {
   return (
     // <Section className="mb-3">
     // <Section.Content className="py-1.5">
-    <nav aria-label={t("breadcrumb")} className="lg:pb-3">
+    <nav aria-label={t("breadcrumb")} className="">
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs">
         {crumbs.map((crumb, index) => {
           const last = index === crumbs.length - 1;

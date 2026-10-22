@@ -7,7 +7,8 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { EmptyState, PageHeader } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import {
@@ -19,6 +20,7 @@ import {
   partyIdOf,
 } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
 import { DocStatusBadge } from "./status-badges";
@@ -41,9 +43,12 @@ export function InvoicesPage({
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<InvoiceStatus | "all">("all");
   const [party, setParty] = useState(initialParty);
+  const [query, setQuery] = useState("");
+  const q = useDebouncedValue(query.trim());
   const now = today();
 
   const filters = {
+    ...(q && { q }),
     ...(status !== "all" && { status }),
     ...(party && { [kind === "ar" ? "customerId" : "vendorId"]: party }),
   };
@@ -122,48 +127,58 @@ export function InvoicesPage({
   );
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeader
         title={t(`title.${kind}`)}
         description={t(`description.${kind}`)}
         actions={createButton}
       />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <SegmentedControl
-          label={t("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            ...STATUSES.map((value) => ({ value, label: tf(value) })),
-          ]}
-        />
-        <div className="w-full lg:max-w-xs">
-          <PartyField
-            kind={kind}
-            value={party}
-            onChange={setParty}
-            label={t(`party.${kind}`)}
-            anyLabel={t(`anyParty.${kind}`)}
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(invoice) => invoice.id}
+            filtered={status !== "all" || Boolean(party) || Boolean(q)}
+            isSearchable
+            searchValue={query}
+            onSearchChange={setQuery}
+            filters={
+              <>
+                <SegmentedControl
+                  label={t("status")}
+                  size="sm"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "all", label: tc("all") },
+                    ...STATUSES.map((value) => ({ value, label: tf(value) })),
+                  ]}
+                />
+                <div className="w-full sm:w-64">
+                  <PartyField
+                    kind={kind}
+                    value={party}
+                    onChange={setParty}
+                    label={t(`party.${kind}`)}
+                    anyLabel={t(`anyParty.${kind}`)}
+                    compact
+                  />
+                </div>
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={DocumentTextIcon}
+                title={t(`empty.${kind}`)}
+                description={t(`emptyBody.${kind}`)}
+                action={createButton}
+              />
+            }
           />
-        </div>
-      </div>
-
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(invoice) => invoice.id}
-        filtered={status !== "all" || Boolean(party)}
-        empty={
-          <EmptyState
-            icon={DocumentTextIcon}
-            title={t(`empty.${kind}`)}
-            description={t(`emptyBody.${kind}`)}
-            action={createButton}
-          />
-        }
-      />
-    </div>
+        </Section>
+      </Section.Wrapper>
+    </PageContainer>
   );
 }

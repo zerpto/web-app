@@ -4,10 +4,11 @@ import { ClipboardDocumentListIcon, PlusIcon } from "@heroicons/react/24/outline
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { PartyField } from "@/components/finance/party-field";
 import { PartyName } from "@/components/finance/lookups";
+import { PartyField } from "@/components/finance/party-field";
 import { buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
+import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -21,6 +22,7 @@ import {
   orderPartyId,
   orderSecondDate,
 } from "@/lib/orders";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { OrderStatusBadge } from "./status-badges";
 
 /** Quotations, sales orders and purchase orders share one list screen. */
@@ -39,10 +41,13 @@ export function OrdersPage({
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [party, setParty] = useState(initialParty);
+  const [query, setQuery] = useState("");
+  const q = useDebouncedValue(query.trim());
   const partyFilter = config.party === "ar" ? "customerId" : "vendorId";
 
   const list = useCursorList(config.path, {
     filters: {
+      ...(q && { q }),
       ...(status !== "all" && { status }),
       ...(party && { [partyFilter]: party }),
     } as never,
@@ -116,41 +121,51 @@ export function OrdersPage({
         actions={createButton}
       />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <SegmentedControl
-          label={t("statusLabel")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            ...config.statuses.map((value) => ({ value, label: ts(value) })),
-          ]}
-        />
-        <div className="w-full lg:max-w-xs">
-          <PartyField
-            kind={config.party}
-            value={party}
-            onChange={setParty}
-            label={t(`party.${kind}`)}
-            anyLabel={t(`anyParty.${config.party}`)}
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(order) => order.id}
+            filtered={status !== "all" || Boolean(party) || Boolean(q)}
+            isSearchable
+            searchValue={query}
+            onSearchChange={setQuery}
+            filters={
+              <>
+                <SegmentedControl
+                  label={t("statusLabel")}
+                  size="sm"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "all", label: tc("all") },
+                    ...config.statuses.map((value) => ({ value, label: ts(value) })),
+                  ]}
+                />
+                <div className="w-full sm:w-64">
+                  <PartyField
+                    kind={config.party}
+                    value={party}
+                    onChange={setParty}
+                    label={t(`party.${kind}`)}
+                    anyLabel={t(`anyParty.${config.party}`)}
+                    compact
+                  />
+                </div>
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={ClipboardDocumentListIcon}
+                title={t(`empty.${kind}`)}
+                description={t(`emptyBody.${kind}`)}
+                action={createButton}
+              />
+            }
           />
-        </div>
-      </div>
-
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(order) => order.id}
-        filtered={status !== "all" || Boolean(party)}
-        empty={
-          <EmptyState
-            icon={ClipboardDocumentListIcon}
-            title={t(`empty.${kind}`)}
-            description={t(`emptyBody.${kind}`)}
-            action={createButton}
-          />
-        }
-      />
+        </Section>
+      </Section.Wrapper>
     </PageContainer>
   );
 }

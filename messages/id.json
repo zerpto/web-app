@@ -52,7 +52,9 @@
     "selectAll": "Pilih semua baris",
     "selectRow": "Pilih baris",
     "breadcrumb": "Tautan navigasi",
-    "new": "Baru"
+    "new": "Baru",
+    "selectedCount": "{count} dipilih",
+    "clearSelection": "Hapus pilihan"
   },
   "meta": {
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
@@ -2053,8 +2055,6 @@
       "action": "Buat tagihan ({count})",
       "title": "Buat tagihan dari penerimaan",
       "body": "Satu draf tagihan untuk {count, plural, one {# penerimaan} other {# penerimaan}}, diisi dari baris penerimaan dengan harga pesanan. Periksa, lalu posting.",
-      "select": "Pilih penerimaan {number}",
-      "otherVendor": "Vendor berbeda dari penerimaan yang dipilih",
       "submit": "Buat tagihan"
     },
     "billing": {

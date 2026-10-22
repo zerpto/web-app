@@ -10,8 +10,10 @@ import {
 } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { Button } from "./button";
 import { QueryError, TableSkeleton } from "./page";
+import { SearchField } from "./search-field";
 
 export type Column<T> = {
   id: string;
@@ -24,6 +26,8 @@ export type Column<T> = {
   srOnly?: boolean;
   /** Allow this column to be sorted. */
   sortable?: boolean;
+  /** Shrinks the column to its content (e.g. a checkbox) instead of an even share of the row. */
+  narrow?: boolean;
 };
 
 /** One column's sort state. */
@@ -126,8 +130,15 @@ export function DataTable<T>({
   filtered = false,
   rowClassName,
   selection,
+  bulkAction,
+  canSelect,
   toolbar,
   search,
+  isSearchable = false,
+  searchValue,
+  onSearchChange,
+  searchPlaceholder,
+  searchLabel,
   actions,
   filters,
   sort = [],
@@ -141,12 +152,36 @@ export function DataTable<T>({
   /** True when a search or filter is active, so an empty list means "no matches". */
   filtered?: boolean;
   rowClassName?: (row: T) => string | undefined;
-  /** Adds a checkbox column (and a select-all in the header). */
+  /** Adds a checkbox column (and a select-all in the header), controlled by the caller. */
   selection?: TableSelection;
+  /**
+   * Adds a checkbox column with selection state managed internally, and a bar above the table
+   * ("N selected · actions · Clear") once any row is checked. Receives the selected rows and a
+   * `clear` callback to reset the selection once the action has run. Ignored if `selection` is
+   * passed instead (the caller owns selection state in that case).
+   */
+  bulkAction?: (selectedRows: T[], clear: () => void) => React.ReactNode;
+  /**
+   * Restricts which rows show a checkbox, for `selection` or `bulkAction` (e.g. only draft rows,
+   * or only rows matching an already-selected value). Rows it rejects are left out of "select all".
+   */
+  canSelect?: (row: T) => boolean;
   /** Search field, filters, or other controls rendered above the table inside the section frame. */
   toolbar?: React.ReactNode;
-  /** Search input rendered on the left of the top bar. */
+  /** Search input rendered on the left of the top bar. Use this to customize the search control. */
   search?: React.ReactNode;
+  /**
+   * Renders the standard `SearchField` as the search control, wired to `searchValue`/
+   * `onSearchChange`, when `search` isn't passed. Ignored if `search` is passed instead.
+   */
+  isSearchable?: boolean;
+  /** Current text of the built-in search field (ignored unless `isSearchable` is set). */
+  searchValue?: string;
+  /** Called as the user types in the built-in search field. */
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
+  /** Accessible label for the built-in search field; defaults to "Search". */
+  searchLabel?: string;
   /** Action buttons rendered on the right of the top bar. */
   actions?: React.ReactNode;
   /** Filter controls rendered in the second row below the top bar. */
@@ -158,7 +193,26 @@ export function DataTable<T>({
 }) {
   const t = useTranslations("common");
   const { rows } = list;
-  const chosen = selection ? rows.filter((row) => selection.selected.has(rowKey(row))).length : 0;
+  const searchNode =
+    search ??
+    (isSearchable ? (
+      <SearchField
+        value={searchValue ?? ""}
+        onChange={onSearchChange ?? (() => {})}
+        placeholder={searchPlaceholder ?? t("search")}
+        label={searchLabel ?? t("search")}
+      />
+    ) : undefined);
+  const [internalSelected, setInternalSelected] = useState<Set<string>>(new Set());
+  const activeSelection: TableSelection | undefined =
+    selection ??
+    (bulkAction ? { selected: internalSelected, onChange: setInternalSelected } : undefined);
+  const selectableRows = canSelect ? rows.filter(canSelect) : rows;
+  const selectedRows = activeSelection
+    ? rows.filter((row) => activeSelection.selected.has(rowKey(row)))
+    : [];
+  const chosen = selectedRows.length;
+  const clearSelection = () => activeSelection?.onChange(new Set());
 
   function handleSortClick(id: string) {
     if (!onSortChange) return;
@@ -193,29 +247,54 @@ export function DataTable<T>({
     );
   }
   const toggle = (id: string, on: boolean) => {
-    if (!selection) return;
-    const next = new Set(selection.selected);
+    if (!activeSelection) return;
+    const next = new Set(activeSelection.selected);
     if (on) next.add(id);
     else next.delete(id);
-    selection.onChange(next);
+    activeSelection.onChange(next);
   };
+
+  // Nothing to search, act on or filter yet: hide the bars rather than showing controls over
+  // an empty table. A "no results" state (filtered) keeps them, since the user needs them to adjust.
+  const isEmptyState = !list.isPending && !list.isError && rows.length === 0 && !filtered;
+  const hasBulkBar = Boolean(bulkAction && activeSelection && chosen > 0);
 
   return (
     <>
-      {(search || actions) && (
+      {(searchNode || actions) && !isEmptyState && (
         <div
           className={clsx(
             "flex items-center gap-3 pr-(--gutter) pl-(--row-start)",
-            filters ? "pt-2.5 pb-0" : "border-b border-zinc-200 py-2.5 dark:border-white/10",
+            filters || hasBulkBar
+              ? "pt-2.5 pb-0"
+              : "border-b border-zinc-200 py-2.5 dark:border-white/10",
           )}
         >
-          {search && <div className="min-w-0 flex-1">{search}</div>}
+          {searchNode && <div className="min-w-0 flex-1">{searchNode}</div>}
           {actions && <div className="shrink-0">{actions}</div>}
         </div>
       )}
-      {filters && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) dark:border-white/10">
+      {filters && !isEmptyState && (
+        <div
+          className={clsx(
+            "flex flex-wrap items-center gap-2 pr-(--gutter) pl-(--row-start)",
+            hasBulkBar ? "pt-2 pb-0" : "border-b border-zinc-200 py-2 dark:border-white/10",
+          )}
+        >
           {filters}
+        </div>
+      )}
+      {bulkAction && activeSelection && chosen > 0 && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) dark:border-white/10">
+          <span className="text-sm font-medium text-zinc-900 dark:text-white">
+            {t("selectedCount", { count: chosen })}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {bulkAction(selectedRows, clearSelection)}
+          </div>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={clearSelection}>
+            {t("clearSelection")}
+          </Button>
         </div>
       )}
       <TableFrame>
@@ -244,14 +323,16 @@ export function DataTable<T>({
             <table className={tableStyles.table}>
               <thead className={tableStyles.thead}>
                 <tr>
-                  {selection && (
+                  {activeSelection && (
                     <th scope="col" className={clsx(tableStyles.th, "w-px pr-0!")}>
                       <SelectBox
                         label={t("selectAll")}
-                        checked={chosen > 0 && chosen === rows.length}
-                        indeterminate={chosen > 0 && chosen < rows.length}
+                        checked={chosen > 0 && chosen === selectableRows.length}
+                        indeterminate={chosen > 0 && chosen < selectableRows.length}
                         onChange={(on) =>
-                          selection.onChange(on ? new Set(rows.map(rowKey)) : new Set())
+                          activeSelection.onChange(
+                            on ? new Set(selectableRows.map(rowKey)) : new Set(),
+                          )
                         }
                       />
                     </th>
@@ -264,6 +345,7 @@ export function DataTable<T>({
                         tableStyles.th,
                         column.align === "right" && "text-right",
                         column.hideBelow && hide[column.hideBelow],
+                        column.narrow && "w-px pr-0!",
                         column.sortable &&
                           onSortChange &&
                           "group cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-200",
@@ -293,18 +375,21 @@ export function DataTable<T>({
                   <tr
                     key={rowKey(row)}
                     className={clsx(
-                      tableStyles.row,
-                      selection?.selected.has(rowKey(row)) && "bg-brand-50/50 dark:bg-brand-500/5",
+                      activeSelection?.selected.has(rowKey(row))
+                        ? "!bg-danger-50 hover:!bg-danger-100 dark:!bg-danger-500/10 dark:hover:!bg-danger-500/20"
+                        : tableStyles.row,
                       rowClassName?.(row),
                     )}
                   >
-                    {selection && (
+                    {activeSelection && (
                       <td className={clsx(tableStyles.td, "w-px pr-0!")}>
-                        <SelectBox
-                          label={t("selectRow")}
-                          checked={selection.selected.has(rowKey(row))}
-                          onChange={(on) => toggle(rowKey(row), on)}
-                        />
+                        {(!canSelect || canSelect(row)) && (
+                          <SelectBox
+                            label={t("selectRow")}
+                            checked={activeSelection.selected.has(rowKey(row))}
+                            onChange={(on) => toggle(rowKey(row), on)}
+                          />
+                        )}
                       </td>
                     )}
                     {columns.map((column) => (
@@ -314,6 +399,7 @@ export function DataTable<T>({
                           tableStyles.td,
                           column.align === "right" && "text-right tabular-nums",
                           column.hideBelow && hide[column.hideBelow],
+                          column.narrow && "w-px pr-0!",
                         )}
                       >
                         {column.cell(row)}

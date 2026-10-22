@@ -2,19 +2,22 @@
 
 import { InboxArrowDownIcon, PlusIcon, TruckIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
+import type { GoodsReceipt } from "@zerpto/sdk";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ItemName } from "@/components/inventory/lookups";
-import { WarehouseName } from "@/components/inventory/lookups";
+import { PartyName } from "@/components/finance/lookups";
+import { ItemName, WarehouseName } from "@/components/inventory/lookups";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
+import { Section } from "@/components/ui/detail";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useFormatDay } from "@/lib/format";
 import {
   type FulfilmentDoc,
   type FulfilmentKind,
@@ -22,13 +25,10 @@ import {
   fulfilDate,
   fulfilOrderId,
 } from "@/lib/fulfilment";
-import { useFormatDay } from "@/lib/format";
-import type { GoodsReceipt } from "@zerpto/sdk";
 import { ORDERS, useOrder } from "@/lib/orders";
+import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useDocActions } from "@/lib/use-doc-actions";
-import { CheckboxField } from "@/components/ui/checkbox-field";
 import { BillFromReceiptsDialog } from "./bill-from-receipts-dialog";
-import { PartyName } from "@/components/finance/lookups";
 import { BillingBadge, PostStatusBadge } from "./status-badges";
 
 /** Goods receipts carry vendor, billing and returned quantities that deliveries do not. */
@@ -278,11 +278,14 @@ export function FulfilmentPage({
   const format = useFormatter();
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
   const [open, setOpen] = useState<FulfilmentDoc | null>(null);
-  const [selected, setSelected] = useState<Map<string, string>>(new Map());
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [billing, setBilling] = useState(false);
+  const [query, setQuery] = useState("");
+  const q = useDebouncedValue(query.trim());
   const { post, busy } = usePostFulfilment(kind);
   const list = useCursorList(config.path, {
     filters: {
+      ...(q && { q }),
       ...(status !== "all" && { status }),
       ...(initialOrder && { [config.orderParam]: initialOrder }),
     } as never,
@@ -294,47 +297,15 @@ export function FulfilmentPage({
     doc.status === "posted" &&
     doc.billingStatus === "unbilled" &&
     Boolean(doc.vendorId);
-  const selectedVendor = [...selected.values()][0];
-  function toggle(doc: GoodsReceipt, on: boolean) {
-    setSelected((current) => {
-      const next = new Map(current);
-      if (on) next.set(doc.id, doc.vendorId ?? "");
-      else next.delete(doc.id);
-      return next;
-    });
-  }
+  const rows = list.rows as FulfilmentDoc[];
+  const anyBillable = kind === "receipt" && rows.some(billable);
+  const selectedReceipt = rows.find((doc) => selected.has(doc.id) && isReceipt(doc));
+  const selectedVendor =
+    selectedReceipt && isReceipt(selectedReceipt) ? selectedReceipt.vendorId : undefined;
+  const canSelectReceipt = (doc: FulfilmentDoc) =>
+    billable(doc) && (!selectedVendor || doc.vendorId === selectedVendor);
 
   const columns: Column<FulfilmentDoc>[] = [
-    ...(kind === "receipt"
-      ? [
-          {
-            id: "select",
-            header: t("billFromReceipts.title"),
-            srOnly: true,
-            cell: (doc: FulfilmentDoc) =>
-              billable(doc) ? (
-                <span
-                  title={
-                    selectedVendor && selectedVendor !== doc.vendorId
-                      ? t("billFromReceipts.otherVendor")
-                      : undefined
-                  }
-                >
-                  <CheckboxField
-                    checked={selected.has(doc.id)}
-                    onChange={(on) => toggle(doc, on)}
-                    label={
-                      <span className="sr-only">
-                        {t("billFromReceipts.select", { number: doc.number })}
-                      </span>
-                    }
-                    disabled={Boolean(selectedVendor) && selectedVendor !== doc.vendorId}
-                  />
-                </span>
-              ) : null,
-          },
-        ]
-      : []),
     {
       id: "number",
       header: t(`number.${kind}`),
@@ -416,14 +387,7 @@ export function FulfilmentPage({
 
   // Goods are received from a purchase order's "Receive goods" action, so receipts only list here.
   const createButton =
-    kind === "receipt" ? (
-      selected.size > 0 ? (
-        <Button onClick={() => setBilling(true)}>
-          <PlusIcon aria-hidden="true" className="size-5" />
-          {t("billFromReceipts.action", { count: selected.size })}
-        </Button>
-      ) : undefined
-    ) : (
+    kind === "receipt" ? undefined : (
       <Link
         href={`${config.href}/new${initialOrder ? `?order=${encodeURIComponent(initialOrder)}` : ""}`}
         className={buttonStyles("primary")}
@@ -440,36 +404,59 @@ export function FulfilmentPage({
         description={t(`description.${kind}`)}
         actions={createButton}
       />
-      <SegmentedControl
-        label={t("status")}
-        value={status}
-        onChange={setStatus}
-        options={[
-          { value: "all", label: tc("all") },
-          { value: "draft", label: t("draft") },
-          { value: "posted", label: t("posted") },
-        ]}
-      />
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(doc) => doc.id}
-        filtered={status !== "all" || Boolean(initialOrder)}
-        empty={
-          <EmptyState
-            icon={kind === "receipt" ? InboxArrowDownIcon : TruckIcon}
-            title={t(`empty.${kind}`)}
-            description={t(`emptyBody.${kind}`)}
-            action={createButton}
+
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(doc) => doc.id}
+            filtered={status !== "all" || Boolean(initialOrder) || Boolean(q)}
+            isSearchable
+            searchValue={query}
+            onSearchChange={setQuery}
+            filters={
+              <SegmentedControl
+                label={t("status")}
+                size="sm"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all", label: tc("all") },
+                  { value: "draft", label: t("draft") },
+                  { value: "posted", label: t("posted") },
+                ]}
+              />
+            }
+            selection={anyBillable ? { selected, onChange: setSelected } : undefined}
+            canSelect={anyBillable ? canSelectReceipt : undefined}
+            bulkAction={
+              anyBillable
+                ? (selectedRows) => (
+                    <Button size="sm" onClick={() => setBilling(true)}>
+                      {t("billFromReceipts.action", { count: selectedRows.length })}
+                    </Button>
+                  )
+                : undefined
+            }
+            empty={
+              <EmptyState
+                icon={kind === "receipt" ? InboxArrowDownIcon : TruckIcon}
+                title={t(`empty.${kind}`)}
+                description={t(`emptyBody.${kind}`)}
+                action={createButton}
+              />
+            }
           />
-        }
-      />
+        </Section>
+      </Section.Wrapper>
+
       {open && <FulfilmentDialog kind={kind} doc={open} onClose={() => setOpen(null)} />}
       {billing && (
         <BillFromReceiptsDialog
-          receiptIds={[...selected.keys()]}
+          receiptIds={[...selected]}
           onClose={() => setBilling(false)}
-          onCreated={() => setSelected(new Map())}
+          onCreated={() => setSelected(new Set())}
         />
       )}
     </PageContainer>
