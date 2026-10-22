@@ -1071,6 +1071,9 @@
       "contact": "Kontak",
       "created": "Ditambahkan",
       "searchOrders": "Cari nomor pesanan",
+      "searchReceipts": "Cari nomor penerimaan",
+      "searchBills": "Cari nomor tagihan",
+      "searchPayments": "Cari referensi",
       "selected": "{count} dipilih",
       "clearSelection": "Batal pilih",
       "batchDone": "{count} pesanan diperbarui.",
@@ -1234,7 +1237,11 @@
       "emptyInvoicesBody": "Buat faktur saat Anda menagih pelanggan ini.",
       "emptyPayments": "Belum ada pembayaran dari pelanggan ini",
       "emptyPaymentsBody": "Pembayaran dari pelanggan ini dan faktur yang dilunasinya muncul di sini.",
-      "deliveriesNote": "Pengiriman dikaitkan ke pelanggan ini lewat pesanan penjualannya."
+      "deliveriesNote": "Pengiriman dikaitkan ke pelanggan ini lewat pesanan penjualannya.",
+      "searchOrders": "Cari nomor pesanan",
+      "searchDeliveries": "Cari nomor pengiriman",
+      "searchInvoices": "Cari nomor faktur",
+      "searchPayments": "Cari referensi"
     }
   },
   "items": {

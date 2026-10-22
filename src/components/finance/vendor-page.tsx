@@ -458,10 +458,17 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
   const formatDay = useFormatDay();
   const tc = useTranslations("common");
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [query, setQuery] = useState("");
   const [receiving, setReceiving] = useState(false);
   const list = useCursorList("/v1/purchasing/receipts", {
     filters: { vendorId, ...(status !== "all" && { status }) } as never,
   });
+  // The list endpoint has no text search yet: filter the loaded rows by number.
+  const needle = query.trim().toLowerCase();
+  const rows = needle
+    ? list.rows.filter((receipt) => receipt.number.toLowerCase().includes(needle))
+    : list.rows;
+  const shown = { ...list, rows };
   const columns: Column<GoodsReceipt>[] = [
     {
       id: "number",
@@ -516,10 +523,18 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />
       )}
       <DataTable
-        list={list}
+        list={shown}
         columns={columns}
         rowKey={(receipt) => receipt.id}
-        filtered={status !== "all"}
+        filtered={status !== "all" || needle !== ""}
+        search={
+          <SearchField
+            label={tv("searchReceipts")}
+            placeholder={tv("searchReceipts")}
+            value={query}
+            onChange={setQuery}
+          />
+        }
         actions={
           archived ? undefined : (
             <Button onClick={() => setReceiving(true)}>

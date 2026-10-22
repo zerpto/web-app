@@ -24,6 +24,7 @@ import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { detailStyles } from "@/components/ui/detail";
 import { EmptyState } from "@/components/ui/page";
+import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS } from "@/lib/finance";
@@ -172,10 +173,17 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
+  const [query, setQuery] = useState("");
   const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const list = useCursorList("/v1/sales/orders", {
     filters: { customerId, ...(status !== "all" && { status }) } as never,
   });
+  // The list endpoint has no text search yet: filter the loaded rows by number.
+  const needle = query.trim().toLowerCase();
+  const rows = needle
+    ? list.rows.filter((order) => order.number.toLowerCase().includes(needle))
+    : list.rows;
+  const shown = { ...list, rows };
   const create = archived ? undefined : (
     <Link href={`/sales/orders/new?customer=${customerId}`} className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
@@ -231,10 +239,18 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
 
   return (
     <DataTable
-      list={list}
+      list={shown}
       columns={columns}
       rowKey={(order) => order.id}
-      filtered={status !== "all"}
+      filtered={status !== "all" || needle !== ""}
+      search={
+        <SearchField
+          label={tu("searchOrders")}
+          placeholder={tu("searchOrders")}
+          value={query}
+          onChange={setQuery}
+        />
+      }
       actions={create}
       filters={
         <SegmentedControl
@@ -271,6 +287,7 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   const formatDay = useFormatDay();
   const format = useFormatter();
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [query, setQuery] = useState("");
   const [delivering, setDelivering] = useState(false);
   const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const orders = useAllRows("/v1/sales/orders", { filters: { customerId } as never });
@@ -279,9 +296,15 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   });
 
   const orderIds = new Set(orders.rows.map((order) => order.id));
+  // The list endpoint has no text search yet: filter the loaded rows by number.
+  const needle = query.trim().toLowerCase();
   const list = {
     ...deliveries,
-    rows: deliveries.rows.filter((delivery) => orderIds.has(delivery.salesOrderId)),
+    rows: deliveries.rows.filter(
+      (delivery) =>
+        orderIds.has(delivery.salesOrderId) &&
+        (!needle || delivery.number.toLowerCase().includes(needle)),
+    ),
     isPending: orders.isPending || deliveries.isPending,
     isError: orders.isError || deliveries.isError,
     error: orders.error ?? deliveries.error,
@@ -344,7 +367,15 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
         list={list}
         columns={columns}
         rowKey={(delivery) => delivery.id}
-        filtered={status !== "all"}
+        filtered={status !== "all" || needle !== ""}
+        search={
+          <SearchField
+            label={tu("searchDeliveries")}
+            placeholder={tu("searchDeliveries")}
+            value={query}
+            onChange={setQuery}
+          />
+        }
         actions={create}
         filters={
           <SegmentedControl

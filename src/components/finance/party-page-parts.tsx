@@ -21,6 +21,7 @@ import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { DetailMeta, DetailSection, detailStyles, Section } from "@/components/ui/detail";
 import { EmptyState, QueryError } from "@/components/ui/page";
+import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchField } from "@/components/ui/switch-field";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
@@ -171,16 +172,33 @@ export function InvoicesTab({
   const formatMoney = useFormatMoney();
   const now = today();
   const [status, setStatus] = useState<InvoiceStatus | "all">("all");
+  const [query, setQuery] = useState("");
   const list = useCursorList(doc.invoicesPath as "/v1/ap/invoices", {
     filters: {
       [kind === "ap" ? "vendorId" : "customerId"]: partyId,
       ...(status !== "all" && { status }),
     } as never,
   });
+  // The list endpoint has no text search yet: filter the loaded rows by number.
+  const needle = query.trim().toLowerCase();
+  const rows = needle
+    ? list.rows.filter((invoice) => invoice.number.toLowerCase().includes(needle))
+    : list.rows;
+  const shown = { ...list, rows };
   const text =
     kind === "ap"
-      ? { create: tv("newBill"), title: tv("emptyBills"), body: tv("emptyBillsBody") }
-      : { create: tu("newInvoice"), title: tu("emptyInvoices"), body: tu("emptyInvoicesBody") };
+      ? {
+          create: tv("newBill"),
+          title: tv("emptyBills"),
+          body: tv("emptyBillsBody"),
+          search: tv("searchBills"),
+        }
+      : {
+          create: tu("newInvoice"),
+          title: tu("emptyInvoices"),
+          body: tu("emptyInvoicesBody"),
+          search: tu("searchInvoices"),
+        };
   const createHref = `${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`;
   const create = archived ? undefined : (
     <Link href={createHref} className={buttonStyles("primary")}>
@@ -252,10 +270,18 @@ export function InvoicesTab({
 
   return (
     <DataTable
-      list={list}
+      list={shown}
       columns={columns}
       rowKey={(invoice) => invoice.id}
-      filtered={status !== "all"}
+      filtered={status !== "all" || needle !== ""}
+      search={
+        <SearchField
+          label={text.search}
+          placeholder={text.search}
+          value={query}
+          onChange={setQuery}
+        />
+      }
       actions={create}
       filters={
         <SegmentedControl
@@ -298,16 +324,33 @@ export function PaymentsTab({
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [unallocatedOnly, setUnallocatedOnly] = useState(false);
+  const [query, setQuery] = useState("");
   const list = useCursorList(doc.paymentsPath as "/v1/ap/payments", {
     filters: {
       [kind === "ap" ? "vendorId" : "customerId"]: partyId,
       ...(unallocatedOnly && { hasUnallocated: true }),
     } as never,
   });
+  // The list endpoint has no text search yet: filter the loaded rows by reference.
+  const needle = query.trim().toLowerCase();
+  const rows = needle
+    ? list.rows.filter((payment) => (payment.reference ?? "").toLowerCase().includes(needle))
+    : list.rows;
+  const shown = { ...list, rows };
   const text =
     kind === "ap"
-      ? { create: tv("recordPayment"), title: tv("emptyPayments"), body: tv("emptyPaymentsBody") }
-      : { create: tu("recordPayment"), title: tu("emptyPayments"), body: tu("emptyPaymentsBody") };
+      ? {
+          create: tv("recordPayment"),
+          title: tv("emptyPayments"),
+          body: tv("emptyPaymentsBody"),
+          search: tv("searchPayments"),
+        }
+      : {
+          create: tu("recordPayment"),
+          title: tu("emptyPayments"),
+          body: tu("emptyPaymentsBody"),
+          search: tu("searchPayments"),
+        };
   const create = archived ? undefined : (
     <Link
       href={`${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`}
@@ -374,10 +417,18 @@ export function PaymentsTab({
 
   return (
     <DataTable
-      list={list}
+      list={shown}
       columns={columns}
       rowKey={(payment) => payment.id}
-      filtered={unallocatedOnly}
+      filtered={unallocatedOnly || needle !== ""}
+      search={
+        <SearchField
+          label={text.search}
+          placeholder={text.search}
+          value={query}
+          onChange={setQuery}
+        />
+      }
       actions={create}
       filters={
         kind === "ap" && (

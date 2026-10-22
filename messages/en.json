@@ -1071,6 +1071,9 @@
       "contact": "Contact",
       "created": "Added",
       "searchOrders": "Search order number",
+      "searchReceipts": "Search receipt number",
+      "searchBills": "Search bill number",
+      "searchPayments": "Search reference",
       "selected": "{count} selected",
       "clearSelection": "Clear",
       "batchDone": "{count} orders updated.",
@@ -1234,7 +1237,11 @@
       "emptyInvoicesBody": "Create an invoice when you bill this customer.",
       "emptyPayments": "No payments from this customer",
       "emptyPaymentsBody": "Payments received from this customer and the invoices they settled show up here.",
-      "deliveriesNote": "Deliveries are matched to this customer through their sales orders."
+      "deliveriesNote": "Deliveries are matched to this customer through their sales orders.",
+      "searchOrders": "Search order number",
+      "searchDeliveries": "Search delivery number",
+      "searchInvoices": "Search invoice number",
+      "searchPayments": "Search reference"
     }
   },
   "items": {
