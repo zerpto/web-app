@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { ActiveBadge } from "@/components/finance/status-badges";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
@@ -38,7 +37,6 @@ export function WarehouseDetail({
   if (query.isError) {
     return (
       <div className="space-y-6">
-        {!embedded && <BackLink href="/inventory/warehouses">{t("title")}</BackLink>}
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Card>
@@ -57,8 +55,6 @@ export function WarehouseDetail({
 
   return (
     <div className={embedded ? "space-y-4" : "space-y-6"}>
-      {!embedded && <BackLink href="/inventory/warehouses">{t("title")}</BackLink>}
-
       <div
         className={
           embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"

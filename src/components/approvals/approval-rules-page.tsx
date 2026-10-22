@@ -14,7 +14,6 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
@@ -77,7 +76,6 @@ export function ApprovalRulesPage() {
 
   return (
     <div className="space-y-6">
-      <BackLink href="/approvals">{t("back")}</BackLink>
       <PageHeader title={t("title")} description={t("description")} />
 
       {rules.isError ? (

@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { PageHeader, QueryError } from "@/components/ui/page";
@@ -47,7 +46,6 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
   if (isError) {
     return (
       <div className="space-y-6">
-        <BackLink href={LIST}>{t("title")}</BackLink>
         <DetailSection>
           <QueryError error={error} onRetry={() => refetch()} />
         </DetailSection>
@@ -59,7 +57,6 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
   if (roleId && !existing) {
     return (
       <div className="space-y-6">
-        <BackLink href={LIST}>{t("title")}</BackLink>
         <DetailSection>
           <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
             {t("notFound")}
@@ -136,7 +133,6 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href={LIST}>{t("title")}</BackLink>
       <PageHeader
         title={readOnly ? role.name : role ? t("editTitle", { name: role.name }) : t("createTitle")}
         description={readOnly ? t("systemNote") : undefined}

@@ -10,7 +10,6 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { ItemField } from "@/components/finance/item-field";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -82,7 +81,6 @@ export function TransferForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href="/inventory/transfers">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 

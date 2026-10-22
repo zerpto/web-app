@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { LineItemsEditor, type LinesFormValues } from "@/components/finance/line-items-editor";
 import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -93,7 +92,6 @@ export function OrderForm({
     if (existing.isError) {
       return (
         <div className="space-y-6">
-          <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
           <Section>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
           </Section>
@@ -103,7 +101,6 @@ export function OrderForm({
     if (existing.data.status !== "draft") {
       return (
         <div className="space-y-6">
-          <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
           <Alert tone="info">{t("onlyDrafts")}</Alert>
           <Link href={`${config.href}/${orderId}`} className={buttonStyles("secondary")}>
             {t("openOrder")} {existing.data.number}
@@ -253,7 +250,7 @@ function OrderFormBody({
 
           <Section.Wrapper>
             <Section>
-              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Section.Content>
                 {!lockParty && (
                   <div className="sm:col-span-2">
                     <Controller
@@ -271,6 +268,11 @@ function OrderFormBody({
                     />
                   </div>
                 )}
+              </Section.Content>
+            </Section>
+
+            <Section>
+              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <TextField
                   label={t(`date.${kind}`)}
                   type="date"
@@ -300,7 +302,11 @@ function OrderFormBody({
               </Section.Content>
             </Section>
 
-            <LineItemsEditor kind={config.party} />
+            <Section>
+              <Section.Content>
+                <LineItemsEditor kind={config.party} />
+              </Section.Content>
+            </Section>
 
             <Section>
               <Section.Content>

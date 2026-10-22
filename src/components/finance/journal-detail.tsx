@@ -9,7 +9,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QueryError } from "@/components/ui/page";
@@ -70,7 +69,6 @@ export function JournalDetail({ id }: { id: string }) {
   if (entry.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href="/accounting/journal">{t("title")}</BackLink>
         <DetailSection>
           <QueryError error={entry.error} onRetry={() => entry.refetch()} />
         </DetailSection>
@@ -90,8 +88,6 @@ export function JournalDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href="/accounting/journal">{t("title")}</BackLink>
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">

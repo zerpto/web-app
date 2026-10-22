@@ -21,7 +21,6 @@ import { toast } from "sonner";
 import { ApprovalBanner } from "@/components/approvals/approval-banner";
 import { useParty } from "@/components/finance/lookups";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -66,15 +65,10 @@ type LineProgress = {
 export function OrderDetail({
   kind,
   id,
-  backHref,
-  backLabel,
   editHref,
 }: {
   kind: OrderKind;
   id: string;
-  /** Where the back link goes, and what it says, when the page is opened from somewhere other than the order list. */
-  backHref?: string;
-  backLabel?: string;
   /** Where the Edit button goes (default: the order's own edit page). */
   editHref?: string;
 }) {
@@ -105,7 +99,6 @@ export function OrderDetail({
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href={backHref ?? config.href}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
         <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Section>

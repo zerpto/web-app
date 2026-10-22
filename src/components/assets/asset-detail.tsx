@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useBill } from "@/components/finance/lookups";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DetailSection, DetailSplit, DetailStats, detailStyles } from "@/components/ui/detail";
@@ -19,7 +18,6 @@ import { ratePercent, useFormatDay, useFormatMoney, dayKey } from "@/lib/format"
 import { DisposeAssetDialog, EditAssetDialog } from "./asset-dialogs";
 import { AssetStatusBadge, DepreciationBar } from "./status-badges";
 
-const LIST = "/accounting/assets";
 const PROJECTED_PREVIEW = 12;
 
 /** One asset: figures, details, disposal result and its depreciation schedule. */
@@ -44,7 +42,6 @@ export function AssetDetail({ id }: { id: string }) {
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href={LIST}>{t("back")}</BackLink>
         <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </DetailSection>
@@ -59,8 +56,6 @@ export function AssetDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href={LIST}>{t("back")}</BackLink>
-
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">

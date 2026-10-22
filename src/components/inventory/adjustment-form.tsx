@@ -10,7 +10,6 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { ItemField } from "@/components/finance/item-field";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader } from "@/components/ui/page";
@@ -95,7 +94,6 @@ export function AdjustmentForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href="/inventory/adjustments">{t("title")}</BackLink>
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 

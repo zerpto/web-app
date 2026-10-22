@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useParty } from "@/components/finance/lookups";
 import { VendorInfo } from "@/components/finance/vendor-info";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { DOCS } from "@/lib/finance";
@@ -17,7 +16,6 @@ import { OrderForm } from "./order-form";
  * is locked, and everything known about them sits above the form.
  */
 export function VendorOrderPage({ vendorId }: { vendorId: string }) {
-  const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
   const query = useParty("ap", vendorId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
@@ -27,7 +25,6 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   if (query.isError) {
     return (
       <PageContainer>
-        <BackLink href={DOCS.ap.partiesHref}>{t("title.vendor")}</BackLink>
         <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Section>
@@ -38,9 +35,6 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   const vendor = query.data;
   const header = (
     <>
-      <BackLink href={`${vendorHref}?tab=orders`}>
-        {tv("backToVendor", { name: vendor.name })}
-      </BackLink>
       <PageHeader
         title={tv("newOrderFor", { name: vendor.name })}
         description={tv("newOrderBody")}
@@ -72,18 +66,14 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
 
 /**
  * /purchases/vendors/[id]/orders/[orderId]: the regular purchase order page, reached from a
- * vendor. Same content; the back link returns to the vendor's orders.
+ * vendor.
  */
 export function VendorOrderDetail({ vendorId, orderId }: { vendorId: string; orderId: string }) {
-  const tv = useTranslations("parties.vendorPage");
-  const query = useParty("ap", vendorId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
   return (
     <OrderDetail
       kind="purchase_order"
       id={orderId}
-      backHref={`${vendorHref}?tab=orders`}
-      backLabel={query.data ? tv("backToVendor", { name: query.data.name }) : undefined}
       editHref={`${vendorHref}/orders/${encodeURIComponent(orderId)}/edit`}
     />
   );
@@ -94,7 +84,6 @@ export function VendorOrderDetail({ vendorId, orderId }: { vendorId: string; ord
  * locked and shown above the form; save and Cancel return to the order under the vendor.
  */
 export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; orderId: string }) {
-  const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
   const to = useTranslations("orders");
   const query = useParty("ap", vendorId);
@@ -107,7 +96,6 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
   if (query.isError) {
     return (
       <PageContainer>
-        <BackLink href={DOCS.ap.partiesHref}>{t("title.vendor")}</BackLink>
         <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Section>
@@ -119,9 +107,6 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
   const number = order.data?.number;
   const header = (
     <>
-      <BackLink href={orderHref(orderId)}>
-        {number ?? tv("backToVendor", { name: vendor.name })}
-      </BackLink>
       <PageHeader
         title={number ? to("editTitle.purchase_order", { number }) : vendor.name}
         description={tv("newOrderFor", { name: vendor.name })}

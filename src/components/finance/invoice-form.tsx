@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -70,7 +69,6 @@ export function InvoiceForm({
     if (existing.isError) {
       return (
         <div className="space-y-6">
-          <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
           <DetailSection>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
           </DetailSection>
@@ -80,7 +78,6 @@ export function InvoiceForm({
     if (existing.data.status !== "draft") {
       return (
         <div className="space-y-6">
-          <BackLink href={doc.invoicesHref}>{t(`backTo.${kind}`)}</BackLink>
           <Alert tone="info">{t("onlyDrafts")}</Alert>
           <Link href={`${doc.invoicesHref}/${invoiceId}`} className={buttonStyles("secondary")}>
             {t("openDocument")} {existing.data.number}
@@ -191,9 +188,6 @@ function InvoiceFormBody({
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
       <InvoiceFileSplit documentId={attachedFile}>
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <BackLink href={invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref}>
-            {invoiceId && number ? number : t(`backTo.${kind}`)}
-          </BackLink>
           <PageHeader
             title={invoiceId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
             description={t(`newDescription.${kind}`)}

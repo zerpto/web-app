@@ -13,7 +13,6 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
@@ -37,18 +36,13 @@ export const linkClass =
 /** Loading, error and not-found frames shared by the vendor and customer pages. */
 export function PartyPageState({
   query,
-  backHref,
-  backLabel,
 }: {
   query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown };
-  backHref: string;
-  backLabel: string;
 }) {
   if (query.isPending)
     return <div aria-busy="true" className="h-80 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   return (
     <div>
-      <BackLink href={backHref}>{backLabel}</BackLink>
       <DetailSection>
         <QueryError error={query.error as never} onRetry={() => query.refetch()} />
       </DetailSection>

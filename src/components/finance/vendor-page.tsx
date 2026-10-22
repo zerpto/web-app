@@ -26,7 +26,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
-import { BackLink } from "@/components/ui/back-link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
@@ -69,17 +68,13 @@ const doc = DOCS.ap;
  * opens on it; only the open tab loads its list.
  */
 export function VendorPage({ vendorId }: { vendorId: string }) {
-  const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
   const tc = useTranslations("common");
   const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const [archiving, setArchiving] = useState(false);
 
-  if (!query.data)
-    return (
-      <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.vendor")} />
-    );
+  if (!query.data) return <PartyPageState query={query} />;
 
   const vendor = query.data;
   const archived = vendor.status === "archived";

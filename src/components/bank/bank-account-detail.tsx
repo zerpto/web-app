@@ -9,7 +9,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -62,7 +61,6 @@ export function BankAccountDetail({ id }: { id: string }) {
   if (account.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href="/accounting/bank">{t("title")}</BackLink>
         <DetailSection>
           <QueryError error={account.error} onRetry={() => account.refetch()} />
         </DetailSection>
@@ -158,8 +156,6 @@ export function BankAccountDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href="/accounting/bank">{t("title")}</BackLink>
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">

@@ -8,7 +8,6 @@ import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader, QueryError } from "@/components/ui/page";
@@ -34,7 +33,6 @@ const LIST = "/catalog/asset-categories";
 
 /** Create (no id) or edit an asset category on its own page. */
 export function CategoryForm({ categoryId }: { categoryId?: string }) {
-  const t = useTranslations("assetCategories");
   const existing = useApiQuery(
     "/v1/assets/categories/{id}",
     { id: categoryId ?? "" },
@@ -53,7 +51,6 @@ export function CategoryForm({ categoryId }: { categoryId?: string }) {
   if (categoryId && existing.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href={LIST}>{t("title")}</BackLink>
         <DetailSection>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
         </DetailSection>
@@ -127,7 +124,6 @@ function CategoryFormBody({
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href={LIST}>{t("title")}</BackLink>
       <PageHeader title={t(categoryId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
       {categoryId && <Alert tone="info">{t("editNote")}</Alert>}

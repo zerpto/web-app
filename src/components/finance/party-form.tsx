@@ -8,7 +8,6 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,9 +37,6 @@ import { Section } from "../ui/detail";
 
 /** Create (no id) or edit a customer / vendor on its own page. */
 export function PartyForm({ kind, partyId }: { kind: DocKind; partyId?: string }) {
-  const doc = DOCS[kind];
-  const noun = kind === "ar" ? "customer" : "vendor";
-  const t = useTranslations("parties");
   const existing = useParty(kind, partyId);
 
   if (partyId && existing.isPending) {
@@ -54,7 +50,6 @@ export function PartyForm({ kind, partyId }: { kind: DocKind; partyId?: string }
   if (partyId && existing.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href={doc.partiesHref}>{t(`title.${noun}`)}</BackLink>
         <Card>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
         </Card>

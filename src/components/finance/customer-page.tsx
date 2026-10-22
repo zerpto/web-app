@@ -19,7 +19,6 @@ import { useState } from "react";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { detailStyles } from "@/components/ui/detail";
@@ -52,17 +51,13 @@ const doc = DOCS.ar;
  * (`?tab=invoices`) so a link opens on it; only the open tab loads its list.
  */
 export function CustomerPage({ customerId }: { customerId: string }) {
-  const t = useTranslations("parties");
   const tu = useTranslations("parties.customerPage");
   const tc = useTranslations("common");
   const navIcon = useNavIcon();
   const query = useParty("ar", customerId);
   const [archiving, setArchiving] = useState(false);
 
-  if (!query.data)
-    return (
-      <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.customer")} />
-    );
+  if (!query.data) return <PartyPageState query={query} />;
 
   const customer = query.data;
   const archived = customer.status === "archived";
@@ -70,8 +65,6 @@ export function CustomerPage({ customerId }: { customerId: string }) {
 
   return (
     <div className={detailStyles.stack}>
-      <BackLink href={doc.partiesHref}>{t("title.customer")}</BackLink>
-
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">

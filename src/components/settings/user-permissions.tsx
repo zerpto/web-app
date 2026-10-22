@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
@@ -30,7 +29,6 @@ type Grant = { permission: string; expiresAt: string };
  * (optionally expiring). GET/PUT /v1/users/{id}/permissions.
  */
 export function UserPermissions({ userId }: { userId: string }) {
-  const t = useTranslations("userPermissions");
   const request = { id: userId };
   const user = useApiQuery("/v1/users/{id}", request, (r) => sdk.users.getUser(r));
   const access = useApiQuery("/v1/users/{id}/permissions", request, (r) =>
@@ -41,7 +39,6 @@ export function UserPermissions({ userId }: { userId: string }) {
   if (failed) {
     return (
       <div className="space-y-6">
-        <BackLink href={LIST}>{t("back")}</BackLink>
         <Card>
           <QueryError error={failed.error} onRetry={() => failed.refetch()} />
         </Card>
@@ -129,7 +126,6 @@ function Body({
 
   return (
     <div className="space-y-4">
-      <BackLink href={LIST}>{t("back")}</BackLink>
       <PageHeader
         title={t("title", { name: user.name })}
         description={t("description", { email: user.email })}

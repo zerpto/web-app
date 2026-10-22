@@ -13,7 +13,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -92,7 +91,6 @@ export function ReconciliationWorkbench({
   if (account.isError || recs.isError || report.isError || !data) {
     return (
       <div className="space-y-6">
-        <BackLink href={`/accounting/bank/${encodeURIComponent(accountId)}`}>{t("back")}</BackLink>
         <Card>
           <QueryError
             error={account.error ?? recs.error ?? report.error}
@@ -140,10 +138,6 @@ export function ReconciliationWorkbench({
 
   return (
     <div className="space-y-6">
-      <BackLink href={`/accounting/bank/${encodeURIComponent(accountId)}`}>
-        {account.data.name}
-      </BackLink>
-
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">

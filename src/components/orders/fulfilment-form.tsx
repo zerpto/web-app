@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { ItemName, useItem } from "@/components/inventory/lookups";
 import { PartyName } from "@/components/finance/lookups";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader, QueryError } from "@/components/ui/page";
@@ -79,7 +78,6 @@ export function FulfilmentForm({
 
   return (
     <div className="space-y-6">
-      <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
 
       {presetOrder ? (

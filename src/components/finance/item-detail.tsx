@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useItem, WarehouseName } from "@/components/inventory/lookups";
 import { Badge } from "@/components/ui/badge";
-import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
@@ -39,7 +38,6 @@ export function ItemDetail({ itemId, embedded = false }: { itemId: string; embed
   if (query.isError) {
     return (
       <div className="space-y-6">
-        {!embedded && <BackLink href="/catalog/items">{t("title")}</BackLink>}
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </Card>
@@ -56,8 +54,6 @@ export function ItemDetail({ itemId, embedded = false }: { itemId: string; embed
 
   return (
     <div className={embedded ? "space-y-4" : "space-y-6"}>
-      {!embedded && <BackLink href="/catalog/items">{t("title")}</BackLink>}
-
       <div
         className={
           embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"

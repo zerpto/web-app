@@ -9,7 +9,6 @@ import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useItem } from "@/components/inventory/lookups";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
@@ -36,7 +35,6 @@ import {
 
 /** Create (no id) or edit an item on its own page. */
 export function ItemForm({ itemId }: { itemId?: string }) {
-  const t = useTranslations("items");
   const existing = useItem(itemId);
 
   if (itemId && existing.isPending) {
@@ -50,7 +48,6 @@ export function ItemForm({ itemId }: { itemId?: string }) {
   if (itemId && existing.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href="/catalog/items">{t("title")}</BackLink>
         <Card>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
         </Card>
@@ -148,9 +145,6 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>
-        {back.fromDetail ? initial.name : t("title")}
-      </BackLink>
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 

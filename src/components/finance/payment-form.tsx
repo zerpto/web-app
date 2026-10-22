@@ -10,7 +10,6 @@ import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@headlessui/react";
@@ -57,8 +56,6 @@ export function PaymentForm({
   presetInvoice?: string;
   presetParty?: string;
 }) {
-  const t = useTranslations("payments");
-  const doc = DOCS[kind];
   const preset = useInvoice(kind, presetInvoice);
   const baseCurrency = useBaseCurrency();
 
@@ -73,7 +70,6 @@ export function PaymentForm({
   if (presetInvoice && preset.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
         <DetailSection>
           <QueryError error={preset.error} onRetry={() => preset.refetch()} />
         </DetailSection>
@@ -284,7 +280,6 @@ function PaymentFormBody({
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href={doc.paymentsHref}>{t(`backTo.${kind}`)}</BackLink>
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
       {formError && <Alert>{formError}</Alert>}
 

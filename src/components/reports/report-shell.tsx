@@ -3,7 +3,6 @@
 import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
@@ -28,7 +27,6 @@ export function ReportShell({
   const t = useTranslations("reports");
   return (
     <div className="space-y-6">
-      <BackLink href="/reports">{t("back")}</BackLink>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">

@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { useBill } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader } from "@/components/ui/page";
@@ -54,7 +53,6 @@ export function AssetForm({
 
   return (
     <div className="space-y-6">
-      <BackLink href={LIST}>{t("back")}</BackLink>
       <PageHeader title={t("title")} description={t("description")} />
       <SegmentedControl
         label={t("source")}

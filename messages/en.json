@@ -113,9 +113,9 @@
     "deliveries": "Deliveries",
     "newDelivery": "New delivery",
     "purchaseOrders": "Purchase orders",
-    "newPurchaseOrder": "New purchase order",
+    "newPurchaseOrder": "New PO",
     "purchaseOrder": "Purchase order",
-    "editPurchaseOrder": "Edit purchase order",
+    "editPurchaseOrder": "Edit PO",
     "receipts": "Goods receipts",
     "newReceipt": "New goods receipt",
     "stock": "Stock on hand",
@@ -316,7 +316,7 @@
       "already_decided": "This request has already been decided.",
       "not_an_approver": "Your role is not allowed to decide this request.",
       "self_approval": "You can't approve your own request.",
-      "three_way_mismatch": "The bill doesn't match the purchase order and receipts.",
+      "three_way_mismatch": "The bill doesn't match the PO and receipts.",
       "receipt_not_posted": "Only posted receipts can be billed.",
       "receipt_already_billed": "One of these receipts is already on a bill.",
       "document_already_used": "That invoice file already backs another bill.",
@@ -333,8 +333,8 @@
       "nothing_to_bill": "Nothing has been received that still needs billing.",
       "nothing_to_invoice": "Nothing has been delivered that still needs invoicing.",
       "insufficient_stock": "Not enough stock for this.",
-      "order_not_receivable": "This purchase order is not approved yet, or is already fully received.",
-      "unknown_po_line": "One of the lines is not on this purchase order.",
+      "order_not_receivable": "This PO is not approved yet, or is already fully received.",
+      "unknown_po_line": "One of the lines is not on this PO.",
       "over_receipt": "You can't receive more than was ordered.",
       "over_delivery": "You can't deliver more than was ordered.",
       "has_receipts": "Goods have already been received. Close the order instead.",
@@ -1049,12 +1049,12 @@
       "items": "Items",
       "receiveGoods": "Receive goods",
       "receiveTitle": "Receive goods",
-      "receiveBody": "Pick the purchase order the goods arrived for. You will enter the quantities next.",
+      "receiveBody": "Pick the PO the goods arrived for. You will enter the quantities next.",
       "pickOrder": "Purchase order",
       "noOpenOrders": "This vendor has no approved purchase orders waiting for goods.",
       "continue": "Continue",
-      "newOrderFor": "New purchase order for {name}",
-      "newOrderBody": "A purchase order for this vendor only. Add what you are buying and submit it when it is ready.",
+      "newOrderFor": "New PO for {name}",
+      "newOrderBody": "A PO for this vendor only. Add what you are buying and submit it when it is ready.",
       "archivedVendor": "This vendor is archived. Restore it before placing new orders.",
       "backToVendor": "{name}",
       "newOrder": "New order",
@@ -1533,7 +1533,7 @@
     "viewReceipts": "View receipts",
     "yes": "Yes",
     "applyDownPayments": "Apply down payments",
-    "applyDownPaymentsHint": "Deduct down payments already paid on the purchase order from this bill.",
+    "applyDownPaymentsHint": "Deduct down payments already paid on the PO from this bill.",
     "invoiceFile": "Vendor's invoice file",
     "downPaymentsApplied": "Down payments applied",
     "fromReceipts": "From {count, plural, one {# receipt} other {# receipts}}",
@@ -1904,7 +1904,7 @@
     "create": {
       "quotation": "New quotation",
       "sales_order": "New sales order",
-      "purchase_order": "New purchase order"
+      "purchase_order": "New PO"
     },
     "title": {
       "quotation": "Quotations",
@@ -1952,7 +1952,7 @@
     "newTitle": {
       "quotation": "New quotation",
       "sales_order": "New sales order",
-      "purchase_order": "New purchase order"
+      "purchase_order": "New PO"
     },
     "newDescription": {
       "quotation": "Choose a customer, add the lines you are offering and set how long the offer is valid.",
@@ -2127,7 +2127,7 @@
       "delivery": "No deliveries yet"
     },
     "emptyBody": {
-      "receipt": "Receive goods from an approved purchase order.",
+      "receipt": "Receive goods from an approved PO.",
       "delivery": "Deliver goods from a confirmed sales order."
     },
     "backTo": {
@@ -2139,11 +2139,11 @@
       "delivery": "New delivery"
     },
     "newDescription": {
-      "receipt": "Choose the purchase order and enter what actually arrived. Partial receipts are fine.",
+      "receipt": "Choose the PO and enter what actually arrived. Partial receipts are fine.",
       "delivery": "Choose the sales order and enter what you are sending. Partial deliveries are fine."
     },
     "pickOrder": {
-      "receipt": "Pick a purchase order",
+      "receipt": "Pick a PO",
       "delivery": "Pick a sales order"
     },
     "noOpenOrders": {
@@ -2429,7 +2429,7 @@
       "ap_payment": "Vendor payments"
     },
     "about": {
-      "purchase_order": "Checked when a purchase order is submitted.",
+      "purchase_order": "Checked when a PO is submitted.",
       "ap_invoice": "Checked when a purchase bill is posted.",
       "ap_payment": "Checked when a vendor payment is recorded."
     },

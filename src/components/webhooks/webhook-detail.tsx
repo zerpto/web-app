@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -67,7 +66,6 @@ export function WebhookDetail({ id }: { id: string }) {
   if (query.isError) {
     return (
       <div className="space-y-3">
-        <BackLink href="/settings/webhooks">{t("title")}</BackLink>
         <DetailSection>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
         </DetailSection>
@@ -88,8 +86,6 @@ export function WebhookDetail({ id }: { id: string }) {
 
   return (
     <div className="space-y-3">
-      <BackLink href="/settings/webhooks">{t("title")}</BackLink>
-
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">

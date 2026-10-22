@@ -8,7 +8,6 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
-import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
@@ -30,7 +29,6 @@ import {
 
 /** Create (no id) or edit a warehouse on its own page. */
 export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
-  const t = useTranslations("warehouses");
   const existing = useApiQuery(
     "/v1/inventory/warehouses/{id}",
     { id: warehouseId ?? "" },
@@ -49,7 +47,6 @@ export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   if (warehouseId && existing.isError) {
     return (
       <div className="space-y-6">
-        <BackLink href="/inventory/warehouses">{t("title")}</BackLink>
         <Card>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
         </Card>
@@ -110,9 +107,6 @@ function WarehouseFormBody({
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>
-        {back.fromDetail ? initial.name : t("title")}
-      </BackLink>
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 

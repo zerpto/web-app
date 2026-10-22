@@ -84,7 +84,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
   }
 
   return (
-    <DetailSection>
+    <>
       <h2 className="pt-3 pr-(--gutter) pb-2 pl-(--row-start) text-sm font-semibold text-zinc-900 dark:text-white">
         {t("lines")}
       </h2>
@@ -287,6 +287,6 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
           <p className="pt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("estimateNote")}</p>
         </dl>
       </div>
-    </DetailSection>
+    </>
   );
 }
