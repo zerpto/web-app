@@ -91,7 +91,7 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
   }));
 
   return (
-    <DetailSection>
+    <>
       <div className="flex items-center gap-3 py-2 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{ts("title")}</h2>
         {data?.sample && <Badge tone="warning">{ts("sample")}</Badge>}
@@ -203,6 +203,6 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
             </div>
           </>
         ))}
-    </DetailSection>
+    </>
   );
 }

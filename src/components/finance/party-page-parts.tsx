@@ -19,7 +19,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { DetailMeta, DetailSection, detailStyles } from "@/components/ui/detail";
+import { DetailMeta, DetailSection, detailStyles, Section } from "@/components/ui/detail";
 import { EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -27,6 +27,7 @@ import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS, type DocKind, type InvoiceStatus, isOverdue } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { DocStatusBadge } from "./status-badges";
+import { clsx } from "clsx";
 
 /** Link style for a document number in a tab's table. */
 export const linkClass =
@@ -61,7 +62,7 @@ export function PartyPageState({
   if (query.isPending)
     return <div aria-busy="true" className="h-80 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   return (
-    <div className={detailStyles.stack}>
+    <div>
       <BackLink href={backHref}>{backLabel}</BackLink>
       <DetailSection>
         <QueryError error={query.error as never} onRetry={() => query.refetch()} />
@@ -94,26 +95,33 @@ export function PartyTabs({ tabs }: { tabs: PartyTab[] }) {
   }
 
   const tabClass =
-    "relative -mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-1 pb-2.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
+    "relative -mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-1 py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
 
   return (
-    <TabGroup selectedIndex={selected} onChange={selectTab}>
-      <TabList className="bleed flex gap-6 overflow-x-auto border-b border-zinc-200 pr-(--gutter) pl-(--row-start) dark:border-white/10">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <Tab key={id} className={tabClass}>
-            <Icon aria-hidden="true" className="size-4" />
-            {label}
-          </Tab>
-        ))}
-      </TabList>
-      <TabPanels className="mt-3">
-        {tabs.map(({ id, panel }) => (
-          <TabPanel key={id} className="focus:outline-none">
-            {panel}
-          </TabPanel>
-        ))}
-      </TabPanels>
-    </TabGroup>
+    <Section>
+      <TabGroup selectedIndex={selected} onChange={selectTab}>
+        <TabList
+          className={clsx(
+            Section.Content.className,
+            "flex gap-6 overflow-x-auto border-b border-zinc-200 py-0! dark:border-white/10",
+          )}
+        >
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <Tab key={id} className={tabClass}>
+              <Icon aria-hidden="true" className="size-4" />
+              {label}
+            </Tab>
+          ))}
+        </TabList>
+        <TabPanels>
+          {tabs.map(({ id, panel }) => (
+            <TabPanel key={id} className="focus:outline-none">
+              {panel}
+            </TabPanel>
+          ))}
+        </TabPanels>
+      </TabGroup>
+    </Section>
   );
 }
 
@@ -131,19 +139,17 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
     .join(" · ");
 
   return (
-    <DetailSection>
-      <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-5">
-        <DetailMeta label={t("email")}>{party.email || "—"}</DetailMeta>
-        <DetailMeta label={t("phone")}>{party.phone || "—"}</DetailMeta>
-        <DetailMeta label={t("taxId")}>{party.taxId || "—"}</DetailMeta>
-        <DetailMeta label={t("paymentTerms")}>
-          {t("termsDays", { days: party.paymentTermsDays ?? 0 })}
-        </DetailMeta>
-        <DetailMeta label={t("address")} className="sm:col-span-2 lg:col-span-1">
-          {addressText || "—"}
-        </DetailMeta>
-      </dl>
-    </DetailSection>
+    <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-5">
+      <DetailMeta label={t("email")}>{party.email || "—"}</DetailMeta>
+      <DetailMeta label={t("phone")}>{party.phone || "—"}</DetailMeta>
+      <DetailMeta label={t("taxId")}>{party.taxId || "—"}</DetailMeta>
+      <DetailMeta label={t("paymentTerms")}>
+        {t("termsDays", { days: party.paymentTermsDays ?? 0 })}
+      </DetailMeta>
+      <DetailMeta label={t("address")} className="sm:col-span-2 lg:col-span-1">
+        {addressText || "—"}
+      </DetailMeta>
+    </dl>
   );
 }
 

@@ -20,7 +20,7 @@ import type { GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavIcon } from "@/components/app/use-nav-icon";
@@ -32,8 +32,8 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
-import { detailStyles } from "@/components/ui/detail";
-import { EmptyState } from "@/components/ui/page";
+import { detailStyles, Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import {
@@ -85,101 +85,104 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
   const vendor = query.data;
   const archived = vendor.status === "archived";
   return (
-    <div className={detailStyles.stack}>
-      <BackLink href={doc.partiesHref}>{t("title.vendor")}</BackLink>
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-              {navIcon && (
-                <navIcon.icon
-                  aria-hidden="true"
-                  className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
-                />
-              )}
-              <span className="min-w-0">{vendor.name}</span>
-            </h1>
-            <ActiveBadge status={vendor.status} />
-          </div>
-          <p className={detailStyles.subtitle}>{vendor.code}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <ButtonGroup>
-            <Link
-              href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/edit?from=detail`}
-              className={buttonStyles("secondary")}
-            >
-              <PencilSquareIcon aria-hidden="true" className="size-5" />
-              {tc("edit")}
-            </Link>
-            {!archived && (
-              <Button variant="secondary" onClick={() => setArchiving(true)}>
-                <ArchiveBoxIcon aria-hidden="true" className="size-5" />
-                {tc("archive")}
-              </Button>
-            )}
-          </ButtonGroup>
-          {!archived && (
+    <PageContainer>
+      <PageHeader
+        title={vendor.name}
+        // icon={BeakerIcon}
+        description={vendor.code}
+        actions={
+          <div className="flex flex-wrap gap-3">
             <ButtonGroup>
               <Link
-                href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+                href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/edit?from=detail`}
                 className={buttonStyles("secondary")}
               >
-                <PlusIcon aria-hidden="true" className="size-5" />
-                {tv("newOrder")}
+                <PencilSquareIcon aria-hidden="true" className="size-5" />
+                {tc("edit")}
               </Link>
-              <Link
-                href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`}
-                className={buttonStyles("secondary")}
-              >
-                <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                {tv("newBill")}
-              </Link>
+              {!archived && (
+                <Button variant="secondary" onClick={() => setArchiving(true)}>
+                  <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+                  {tc("archive")}
+                </Button>
+              )}
             </ButtonGroup>
-          )}
-        </div>
+            {!archived && (
+              <ButtonGroup>
+                <Link
+                  href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+                  className={buttonStyles("secondary")}
+                >
+                  <PlusIcon aria-hidden="true" className="size-5" />
+                  {tv("newOrder")}
+                </Link>
+                <Link
+                  href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`}
+                  className={buttonStyles("secondary")}
+                >
+                  <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                  {tv("newBill")}
+                </Link>
+              </ButtonGroup>
+            )}
+          </div>
+        }
+      />
+
+      <Section.Wrapper>
+        <Section>
+          <PartyInfoBand party={vendor} />
+        </Section>
+
+        <Section>
+          <PartyInsights kind="ap" partyId={vendorId} />
+        </Section>
+
+        <Suspense>
+          <PartyTabs
+            tabs={[
+              {
+                id: "orders",
+                label: tv("tabs.orders"),
+                icon: ClipboardDocumentListIcon,
+                panel: (
+                  // <Section.Content>
+
+                  <OrdersTab vendorId={vendorId} archived={archived} />
+                  // </Section.Content>
+                ),
+              },
+              {
+                id: "receipts",
+                label: tv("tabs.receipts"),
+                icon: InboxArrowDownIcon,
+                panel: <ReceiptsTab vendorId={vendorId} archived={archived} />,
+              },
+              {
+                id: "bills",
+                label: tv("tabs.bills"),
+                icon: DocumentTextIcon,
+                panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} />,
+              },
+              {
+                id: "payments",
+                label: tv("tabs.payments"),
+                icon: BanknotesIcon,
+                panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} />,
+              },
+            ]}
+          />
+        </Suspense>
+      </Section.Wrapper>
+
+      <div>
+        <ArchiveDialog
+          kind="ap"
+          party={archiving ? vendor : null}
+          onClose={() => setArchiving(false)}
+        />
       </div>
-
-      <PartyInfoBand party={vendor} />
-
-      <PartyInsights kind="ap" partyId={vendorId} />
-
-      <PartyTabs
-        tabs={[
-          {
-            id: "orders",
-            label: tv("tabs.orders"),
-            icon: ClipboardDocumentListIcon,
-            panel: <OrdersTab vendorId={vendorId} archived={archived} />,
-          },
-          {
-            id: "receipts",
-            label: tv("tabs.receipts"),
-            icon: InboxArrowDownIcon,
-            panel: <ReceiptsTab vendorId={vendorId} archived={archived} />,
-          },
-          {
-            id: "bills",
-            label: tv("tabs.bills"),
-            icon: DocumentTextIcon,
-            panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} />,
-          },
-          {
-            id: "payments",
-            label: tv("tabs.payments"),
-            icon: BanknotesIcon,
-            panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} />,
-          },
-        ]}
-      />
-
-      <ArchiveDialog
-        kind="ap"
-        party={archiving ? vendor : null}
-        onClose={() => setArchiving(false)}
-      />
-    </div>
+    </PageContainer>
   );
 }
 
@@ -343,38 +346,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
     },
   ];
   return (
-    <div className="space-y-3">
-      <Toolbar
-        action={
-          archived ? undefined : (
-            <Link
-              href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
-              className={buttonStyles("primary")}
-            >
-              <PlusIcon aria-hidden="true" className="size-5" />
-              {tv("newOrder")}
-            </Link>
-          )
-        }
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchField
-            label={tv("searchOrders")}
-            placeholder={tv("searchOrders")}
-            value={query}
-            onChange={setQuery}
-          />
-          <SegmentedControl
-            label={t("statusLabel")}
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: "all", label: tc("all") },
-              ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
-            ]}
-          />
-        </div>
-      </Toolbar>
+    <>
       {chosen.length > 0 && (
         <div className="bg-brand-50 dark:bg-brand-500/10 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm">
           <span className="font-medium text-zinc-900 dark:text-white">
@@ -427,6 +399,36 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         rowKey={(order) => order.id}
         selection={{ selected, onChange: setSelected }}
         filtered={status !== "all" || needle !== ""}
+        search={
+          <SearchField
+            label={tv("searchOrders")}
+            placeholder={tv("searchOrders")}
+            value={query}
+            onChange={setQuery}
+          />
+        }
+        actions={
+          archived ? undefined : (
+            <Link
+              href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+              className={buttonStyles("primary")}
+            >
+              <PlusIcon aria-hidden="true" className="size-5" />
+              {tv("newOrder")}
+            </Link>
+          )
+        }
+        filters={
+          <SegmentedControl
+            label={t("statusLabel")}
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: tc("all") },
+              ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
+            ]}
+          />
+        }
         empty={
           <EmptyState
             icon={ClipboardDocumentListIcon}
@@ -446,7 +448,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
           />
         }
       />
-    </div>
+    </>
   );
 }
 
