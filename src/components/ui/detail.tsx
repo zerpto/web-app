@@ -6,7 +6,7 @@ import clsx from "clsx";
  */
 export const detailStyles = {
   /** Gap between the blocks of a detail page. */
-  // stack: "space-y-3",
+  stack: "",
   /** Page title: smaller than a list page's, since the facts below it matter more. */
   title: "text-xl font-semibold tracking-tight text-zinc-900 dark:text-white",
   subtitle: "mt-0.5 text-sm text-zinc-600 dark:text-zinc-400",
