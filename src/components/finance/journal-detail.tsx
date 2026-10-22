@@ -55,10 +55,17 @@ export function JournalDetail({ id }: { id: string }) {
   const { byId: accounts } = useAccounts();
   const [reversing, setReversing] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
-  const entry = useApiQuery("/v1/gl/journal-entries/{id}", { id }, (request) => sdk.journal.getJournalEntry(request));
+  const entry = useApiQuery("/v1/gl/journal-entries/{id}", { id }, (request) =>
+    sdk.journal.getJournalEntry(request),
+  );
 
   if (entry.isPending) {
-    return <div className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" aria-busy="true" />;
+    return (
+      <div
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        aria-busy="true"
+      />
+    );
   }
   if (entry.isError) {
     return (
@@ -114,7 +121,7 @@ export function JournalDetail({ id }: { id: string }) {
       {data.status === "reversed" && <Alert tone="info">{t("reversalNote")}</Alert>}
 
       <DetailSection>
-        <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-4">
+        <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-4">
           <DetailMeta label={tc("date")}>{formatDay(data.date)}</DetailMeta>
           <DetailMeta label={t("source")}>{t(`sources.${data.source}`)}</DetailMeta>
           <DetailMeta label={t("currency")}>{data.currency}</DetailMeta>
@@ -124,9 +131,24 @@ export function JournalDetail({ id }: { id: string }) {
           <table className="min-w-full text-sm">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) font-medium">{t("line")}</th>
-                <th scope="col" className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("debit")}</th>
-                <th scope="col" className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("credit")}</th>
+                <th
+                  scope="col"
+                  className="px-3 py-2 font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("line")}
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-2 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("debit")}
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-2 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("credit")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -137,19 +159,25 @@ export function JournalDetail({ id }: { id: string }) {
                     <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
                       <Link
                         href={`/accounting/journal?account=${line.accountId}`}
-                        className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                        className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
                       >
                         {account ? accountLabel(account) : line.accountId}
                       </Link>
                       {line.description && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.description}</p>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {line.description}
+                        </p>
                       )}
                     </td>
-                    <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right tabular-nums text-zinc-900 dark:text-white">
-                      {!new Decimal(line.debit).isZero() ? formatMoney(line.debit, data.currency) : ""}
+                    <td className="px-3 py-2 text-right text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
+                      {!new Decimal(line.debit).isZero()
+                        ? formatMoney(line.debit, data.currency)
+                        : ""}
                     </td>
-                    <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right tabular-nums text-zinc-900 dark:text-white">
-                      {!new Decimal(line.credit).isZero() ? formatMoney(line.credit, data.currency) : ""}
+                    <td className="px-3 py-2 text-right text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
+                      {!new Decimal(line.credit).isZero()
+                        ? formatMoney(line.credit, data.currency)
+                        : ""}
                     </td>
                   </tr>
                 );
@@ -157,9 +185,15 @@ export function JournalDetail({ id }: { id: string }) {
             </tbody>
             <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
               <tr>
-                <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">{tc("total")}</td>
-                <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right tabular-nums">{formatMoney(total, data.currency)}</td>
-                <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter) text-right tabular-nums">{formatMoney(total, data.currency)}</td>
+                <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
+                  {tc("total")}
+                </td>
+                <td className="px-3 py-2 text-right tabular-nums first:pl-(--row-start) last:pr-(--gutter)">
+                  {formatMoney(total, data.currency)}
+                </td>
+                <td className="px-3 py-2 text-right tabular-nums first:pl-(--row-start) last:pr-(--gutter)">
+                  {formatMoney(total, data.currency)}
+                </td>
               </tr>
             </tfoot>
           </table>
@@ -188,4 +222,3 @@ export function JournalDetail({ id }: { id: string }) {
     </div>
   );
 }
-

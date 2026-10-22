@@ -23,7 +23,7 @@ export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string
     <Menu>
       <MenuButton
         aria-label={label ?? t("actions")}
-        className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
       >
         <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
       </MenuButton>
@@ -44,7 +44,10 @@ export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string
                   : "text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5",
               )}
             >
-              <Icon aria-hidden="true" className={clsx("size-4", tone !== "danger" && "text-zinc-400")} />
+              <Icon
+                aria-hidden="true"
+                className={clsx("size-4", tone !== "danger" && "text-zinc-400")}
+              />
               {text}
             </button>
           </MenuItem>

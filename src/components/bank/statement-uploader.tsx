@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowUpTrayIcon, CheckCircleIcon, DocumentTextIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowUpTrayIcon,
+  CheckCircleIcon,
+  DocumentTextIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
@@ -72,7 +77,9 @@ export function StatementUploader({
   return (
     <Card className="p-6">
       <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("title")}</h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("body", { account: account.name })}</p>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        {t("body", { account: account.name })}
+      </p>
 
       <div className="mt-4 space-y-4">
         {error && <Alert>{error}</Alert>}
@@ -89,7 +96,7 @@ export function StatementUploader({
             choose(event.dataTransfer.files[0] ?? null);
           }}
           className={clsx(
-            "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600",
+            "focus-within:outline-brand-600 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2",
             dragging
               ? "border-brand-500 bg-brand-50/60 dark:border-brand-400 dark:bg-brand-500/10"
               : "border-zinc-300 hover:border-zinc-400 hover:bg-zinc-50 dark:border-white/15 dark:hover:bg-white/5",
@@ -104,9 +111,14 @@ export function StatementUploader({
           />
           {file ? (
             <>
-              <DocumentTextIcon aria-hidden="true" className="size-8 text-brand-600 dark:text-brand-400" />
+              <DocumentTextIcon
+                aria-hidden="true"
+                className="text-brand-600 dark:text-brand-400 size-8"
+              />
               <span className="text-sm font-medium text-zinc-900 dark:text-white">{file.name}</span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{format.number(Math.max(1, Math.round(file.size / 1024)))} KB</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                {format.number(Math.max(1, Math.round(file.size / 1024)))} KB
+              </span>
             </>
           ) : (
             <>
@@ -165,36 +177,57 @@ export function ImportedStatement({
   const left = statement.lineCount - statement.matchedCount;
 
   return (
-    <div role="status" className="rounded-2xl bg-accent-50/60 p-6 ring-1 ring-accent-200 ring-inset dark:bg-accent-500/10 dark:ring-accent-500/20">
+    <div
+      role="status"
+      className="bg-accent-50/60 ring-accent-200 dark:bg-accent-500/10 dark:ring-accent-500/20 rounded-2xl p-6 ring-1 ring-inset"
+    >
       <div className="flex items-start gap-4">
-        <CheckCircleIcon aria-hidden="true" className="size-7 shrink-0 text-accent-600 dark:text-accent-400" />
+        <CheckCircleIcon
+          aria-hidden="true"
+          className="text-accent-600 dark:text-accent-400 size-7 shrink-0"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="font-semibold text-zinc-900 dark:text-white">{t("doneTitle")}</h3>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
-            {statement.filename} · {formatDay(statement.periodStart)} – {formatDay(statement.periodEnd)}
+            {statement.filename} · {formatDay(statement.periodStart)} –{" "}
+            {formatDay(statement.periodEnd)}
           </p>
           <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("lines")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.lineCount}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">
+                {statement.lineCount}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("autoMatched")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{statement.matchedCount}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">
+                {statement.matchedCount}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("opening")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.openingBalance, currency)}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(statement.openingBalance, currency)}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("closing")}</dt>
-              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(statement.closingBalance, currency)}</dd>
+              <dd className="mt-0.5 font-semibold text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(statement.closingBalance, currency)}
+              </dd>
             </div>
           </dl>
-          <p className="mt-4 text-sm text-zinc-700 dark:text-zinc-300">{t("next", { count: left })}</p>
+          <p className="mt-4 text-sm text-zinc-700 dark:text-zinc-300">
+            {t("next", { count: left })}
+          </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={onStart} loading={starting}>{t("start")}</Button>
-            <Button variant="ghost" onClick={onDismiss} disabled={starting}>{t("later")}</Button>
+            <Button onClick={onStart} loading={starting}>
+              {t("start")}
+            </Button>
+            <Button variant="ghost" onClick={onDismiss} disabled={starting}>
+              {t("later")}
+            </Button>
           </div>
         </div>
       </div>

@@ -12,7 +12,10 @@ export const ASSET_STATUSES: AssetStatus[] = ["active", "fully_depreciated", "di
 /** Every asset category (a short list, loaded in full). */
 export function useAssetCategories() {
   const list = useAllRows("/v1/assets/categories");
-  const byId = useMemo(() => new Map(list.rows.map((category) => [category.id, category])), [list.rows]);
+  const byId = useMemo(
+    () => new Map(list.rows.map((category) => [category.id, category])),
+    [list.rows],
+  );
   const options = useMemo(
     () =>
       list.rows
@@ -24,14 +27,24 @@ export function useAssetCategories() {
 }
 
 export function useAsset(id: string | undefined) {
-  return useApiQuery("/v1/assets/{id}", { id: id ?? "" }, (request) => sdk.assets.getAsset(request), { enabled: Boolean(id) });
+  return useApiQuery(
+    "/v1/assets/{id}",
+    { id: id ?? "" },
+    (request) => sdk.assets.getAsset(request),
+    { enabled: Boolean(id) },
+  );
 }
 
 /** Share of the depreciable amount (cost minus salvage) already written off, 0 to 100. */
-export function depreciationPercent(asset: Pick<Asset, "acquisitionCost" | "salvageValue" | "accumulatedDepreciation">) {
+export function depreciationPercent(
+  asset: Pick<Asset, "acquisitionCost" | "salvageValue" | "accumulatedDepreciation">,
+) {
   const depreciable = new Decimal(asset.acquisitionCost).minus(asset.salvageValue ?? 0);
   if (depreciable.lte(0)) return 100;
-  return Decimal.min(100, new Decimal(asset.accumulatedDepreciation).div(depreciable).times(100)).toNumber();
+  return Decimal.min(
+    100,
+    new Decimal(asset.accumulatedDepreciation).div(depreciable).times(100),
+  ).toNumber();
 }
 
 /** Rough monthly charge for the form preview; the API computes the real schedule. */

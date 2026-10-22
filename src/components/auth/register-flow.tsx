@@ -23,7 +23,9 @@ export function RegisterFlow() {
           title={t("register.checkTitle")}
           description={t.rich("register.checkDescription", {
             email: sentTo,
-            strong: (chunks) => <strong className="font-medium text-zinc-900 dark:text-white">{chunks}</strong>,
+            strong: (chunks) => (
+              <strong className="font-medium text-zinc-900 dark:text-white">{chunks}</strong>
+            ),
           })}
         />
         <Link href="/login" className={buttonStyles("primary", "mt-8 w-full")}>

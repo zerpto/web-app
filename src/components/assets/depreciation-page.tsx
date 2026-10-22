@@ -43,7 +43,9 @@ export function DepreciationPage() {
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const periods = useCursorList("/v1/gl/periods", { limit: 100 });
-  const entries = useAllRows("/v1/gl/journal-entries", { filters: { source: "asset_depreciation" } });
+  const entries = useAllRows("/v1/gl/journal-entries", {
+    filters: { source: "asset_depreciation" },
+  });
   const [running, setRunning] = useState<Period | null>(null);
   const [viewing, setViewing] = useState<{ period: Period; entry: Entry } | null>(null);
   const now = today();
@@ -54,7 +56,10 @@ export function DepreciationPage() {
     for (const entry of entries.rows) if (entry.status === "posted") map.set(entry.periodId, entry);
     return map;
   }, [entries.rows]);
-  const rows = useMemo(() => [...periods.rows].sort((a, b) => b.startDate.getTime() - a.startDate.getTime()), [periods.rows]);
+  const rows = useMemo(
+    () => [...periods.rows].sort((a, b) => b.startDate.getTime() - a.startDate.getTime()),
+    [periods.rows],
+  );
 
   const columns: Column<Period>[] = [
     {
@@ -64,7 +69,9 @@ export function DepreciationPage() {
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
             {period.name}
-            {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && <Badge tone="brand">{t("current")}</Badge>}
+            {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && (
+              <Badge tone="brand">{t("current")}</Badge>
+            )}
           </p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {formatDay(period.startDate)} – {formatDay(period.endDate)}
@@ -72,17 +79,32 @@ export function DepreciationPage() {
         </div>
       ),
     },
-    { id: "status", header: t("periodStatus"), hideBelow: "sm", cell: (period) => <PeriodBadge status={period.status} /> },
+    {
+      id: "status",
+      header: t("periodStatus"),
+      hideBelow: "sm",
+      cell: (period) => <PeriodBadge status={period.status} />,
+    },
     {
       id: "run",
       header: t("depreciation"),
       cell: (period) => {
         const entry = runByPeriod.get(period.id);
-        if (!entry) return <span className="text-zinc-400 dark:text-zinc-500">{period.status === "closed" ? t("closedNoRun") : t("notRun")}</span>;
+        if (!entry)
+          return (
+            <span className="text-zinc-400 dark:text-zinc-500">
+              {period.status === "closed" ? t("closedNoRun") : t("notRun")}
+            </span>
+          );
         return (
           <span className="flex items-center gap-2">
-            <CheckCircleIcon aria-hidden="true" className="size-4 text-accent-600 dark:text-accent-400" />
-            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(entryTotal(entry), entry.currency)}</span>
+            <CheckCircleIcon
+              aria-hidden="true"
+              className="text-accent-600 dark:text-accent-400 size-4"
+            />
+            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(entryTotal(entry), entry.currency)}
+            </span>
           </span>
         );
       },
@@ -104,7 +126,13 @@ export function DepreciationPage() {
         if (period.status !== "open") return null;
         const future = dayKey(period.startDate) > now;
         return (
-          <Button variant="secondary" size="sm" onClick={() => setRunning(period)} disabled={future} title={future ? t("notStarted") : undefined}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setRunning(period)}
+            disabled={future}
+            title={future ? t("notStarted") : undefined}
+          >
             <PlayIcon aria-hidden="true" className="size-4" />
             {t("run")}
           </Button>
@@ -129,15 +157,18 @@ export function DepreciationPage() {
         list={{ ...periods, rows }}
         columns={columns}
         rowKey={(period) => period.id}
-        empty={<EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />}
+        empty={
+          <EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />
+        }
       />
-      {running && (
-        <RunDialog
-          period={running}
-          onClose={() => setRunning(null)}
+      {running && <RunDialog period={running} onClose={() => setRunning(null)} />}
+      {viewing && (
+        <RunDetailsDialog
+          period={viewing.period}
+          entry={viewing.entry}
+          onClose={() => setViewing(null)}
         />
       )}
-      {viewing && <RunDetailsDialog period={viewing.period} entry={viewing.entry} onClose={() => setViewing(null)} />}
     </div>
   );
 }
@@ -173,7 +204,11 @@ function RunDialog({ period, onClose }: { period: Period; onClose: () => void })
       onClose={submitting ? () => {} : onClose}
       icon={PlayIcon}
       title={run ? t("resultTitle", { name: period.name }) : t("runTitle", { name: period.name })}
-      description={run ? undefined : t("runBody", { start: formatDay(period.startDate), end: formatDay(period.endDate) })}
+      description={
+        run
+          ? undefined
+          : t("runBody", { start: formatDay(period.startDate), end: formatDay(period.endDate) })
+      }
       size="lg"
     >
       {run ? (
@@ -200,12 +235,31 @@ function RunDialog({ period, onClose }: { period: Period; onClose: () => void })
   );
 }
 
-function RunDetailsDialog({ period, entry, onClose }: { period: Period; entry: Entry; onClose: () => void }) {
+function RunDetailsDialog({
+  period,
+  entry,
+  onClose,
+}: {
+  period: Period;
+  entry: Entry;
+  onClose: () => void;
+}) {
   const t = useTranslations("depreciation");
-  const query = useApiQuery("/v1/assets/depreciation-runs/{id}", { id: entry.sourceId ?? "" }, (request) => sdk.depreciation.getDepreciationRun(request), { enabled: Boolean(entry.sourceId), retry: false });
+  const query = useApiQuery(
+    "/v1/assets/depreciation-runs/{id}",
+    { id: entry.sourceId ?? "" },
+    (request) => sdk.depreciation.getDepreciationRun(request),
+    { enabled: Boolean(entry.sourceId), retry: false },
+  );
 
   return (
-    <Dialog open onClose={onClose} icon={CheckCircleIcon} title={t("resultTitle", { name: period.name })} size="lg">
+    <Dialog
+      open
+      onClose={onClose}
+      icon={CheckCircleIcon}
+      title={t("resultTitle", { name: period.name })}
+      size="lg"
+    >
       <div className="space-y-5">
         {query.isPending && query.fetchStatus !== "idle" ? (
           <div className="grid place-items-center py-8">
@@ -216,7 +270,10 @@ function RunDetailsDialog({ period, entry, onClose }: { period: Period; entry: E
         ) : (
           <Card className="p-4">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("noRunDetails")}</p>
-            <Link href={`/accounting/journal/${encodeURIComponent(entry.id)}`} className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+            <Link
+              href={`/accounting/journal/${encodeURIComponent(entry.id)}`}
+              className="text-brand-700 dark:text-brand-400 mt-2 inline-block text-sm font-medium hover:underline"
+            >
               {t("viewJournal")}
             </Link>
           </Card>
@@ -247,18 +304,29 @@ function RunResult({ run }: { run: Run }) {
         <Card className="max-h-64 overflow-y-auto">
           <ul className="divide-y divide-zinc-200 text-sm dark:divide-white/10">
             {run.lines.map((line) => (
-              <li key={line.assetId} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <Link href={`/accounting/assets/${encodeURIComponent(line.assetId)}`} className="min-w-0 truncate text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400">
+              <li
+                key={line.assetId}
+                className="flex items-center justify-between gap-4 px-4 py-2.5"
+              >
+                <Link
+                  href={`/accounting/assets/${encodeURIComponent(line.assetId)}`}
+                  className="hover:text-brand-700 dark:hover:text-brand-400 min-w-0 truncate text-zinc-900 hover:underline dark:text-white"
+                >
                   <AssetName id={line.assetId} />
                 </Link>
-                <span className="shrink-0 tabular-nums text-zinc-700 dark:text-zinc-300">{formatMoney(new Decimal(line.depreciation), run.currency)}</span>
+                <span className="shrink-0 text-zinc-700 tabular-nums dark:text-zinc-300">
+                  {formatMoney(new Decimal(line.depreciation), run.currency)}
+                </span>
               </li>
             ))}
           </ul>
         </Card>
       )}
       {run.journalEntryId && (
-        <Link href={`/accounting/journal/${encodeURIComponent(run.journalEntryId)}`} className="inline-block text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+        <Link
+          href={`/accounting/journal/${encodeURIComponent(run.journalEntryId)}`}
+          className="text-brand-700 dark:text-brand-400 inline-block text-sm font-medium hover:underline"
+        >
           {t("viewJournal")}
         </Link>
       )}

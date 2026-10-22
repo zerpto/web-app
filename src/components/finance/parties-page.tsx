@@ -1,7 +1,14 @@
 "use client";
 
 import type { BusinessPartner } from "@zerpto/sdk";
-import { ArchiveBoxIcon, DocumentPlusIcon, DocumentTextIcon, PencilSquareIcon, PlusIcon, UsersIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  DocumentPlusIcon,
+  DocumentTextIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  UsersIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -16,10 +23,7 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import {
-  archiveCustomer,
-  archiveVendor,
-} from "@/lib/api/finance-api";
+import { archiveCustomer, archiveVendor } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
@@ -61,7 +65,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         <div className="min-w-0">
           <Link
             href={rowHref(party)}
-            className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {party.name}
             <ActiveBadge status={party.status} />
@@ -99,7 +103,11 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
       cell: (party) => (
         <RowMenu
           items={[
-            { label: tc("edit"), icon: PencilSquareIcon, onClick: () => router.push(`${doc.partiesHref}/${encodeURIComponent(party.id)}/edit`) },
+            {
+              label: tc("edit"),
+              icon: PencilSquareIcon,
+              onClick: () => router.push(`${doc.partiesHref}/${encodeURIComponent(party.id)}/edit`),
+            },
             {
               label: t(`newDocument.${noun}`),
               icon: DocumentPlusIcon,
@@ -133,7 +141,11 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
 
   return (
     <PageContainer wide>
-      <PageHeader title={t(`title.${noun}`)} description={t(`description.${noun}`)} actions={createButton} />
+      <PageHeader
+        title={t(`title.${noun}`)}
+        description={t(`description.${noun}`)}
+        actions={createButton}
+      />
 
       <Section>
         <DataTable
@@ -142,33 +154,33 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
           rowKey={(party) => party.id}
           filtered={Boolean(q) || status !== "active"}
           toolbar={
-          <>
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder={t("searchPlaceholder")}
-              label={tc("search")}
+            <>
+              <SearchField
+                value={search}
+                onChange={setSearch}
+                placeholder={t("searchPlaceholder")}
+                label={tc("search")}
+              />
+              <SegmentedControl
+                label={tc("status")}
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "active", label: tf("active") },
+                  { value: "archived", label: tf("archived") },
+                  { value: "all", label: tf("all") },
+                ]}
+              />
+            </>
+          }
+          empty={
+            <EmptyState
+              icon={UsersIcon}
+              title={t(`empty.${noun}`)}
+              description={t(`emptyBody.${noun}`)}
+              action={createButton}
             />
-            <SegmentedControl
-              label={tc("status")}
-              value={status}
-              onChange={setStatus}
-              options={[
-                { value: "active", label: tf("active") },
-                { value: "archived", label: tf("archived") },
-                { value: "all", label: tf("all") },
-              ]}
-            />
-          </>
-        }
-        empty={
-          <EmptyState
-            icon={UsersIcon}
-            title={t(`empty.${noun}`)}
-            description={t(`emptyBody.${noun}`)}
-            action={createButton}
-          />
-        }
+          }
         />
       </Section>
 

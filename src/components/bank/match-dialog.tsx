@@ -74,7 +74,8 @@ export function MatchDialog({
   const remaining = lineAmount.minus(pickedTotal);
   const needsAdjustment = !remaining.isZero();
   const accountChoices = useMemo(() => accountOptions(accounts), [accounts]);
-  const canSubmit = picked.length > 0 || accountId !== "" ? (needsAdjustment ? accountId !== "" : true) : false;
+  const canSubmit =
+    picked.length > 0 || accountId !== "" ? (needsAdjustment ? accountId !== "" : true) : false;
 
   function toggle(item: BookItem, on: boolean) {
     setSelected((current) => {
@@ -129,20 +130,31 @@ export function MatchDialog({
         <div className="rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">{line.description}</p>
+              <p className="truncate text-sm font-medium text-zinc-900 dark:text-white">
+                {line.description}
+              </p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {formatDay(line.date)}
                 {line.reference ? ` · ${line.reference}` : ""}
               </p>
             </div>
-            <p className={clsx("text-lg font-semibold tabular-nums", lineAmount.isNegative() ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400")}>
+            <p
+              className={clsx(
+                "text-lg font-semibold tabular-nums",
+                lineAmount.isNegative()
+                  ? "text-danger-700 dark:text-danger-400"
+                  : "text-accent-700 dark:text-accent-400",
+              )}
+            >
               {formatMoney(lineAmount, currency)}
             </p>
           </div>
         </div>
 
         <fieldset>
-          <legend className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("records")}</legend>
+          <legend className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {t("records")}
+          </legend>
           {sorted.length === 0 ? (
             <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("noRecords")}</p>
           ) : (
@@ -156,9 +168,13 @@ export function MatchDialog({
                       onChange={(on) => toggle(item, on)}
                       label={
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <span className="font-medium text-zinc-900 dark:text-white">{t(`types.${item.type}`)}</span>
+                          <span className="font-medium text-zinc-900 dark:text-white">
+                            {t(`types.${item.type}`)}
+                          </span>
                           <span>{formatDay(item.date)}</span>
-                          {item.description && <span className="max-w-48 truncate">{item.description}</span>}
+                          {item.description && (
+                            <span className="max-w-48 truncate">{item.description}</span>
+                          )}
                           {exact && index === 0 && <Badge tone="success">{t("bestMatch")}</Badge>}
                         </span>
                       }
@@ -184,11 +200,17 @@ export function MatchDialog({
         >
           <div className="flex justify-between gap-4">
             <span className="text-zinc-600 dark:text-zinc-300">{t("selected")}</span>
-            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(pickedTotal, currency)}</span>
+            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(pickedTotal, currency)}
+            </span>
           </div>
           <div className="mt-1 flex justify-between gap-4">
-            <span className="text-zinc-600 dark:text-zinc-300">{needsAdjustment ? t("remaining") : t("balanced")}</span>
-            <span className="font-semibold text-zinc-900 tabular-nums dark:text-white">{formatMoney(remaining, currency)}</span>
+            <span className="text-zinc-600 dark:text-zinc-300">
+              {needsAdjustment ? t("remaining") : t("balanced")}
+            </span>
+            <span className="font-semibold text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(remaining, currency)}
+            </span>
           </div>
         </div>
 
@@ -205,8 +227,12 @@ export function MatchDialog({
         )}
 
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>
-          <Button onClick={submit} loading={pending} disabled={!canSubmit}>{t("submit")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tc("cancel")}
+          </Button>
+          <Button onClick={submit} loading={pending} disabled={!canSubmit}>
+            {t("submit")}
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

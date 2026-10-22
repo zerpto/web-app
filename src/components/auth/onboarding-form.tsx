@@ -18,10 +18,7 @@ import { createTenant } from "@/lib/api/platform-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DEFAULT_REDIRECT } from "@/lib/auth/constants";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import {
-  useCurrencyOptions,
-  useMonthOptions,
-} from "@/lib/use-intl-options";
+import { useCurrencyOptions, useMonthOptions } from "@/lib/use-intl-options";
 import { createTenantSchema, type TenantValues } from "@/lib/validations/platform";
 
 /** POST /v1/tenants. Legal details (NPWP, address) are left for Settings › Workspace. */
@@ -78,7 +75,7 @@ export function OnboardingForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5 loose:space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="loose:space-y-5 space-y-3.5">
       {formError && <Alert>{formError}</Alert>}
 
       <TextField

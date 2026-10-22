@@ -16,15 +16,16 @@ export async function login({
   password,
   remember,
 }: LoginValues): Promise<ActionResult<{ name: string; hasTenant: boolean }>> {
-  const result = await callApi(() =>
-    sdk.authentication.login({ loginInput: { email, password } }),
-  );
+  const result = await callApi(() => sdk.authentication.login({ loginInput: { email, password } }));
   if (!result.ok) return result;
 
   saveTokens(result.data, remember);
   // A user who signed up but never finished onboarding (or left every workspace) may have no
   // tenant. The spec marks it required, so don't trust the type: check the value.
-  return { ok: true, data: { name: result.data.user.name, hasTenant: Boolean(result.data.tenant) } };
+  return {
+    ok: true,
+    data: { name: result.data.user.name, hasTenant: Boolean(result.data.tenant) },
+  };
 }
 
 /**
@@ -45,13 +46,17 @@ export async function register({
 
 /** POST /v1/auth/verify-email. The token comes from the link in the verification email. */
 export async function verifyEmail(token: string): Promise<ActionResult> {
-  const result = await callApi(() => sdk.authentication.verifyEmail({ verifyEmailInput: { token } }));
+  const result = await callApi(() =>
+    sdk.authentication.verifyEmail({ verifyEmailInput: { token } }),
+  );
   return result.ok ? { ok: true, data: undefined } : result;
 }
 
 /** POST /v1/auth/reset-password. Always 202, whether or not the email exists. */
 export async function forgotPassword({ email }: ForgotPasswordValues): Promise<ActionResult> {
-  const result = await callApi(() => sdk.forgotPassword.forgotPassword({ forgotPasswordInput: { email } }));
+  const result = await callApi(() =>
+    sdk.forgotPassword.forgotPassword({ forgotPasswordInput: { email } }),
+  );
   return result.ok ? { ok: true, data: undefined } : result;
 }
 
@@ -86,7 +91,9 @@ export async function changePassword({
   password,
 }: ChangePasswordValues): Promise<ActionResult> {
   const result = await callApi(() =>
-    sdk.authentication.changePassword({ changePasswordInput: { currentPassword: currentPassword, newPassword: password } }),
+    sdk.authentication.changePassword({
+      changePasswordInput: { currentPassword: currentPassword, newPassword: password },
+    }),
   );
   return result.ok ? { ok: true, data: undefined } : result;
 }

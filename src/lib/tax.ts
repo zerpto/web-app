@@ -7,17 +7,28 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useTaxRates } from "@/lib/finance";
 
 export type TaxInvoiceStatus = TaxInvoice["status"];
-export const TAX_INVOICE_STATUSES: TaxInvoiceStatus[] = ["pending", "exported", "issued", "cancelled"];
+export const TAX_INVOICE_STATUSES: TaxInvoiceStatus[] = [
+  "pending",
+  "exported",
+  "issued",
+  "cancelled",
+];
 
 /** The tenant's tax profile (PKP status, NPWP, default rates). */
 export function useTaxSettings() {
-  return useApiQuery("/v1/tax/settings", {}, () => sdk.tax.getTaxSettings(), { staleTime: 60_000, retry: false });
+  return useApiQuery("/v1/tax/settings", {}, () => sdk.tax.getTaxSettings(), {
+    staleTime: 60_000,
+    retry: false,
+  });
 }
 
 /** Active PPh 23 rates for the withholding form. */
 export function usePph23Rates() {
   const { taxRates, ...rest } = useTaxRates();
-  const rates = useMemo(() => taxRates.filter((rate) => rate.type === "pph_23" && rate.status === "active"), [taxRates]);
+  const rates = useMemo(
+    () => taxRates.filter((rate) => rate.type === "pph_23" && rate.status === "active"),
+    [taxRates],
+  );
   return { ...rest, rates };
 }
 

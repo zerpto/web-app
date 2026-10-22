@@ -90,10 +90,7 @@ export function useCursorList<P extends ListPath>(
   });
 
   const pages = query.data?.pages;
-  const rows = useMemo(
-    () => (pages?.flatMap((page) => page.data) ?? []) as ListRow<P>[],
-    [pages],
-  );
+  const rows = useMemo(() => (pages?.flatMap((page) => page.data) ?? []) as ListRow<P>[], [pages]);
   return { ...query, rows };
 }
 
@@ -103,7 +100,11 @@ export function useCursorList<P extends ListPath>(
  */
 export function useAllRows<P extends ListPath>(
   path: P,
-  options: { filters?: ListFilters<P>; enabled?: boolean; pathParams?: Record<string, string> } = {},
+  options: {
+    filters?: ListFilters<P>;
+    enabled?: boolean;
+    pathParams?: Record<string, string>;
+  } = {},
 ) {
   const list = useCursorList(path, { limit: 100, ...options });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;

@@ -1,6 +1,11 @@
 "use client";
 
-import { ArchiveBoxIcon, BuildingStorefrontIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  BuildingStorefrontIcon,
+  PencilSquareIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -40,9 +45,10 @@ export function WarehousesPage() {
             href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
-              if (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`) event.preventDefault();
+              if (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`)
+                event.preventDefault();
             }}
-            className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {warehouse.name}
             <ActiveBadge status={warehouse.status} />
@@ -57,7 +63,14 @@ export function WarehousesPage() {
       hideBelow: "md",
       cell: (warehouse) => (
         <span className="text-zinc-600 dark:text-zinc-300">
-          {[warehouse.address?.line1, warehouse.address?.subDistrict, warehouse.address?.district, warehouse.address?.province].filter(Boolean).join(", ") || "—"}
+          {[
+            warehouse.address?.line1,
+            warehouse.address?.subDistrict,
+            warehouse.address?.district,
+            warehouse.address?.province,
+          ]
+            .filter(Boolean)
+            .join(", ") || "—"}
         </span>
       ),
     },
@@ -69,7 +82,12 @@ export function WarehousesPage() {
       cell: (warehouse) => (
         <RowMenu
           items={[
-            { label: tc("edit"), icon: PencilSquareIcon, onClick: () => router.push(`/inventory/warehouses/${encodeURIComponent(warehouse.id)}/edit`) },
+            {
+              label: tc("edit"),
+              icon: PencilSquareIcon,
+              onClick: () =>
+                router.push(`/inventory/warehouses/${encodeURIComponent(warehouse.id)}/edit`),
+            },
             {
               label: tc("archive"),
               icon: ArchiveBoxIcon,
@@ -107,16 +125,33 @@ export function WarehousesPage() {
         columns={columns}
         rowKey={(warehouse) => warehouse.id}
         // The row whose detail is open in the side panel.
-        rowClassName={(warehouse) => (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}` ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
+        rowClassName={(warehouse) =>
+          pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`
+            ? "bg-brand-50/60 dark:bg-brand-500/10"
+            : undefined
+        }
         filtered={status !== "active"}
-        empty={<EmptyState icon={BuildingStorefrontIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+        empty={
+          <EmptyState
+            icon={BuildingStorefrontIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
+        }
       />
       <ArchiveWarehouseDialog warehouse={archiving} onClose={() => setArchiving(null)} />
     </PageContainer>
   );
 }
 
-export function ArchiveWarehouseDialog({ warehouse, onClose }: { warehouse: Warehouse | null; onClose: () => void }) {
+export function ArchiveWarehouseDialog({
+  warehouse,
+  onClose,
+}: {
+  warehouse: Warehouse | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("warehouses");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();

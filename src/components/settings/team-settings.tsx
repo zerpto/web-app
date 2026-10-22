@@ -45,7 +45,6 @@ import {
   type InviteUserValues,
 } from "@/lib/validations/platform";
 
-
 const PAGE_SIZE = 25;
 const USERS_KEY = ["get", "/v1/users"];
 
@@ -111,10 +110,18 @@ export function TeamSettings() {
             <table className={tableStyles.table}>
               <thead className={tableStyles.thead}>
                 <tr>
-                  <th scope="col" className={tableStyles.th}>{t("member")}</th>
-                  <th scope="col" className={tableStyles.th}>{t("role")}</th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("status")}</th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("joined")}</th>
+                  <th scope="col" className={tableStyles.th}>
+                    {t("member")}
+                  </th>
+                  <th scope="col" className={tableStyles.th}>
+                    {t("role")}
+                  </th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
+                    {t("status")}
+                  </th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>
+                    {t("joined")}
+                  </th>
                   <th scope="col" className={tableStyles.th}>
                     <span className="sr-only">{tc("actions")}</span>
                   </th>
@@ -135,7 +142,9 @@ export function TeamSettings() {
                               <span className="truncate">{user.name}</span>
                               {isMe && <Badge>{tc("you")}</Badge>}
                             </p>
-                            <p className="truncate text-zinc-500 dark:text-zinc-400">{user.email}</p>
+                            <p className="truncate text-zinc-500 dark:text-zinc-400">
+                              {user.email}
+                            </p>
                             {/* On small screens the status column is hidden; show it here. */}
                             <Badge tone={statusTones[user.status]} className="mt-1 sm:hidden">
                               {t(statusLabels[user.status])}
@@ -146,7 +155,9 @@ export function TeamSettings() {
                       <td className={tableStyles.td}>
                         <div className="flex flex-wrap gap-1.5">
                           {user.roleIds.map((id) => (
-                            <Badge key={id} className="capitalize">{roleName(id)}</Badge>
+                            <Badge key={id} className="capitalize">
+                              {roleName(id)}
+                            </Badge>
                           ))}
                         </div>
                       </td>
@@ -155,7 +166,12 @@ export function TeamSettings() {
                           {t(statusLabels[user.status])}
                         </Badge>
                       </td>
-                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 md:table-cell dark:text-zinc-400")}>
+                      <td
+                        className={clsx(
+                          tableStyles.td,
+                          "hidden text-zinc-500 md:table-cell dark:text-zinc-400",
+                        )}
+                      >
                         {user.createdAt &&
                           format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
                       </td>
@@ -177,7 +193,7 @@ export function TeamSettings() {
           </div>
         )}
         {users.hasNextPage && (
-          <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-center dark:border-white/10">
+          <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
             <Button
               variant="ghost"
               size="sm"
@@ -214,7 +230,7 @@ function RowActions({
     <Menu>
       <MenuButton
         aria-label={label}
-        className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
       >
         <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
       </MenuButton>
@@ -247,7 +263,7 @@ function RowActions({
             <button
               type="button"
               onClick={onDeactivate}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10"
+              className="text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm"
             >
               <NoSymbolIcon aria-hidden="true" className="size-4" />
               {t("deactivate")}
@@ -450,17 +466,17 @@ function EditForm({
         {...register("name")}
       />
       <Controller
-          name="roleIds"
-          control={control}
-          render={({ field }) => (
-            <RoleChecklist
-              value={field.value}
-              onChange={field.onChange}
-              options={roleOptions}
-              error={errors.roleIds?.message}
-            />
-          )}
-        />
+        name="roleIds"
+        control={control}
+        render={({ field }) => (
+          <RoleChecklist
+            value={field.value}
+            onChange={field.onChange}
+            options={roleOptions}
+            error={errors.roleIds?.message}
+          />
+        )}
+      />
       <DialogActions>
         <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
           {t("common.cancel")}
@@ -515,19 +531,27 @@ function RoleChecklist({
   const t = useTranslations("team");
   return (
     <fieldset className="space-y-2">
-      <legend className="text-[13px] font-medium text-zinc-900 loose:text-sm dark:text-zinc-100">{t("roles")}</legend>
+      <legend className="loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+        {t("roles")}
+      </legend>
       <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg p-3 ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
         {options.map((option) => (
           <CheckboxField
             key={option.value}
             checked={value.includes(option.value)}
-            onChange={(on) => onChange(on ? [...value, option.value] : value.filter((id) => id !== option.value))}
+            onChange={(on) =>
+              onChange(on ? [...value, option.value] : value.filter((id) => id !== option.value))
+            }
             label={option.label}
           />
         ))}
       </div>
       <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("rolesHint")}</p>
-      {error && <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-700 dark:text-danger-400 text-sm">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

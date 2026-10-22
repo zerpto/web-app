@@ -1,13 +1,38 @@
 import { sdk } from "@/lib/api/sdk";
-import type { ApprovalRuleInput, ApprovalRuleUpdate, BankAccountInput, BankAccountUpdate, BankMatchInput, BankReconciliationInput, BillFromPurchaseOrderInput, BillFromReceiptsInput, DeliveryInput, GoodsReceiptInput, InvoiceFromSalesOrderInput, PurchaseOrderInput, PurchaseOrderUpdate, QuotationInput, QuotationUpdate, SalesOrderInput, SalesOrderUpdate, StockAdjustmentInput, StockTransferInput, WarehouseInput, WarehouseUpdate, WebhookInput, WebhookUpdate } from "@zerpto/sdk";
+import type {
+  ApprovalRuleInput,
+  ApprovalRuleUpdate,
+  BankAccountInput,
+  BankAccountUpdate,
+  BankMatchInput,
+  BankReconciliationInput,
+  BillFromPurchaseOrderInput,
+  BillFromReceiptsInput,
+  DeliveryInput,
+  GoodsReceiptInput,
+  InvoiceFromSalesOrderInput,
+  PurchaseOrderInput,
+  PurchaseOrderUpdate,
+  QuotationInput,
+  QuotationUpdate,
+  SalesOrderInput,
+  SalesOrderUpdate,
+  StockAdjustmentInput,
+  StockTransferInput,
+  WarehouseInput,
+  WarehouseUpdate,
+  WebhookInput,
+  WebhookUpdate,
+} from "@zerpto/sdk";
 import { callApi } from "./result";
-
 
 // ---- Sales: quotations, orders, deliveries ----
 
 /** POST /v1/sales/quotations */
 export function createQuotation(body: QuotationInput, key: string) {
-  return callApi(() => sdk.quotations.createQuotation({ idempotencyKey: key, quotationInput: body }));
+  return callApi(() =>
+    sdk.quotations.createQuotation({ idempotencyKey: key, quotationInput: body }),
+  );
 }
 
 /** PATCH /v1/sales/quotations/{id}. `status` moves draft → sent → accepted. */
@@ -17,14 +42,14 @@ export function updateQuotation(id: string, body: QuotationUpdate) {
 
 /** POST /v1/sales/quotations/{id}/convert */
 export function convertQuotation(id: string, key: string) {
-  return callApi(() =>
-    sdk.salesOrders.convertQuotation({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.salesOrders.convertQuotation({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/sales/orders */
 export function createSalesOrder(body: SalesOrderInput, key: string) {
-  return callApi(() => sdk.salesOrders.createSalesOrder({ idempotencyKey: key, salesOrderInput: body }));
+  return callApi(() =>
+    sdk.salesOrders.createSalesOrder({ idempotencyKey: key, salesOrderInput: body }),
+  );
 }
 
 /** PATCH /v1/sales/orders/{id}. Drafts only. */
@@ -34,22 +59,26 @@ export function updateSalesOrder(id: string, body: SalesOrderUpdate) {
 
 /** POST /v1/sales/orders/{id}/confirm */
 export function confirmSalesOrder(id: string, key: string) {
-  return callApi(() =>
-    sdk.salesOrders.confirmSalesOrder({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.salesOrders.confirmSalesOrder({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/sales/orders/{id}/cancel */
 export function cancelSalesOrder(id: string, key: string) {
-  return callApi(() =>
-    sdk.salesOrders.cancelSalesOrder({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.salesOrders.cancelSalesOrder({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/sales/orders/{id}/invoice. Creates a draft AR invoice from delivered quantities. */
-export function createInvoiceFromSalesOrder(id: string, body: InvoiceFromSalesOrderInput, key: string) {
+export function createInvoiceFromSalesOrder(
+  id: string,
+  body: InvoiceFromSalesOrderInput,
+  key: string,
+) {
   return callApi(() =>
-    sdk.sales.createInvoiceFromSalesOrder({ id, idempotencyKey: key, invoiceFromSalesOrderInput: body }),
+    sdk.sales.createInvoiceFromSalesOrder({
+      id,
+      idempotencyKey: key,
+      invoiceFromSalesOrderInput: body,
+    }),
   );
 }
 
@@ -60,16 +89,16 @@ export function createDelivery(body: DeliveryInput, key: string) {
 
 /** POST /v1/sales/deliveries/{id}/confirm. Moves stock out and posts COGS. */
 export function postDelivery(id: string, key: string) {
-  return callApi(() =>
-    sdk.deliveries.postDelivery({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.deliveries.postDelivery({ id, idempotencyKey: key }));
 }
 
 // ---- Purchasing ----
 
 /** POST /v1/purchasing/orders */
 export function createPurchaseOrder(body: PurchaseOrderInput, key: string) {
-  return callApi(() => sdk.orders.createPurchaseOrder({ idempotencyKey: key, purchaseOrderInput: body }));
+  return callApi(() =>
+    sdk.orders.createPurchaseOrder({ idempotencyKey: key, purchaseOrderInput: body }),
+  );
 }
 
 /** PATCH /v1/purchasing/orders/{id}. Drafts only. */
@@ -79,47 +108,51 @@ export function updatePurchaseOrder(id: string, body: PurchaseOrderUpdate) {
 
 /** POST /v1/purchasing/orders/{id}/submit. Goes to approval when a rule covers the total. */
 export function submitPurchaseOrder(id: string, key: string) {
-  return callApi(() =>
-    sdk.orders.submitPurchaseOrder({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.orders.submitPurchaseOrder({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/purchasing/orders/{id}/cancel */
 export function cancelPurchaseOrder(id: string, key: string) {
-  return callApi(() =>
-    sdk.orders.cancelPurchaseOrder({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.orders.cancelPurchaseOrder({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/purchasing/orders/{id}/close. Releases the quantity not yet received. */
 export function closePurchaseOrder(id: string, key: string) {
-  return callApi(() =>
-    sdk.orders.closePurchaseOrder({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.orders.closePurchaseOrder({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/purchasing/orders/{id}/bill. Creates a draft AP bill (three-way match). */
-export function createBillFromPurchaseOrder(id: string, body: BillFromPurchaseOrderInput, key: string) {
+export function createBillFromPurchaseOrder(
+  id: string,
+  body: BillFromPurchaseOrderInput,
+  key: string,
+) {
   return callApi(() =>
-    sdk.purchaseBills.createBillFromPurchaseOrder({ id, idempotencyKey: key, billFromPurchaseOrderInput: body }),
+    sdk.purchaseBills.createBillFromPurchaseOrder({
+      id,
+      idempotencyKey: key,
+      billFromPurchaseOrderInput: body,
+    }),
   );
 }
 
 /** POST /v1/purchasing/receipts */
 export function createGoodsReceipt(body: GoodsReceiptInput, key: string) {
-  return callApi(() => sdk.goodsReceipts.createGoodsReceipt({ idempotencyKey: key, goodsReceiptInput: body }));
+  return callApi(() =>
+    sdk.goodsReceipts.createGoodsReceipt({ idempotencyKey: key, goodsReceiptInput: body }),
+  );
 }
 
 /** POST /v1/purchasing/receipts/{id}/confirm. Moves stock in and posts the GRNI accrual. */
 export function postGoodsReceipt(id: string, key: string) {
-  return callApi(() =>
-    sdk.goodsReceipts.postGoodsReceipt({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.goodsReceipts.postGoodsReceipt({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/purchasing/bills. One draft bill from posted receipts of one vendor, across purchase orders. */
 export function createBillFromReceipts(body: BillFromReceiptsInput, key: string) {
-  return callApi(() => sdk.purchaseBills.createBillFromReceipts({ idempotencyKey: key, billFromReceiptsInput: body }));
+  return callApi(() =>
+    sdk.purchaseBills.createBillFromReceipts({ idempotencyKey: key, billFromReceiptsInput: body }),
+  );
 }
 
 /** POST /v1/purchasing/invoice-documents. Uploads the vendor's invoice (PDF, JPEG or PNG, up to 10 MB). */
@@ -131,7 +164,9 @@ export function uploadInvoiceDocument(file: File, key: string) {
 
 /** POST /v1/inventory/warehouses */
 export function createWarehouse(body: WarehouseInput, key: string) {
-  return callApi(() => sdk.warehouses.createWarehouse({ idempotencyKey: key, warehouseInput: body }));
+  return callApi(() =>
+    sdk.warehouses.createWarehouse({ idempotencyKey: key, warehouseInput: body }),
+  );
 }
 
 /** PATCH /v1/inventory/warehouses/{id} */
@@ -146,33 +181,35 @@ export function archiveWarehouse(id: string) {
 
 /** POST /v1/inventory/adjustments */
 export function createStockAdjustment(body: StockAdjustmentInput, key: string) {
-  return callApi(() => sdk.adjustments.createStockAdjustment({ idempotencyKey: key, stockAdjustmentInput: body }));
+  return callApi(() =>
+    sdk.adjustments.createStockAdjustment({ idempotencyKey: key, stockAdjustmentInput: body }),
+  );
 }
 
 /** POST /v1/inventory/adjustments/{id}/confirm */
 export function postStockAdjustment(id: string, key: string) {
-  return callApi(() =>
-    sdk.adjustments.postStockAdjustment({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.adjustments.postStockAdjustment({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/inventory/transfers */
 export function createStockTransfer(body: StockTransferInput, key: string) {
-  return callApi(() => sdk.transfers.createStockTransfer({ idempotencyKey: key, stockTransferInput: body }));
+  return callApi(() =>
+    sdk.transfers.createStockTransfer({ idempotencyKey: key, stockTransferInput: body }),
+  );
 }
 
 /** POST /v1/inventory/transfers/{id}/confirm */
 export function postStockTransfer(id: string, key: string) {
-  return callApi(() =>
-    sdk.transfers.postStockTransfer({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.transfers.postStockTransfer({ id, idempotencyKey: key }));
 }
 
 // ---- Bank reconciliation ----
 
 /** POST /v1/bank/accounts */
 export function createBankAccount(body: BankAccountInput, key: string) {
-  return callApi(() => sdk.bankAccounts.createBankAccount({ idempotencyKey: key, bankAccountInput: body }));
+  return callApi(() =>
+    sdk.bankAccounts.createBankAccount({ idempotencyKey: key, bankAccountInput: body }),
+  );
 }
 
 /** PATCH /v1/bank/accounts/{id} */
@@ -196,28 +233,28 @@ export function matchStatementLine(id: string, body: BankMatchInput, key: string
 
 /** POST /v1/bank/statement-lines/{id}/unmatch */
 export function unmatchStatementLine(id: string, key: string) {
-  return callApi(() =>
-    sdk.statements.unmatchBankStatementLine({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.statements.unmatchBankStatementLine({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/bank/reconciliations */
 export function createReconciliation(body: BankReconciliationInput, key: string) {
-  return callApi(() => sdk.bank.createBankReconciliation({ idempotencyKey: key, bankReconciliationInput: body }));
+  return callApi(() =>
+    sdk.bank.createBankReconciliation({ idempotencyKey: key, bankReconciliationInput: body }),
+  );
 }
 
 /** POST /v1/bank/reconciliations/{id}/complete */
 export function completeReconciliation(id: string, key: string) {
-  return callApi(() =>
-    sdk.bank.completeBankReconciliation({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.bank.completeBankReconciliation({ id, idempotencyKey: key }));
 }
 
 // ---- Approvals ----
 
 /** POST /v1/approval-rules */
 export function createApprovalRule(body: ApprovalRuleInput, key: string) {
-  return callApi(() => sdk.approvals.createApprovalRule({ idempotencyKey: key, approvalRuleInput: body }));
+  return callApi(() =>
+    sdk.approvals.createApprovalRule({ idempotencyKey: key, approvalRuleInput: body }),
+  );
 }
 
 /** PATCH /v1/approval-rules/{id} */
@@ -233,7 +270,11 @@ export function deleteApprovalRule(id: string) {
 /** POST /v1/approvals/{id}/approve */
 export function approveApproval(id: string, comment: string, key: string) {
   return callApi(() =>
-    sdk.approvals.approveApproval({ id, idempotencyKey: key, approvalDecisionInput: { comment: comment || null } }),
+    sdk.approvals.approveApproval({
+      id,
+      idempotencyKey: key,
+      approvalDecisionInput: { comment: comment || null },
+    }),
   );
 }
 
@@ -263,9 +304,7 @@ export function deleteWebhook(id: string) {
 
 /** POST /v1/webhooks/{id}/rotate-secret. The old secret stops working at once. */
 export function rotateWebhookSecret(id: string, key: string) {
-  return callApi(() =>
-    sdk.webhooks.rotateWebhookSecret({ id, idempotencyKey: key }),
-  );
+  return callApi(() => sdk.webhooks.rotateWebhookSecret({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/webhooks/{id}/test. Sends one synthetic event and returns the delivery result. */

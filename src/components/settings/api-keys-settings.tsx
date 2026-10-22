@@ -35,7 +35,6 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError } from "@/lib/forms";
 import { createApiKeySchema, type ApiKeyValues } from "@/lib/validations/platform";
 
-
 const PAGE_SIZE = 25;
 const KEYS_KEY = ["get", "/v1/api-keys"];
 
@@ -90,10 +89,18 @@ export function ApiKeysSettings() {
             <table className={tableStyles.table}>
               <thead className={tableStyles.thead}>
                 <tr>
-                  <th scope="col" className={tableStyles.th}>{t("name")}</th>
-                  <th scope="col" className={tableStyles.th}>{t("key")}</th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("created")}</th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("lastUsed")}</th>
+                  <th scope="col" className={tableStyles.th}>
+                    {t("name")}
+                  </th>
+                  <th scope="col" className={tableStyles.th}>
+                    {t("key")}
+                  </th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>
+                    {t("created")}
+                  </th>
+                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
+                    {t("lastUsed")}
+                  </th>
                   <th scope="col" className={tableStyles.th}>
                     <span className="sr-only">{tc("actions")}</span>
                   </th>
@@ -106,22 +113,39 @@ export function ApiKeysSettings() {
                     <tr key={key.id} className={clsx(revoked && "opacity-60")}>
                       <td className={tableStyles.td}>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-zinc-900 dark:text-white">{key.name}</span>
+                          <span className="font-medium text-zinc-900 dark:text-white">
+                            {key.name}
+                          </span>
                           <Badge tone={key.mode === "live" ? "brand" : "neutral"}>
                             {t(key.mode)}
                           </Badge>
                           {revoked && <Badge tone="warning">{t("revoked")}</Badge>}
                         </div>
                       </td>
-                      <td className={clsx(tableStyles.td, "font-mono text-xs text-zinc-600 dark:text-zinc-400")}>
+                      <td
+                        className={clsx(
+                          tableStyles.td,
+                          "font-mono text-xs text-zinc-600 dark:text-zinc-400",
+                        )}
+                      >
                         {key.prefix}
                         {"•".repeat(8)}
                         {key.last4}
                       </td>
-                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 md:table-cell dark:text-zinc-400")}>
+                      <td
+                        className={clsx(
+                          tableStyles.td,
+                          "hidden text-zinc-500 md:table-cell dark:text-zinc-400",
+                        )}
+                      >
                         {format.dateTime(new Date(key.createdAt), { dateStyle: "medium" })}
                       </td>
-                      <td className={clsx(tableStyles.td, "hidden text-zinc-500 sm:table-cell dark:text-zinc-400")}>
+                      <td
+                        className={clsx(
+                          tableStyles.td,
+                          "hidden text-zinc-500 sm:table-cell dark:text-zinc-400",
+                        )}
+                      >
                         {key.lastUsedAt
                           ? format.relativeTime(new Date(key.lastUsedAt), now)
                           : tc("never")}
@@ -143,7 +167,7 @@ export function ApiKeysSettings() {
           </div>
         )}
         {keys.hasNextPage && (
-          <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-center dark:border-white/10">
+          <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
             <Button
               variant="ghost"
               size="sm"
@@ -195,7 +219,9 @@ function UsageCard() {
       </div>
       <div>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("usageRequests")}</p>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{format.number(data.requestCount)}</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums">
+          {format.number(data.requestCount)}
+        </p>
       </div>
       {limit !== undefined && remaining !== undefined && (
         <div>
@@ -206,7 +232,10 @@ function UsageCard() {
           </p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
             <div
-              className={clsx("h-full rounded-full", used > 0.9 ? "bg-danger-500" : "bg-accent-500")}
+              className={clsx(
+                "h-full rounded-full",
+                used > 0.9 ? "bg-danger-500" : "bg-accent-500",
+              )}
               style={{ width: `${Math.round(used * 100)}%` }}
             />
           </div>
@@ -236,7 +265,7 @@ function KeyActions({
     <Menu>
       <MenuButton
         aria-label={label}
-        className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
       >
         <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
       </MenuButton>
@@ -259,7 +288,7 @@ function KeyActions({
           <button
             type="button"
             onClick={onRevoke}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10"
+            className="text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm"
           >
             <NoSymbolIcon aria-hidden="true" className="size-4" />
             {t("revoke")}
@@ -362,7 +391,13 @@ function CreateKeyDialog({
 }
 
 /** Shows a new secret exactly once. */
-function SecretDialog({ apiKey, onClose }: { apiKey: ApiKeyWithSecret | null; onClose: () => void }) {
+function SecretDialog({
+  apiKey,
+  onClose,
+}: {
+  apiKey: ApiKeyWithSecret | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("apiKeys");
 
   return (

@@ -23,7 +23,6 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { createWebhookSchema, type WebhookValues } from "@/lib/validations/operations";
 
-
 /** `*` subscribes to every event. */
 export const ALL_EVENTS = "*";
 
@@ -56,21 +55,36 @@ function EventPicker({
 
   return (
     <fieldset className="space-y-3">
-      <legend className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("events")}</legend>
+      <legend className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        {t("events")}
+      </legend>
       <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10">
         <CheckboxField
           checked={all}
           onChange={(on) => onChange(on ? [ALL_EVENTS] : [])}
-          label={<span className="font-medium text-zinc-900 dark:text-white">{t("allEvents")}</span>}
+          label={
+            <span className="font-medium text-zinc-900 dark:text-white">{t("allEvents")}</span>
+          }
         />
       </div>
-      <div className={clsx("max-h-64 space-y-4 overflow-y-auto pr-1", all && "pointer-events-none opacity-50")} aria-disabled={all}>
+      <div
+        className={clsx(
+          "max-h-64 space-y-4 overflow-y-auto pr-1",
+          all && "pointer-events-none opacity-50",
+        )}
+        aria-disabled={all}
+      >
         {types.isPending ? (
-          <div aria-busy="true" className="h-16 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5" />
+          <div
+            aria-busy="true"
+            className="h-16 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5"
+          />
         ) : (
           groups.map(([group, items]) => (
             <div key={group}>
-              <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{group.replaceAll("_", " ")}</p>
+              <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                {group.replaceAll("_", " ")}
+              </p>
               <div className="mt-2 space-y-2">
                 {items.map((item) => (
                   <CheckboxField
@@ -79,8 +93,12 @@ function EventPicker({
                     onChange={(on) => toggle(item.type, on)}
                     label={
                       <span>
-                        <span className="font-mono text-xs text-zinc-900 dark:text-zinc-100">{item.type}</span>
-                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{item.description}</span>
+                        <span className="font-mono text-xs text-zinc-900 dark:text-zinc-100">
+                          {item.type}
+                        </span>
+                        <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                          {item.description}
+                        </span>
                       </span>
                     }
                   />
@@ -91,7 +109,9 @@ function EventPicker({
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-danger-700 dark:text-danger-400">{error}</p>
+        <p role="alert" className="text-danger-700 dark:text-danger-400 text-sm">
+          {error}
+        </p>
       )}
     </fieldset>
   );
@@ -130,11 +150,20 @@ export function WebhookDialog({
 
   async function onSubmit(values: WebhookValues) {
     setFormError(null);
-    const body = { url: values.url, description: values.description || null, eventTypes: values.eventTypes };
+    const body = {
+      url: values.url,
+      description: values.description || null,
+      eventTypes: values.eventTypes,
+    };
     const result = webhook ? await updateWebhook(webhook.id, body) : await createWebhook(body, key);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
-      setFormError(applyActionError(result, errorMessage(result), setError, { url: "url", event_types: "eventTypes" }));
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, {
+          url: "url",
+          event_types: "eventTypes",
+        }),
+      );
       return;
     }
     await invalidateResource(queryClient, "/v1/webhooks");
@@ -166,14 +195,26 @@ export function WebhookDialog({
           error={errors.url?.message}
           {...register("url")}
         />
-        <TextField label={t("descriptionLabel")} placeholder={t("descriptionPlaceholder")} {...register("description")} />
+        <TextField
+          label={t("descriptionLabel")}
+          placeholder={t("descriptionPlaceholder")}
+          {...register("description")}
+        />
         <Controller
           name="eventTypes"
           control={control}
-          render={({ field }) => <EventPicker value={field.value} onChange={field.onChange} error={errors.eventTypes?.message} />}
+          render={({ field }) => (
+            <EventPicker
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.eventTypes?.message}
+            />
+          )}
         />
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>{tc("cancel")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            {tc("cancel")}
+          </Button>
           <Button type="submit" loading={isSubmitting}>
             {isSubmitting ? tc("saving") : webhook ? tc("save") : t("create")}
           </Button>
@@ -209,7 +250,9 @@ export function WebhookSecretDialog({
       {secret && (
         <div className="space-y-4">
           <div className="flex items-center gap-3 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-200 ring-inset dark:bg-black/30 dark:ring-white/10">
-            <code className="min-w-0 flex-1 font-mono text-sm break-all text-zinc-900 select-all dark:text-zinc-100">{secret}</code>
+            <code className="min-w-0 flex-1 font-mono text-sm break-all text-zinc-900 select-all dark:text-zinc-100">
+              {secret}
+            </code>
             <CopyButton value={secret} />
           </div>
           <SignatureGuide />

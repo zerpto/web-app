@@ -38,7 +38,9 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
   useRestoreChain(value, onChange);
 
   const markEmpty = (parentKey: string) =>
-    setEmptyParents((current) => (current.has(parentKey) ? current : new Set(current).add(parentKey)));
+    setEmptyParents((current) =>
+      current.has(parentKey) ? current : new Set(current).add(parentKey),
+    );
 
   // Walk the levels top-down to decide, for each, whether it is a dropdown, a disabled dropdown
   // (waiting for the level above) or a text input.
@@ -55,8 +57,15 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
     const parent = depth === 1 ? null : (value.picked[depth - 2] ?? null);
     const parentKey = depth === 1 ? ROOT : (parent?.id ?? "");
     const waiting = depth > 1 && !parent && !typed;
-    typed = typed || (depth > 1 && parent ? !parent.hasChildren : false) || emptyParents.has(parentKey);
-    levels.push({ level, depth, parent, parentKey, mode: typed ? "text" : waiting ? "waiting" : "select" });
+    typed =
+      typed || (depth > 1 && parent ? !parent.hasChildren : false) || emptyParents.has(parentKey);
+    levels.push({
+      level,
+      depth,
+      parent,
+      parentKey,
+      mode: typed ? "text" : waiting ? "waiting" : "select",
+    });
   }
 
   // The country says how deep an address must go. Block submitting while a dropdown is still due.
@@ -89,10 +98,12 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
     });
   }
 
-  const postalFromRegion = Boolean(value.picked.at(-1)?.postalCode) && value.postalCode === value.picked.at(-1)?.postalCode;
+  const postalFromRegion =
+    Boolean(value.picked.at(-1)?.postalCode) &&
+    value.postalCode === value.picked.at(-1)?.postalCode;
 
   return (
-    <div className="space-y-3.5 loose:space-y-5">
+    <div className="loose:space-y-5 space-y-3.5">
       {levels.map(({ level, depth, parent, parentKey, mode }) =>
         mode === "text" ? (
           <TextField
@@ -102,10 +113,18 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
             maxLength={level === "country" ? 2 : undefined}
             hint={level === "country" ? t("countryHint") : undefined}
             autoComplete={level === "country" ? "country" : undefined}
-            error={errors[level] ?? (value.incompleteLevel === level ? t("pickLevel", { label: t(`levels.${level}`) }) : undefined)}
+            error={
+              errors[level] ??
+              (value.incompleteLevel === level
+                ? t("pickLevel", { label: t(`levels.${level}`) })
+                : undefined)
+            }
             value={value[level]}
             onChange={(event) =>
-              set({ [level]: level === "country" ? event.target.value.toUpperCase() : event.target.value })
+              set({
+                [level]:
+                  level === "country" ? event.target.value.toUpperCase() : event.target.value,
+              })
             }
           />
         ) : (

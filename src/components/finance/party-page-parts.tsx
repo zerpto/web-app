@@ -2,7 +2,12 @@
 
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { PlusIcon } from "@heroicons/react/20/solid";
-import { BanknotesIcon, DocumentTextIcon, InboxArrowDownIcon, TruckIcon } from "@heroicons/react/24/outline";
+import {
+  BanknotesIcon,
+  DocumentTextIcon,
+  InboxArrowDownIcon,
+  TruckIcon,
+} from "@heroicons/react/24/outline";
 import type { ApInvoice, ApPayment, BusinessPartner } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -28,7 +33,13 @@ export const linkClass =
   "font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400";
 
 /** Filter on the left, the tab's create action on the right. */
-export function Toolbar({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+export function Toolbar({
+  children,
+  action,
+}: {
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">{children}</div>
@@ -47,7 +58,8 @@ export function PartyPageState({
   backHref: string;
   backLabel: string;
 }) {
-  if (query.isPending) return <div aria-busy="true" className="h-80 animate-pulse bg-zinc-100 dark:bg-white/5" />;
+  if (query.isPending)
+    return <div aria-busy="true" className="h-80 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   return (
     <div className={detailStyles.stack}>
       <BackLink href={backHref}>{backLabel}</BackLink>
@@ -70,7 +82,10 @@ export function PartyTabs({ tabs }: { tabs: PartyTab[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("tab");
-  const selected = Math.max(0, tabs.findIndex((tab) => tab.id === requested));
+  const selected = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.id === requested),
+  );
 
   function selectTab(index: number) {
     const next = new URLSearchParams(params.toString());
@@ -117,11 +132,13 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
 
   return (
     <DetailSection>
-      <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-5">
         <DetailMeta label={t("email")}>{party.email || "—"}</DetailMeta>
         <DetailMeta label={t("phone")}>{party.phone || "—"}</DetailMeta>
         <DetailMeta label={t("taxId")}>{party.taxId || "—"}</DetailMeta>
-        <DetailMeta label={t("paymentTerms")}>{t("termsDays", { days: party.paymentTermsDays ?? 0 })}</DetailMeta>
+        <DetailMeta label={t("paymentTerms")}>
+          {t("termsDays", { days: party.paymentTermsDays ?? 0 })}
+        </DetailMeta>
         <DetailMeta label={t("address")} className="sm:col-span-2 lg:col-span-1">
           {addressText || "—"}
         </DetailMeta>
@@ -135,14 +152,25 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
  * (`/sales/customers/<id>/invoices/<id>`); vendors open the regular bill and payment pages.
  */
 function documentHref(kind: DocKind, partyId: string, type: "invoices" | "payments", id: string) {
-  const base = kind === "ar" ? `${DOCS.ar.partiesHref}/${encodeURIComponent(partyId)}/${type}` : DOCS.ap[type === "invoices" ? "invoicesHref" : "paymentsHref"];
+  const base =
+    kind === "ar"
+      ? `${DOCS.ar.partiesHref}/${encodeURIComponent(partyId)}/${type}`
+      : DOCS.ap[type === "invoices" ? "invoicesHref" : "paymentsHref"];
   return `${base}/${encodeURIComponent(id)}`;
 }
 
 const INVOICE_STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /** The party's bills (vendor) or invoices (customer): status filter, create action, overdue flag. */
-export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyId: string; archived: boolean }) {
+export function InvoicesTab({
+  kind,
+  partyId,
+  archived,
+}: {
+  kind: DocKind;
+  partyId: string;
+  archived: boolean;
+}) {
   const doc = DOCS[kind];
   const t = useTranslations("documents");
   const tv = useTranslations("parties.vendorPage");
@@ -154,7 +182,10 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
   const now = today();
   const [status, setStatus] = useState<InvoiceStatus | "all">("all");
   const list = useCursorList(doc.invoicesPath as "/v1/ap/invoices", {
-    filters: { [kind === "ap" ? "vendorId" : "customerId"]: partyId, ...(status !== "all" && { status }) } as never,
+    filters: {
+      [kind === "ap" ? "vendorId" : "customerId"]: partyId,
+      ...(status !== "all" && { status }),
+    } as never,
   });
   const text =
     kind === "ap"
@@ -177,11 +208,20 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
           <Link href={documentHref(kind, partyId, "invoices", invoice.id)} className={linkClass}>
             {invoice.number}
           </Link>
-          {invoice.vendorInvoiceNumber && <p className="text-xs text-zinc-500 dark:text-zinc-400">{invoice.vendorInvoiceNumber}</p>}
+          {invoice.vendorInvoiceNumber && (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {invoice.vendorInvoiceNumber}
+            </p>
+          )}
         </div>
       ),
     },
-    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (invoice) => formatDay(invoice.invoiceDate) },
+    {
+      id: "date",
+      header: t("invoiceDate"),
+      hideBelow: "xl",
+      cell: (invoice) => formatDay(invoice.invoiceDate),
+    },
     {
       id: "due",
       header: t("dueDate"),
@@ -197,16 +237,27 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
       id: "total",
       header: t("total"),
       align: "right",
-      cell: (invoice) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(invoice.total, invoice.currency)}</span>,
+      cell: (invoice) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(invoice.total, invoice.currency)}
+        </span>
+      ),
     },
     {
       id: "due-amount",
       header: t("amountDue"),
       align: "right",
       hideBelow: "md",
-      cell: (invoice) => (invoice.status === "draft" || invoice.status === "void" ? "—" : formatMoney(invoice.amountDue, invoice.currency)),
+      cell: (invoice) =>
+        invoice.status === "draft" || invoice.status === "void"
+          ? "—"
+          : formatMoney(invoice.amountDue, invoice.currency),
     },
-    { id: "status", header: t("status"), cell: (invoice) => <DocStatusBadge status={invoice.status} /> },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (invoice) => <DocStatusBadge status={invoice.status} />,
+    },
   ];
 
   return (
@@ -216,7 +267,10 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
           label={t("status")}
           value={status}
           onChange={setStatus}
-          options={[{ value: "all", label: tc("all") }, ...INVOICE_STATUSES.map((value) => ({ value, label: tf(value) }))]}
+          options={[
+            { value: "all", label: tc("all") },
+            ...INVOICE_STATUSES.map((value) => ({ value, label: tf(value) })),
+          ]}
         />
       </Toolbar>
       <DataTable
@@ -224,14 +278,29 @@ export function InvoicesTab({ kind, partyId, archived }: { kind: DocKind; partyI
         columns={columns}
         rowKey={(invoice) => invoice.id}
         filtered={status !== "all"}
-        empty={<EmptyState icon={DocumentTextIcon} title={text.title} description={text.body} action={create} />}
+        empty={
+          <EmptyState
+            icon={DocumentTextIcon}
+            title={text.title}
+            description={text.body}
+            action={create}
+          />
+        }
       />
     </div>
   );
 }
 
 /** The party's payments. Vendors can filter on money not yet applied to bills; the AR list has no such filter. */
-export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyId: string; archived: boolean }) {
+export function PaymentsTab({
+  kind,
+  partyId,
+  archived,
+}: {
+  kind: DocKind;
+  partyId: string;
+  archived: boolean;
+}) {
   const doc = DOCS[kind];
   const t = useTranslations("payments");
   const tv = useTranslations("parties.vendorPage");
@@ -240,14 +309,20 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
   const formatMoney = useFormatMoney();
   const [unallocatedOnly, setUnallocatedOnly] = useState(false);
   const list = useCursorList(doc.paymentsPath as "/v1/ap/payments", {
-    filters: { [kind === "ap" ? "vendorId" : "customerId"]: partyId, ...(unallocatedOnly && { hasUnallocated: true }) } as never,
+    filters: {
+      [kind === "ap" ? "vendorId" : "customerId"]: partyId,
+      ...(unallocatedOnly && { hasUnallocated: true }),
+    } as never,
   });
   const text =
     kind === "ap"
       ? { create: tv("recordPayment"), title: tv("emptyPayments"), body: tv("emptyPaymentsBody") }
       : { create: tu("recordPayment"), title: tu("emptyPayments"), body: tu("emptyPaymentsBody") };
   const create = archived ? undefined : (
-    <Link href={`${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`} className={buttonStyles("primary")}>
+    <Link
+      href={`${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`}
+      className={buttonStyles("primary")}
+    >
       <PlusIcon aria-hidden="true" className="size-5" />
       {text.create}
     </Link>
@@ -273,13 +348,19 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
       id: "reference",
       header: t("reference"),
       hideBelow: "lg",
-      cell: (payment) => <span className="text-zinc-600 dark:text-zinc-300">{payment.reference ?? "—"}</span>,
+      cell: (payment) => (
+        <span className="text-zinc-600 dark:text-zinc-300">{payment.reference ?? "—"}</span>
+      ),
     },
     {
       id: "amount",
       header: t("amount"),
       align: "right",
-      cell: (payment) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(payment.amount, payment.currency)}</span>,
+      cell: (payment) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(payment.amount, payment.currency)}
+        </span>
+      ),
     },
     ...(kind === "ap"
       ? [
@@ -290,7 +371,9 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
             hideBelow: "md" as const,
             cell: (payment: ApPayment) =>
               payment.unallocatedAmount && Number(payment.unallocatedAmount) > 0 ? (
-                <span className="font-medium text-amber-700 dark:text-amber-400">{formatMoney(payment.unallocatedAmount, payment.currency)}</span>
+                <span className="font-medium text-amber-700 dark:text-amber-400">
+                  {formatMoney(payment.unallocatedAmount, payment.currency)}
+                </span>
               ) : (
                 <span className="text-zinc-400">—</span>
               ),
@@ -302,14 +385,27 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
   return (
     <div className="space-y-3">
       <Toolbar action={create}>
-        {kind === "ap" && <SwitchField label={t("onlyUnallocated")} checked={unallocatedOnly} onChange={setUnallocatedOnly} />}
+        {kind === "ap" && (
+          <SwitchField
+            label={t("onlyUnallocated")}
+            checked={unallocatedOnly}
+            onChange={setUnallocatedOnly}
+          />
+        )}
       </Toolbar>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(payment) => payment.id}
         filtered={unallocatedOnly}
-        empty={<EmptyState icon={BanknotesIcon} title={text.title} description={text.body} action={create} />}
+        empty={
+          <EmptyState
+            icon={BanknotesIcon}
+            title={text.title}
+            description={text.body}
+            action={create}
+          />
+        }
       />
     </div>
   );
@@ -319,7 +415,15 @@ export function PaymentsTab({ kind, partyId, archived }: { kind: DocKind; partyI
  * Goods move against an order: pick one of this party's open orders (purchase orders waiting for
  * goods, sales orders waiting for delivery), then fill in the quantities on the next page.
  */
-export function PickOrderDialog({ kind, partyId, onClose }: { kind: DocKind; partyId: string; onClose: () => void }) {
+export function PickOrderDialog({
+  kind,
+  partyId,
+  onClose,
+}: {
+  kind: DocKind;
+  partyId: string;
+  onClose: () => void;
+}) {
   const tv = useTranslations("parties.vendorPage");
   const tu = useTranslations("parties.customerPage");
   const tc = useTranslations("common");
@@ -329,8 +433,12 @@ export function PickOrderDialog({ kind, partyId, onClose }: { kind: DocKind; par
   const ap = kind === "ap";
   const path = (ap ? "/v1/purchasing/orders" : "/v1/sales/orders") as "/v1/purchasing/orders";
   const party = ap ? { vendorId: partyId } : { customerId: partyId };
-  const first = useAllRows(path, { filters: { ...party, status: ap ? "approved" : "confirmed" } as never });
-  const second = useAllRows(path, { filters: { ...party, status: ap ? "partially_received" : "partially_delivered" } as never });
+  const first = useAllRows(path, {
+    filters: { ...party, status: ap ? "approved" : "confirmed" } as never,
+  });
+  const second = useAllRows(path, {
+    filters: { ...party, status: ap ? "partially_received" : "partially_delivered" } as never,
+  });
   const options = useMemo(
     () =>
       [...first.rows, ...second.rows].map((order) => ({
@@ -341,8 +449,20 @@ export function PickOrderDialog({ kind, partyId, onClose }: { kind: DocKind; par
     [first.rows, second.rows, formatMoney],
   );
   const text = ap
-    ? { title: tv("receiveTitle"), body: tv("receiveBody"), pick: tv("pickOrder"), empty: tv("noOpenOrders"), next: tv("continue") }
-    : { title: tu("deliverTitle"), body: tu("deliverBody"), pick: tu("pickOrder"), empty: tu("noOpenOrders"), next: tu("continue") };
+    ? {
+        title: tv("receiveTitle"),
+        body: tv("receiveBody"),
+        pick: tv("pickOrder"),
+        empty: tv("noOpenOrders"),
+        next: tv("continue"),
+      }
+    : {
+        title: tu("deliverTitle"),
+        body: tu("deliverBody"),
+        pick: tu("pickOrder"),
+        empty: tu("noOpenOrders"),
+        next: tu("continue"),
+      };
   const Icon = ap ? InboxArrowDownIcon : TruckIcon;
   const href = `${ap ? "/purchases/receipts" : "/sales/deliveries"}/new?order=${encodeURIComponent(orderId)}`;
 
@@ -358,7 +478,9 @@ export function PickOrderDialog({ kind, partyId, onClose }: { kind: DocKind; par
           emptyText={text.empty}
         />
         <DialogActions>
-          <Button variant="secondary" onClick={onClose}>{tc("cancel")}</Button>
+          <Button variant="secondary" onClick={onClose}>
+            {tc("cancel")}
+          </Button>
           <Button disabled={!orderId} onClick={() => router.push(href)}>
             {text.next}
           </Button>

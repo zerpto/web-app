@@ -40,14 +40,33 @@ export function PaymentDetail({
   const formatMoney = useFormatMoney();
   const doc = DOCS[kind];
   const { byId: accounts } = useAccounts();
-  const ar = useApiQuery("/v1/ar/payments/{id}", { id }, (request) => sdk.customerPayments.getArPayment(request), { enabled: kind === "ar" });
-  const ap = useApiQuery("/v1/ap/payments/{id}", { id }, (request) => sdk.apPayments.getApPayment(request), { enabled: kind === "ap" });
+  const ar = useApiQuery(
+    "/v1/ar/payments/{id}",
+    { id },
+    (request) => sdk.customerPayments.getArPayment(request),
+    { enabled: kind === "ar" },
+  );
+  const ap = useApiQuery(
+    "/v1/ap/payments/{id}",
+    { id },
+    (request) => sdk.apPayments.getApPayment(request),
+    { enabled: kind === "ap" },
+  );
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
   const [applying, setApplying] = useState(false);
-  const party = useParty(kind, payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined);
+  const party = useParty(
+    kind,
+    payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined,
+  );
 
-  if (query.isPending) return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  if (query.isPending)
+    return (
+      <div
+        aria-busy="true"
+        className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   if (query.isError) {
     return (
       <div className="space-y-3">
@@ -61,7 +80,9 @@ export function PaymentDetail({
   const data = query.data!;
   const applied = data.allocations.reduce((sum, a) => sum.plus(dec(a.amount)), dec(0));
   const unapplied =
-    "unallocatedAmount" in data && data.unallocatedAmount !== undefined ? dec(data.unallocatedAmount) : dec(data.amount).minus(applied);
+    "unallocatedAmount" in data && data.unallocatedAmount !== undefined
+      ? dec(data.unallocatedAmount)
+      : dec(data.amount).minus(applied);
   const purchaseOrderId = "purchaseOrderId" in data ? data.purchaseOrderId : null;
   const vendorId = "vendorId" in data ? data.vendorId : null;
   const bank = accounts.get(data.bankAccountId ?? "");
@@ -79,15 +100,19 @@ export function PaymentDetail({
       </div>
 
       <DetailSection>
-        <dl className="grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
-          <DetailMeta label={t("method")}>{data.method ? <Badge>{t(`methods.${data.method}`)}</Badge> : "—"}</DetailMeta>
+        <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
+          <DetailMeta label={t("method")}>
+            {data.method ? <Badge>{t(`methods.${data.method}`)}</Badge> : "—"}
+          </DetailMeta>
           <DetailMeta label={t("reference")}>{data.reference ?? "—"}</DetailMeta>
-          <DetailMeta label={t(`depositAccount.${kind}`)}>{bank ? accountLabel(bank) : "—"}</DetailMeta>
+          <DetailMeta label={t(`depositAccount.${kind}`)}>
+            {bank ? accountLabel(bank) : "—"}
+          </DetailMeta>
           {purchaseOrderId && (
             <DetailMeta label={t("downPaymentFor")}>
               <Link
                 href={`/purchases/orders/${encodeURIComponent(purchaseOrderId)}`}
-                className="text-brand-700 hover:underline dark:text-brand-400"
+                className="text-brand-700 dark:text-brand-400 hover:underline"
               >
                 {t("purchaseOrder")}
               </Link>
@@ -97,7 +122,7 @@ export function PaymentDetail({
             {data.journalEntryId ? (
               <Link
                 href={`/accounting/journal/${encodeURIComponent(data.journalEntryId)}`}
-                className="text-brand-700 hover:underline dark:text-brand-400"
+                className="text-brand-700 dark:text-brand-400 hover:underline"
               >
                 {t("viewJournal")}
               </Link>
@@ -108,20 +133,31 @@ export function PaymentDetail({
         </dl>
 
         <div className="border-t border-zinc-200 dark:border-white/10">
-          <h2 className="pr-(--gutter) pl-(--row-start) pt-3 text-sm font-semibold text-zinc-900 dark:text-white">{t("appliedTo")}</h2>
+          <h2 className="pt-3 pr-(--gutter) pl-(--row-start) text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("appliedTo")}
+          </h2>
           {data.allocations.length === 0 ? (
-            <p className="py-2 pr-(--gutter) pl-(--row-start) text-sm text-zinc-500 dark:text-zinc-400">{t("nothingApplied")}</p>
+            <p className="py-2 pr-(--gutter) pl-(--row-start) text-sm text-zinc-500 dark:text-zinc-400">
+              {t("nothingApplied")}
+            </p>
           ) : (
             <ul className="mt-2 divide-y divide-zinc-200 dark:divide-white/10">
               {data.allocations.map((allocation) => (
-                <AllocationRow key={allocation.invoiceId} kind={kind} paymentId={id} allocation={allocation} currency={data.currency} />
+                <AllocationRow
+                  key={allocation.invoiceId}
+                  kind={kind}
+                  paymentId={id}
+                  allocation={allocation}
+                  currency={data.currency}
+                />
               ))}
             </ul>
           )}
           {unapplied.gt(0) && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2.5 text-sm text-zinc-600 dark:border-white/10 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 py-2.5 pr-(--gutter) pl-(--row-start) text-sm text-zinc-600 dark:border-white/10 dark:text-zinc-400">
               <p>
-                {t("unapplied", { amount: formatMoney(unapplied, data.currency) })} · {t("unappliedNote")}
+                {t("unapplied", { amount: formatMoney(unapplied, data.currency) })} ·{" "}
+                {t("unappliedNote")}
               </p>
               {kind === "ap" && vendorId && (
                 <Button size="sm" variant="secondary" onClick={() => setApplying(true)}>
@@ -163,17 +199,24 @@ function AllocationRow({
   const formatMoney = useFormatMoney();
   const invoice = useInvoice(kind, allocation.invoiceId);
   return (
-    <li className="flex items-center justify-between gap-4 pr-(--gutter) pl-(--row-start) py-2.5 text-sm">
+    <li className="flex items-center justify-between gap-4 py-2.5 pr-(--gutter) pl-(--row-start) text-sm">
       <Link
         href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoiceId)}`}
-        className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+        className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
       >
         {invoice.data?.number ?? allocation.invoiceId}
       </Link>
       <span className="flex items-center gap-2">
-        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(allocation.amount, currency)}</span>
+        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+          {formatMoney(allocation.amount, currency)}
+        </span>
         {kind === "ap" && (
-          <Button size="sm" variant="ghost" onClick={() => setRemoving(true)} aria-label={`${t("removeAllocation")} ${invoice.data?.number ?? ""}`}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setRemoving(true)}
+            aria-label={`${t("removeAllocation")} ${invoice.data?.number ?? ""}`}
+          >
             <XMarkIcon aria-hidden="true" className="size-4" />
             {t("removeAllocation")}
           </Button>
@@ -183,7 +226,10 @@ function AllocationRow({
         open={removing}
         onClose={() => setRemoving(false)}
         title={t("removeAllocationTitle")}
-        description={t("removeAllocationBody", { amount: formatMoney(allocation.amount, currency), number: invoice.data?.number ?? "" })}
+        description={t("removeAllocationBody", {
+          amount: formatMoney(allocation.amount, currency),
+          number: invoice.data?.number ?? "",
+        })}
         confirmLabel={t("removeAllocationSubmit")}
         onConfirm={async () => {
           const result = await removeApPaymentAllocation(paymentId, allocation.invoiceId);
@@ -191,7 +237,13 @@ function AllocationRow({
             toast.error(errorMessage(result));
             return false;
           }
-          await invalidateResource(queryClient, "/v1/ap/payments", "/v1/ap/invoices", "/v1/gl/journal-entries", "/v1/reports");
+          await invalidateResource(
+            queryClient,
+            "/v1/ap/payments",
+            "/v1/ap/invoices",
+            "/v1/gl/journal-entries",
+            "/v1/reports",
+          );
           toast.success(t("allocationRemoved"));
           return true;
         }}
@@ -199,4 +251,3 @@ function AllocationRow({
     </li>
   );
 }
-

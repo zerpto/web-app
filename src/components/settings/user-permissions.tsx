@@ -33,7 +33,9 @@ export function UserPermissions({ userId }: { userId: string }) {
   const t = useTranslations("userPermissions");
   const request = { id: userId };
   const user = useApiQuery("/v1/users/{id}", request, (r) => sdk.users.getUser(r));
-  const access = useApiQuery("/v1/users/{id}/permissions", request, (r) => sdk.roles.getUserPermissions(r));
+  const access = useApiQuery("/v1/users/{id}/permissions", request, (r) =>
+    sdk.roles.getUserPermissions(r),
+  );
 
   const failed = user.isError ? user : access.isError ? access : null;
   if (failed) {
@@ -47,7 +49,12 @@ export function UserPermissions({ userId }: { userId: string }) {
     );
   }
   if (!user.data || !access.data) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   return <Body key={access.dataUpdatedAt} userId={userId} user={user.data} access={access.data} />;
 }
@@ -70,22 +77,35 @@ function Body({
   const { roles } = useRoles();
   const mine = useMyPermissions();
   const [grants, setGrants] = useState<Grant[]>(() =>
-    access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "" })),
+    access.direct.map((g) => ({
+      permission: g.permission,
+      expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "",
+    })),
   );
   const [adding, setAdding] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const descriptions = useMemo(() => new Map(catalog.permissions.map((p) => [p.key, p.description])), [catalog.permissions]);
+  const descriptions = useMemo(
+    () => new Map(catalog.permissions.map((p) => [p.key, p.description])),
+    [catalog.permissions],
+  );
   const roleNames = roles.filter((r) => user.roleIds.includes(r.id)).map((r) => r.name);
   const directKeys = new Set(grants.map((g) => g.permission));
-  const fromRoles = access.effective.filter((key) => !access.direct.some((g) => g.permission === key));
+  const fromRoles = access.effective.filter(
+    (key) => !access.direct.some((g) => g.permission === key),
+  );
   const options = catalog.permissions
     .filter((p) => !directKeys.has(p.key) && mine.has(p.key))
     .map((p) => ({ value: p.key, label: p.key, description: p.description }));
   const dirty =
     JSON.stringify(grants) !==
-    JSON.stringify(access.direct.map((g) => ({ permission: g.permission, expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "" })));
+    JSON.stringify(
+      access.direct.map((g) => ({
+        permission: g.permission,
+        expiresAt: g.expiresAt ? toDateInput(g.expiresAt) : "",
+      })),
+    );
 
   async function save() {
     setSaving(true);
@@ -110,7 +130,10 @@ function Body({
   return (
     <div className="space-y-4">
       <BackLink href={LIST}>{t("back")}</BackLink>
-      <PageHeader title={t("title", { name: user.name })} description={t("description", { email: user.email })} />
+      <PageHeader
+        title={t("title", { name: user.name })}
+        description={t("description", { email: user.email })}
+      />
       {formError && <Alert>{formError}</Alert>}
 
       <Card className="space-y-3 p-6">
@@ -118,12 +141,18 @@ function Body({
         <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
           {t("rolesLine")}
           {roleNames.map((name) => (
-            <Badge key={name} tone="brand">{name}</Badge>
+            <Badge key={name} tone="brand">
+              {name}
+            </Badge>
           ))}
         </p>
         <ul className="flex flex-wrap gap-2">
           {fromRoles.sort().map((key) => (
-            <li key={key} title={descriptions.get(key)} className="rounded-md bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10">
+            <li
+              key={key}
+              title={descriptions.get(key)}
+              className="rounded-md bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10"
+            >
               {key}
             </li>
           ))}
@@ -145,8 +174,12 @@ function Body({
             {grants.map((grant) => (
               <li key={grant.permission} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-xs text-zinc-900 dark:text-white">{grant.permission}</p>
-                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{descriptions.get(grant.permission)}</p>
+                  <p className="truncate font-mono text-xs text-zinc-900 dark:text-white">
+                    {grant.permission}
+                  </p>
+                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                    {descriptions.get(grant.permission)}
+                  </p>
                 </div>
                 <div className="w-40">
                   <TextField
@@ -156,15 +189,23 @@ function Body({
                     value={grant.expiresAt}
                     min={new Date().toISOString().slice(0, 10)}
                     onChange={(event) =>
-                      setGrants((rows) => rows.map((r) => (r.permission === grant.permission ? { ...r, expiresAt: event.target.value } : r)))
+                      setGrants((rows) =>
+                        rows.map((r) =>
+                          r.permission === grant.permission
+                            ? { ...r, expiresAt: event.target.value }
+                            : r,
+                        ),
+                      )
                     }
                   />
                 </div>
                 <button
                   type="button"
                   aria-label={t("remove", { permission: grant.permission })}
-                  onClick={() => setGrants((rows) => rows.filter((r) => r.permission !== grant.permission))}
-                  className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10"
+                  onClick={() =>
+                    setGrants((rows) => rows.filter((r) => r.permission !== grant.permission))
+                  }
+                  className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10"
                 >
                   <TrashIcon aria-hidden="true" className="size-4" />
                 </button>

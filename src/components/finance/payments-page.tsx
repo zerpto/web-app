@@ -16,7 +16,13 @@ import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
 
 /** /v1/ar/payments and /v1/ap/payments. */
-export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initialParty?: string }) {
+export function PaymentsPage({
+  kind,
+  initialParty = "",
+}: {
+  kind: DocKind;
+  initialParty?: string;
+}) {
   const t = useTranslations("payments");
   const doc = DOCS[kind];
   const formatDay = useFormatDay();
@@ -40,7 +46,7 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
         <div className="min-w-0">
           <Link
             href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
           >
             {formatDay(payment.paymentDate)}
           </Link>
@@ -60,14 +66,18 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
       id: "reference",
       header: t("reference"),
       hideBelow: "lg",
-      cell: (payment) => <span className="text-zinc-600 dark:text-zinc-300">{payment.reference ?? "—"}</span>,
+      cell: (payment) => (
+        <span className="text-zinc-600 dark:text-zinc-300">{payment.reference ?? "—"}</span>
+      ),
     },
     {
       id: "amount",
       header: t("amount"),
       align: "right",
       cell: (payment) => (
-        <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(payment.amount, payment.currency)}</span>
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(payment.amount, payment.currency)}
+        </span>
       ),
     },
     {
@@ -90,7 +100,9 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
             cell: (payment: AnyPayment) => {
               const left = "unallocatedAmount" in payment ? payment.unallocatedAmount : undefined;
               return left && Number(left) > 0 ? (
-                <span className="font-medium text-amber-700 dark:text-amber-400">{formatMoney(left, payment.currency)}</span>
+                <span className="font-medium text-amber-700 dark:text-amber-400">
+                  {formatMoney(left, payment.currency)}
+                </span>
               ) : (
                 <span className="text-zinc-400">—</span>
               );
@@ -109,13 +121,27 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t(`title.${kind}`)} description={t(`description.${kind}`)} actions={createButton} />
+      <PageHeader
+        title={t(`title.${kind}`)}
+        description={t(`description.${kind}`)}
+        actions={createButton}
+      />
       <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
         <div className="w-full sm:max-w-xs">
-          <PartyField kind={kind} value={party} onChange={setParty} label={t(`party.${kind}`)} anyLabel={td(`anyParty.${kind}`)} />
+          <PartyField
+            kind={kind}
+            value={party}
+            onChange={setParty}
+            label={t(`party.${kind}`)}
+            anyLabel={td(`anyParty.${kind}`)}
+          />
         </div>
         {kind === "ap" && (
-          <SwitchField label={t("onlyUnallocated")} checked={unallocatedOnly} onChange={setUnallocatedOnly} />
+          <SwitchField
+            label={t("onlyUnallocated")}
+            checked={unallocatedOnly}
+            onChange={setUnallocatedOnly}
+          />
         )}
       </div>
       <DataTable
@@ -124,7 +150,12 @@ export function PaymentsPage({ kind, initialParty = "" }: { kind: DocKind; initi
         rowKey={(payment) => payment.id}
         filtered={Boolean(party) || unallocatedOnly}
         empty={
-          <EmptyState icon={BanknotesIcon} title={t(`empty.${kind}`)} description={t(`emptyBody.${kind}`)} action={createButton} />
+          <EmptyState
+            icon={BanknotesIcon}
+            title={t(`empty.${kind}`)}
+            description={t(`emptyBody.${kind}`)}
+            action={createButton}
+          />
         }
       />
     </div>

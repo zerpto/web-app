@@ -1,4 +1,10 @@
-import type { StockAdjustmentInput, StockTransferInput, Warehouse, WarehouseInput, WarehouseUpdate } from "@zerpto/sdk";
+import type {
+  StockAdjustmentInput,
+  StockTransferInput,
+  Warehouse,
+  WarehouseInput,
+  WarehouseUpdate,
+} from "@zerpto/sdk";
 import { addressFromApi, addressToBody, emptyAddress } from "@/lib/address";
 import { toDate } from "@/lib/format";
 import Decimal from "decimal.js";
@@ -40,7 +46,10 @@ export function warehouseToBody(v: WarehouseValues): WarehouseInput {
 }
 
 /** Only the sections the user changed (`dirty` is react-hook-form's `dirtyFields`). */
-export function warehouseToUpdate(v: WarehouseValues, dirty: Partial<Record<keyof WarehouseValues, unknown>>): WarehouseUpdate {
+export function warehouseToUpdate(
+  v: WarehouseValues,
+  dirty: Partial<Record<keyof WarehouseValues, unknown>>,
+): WarehouseUpdate {
   return {
     ...(dirty.name ? { name: v.name } : {}),
     ...(dirty.address ? { address: addressToBody(v.address) } : {}),
@@ -56,7 +65,12 @@ export function createAdjustmentSchema(t: ValidationT) {
     reason: text,
     adjustmentAccountId: z.string(),
     lines: z
-      .array(z.object({ itemId: z.string().min(1, t("itemRequired")), counted: quantityText(t, { allowZero: true }) }))
+      .array(
+        z.object({
+          itemId: z.string().min(1, t("itemRequired")),
+          counted: quantityText(t, { allowZero: true }),
+        }),
+      )
       .min(1, t("linesRequired"))
       .superRefine((lines, ctx) => {
         const seen = new Set<string>();
@@ -93,7 +107,9 @@ export function createTransferSchema(t: ValidationT) {
       toWarehouseId: z.string().min(1, t("warehouseRequired")),
       date: z.string().min(1, t("dateRequired")),
       lines: z
-        .array(z.object({ itemId: z.string().min(1, t("itemRequired")), quantity: quantityText(t) }))
+        .array(
+          z.object({ itemId: z.string().min(1, t("itemRequired")), quantity: quantityText(t) }),
+        )
         .min(1, t("linesRequired")),
     })
     .superRefine((value, ctx) => {

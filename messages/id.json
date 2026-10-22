@@ -50,7 +50,9 @@
     "dismiss": "Tutup",
     "more": "Lainnya",
     "selectAll": "Pilih semua baris",
-    "selectRow": "Pilih baris"
+    "selectRow": "Pilih baris",
+    "breadcrumb": "Tautan navigasi",
+    "new": "Baru"
   },
   "meta": {
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",

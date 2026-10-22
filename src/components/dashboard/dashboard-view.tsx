@@ -43,11 +43,18 @@ export function DashboardView() {
     <div className="space-y-8">
       <div className="motion-safe:animate-fade-up">
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          {me.data ? t("welcome", { name: me.data.user.name.split(" ")[0] }) : <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-zinc-200 align-middle dark:bg-white/10" />}
+          {me.data ? (
+            t("welcome", { name: me.data.user.name.split(" ")[0] })
+          ) : (
+            <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-zinc-200 align-middle dark:bg-white/10" />
+          )}
         </h1>
         {me.data?.tenant && (
           <p className="mt-1 text-sm text-zinc-600 capitalize dark:text-zinc-400">
-            {t("subtitle", { workspace: me.data.tenant.name, role: me.data.tenant.roles.join(", ") })}
+            {t("subtitle", {
+              workspace: me.data.tenant.name,
+              role: me.data.tenant.roles.join(", "),
+            })}
           </p>
         )}
       </div>
@@ -101,16 +108,21 @@ function ApprovalsNotice() {
   return (
     <Link
       href="/approvals"
-      className="group flex items-center gap-4 rounded-2xl bg-danger-50/60 p-5 ring-1 ring-danger-200 ring-inset transition hover:bg-danger-50 focus-visible:outline-2 focus-visible:outline-brand-600 dark:bg-danger-500/10 dark:ring-danger-500/20"
+      className="group bg-danger-50/60 ring-danger-200 hover:bg-danger-50 focus-visible:outline-brand-600 dark:bg-danger-500/10 dark:ring-danger-500/20 flex items-center gap-4 rounded-2xl p-5 ring-1 transition ring-inset focus-visible:outline-2"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-danger-600 ring-1 ring-danger-200 dark:bg-white/5 dark:text-danger-400 dark:ring-danger-500/20">
+      <span className="text-danger-600 ring-danger-200 dark:text-danger-400 dark:ring-danger-500/20 grid size-10 shrink-0 place-items-center rounded-xl bg-white ring-1 dark:bg-white/5">
         <CheckBadgeIcon aria-hidden="true" className="size-5" />
       </span>
       <div className="flex-1 text-sm">
-        <p className="font-semibold text-zinc-900 dark:text-white">{t("approvalsTitle", { count: more ? `${count}+` : count })}</p>
+        <p className="font-semibold text-zinc-900 dark:text-white">
+          {t("approvalsTitle", { count: more ? `${count}+` : count })}
+        </p>
         <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">{t("approvalsBody")}</p>
       </div>
-      <ArrowRightIcon aria-hidden="true" className="size-5 text-zinc-400 transition group-hover:translate-x-0.5" />
+      <ArrowRightIcon
+        aria-hidden="true"
+        className="size-5 text-zinc-400 transition group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }
@@ -142,7 +154,10 @@ function Tile({
         {label}
       </div>
       {loading ? (
-        <div className="mt-3 h-8 w-40 animate-pulse rounded bg-zinc-200 dark:bg-white/10" aria-busy="true" />
+        <div
+          className="mt-3 h-8 w-40 animate-pulse rounded bg-zinc-200 dark:bg-white/10"
+          aria-busy="true"
+        />
       ) : failed ? (
         <p className="mt-3 text-sm text-zinc-500">{t("unavailable")}</p>
       ) : (
@@ -150,13 +165,22 @@ function Tile({
           <p
             className={clsx(
               "mt-2 text-2xl font-semibold tracking-tight tabular-nums",
-              tone === "bad" ? "text-danger-700 dark:text-danger-400" : "text-zinc-900 dark:text-white",
+              tone === "bad"
+                ? "text-danger-700 dark:text-danger-400"
+                : "text-zinc-900 dark:text-white",
             )}
           >
             {value}
           </p>
           {sub && (
-            <p className={clsx("mt-1 text-sm", tone === "warn" ? "font-medium text-danger-700 dark:text-danger-400" : "text-zinc-500 dark:text-zinc-400")}>
+            <p
+              className={clsx(
+                "mt-1 text-sm",
+                tone === "warn"
+                  ? "text-danger-700 dark:text-danger-400 font-medium"
+                  : "text-zinc-500 dark:text-zinc-400",
+              )}
+            >
               {sub}
             </p>
           )}
@@ -165,7 +189,10 @@ function Tile({
     </Card>
   );
   return href ? (
-    <Link href={href} className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-brand-600">
+    <Link
+      href={href}
+      className="focus-visible:outline-brand-600 block rounded-2xl focus-visible:outline-2"
+    >
       {body}
     </Link>
   ) : (
@@ -178,12 +205,21 @@ function AgingTile({ kind }: { kind: DocKind }) {
   const t = useTranslations("dashboard");
   const formatMoney = useFormatMoney();
   const request = { asOf: toDate(today()) };
-  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), { enabled: kind === "ar", staleTime: 60_000 });
-  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), { enabled: kind === "ap", staleTime: 60_000 });
+  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), {
+    enabled: kind === "ar",
+    staleTime: 60_000,
+  });
+  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), {
+    enabled: kind === "ap",
+    staleTime: 60_000,
+  });
   const query = kind === "ar" ? ar : ap;
   const totals = query.data?.totals;
   const overdue = totals
-    ? [totals.days130, totals.days3160, totals.days6190, totals.daysOver90].reduce((sum, v) => sum.plus(dec(v ?? "0")), dec(0))
+    ? [totals.days130, totals.days3160, totals.days6190, totals.daysOver90].reduce(
+        (sum, v) => sum.plus(dec(v ?? "0")),
+        dec(0),
+      )
     : dec(0);
   const currency = query.data?.currency ?? "IDR";
 
@@ -194,7 +230,11 @@ function AgingTile({ kind }: { kind: DocKind }) {
       loading={query.isPending}
       failed={query.isError}
       value={formatMoney(totals?.total ?? "0", currency)}
-      sub={overdue.gt(0) ? t("overdueAmount", { amount: formatMoney(overdue, currency) }) : t("nothingOverdue")}
+      sub={
+        overdue.gt(0)
+          ? t("overdueAmount", { amount: formatMoney(overdue, currency) })
+          : t("nothingOverdue")
+      }
       tone={overdue.gt(0) ? "warn" : undefined}
       href={kind === "ar" ? "/reports/ar-aging" : "/reports/ap-aging"}
     />
@@ -205,7 +245,12 @@ function NetIncomeTile() {
   const t = useTranslations("dashboard");
   const formatMoney = useFormatMoney();
   const { start } = rangePreset("thisMonth");
-  const query = useApiQuery("/v1/reports/profit-and-loss", { startDate: toDate(start), endDate: toDate(today()) }, (request) => sdk.reports.getProfitAndLoss(request), { staleTime: 60_000 });
+  const query = useApiQuery(
+    "/v1/reports/profit-and-loss",
+    { startDate: toDate(start), endDate: toDate(today()) },
+    (request) => sdk.reports.getProfitAndLoss(request),
+    { staleTime: 60_000 },
+  );
   const net = dec(query.data?.netIncome ?? "0");
 
   return (
@@ -229,17 +274,29 @@ function DueSoon({ kind }: { kind: DocKind }) {
   const formatMoney = useFormatMoney();
   const doc = DOCS[kind];
   const now = today();
-  const list = useCursorList(doc.invoicesPath, { limit: 50, filters: { dueBefore: toDate(addDays(now, 14)) } });
+  const list = useCursorList(doc.invoicesPath, {
+    limit: 50,
+    filters: { dueBefore: toDate(addDays(now, 14)) },
+  });
   const rows = (list.rows as AnyInvoice[])
-    .filter((invoice) => (invoice.status === "posted" || invoice.status === "partially_paid") && dec(invoice.amountDue).gt(0))
+    .filter(
+      (invoice) =>
+        (invoice.status === "posted" || invoice.status === "partially_paid") &&
+        dec(invoice.amountDue).gt(0),
+    )
     .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())
     .slice(0, 5);
 
   return (
     <section>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`dueSoon.${kind}`)}</h2>
-        <Link href={doc.invoicesHref} className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+          {t(`dueSoon.${kind}`)}
+        </h2>
+        <Link
+          href={doc.invoicesHref}
+          className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+        >
           {t("viewAll")}
         </Link>
       </div>
@@ -249,13 +306,15 @@ function DueSoon({ kind }: { kind: DocKind }) {
         ) : list.isError ? (
           <p className="px-5 py-6 text-sm text-zinc-500">{t("unavailable")}</p>
         ) : rows.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">{t(`dueSoonEmpty.${kind}`)}</p>
+          <p className="px-5 py-6 text-sm text-zinc-500 dark:text-zinc-400">
+            {t(`dueSoonEmpty.${kind}`)}
+          </p>
         ) : (
           rows.map((invoice) => (
             <Link
               key={invoice.id}
               href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`}
-              className="flex items-center gap-4 px-5 py-3.5 text-sm hover:bg-zinc-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:hover:bg-white/[0.03]"
+              className="focus-visible:outline-brand-600 flex items-center gap-4 px-5 py-3.5 text-sm hover:bg-zinc-50/70 focus-visible:outline-2 focus-visible:-outline-offset-2 dark:hover:bg-white/[0.03]"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-zinc-900 dark:text-white">

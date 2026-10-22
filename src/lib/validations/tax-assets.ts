@@ -1,4 +1,14 @@
-import type { AssetCategory, AssetCategoryInput, AssetDisposeInput, AssetFromBillInput, AssetInput, AssetUpdate, TaxSettings, TaxSettingsUpdate, TaxWithholdingInput } from "@zerpto/sdk";
+import type {
+  AssetCategory,
+  AssetCategoryInput,
+  AssetDisposeInput,
+  AssetFromBillInput,
+  AssetInput,
+  AssetUpdate,
+  TaxSettings,
+  TaxSettingsUpdate,
+  TaxWithholdingInput,
+} from "@zerpto/sdk";
 import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
@@ -109,8 +119,15 @@ export function createAssetCategorySchema(t: ValidationT) {
       expenseAccountId: z.string().min(1, t("accountRequired")),
     })
     .superRefine((value, ctx) => {
-      if (value.method === "declining_balance" && !rateText(t).safeParse(value.decliningRate).success) {
-        ctx.addIssue({ code: "custom", path: ["decliningRate"], message: t("decliningRateInvalid") });
+      if (
+        value.method === "declining_balance" &&
+        !rateText(t).safeParse(value.decliningRate).success
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["decliningRate"],
+          message: t("decliningRateInvalid"),
+        });
       }
     });
 }
@@ -153,7 +170,8 @@ export function assetCategoryToBody(v: AssetCategoryValues): AssetCategoryInput 
 // ---- Assets ----
 
 /** Optional whole number of months: empty means "use the category's". */
-const optionalLife = (t: ValidationT) => text.refine((v) => v === "" || /^[1-9]\d{0,3}$/.test(v), t("lifeInvalid"));
+const optionalLife = (t: ValidationT) =>
+  text.refine((v) => v === "" || /^[1-9]\d{0,3}$/.test(v), t("lifeInvalid"));
 
 export function createAssetSchema(t: ValidationT) {
   return z
@@ -162,7 +180,10 @@ export function createAssetSchema(t: ValidationT) {
       name: text.min(1, t("nameRequiredShort")),
       categoryId: z.string().min(1, t("categoryRequired")),
       acquisitionDate: z.string().min(1, t("dateRequired")),
-      cost: decimalText(t, { required: true }).refine((v) => v !== "" && dec(v).gt(0), t("costInvalid")),
+      cost: decimalText(t, { required: true }).refine(
+        (v) => v !== "" && dec(v).gt(0),
+        t("costInvalid"),
+      ),
       salvage: decimalText(t),
       life: optionalLife(t),
       method: z.enum(["", "straight_line", "declining_balance"]),
@@ -172,11 +193,26 @@ export function createAssetSchema(t: ValidationT) {
       location: text,
     })
     .superRefine((value, ctx) => {
-      if (value.method === "declining_balance" && !rateText(t).safeParse(value.decliningRate).success) {
-        ctx.addIssue({ code: "custom", path: ["decliningRate"], message: t("decliningRateInvalid") });
+      if (
+        value.method === "declining_balance" &&
+        !rateText(t).safeParse(value.decliningRate).success
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["decliningRate"],
+          message: t("decliningRateInvalid"),
+        });
       }
-      if (value.cost && value.openingAccumulated && dec(value.openingAccumulated).gt(dec(value.cost))) {
-        ctx.addIssue({ code: "custom", path: ["openingAccumulated"], message: t("openingTooHigh") });
+      if (
+        value.cost &&
+        value.openingAccumulated &&
+        dec(value.openingAccumulated).gt(dec(value.cost))
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["openingAccumulated"],
+          message: t("openingTooHigh"),
+        });
       }
     });
 }
@@ -209,7 +245,9 @@ export function assetToBody(v: AssetValues): AssetInput {
     depreciationMethod: v.method || undefined,
     decliningRate: v.method === "declining_balance" ? apiDecimal(v.decliningRate) : undefined,
     depreciationStartDate: optDate(v.startDate),
-    openingAccumulatedDepreciation: v.openingAccumulated ? apiDecimal(v.openingAccumulated) : undefined,
+    openingAccumulatedDepreciation: v.openingAccumulated
+      ? apiDecimal(v.openingAccumulated)
+      : undefined,
     location: v.location || null,
   };
 }
@@ -288,7 +326,11 @@ export function createDisposeSchema(t: ValidationT) {
         ctx.addIssue({ code: "custom", path: ["proceeds"], message: t("proceedsRequired") });
       }
       if (proceeds.gt(0) && !value.proceedsAccountId) {
-        ctx.addIssue({ code: "custom", path: ["proceedsAccountId"], message: t("proceedsAccountRequired") });
+        ctx.addIssue({
+          code: "custom",
+          path: ["proceedsAccountId"],
+          message: t("proceedsAccountRequired"),
+        });
       }
     });
 }

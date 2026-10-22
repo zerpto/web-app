@@ -16,7 +16,12 @@ export function InvalidLink({ title, description, action }: InvalidLinkProps) {
 
   return (
     <div className="motion-safe:animate-fade-up">
-      <AuthHeader icon={ExclamationTriangleIcon} tone="danger" title={title} description={description} />
+      <AuthHeader
+        icon={ExclamationTriangleIcon}
+        tone="danger"
+        title={title}
+        description={description}
+      />
       {action && (
         <Link href={action.href} className={buttonStyles("primary", "mt-8 w-full")}>
           {action.label}

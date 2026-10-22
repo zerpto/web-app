@@ -24,13 +24,20 @@ export function useRoleNames() {
 /** Users by id, for "requested by" labels. */
 export function useUserNames() {
   const users = useAllRows("/v1/users");
-  const names = useMemo(() => new Map(users.rows.map((user) => [user.id, user.name])), [users.rows]);
+  const names = useMemo(
+    () => new Map(users.rows.map((user) => [user.id, user.name])),
+    [users.rows],
+  );
   return { ...users, names };
 }
 
 /** The most recent approval request of one document (the API has no lookup by document). */
 export function useApprovalFor(documentType: ApprovalDocType, documentId: string, enabled = true) {
-  const list = useCursorList("/v1/approvals", { limit: 100, filters: { documentType: documentType }, enabled });
+  const list = useCursorList("/v1/approvals", {
+    limit: 100,
+    filters: { documentType: documentType },
+    enabled,
+  });
   const approval = useMemo(
     () =>
       list.rows
@@ -43,6 +50,9 @@ export function useApprovalFor(documentType: ApprovalDocType, documentId: string
 
 /** Pending requests the signed-in user can decide, for the sidebar badge and dashboard. */
 export function useMyPendingApprovals() {
-  const list = useCursorList("/v1/approvals", { limit: 50, filters: { mine: true, status: "pending" } });
+  const list = useCursorList("/v1/approvals", {
+    limit: 50,
+    filters: { mine: true, status: "pending" },
+  });
   return { ...list, count: list.rows.length, more: Boolean(list.hasNextPage) };
 }

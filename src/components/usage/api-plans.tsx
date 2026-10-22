@@ -55,19 +55,38 @@ export function ApiPlans() {
           const isCurrent = Boolean(plan.isCurrent);
           const upgrade = current ? plan.monthlyQuota > current.monthlyQuota : true;
           return (
-            <Card key={plan.id} className={clsx("flex flex-col p-6", isCurrent && "ring-2 ring-brand-500 dark:ring-brand-500/70")}>
+            <Card
+              key={plan.id}
+              className={clsx(
+                "flex flex-col p-6",
+                isCurrent && "ring-brand-500 dark:ring-brand-500/70 ring-2",
+              )}
+            >
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">{plan.name}</h3>
+                <h3 className="text-base font-semibold text-zinc-900 dark:text-white">
+                  {plan.name}
+                </h3>
                 {isCurrent && <Badge tone="brand">{t("current")}</Badge>}
               </div>
               <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
                 {formatMoney(plan.price.amount, plan.price.currency)}
-                <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">{t("perMonth")}</span>
+                <span className="ml-1 text-sm font-normal text-zinc-500 dark:text-zinc-400">
+                  {t("perMonth")}
+                </span>
               </p>
               <ul className="mt-5 flex-1 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300">
                 <Feature>{t("quota", { count: format.number(plan.monthlyQuota) })}</Feature>
-                <Feature>{t("overage", { amount: formatMoney(plan.overagePricePer1000.amount, plan.overagePricePer1000.currency) })}</Feature>
-                {plan.rateLimitPerMinute !== undefined && <Feature>{t("rate", { count: format.number(plan.rateLimitPerMinute) })}</Feature>}
+                <Feature>
+                  {t("overage", {
+                    amount: formatMoney(
+                      plan.overagePricePer1000.amount,
+                      plan.overagePricePer1000.currency,
+                    ),
+                  })}
+                </Feature>
+                {plan.rateLimitPerMinute !== undefined && (
+                  <Feature>{t("rate", { count: format.number(plan.rateLimitPerMinute) })}</Feature>
+                )}
               </ul>
               <Button
                 className="mt-6"
@@ -81,7 +100,9 @@ export function ApiPlans() {
           );
         })}
       </div>
-      {target && <ChangePlanDialog plan={target} current={current} onClose={() => setTarget(null)} />}
+      {target && (
+        <ChangePlanDialog plan={target} current={current} onClose={() => setTarget(null)} />
+      )}
     </div>
   );
 }
@@ -89,13 +110,24 @@ export function ApiPlans() {
 function Feature({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-2.5">
-      <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-600 dark:text-accent-400" />
+      <CheckIcon
+        aria-hidden="true"
+        className="text-accent-600 dark:text-accent-400 mt-0.5 size-4 shrink-0"
+      />
       <span>{children}</span>
     </li>
   );
 }
 
-function ChangePlanDialog({ plan, current, onClose }: { plan: ApiPlan; current: ApiPlan | undefined; onClose: () => void }) {
+function ChangePlanDialog({
+  plan,
+  current,
+  onClose,
+}: {
+  plan: ApiPlan;
+  current: ApiPlan | undefined;
+  onClose: () => void;
+}) {
   const t = useTranslations("apiPlans");
   const tc = useTranslations("common");
   const format = useFormatter();
@@ -168,10 +200,19 @@ function ChangePlanDialog({ plan, current, onClose }: { plan: ApiPlan; current: 
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-zinc-600 dark:text-zinc-400">{t("newQuota")}</dt>
-            <dd className="text-zinc-900 tabular-nums dark:text-white">{format.number(plan.monthlyQuota)}</dd>
+            <dd className="text-zinc-900 tabular-nums dark:text-white">
+              {format.number(plan.monthlyQuota)}
+            </dd>
           </div>
         </dl>
-        {!upgrade && overNewQuota && <Alert tone="info">{t("overNewQuota", { used: format.number(usage.data?.used ?? 0), quota: format.number(plan.monthlyQuota) })}</Alert>}
+        {!upgrade && overNewQuota && (
+          <Alert tone="info">
+            {t("overNewQuota", {
+              used: format.number(usage.data?.used ?? 0),
+              quota: format.number(plan.monthlyQuota),
+            })}
+          </Alert>
+        )}
         <DialogActions>
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             {tc("cancel")}

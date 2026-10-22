@@ -88,7 +88,12 @@ export function CreateFromOrderDialog({
       <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label={t("invoiceDate")} type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+          <TextField
+            label={t("invoiceDate")}
+            type="date"
+            value={invoiceDate}
+            onChange={(e) => setInvoiceDate(e.target.value)}
+          />
           <TextField
             label={t("dueDate")}
             type="date"
@@ -115,8 +120,12 @@ export function CreateFromOrderDialog({
           </>
         )}
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>
-          <Button onClick={submit} loading={pending} disabled={!invoiceDate}>{t(`submit.${kind}`)}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tc("cancel")}
+          </Button>
+          <Button onClick={submit} loading={pending} disabled={!invoiceDate}>
+            {t(`submit.${kind}`)}
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

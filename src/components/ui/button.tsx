@@ -66,14 +66,20 @@ export function Button({
  * Joins related buttons (or links styled with `buttonStyles`) into one segmented control: shared
  * edges, outer corners rounded only. Put `secondary` buttons inside it.
  */
-export function ButtonGroup({ children, className }: { children: React.ReactNode; className?: string }) {
+export function ButtonGroup({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div
       role="group"
       className={clsx(
         "isolate inline-flex",
         "[&>*]:rounded-none [&>:first-child]:rounded-l-lg [&>:last-child]:rounded-r-lg [&>:not(:first-child)]:-ml-px",
-        "[&>*:hover]:z-10 [&>*:focus-visible]:z-10",
+        "[&>*:focus-visible]:z-10 [&>*:hover]:z-10",
         className,
       )}
     >

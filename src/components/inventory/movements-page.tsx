@@ -20,7 +20,13 @@ import { useWarehouses } from "@/lib/inventory";
 import { ItemName, WarehouseName } from "./lookups";
 
 type Movement = StockMovement;
-const TYPES: Movement["type"][] = ["receipt", "delivery", "adjustment", "transfer_in", "transfer_out"];
+const TYPES: Movement["type"][] = [
+  "receipt",
+  "delivery",
+  "adjustment",
+  "transfer_in",
+  "transfer_out",
+];
 
 /** Where a movement's source document is listed. */
 export const MOVEMENT_SOURCE_HREF = {
@@ -66,8 +72,18 @@ export function MovementsPage() {
       ),
     },
     { id: "date", header: t("date"), hideBelow: "sm", cell: (row) => formatDay(row.date) },
-    { id: "warehouse", header: t("warehouse"), hideBelow: "lg", cell: (row) => <WarehouseName id={row.warehouseId} /> },
-    { id: "type", header: t("type"), hideBelow: "md", cell: (row) => <Badge>{t(`types.${row.type}`)}</Badge> },
+    {
+      id: "warehouse",
+      header: t("warehouse"),
+      hideBelow: "lg",
+      cell: (row) => <WarehouseName id={row.warehouseId} />,
+    },
+    {
+      id: "type",
+      header: t("type"),
+      hideBelow: "md",
+      cell: (row) => <Badge>{t(`types.${row.type}`)}</Badge>,
+    },
     {
       id: "quantity",
       header: t("quantity"),
@@ -75,7 +91,14 @@ export function MovementsPage() {
       cell: (row) => {
         const qty = Number(row.quantity);
         return (
-          <span className={clsx("font-medium", qty < 0 ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400")}>
+          <span
+            className={clsx(
+              "font-medium",
+              qty < 0
+                ? "text-danger-700 dark:text-danger-400"
+                : "text-accent-700 dark:text-accent-400",
+            )}
+          >
             {qty > 0 ? "+" : ""}
             {format.number(qty)}
           </span>
@@ -104,7 +127,7 @@ export function MovementsPage() {
         row.sourceType ? (
           <Link
             href={MOVEMENT_SOURCE_HREF[row.sourceType]}
-            className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
           >
             {t(`sources.${row.sourceType}`)}
           </Link>
@@ -123,20 +146,42 @@ export function MovementsPage() {
         label={t("type")}
         value={type}
         onChange={setType}
-        options={[{ value: "all", label: tc("all") }, ...TYPES.map((value) => ({ value, label: t(`types.${value}`) }))]}
+        options={[
+          { value: "all", label: tc("all") },
+          ...TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
+        ]}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <ItemField compact={false} label={t("item")} value={item} onChange={setItem} />
-        <SelectField label={t("warehouse")} value={warehouse} onChange={setWarehouse} options={[{ value: "", label: t("allWarehouses") }, ...options]} />
-        <TextField label={tc("from")} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label={tc("to")} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        <SelectField
+          label={t("warehouse")}
+          value={warehouse}
+          onChange={setWarehouse}
+          options={[{ value: "", label: t("allWarehouses") }, ...options]}
+        />
+        <TextField
+          label={tc("from")}
+          type="date"
+          value={from}
+          max={to || undefined}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <TextField
+          label={tc("to")}
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(e) => setTo(e.target.value)}
+        />
       </div>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(row) => row.id}
         filtered={filtered}
-        empty={<EmptyState icon={ArrowsRightLeftIcon} title={t("empty")} description={t("emptyBody")} />}
+        empty={
+          <EmptyState icon={ArrowsRightLeftIcon} title={t("empty")} description={t("emptyBody")} />
+        }
       />
     </PageContainer>
   );

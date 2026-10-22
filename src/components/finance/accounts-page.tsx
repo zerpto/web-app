@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArchiveBoxIcon, BookOpenIcon, PencilSquareIcon, PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  BookOpenIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  QueueListIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
@@ -42,7 +48,8 @@ function toTree(accounts: Account[]) {
     const key = account.parentId && ids.has(account.parentId) ? account.parentId : null;
     byParent.set(key, [...(byParent.get(key) ?? []), account]);
   }
-  const byCode = (a: Account, b: Account) => a.code.localeCompare(b.code, undefined, { numeric: true });
+  const byCode = (a: Account, b: Account) =>
+    a.code.localeCompare(b.code, undefined, { numeric: true });
   const out: { account: Account; depth: number }[] = [];
   const walk = (parent: string | null, depth: number) => {
     for (const account of (byParent.get(parent) ?? []).sort(byCode)) {
@@ -66,7 +73,8 @@ export function AccountsPage() {
   const [archiving, setArchiving] = useState<Account | null>(null);
 
   const visible = list.accounts.filter(
-    (account) => (type === "all" || account.type === type) && (showArchived || account.status === "active"),
+    (account) =>
+      (type === "all" || account.type === type) && (showArchived || account.status === "active"),
   );
 
   const createButton = (
@@ -90,7 +98,11 @@ export function AccountsPage() {
             ...TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
           ]}
         />
-        <CheckboxField checked={showArchived} onChange={setShowArchived} label={t("showArchived")} />
+        <CheckboxField
+          checked={showArchived}
+          onChange={setShowArchived}
+          label={t("showArchived")}
+        />
       </div>
 
       {list.isPending ? (
@@ -103,69 +115,109 @@ export function AccountsPage() {
         </TableFrame>
       ) : list.accounts.length === 0 ? (
         <TableFrame>
-          <EmptyState icon={BookOpenIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />
+          <EmptyState
+            icon={BookOpenIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
         </TableFrame>
       ) : (
         TYPES.filter((value) => visible.some((account) => account.type === value)).map((value) => (
           <section key={value} className="space-y-2">
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`types.${value}`)}</h2>
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+              {t(`types.${value}`)}
+            </h2>
             <TableFrame>
               <div className="overflow-x-auto">
                 <table className={tableStyles.table}>
                   <thead className={tableStyles.thead}>
                     <tr>
-                      <th scope="col" className={clsx(tableStyles.th, "w-28")}>{t("code")}</th>
-                      <th scope="col" className={tableStyles.th}>{t("name")}</th>
-                      <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("normalBalance")}</th>
-                      <th scope="col" className={tableStyles.th}><span className="sr-only">{tc("actions")}</span></th>
+                      <th scope="col" className={clsx(tableStyles.th, "w-28")}>
+                        {t("code")}
+                      </th>
+                      <th scope="col" className={tableStyles.th}>
+                        {t("name")}
+                      </th>
+                      <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
+                        {t("normalBalance")}
+                      </th>
+                      <th scope="col" className={tableStyles.th}>
+                        <span className="sr-only">{tc("actions")}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody className={tableStyles.tbody}>
-                    {toTree(visible.filter((account) => account.type === value)).map(({ account, depth }) => (
-                      <tr
-                        key={account.id}
-                        className={clsx(
-                          tableStyles.row,
-                          account.status === "archived" && "opacity-60",
-                        )}
-                      >
-                        <td className={clsx(tableStyles.td, "font-mono text-xs text-zinc-600 dark:text-zinc-400")}>
-                          {account.code}
-                        </td>
-                        <td className={tableStyles.td}>
-                          <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 1.25}rem` }}>
-                            <span className={clsx(!account.isPostable ? "font-semibold" : "font-medium", "text-zinc-900 dark:text-white")}>
-                              {account.name}
-                            </span>
-                            {!account.isPostable && <Badge tone="brand">{t("header")}</Badge>}
-                            <ActiveBadge status={account.status} />
-                          </div>
-                        </td>
-                        <td className={clsx(tableStyles.td, "hidden text-zinc-600 sm:table-cell dark:text-zinc-300")}>
-                          {t(account.normalBalance)}
-                        </td>
-                        <td className={clsx(tableStyles.td, "text-right")}>
-                          <RowMenu
-                            items={[
-                              { label: tc("edit"), icon: PencilSquareIcon, onClick: () => setEditing(account) },
-                              {
-                                label: t("viewEntries"),
-                                icon: QueueListIcon,
-                                onClick: () => router.push(`/accounting/journal?account=${account.id}`),
-                                hidden: !account.isPostable,
-                              },
-                              {
-                                label: tc("archive"),
-                                icon: ArchiveBoxIcon,
-                                tone: "danger",
-                                onClick: () => setArchiving(account),
-                                hidden: account.status === "archived",
-                              },
-                            ]}
-                          />
-                        </td>
-                      </tr>
-                    ))}
+                    {toTree(visible.filter((account) => account.type === value)).map(
+                      ({ account, depth }) => (
+                        <tr
+                          key={account.id}
+                          className={clsx(
+                            tableStyles.row,
+                            account.status === "archived" && "opacity-60",
+                          )}
+                        >
+                          <td
+                            className={clsx(
+                              tableStyles.td,
+                              "font-mono text-xs text-zinc-600 dark:text-zinc-400",
+                            )}
+                          >
+                            {account.code}
+                          </td>
+                          <td className={tableStyles.td}>
+                            <div
+                              className="flex items-center gap-2"
+                              style={{ paddingLeft: `${depth * 1.25}rem` }}
+                            >
+                              <span
+                                className={clsx(
+                                  !account.isPostable ? "font-semibold" : "font-medium",
+                                  "text-zinc-900 dark:text-white",
+                                )}
+                              >
+                                {account.name}
+                              </span>
+                              {!account.isPostable && <Badge tone="brand">{t("header")}</Badge>}
+                              <ActiveBadge status={account.status} />
+                            </div>
+                          </td>
+                          <td
+                            className={clsx(
+                              tableStyles.td,
+                              "hidden text-zinc-600 sm:table-cell dark:text-zinc-300",
+                            )}
+                          >
+                            {t(account.normalBalance)}
+                          </td>
+                          <td className={clsx(tableStyles.td, "text-right")}>
+                            <RowMenu
+                              items={[
+                                {
+                                  label: tc("edit"),
+                                  icon: PencilSquareIcon,
+                                  onClick: () => setEditing(account),
+                                },
+                                {
+                                  label: t("viewEntries"),
+                                  icon: QueueListIcon,
+                                  onClick: () =>
+                                    router.push(`/accounting/journal?account=${account.id}`),
+                                  hidden: !account.isPostable,
+                                },
+                                {
+                                  label: tc("archive"),
+                                  icon: ArchiveBoxIcon,
+                                  tone: "danger",
+                                  onClick: () => setArchiving(account),
+                                  hidden: account.status === "archived",
+                                },
+                              ]}
+                            />
+                          </td>
+                        </tr>
+                      ),
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -175,7 +227,11 @@ export function AccountsPage() {
       )}
 
       {editing && (
-        <AccountDialog account={editing === "new" ? null : editing} accounts={list.accounts} onClose={() => setEditing(null)} />
+        <AccountDialog
+          account={editing === "new" ? null : editing}
+          accounts={list.accounts}
+          onClose={() => setEditing(null)}
+        />
       )}
       <ArchiveAccountDialog account={archiving} onClose={() => setArchiving(null)} />
     </div>
@@ -223,7 +279,9 @@ function AccountDialog({
     () => [
       { value: "", label: noParent },
       ...accounts
-        .filter((a) => a.type === type && !a.isPostable && a.status === "active" && a.id !== account?.id)
+        .filter(
+          (a) => a.type === type && !a.isPostable && a.status === "active" && a.id !== account?.id,
+        )
         .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
         .map((a) => ({ value: a.id, label: accountLabel(a) })),
     ],
@@ -341,7 +399,13 @@ function AccountDialog({
   );
 }
 
-function ArchiveAccountDialog({ account, onClose }: { account: Account | null; onClose: () => void }) {
+function ArchiveAccountDialog({
+  account,
+  onClose,
+}: {
+  account: Account | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("accounts");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();

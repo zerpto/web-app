@@ -22,7 +22,13 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
-import { TAX_INVOICE_STATUSES, type TaxInvoice, type TaxInvoiceStatus, useTaxInvoiceCount, useTaxSettings } from "@/lib/tax";
+import {
+  TAX_INVOICE_STATUSES,
+  type TaxInvoice,
+  type TaxInvoiceStatus,
+  useTaxInvoiceCount,
+  useTaxSettings,
+} from "@/lib/tax";
 import { TaxExportDialog } from "./export-dialog";
 import { TaxInvoiceBadge } from "./status-badges";
 import { TaxNumberDialog } from "./tax-number-dialog";
@@ -61,7 +67,9 @@ export function TaxInvoicesPage() {
       cell: (invoice) => (
         <div className="min-w-0">
           {invoice.taxInvoiceNumber ? (
-            <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{invoice.taxInvoiceNumber}</p>
+            <p className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {invoice.taxInvoiceNumber}
+            </p>
           ) : (
             <p className="text-zinc-400 dark:text-zinc-500">{t("noNumber")}</p>
           )}
@@ -76,7 +84,9 @@ export function TaxInvoicesPage() {
         <div className="min-w-0">
           <p className="text-zinc-900 dark:text-white">{invoice.customerName}</p>
           {invoice.customerTaxId ? (
-            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{invoice.customerTaxId}</p>
+            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              {invoice.customerTaxId}
+            </p>
           ) : invoice.status === "cancelled" ? null : (
             <Link href={`/sales/customers/${encodeURIComponent(invoice.customerId)}/edit`}>
               <Badge tone="warning" className="mt-0.5">
@@ -99,12 +109,23 @@ export function TaxInvoicesPage() {
       header: t("ppn"),
       align: "right",
       cell: (invoice) => (
-        <span className={clsx("font-medium", invoice.status === "cancelled" ? "text-zinc-400 line-through" : "text-zinc-900 dark:text-white")}>
+        <span
+          className={clsx(
+            "font-medium",
+            invoice.status === "cancelled"
+              ? "text-zinc-400 line-through"
+              : "text-zinc-900 dark:text-white",
+          )}
+        >
           {formatMoney(invoice.ppn, invoice.currency)}
         </span>
       ),
     },
-    { id: "status", header: tc("status"), cell: (invoice) => <TaxInvoiceBadge status={invoice.status} /> },
+    {
+      id: "status",
+      header: tc("status"),
+      cell: (invoice) => <TaxInvoiceBadge status={invoice.status} />,
+    },
     {
       id: "actions",
       header: tc("actions"),
@@ -123,7 +144,8 @@ export function TaxInvoicesPage() {
               {
                 label: t("viewInvoice"),
                 icon: ArrowTopRightOnSquareIcon,
-                onClick: () => router.push(`/sales/invoices/${encodeURIComponent(invoice.arInvoiceId)}`),
+                onClick: () =>
+                  router.push(`/sales/invoices/${encodeURIComponent(invoice.arInvoiceId)}`),
               },
               {
                 label: t("editNumber"),
@@ -154,7 +176,10 @@ export function TaxInvoicesPage() {
       {notPkp && (
         <Alert tone="info">
           {t("notPkp")}{" "}
-          <Link href="/settings/tax" className="font-medium text-brand-700 underline dark:text-brand-400">
+          <Link
+            href="/settings/tax"
+            className="text-brand-700 dark:text-brand-400 font-medium underline"
+          >
             {t("openTaxProfile")}
           </Link>
         </Alert>
@@ -168,12 +193,33 @@ export function TaxInvoicesPage() {
             label={tc("status")}
             value={status}
             onChange={setStatus}
-            options={[{ value: "all", label: tc("all") }, ...TAX_INVOICE_STATUSES.map((value) => ({ value, label: ts(value) }))]}
+            options={[
+              { value: "all", label: tc("all") },
+              ...TAX_INVOICE_STATUSES.map((value) => ({ value, label: ts(value) })),
+            ]}
           />
         </div>
-        <PartyField kind="ar" value={customer} onChange={setCustomer} label={t("customer")} anyLabel={t("anyCustomer")} />
-        <TextField label={t("dateFrom")} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label={t("dateTo")} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        <PartyField
+          kind="ar"
+          value={customer}
+          onChange={setCustomer}
+          label={t("customer")}
+          anyLabel={t("anyCustomer")}
+        />
+        <TextField
+          label={t("dateFrom")}
+          type="date"
+          value={from}
+          max={to || undefined}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <TextField
+          label={t("dateTo")}
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(e) => setTo(e.target.value)}
+        />
       </div>
 
       <DataTable
@@ -181,7 +227,9 @@ export function TaxInvoicesPage() {
         columns={columns}
         rowKey={(invoice) => invoice.id}
         filtered={filtered}
-        empty={<EmptyState icon={ReceiptPercentIcon} title={t("empty")} description={t("emptyBody")} />}
+        empty={
+          <EmptyState icon={ReceiptPercentIcon} title={t("empty")} description={t("emptyBody")} />
+        }
       />
 
       {exporting && <TaxExportDialog onClose={() => setExporting(false)} />}
@@ -191,7 +239,13 @@ export function TaxInvoicesPage() {
 }
 
 /** The three stages an invoice moves through, with how many wait in each; click to filter. */
-function Pipeline({ status, onSelect }: { status: TaxInvoiceStatus | "all"; onSelect: (status: TaxInvoiceStatus | "all") => void }) {
+function Pipeline({
+  status,
+  onSelect,
+}: {
+  status: TaxInvoiceStatus | "all";
+  onSelect: (status: TaxInvoiceStatus | "all") => void;
+}) {
   const t = useTranslations("taxInvoices");
   const pending = useTaxInvoiceCount("pending");
   const exported = useTaxInvoiceCount("exported");
@@ -210,7 +264,7 @@ function Pipeline({ status, onSelect }: { status: TaxInvoiceStatus | "all"; onSe
             onClick={() => onSelect(status === id ? "all" : id)}
             aria-pressed={status === id}
             className={clsx(
-              "flex h-full w-full items-start gap-3 rounded-2xl p-4 text-left ring-1 transition focus-visible:outline-2 focus-visible:outline-brand-600",
+              "focus-visible:outline-brand-600 flex h-full w-full items-start gap-3 rounded-2xl p-4 text-left ring-1 transition focus-visible:outline-2",
               status === id
                 ? "bg-brand-50 ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40"
                 : "bg-white ring-zinc-200 hover:ring-zinc-300 dark:bg-white/5 dark:ring-white/10 dark:hover:ring-white/20",
@@ -220,13 +274,17 @@ function Pipeline({ status, onSelect }: { status: TaxInvoiceStatus | "all"; onSe
               {index + 1}
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-zinc-900 dark:text-white">{t(`steps.${id}.title`)}</span>
+              <span className="block text-sm font-medium text-zinc-900 dark:text-white">
+                {t(`steps.${id}.title`)}
+              </span>
               {count && (
                 <span className={clsx("mt-0.5 block text-2xl font-semibold tabular-nums", tone)}>
                   {count.isPending ? "…" : count.more ? `${count.count}+` : count.count}
                 </span>
               )}
-              <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{t(`steps.${id}.body`)}</span>
+              <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">
+                {t(`steps.${id}.body`)}
+              </span>
             </span>
           </button>
         </li>

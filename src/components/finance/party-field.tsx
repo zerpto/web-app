@@ -41,7 +41,11 @@ export function PartyField({
   const options = useMemo(
     () => [
       ...(anyLabel ? [{ value: "", label: anyLabel }] : []),
-      ...list.rows.map((party) => ({ value: party.id, label: party.name, description: party.code })),
+      ...list.rows.map((party) => ({
+        value: party.id,
+        label: party.name,
+        description: party.code,
+      })),
     ],
     [list.rows, anyLabel],
   );

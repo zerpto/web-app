@@ -38,20 +38,37 @@ import {
 } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { createPaymentSchema, PAYMENT_METHODS, type PaymentValues } from "@/lib/validations/finance";
+import {
+  createPaymentSchema,
+  PAYMENT_METHODS,
+  type PaymentValues,
+} from "@/lib/validations/finance";
 import { useInvoice } from "./lookups";
 import { PartyField } from "./party-field";
 import { DetailSection } from "@/components/ui/detail";
 
 /** Record a customer/vendor payment and apply it to open documents. `?invoice=` prefills it. */
-export function PaymentForm({ kind, presetInvoice, presetParty = "" }: { kind: DocKind; presetInvoice?: string; presetParty?: string }) {
+export function PaymentForm({
+  kind,
+  presetInvoice,
+  presetParty = "",
+}: {
+  kind: DocKind;
+  presetInvoice?: string;
+  presetParty?: string;
+}) {
   const t = useTranslations("payments");
   const doc = DOCS[kind];
   const preset = useInvoice(kind, presetInvoice);
   const baseCurrency = useBaseCurrency();
 
   if (presetInvoice && preset.isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (presetInvoice && preset.isError) {
     return (
@@ -151,7 +168,11 @@ function PaymentFormBody({
     () =>
       orders.rows
         .filter((order) => order.status !== "cancelled" && order.status !== "closed")
-        .map((order) => ({ value: order.id, label: order.number, description: formatMoney(order.total, order.currency) })),
+        .map((order) => ({
+          value: order.id,
+          label: order.number,
+          description: formatMoney(order.total, order.currency),
+        })),
     [orders.rows, formatMoney],
   );
 
@@ -188,7 +209,11 @@ function PaymentFormBody({
       const raw = allocations[invoice.id];
       return raw !== undefined && dec(raw).gt(0) ? [{ invoice, value: dec(raw) }] : [];
     });
-    const tooMuch = Object.fromEntries(applied.filter(({ invoice, value }) => value.gt(dec(invoice.amountDue))).map(({ invoice }) => [invoice.id, true]));
+    const tooMuch = Object.fromEntries(
+      applied
+        .filter(({ invoice, value }) => value.gt(dec(invoice.amountDue)))
+        .map(({ invoice }) => [invoice.id, true]),
+    );
     setRowErrors(tooMuch);
     if (Object.keys(tooMuch).length > 0) {
       setFormError(t("applyBody"));
@@ -216,7 +241,10 @@ function PaymentFormBody({
       method: values.method,
       reference: values.reference || null,
       bankAccountId: values.bankAccountId,
-      allocations: applied.map(({ invoice, value }) => ({ invoiceId: invoice.id, amount: toApiDecimal(value) })),
+      allocations: applied.map(({ invoice, value }) => ({
+        invoiceId: invoice.id,
+        amount: toApiDecimal(value),
+      })),
     };
     const result =
       kind === "ar"
@@ -243,7 +271,13 @@ function PaymentFormBody({
       );
       return;
     }
-    await invalidateResource(queryClient, doc.invoicesPath, doc.paymentsPath, "/v1/gl/journal-entries", "/v1/reports");
+    await invalidateResource(
+      queryClient,
+      doc.invoicesPath,
+      doc.paymentsPath,
+      "/v1/gl/journal-entries",
+      "/v1/reports",
+    );
     toast.success(t("recorded"));
     router.push(`${doc.paymentsHref}/${encodeURIComponent(result.data.id)}`);
   }
@@ -254,7 +288,7 @@ function PaymentFormBody({
       <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-3">
+      <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-3">
         <div className="sm:col-span-2 lg:col-span-1">
           <Controller
             name="partyId"
@@ -275,7 +309,12 @@ function PaymentFormBody({
             )}
           />
         </div>
-        <TextField label={t("paymentDate")} type="date" error={errors.paymentDate?.message} {...register("paymentDate")} />
+        <TextField
+          label={t("paymentDate")}
+          type="date"
+          error={errors.paymentDate?.message}
+          {...register("paymentDate")}
+        />
         <Controller
           name="currency"
           control={control}
@@ -337,21 +376,28 @@ function PaymentFormBody({
       </DetailSection>
 
       <DetailSection>
-        <div className="pr-(--gutter) pl-(--row-start) py-3">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`applyTitle.${kind}`)}</h2>
+        <div className="py-3 pr-(--gutter) pl-(--row-start)">
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t(`applyTitle.${kind}`)}
+          </h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("applyBody")}</p>
-          {kind === "ap" && <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("downPaymentNote")}</p>}
+          {kind === "ap" && (
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("downPaymentNote")}</p>
+          )}
         </div>
         {!partyId ? (
-          <p className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 py-5 pr-(--gutter) pl-(--row-start) text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`pickParty.${kind}`)}
           </p>
         ) : invoices.isPending || !invoices.isComplete ? (
-          <div className="h-24 animate-pulse border-t border-zinc-200 dark:border-white/10" aria-busy="true" />
+          <div
+            className="h-24 animate-pulse border-t border-zinc-200 dark:border-white/10"
+            aria-busy="true"
+          />
         ) : invoices.isError ? (
           <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
         ) : open.length === 0 ? (
-          <p className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-5 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+          <p className="border-t border-zinc-200 py-5 pr-(--gutter) pl-(--row-start) text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
             {t(`noOpen.${kind}`, { currency })}
           </p>
         ) : (
@@ -362,7 +408,7 @@ function PaymentFormBody({
                 <li
                   key={invoice.id}
                   className={clsx(
-                    "flex flex-wrap items-center gap-x-4 gap-y-3 pr-(--gutter) pl-(--row-start) py-2.5",
+                    "flex flex-wrap items-center gap-x-4 gap-y-3 py-2.5 pr-(--gutter) pl-(--row-start)",
                     selected && "bg-brand-50/40 dark:bg-brand-500/5",
                   )}
                 >
@@ -370,9 +416,12 @@ function PaymentFormBody({
                     checked={selected}
                     onChange={() => toggle(invoice)}
                     aria-label={invoice.number}
-                    className="group grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-checked:bg-brand-600 data-checked:ring-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/5 dark:ring-white/20"
+                    className="group data-checked:bg-brand-600 data-checked:ring-brand-600 data-focus:outline-brand-600 grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-focus:outline-2 data-focus:outline-offset-2 dark:bg-white/5 dark:ring-white/20"
                   >
-                    <CheckIcon aria-hidden="true" className="size-3.5 text-white opacity-0 group-data-checked:opacity-100" />
+                    <CheckIcon
+                      aria-hidden="true"
+                      className="size-3.5 text-white opacity-0 group-data-checked:opacity-100"
+                    />
                   </Checkbox>
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white">
@@ -380,7 +429,8 @@ function PaymentFormBody({
                       {isOverdue(invoice, today()) && <Badge tone="warning">{td("overdue")}</Badge>}
                     </p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {t("due")} {formatDay(invoice.dueDate)} · {t("owed")} {formatMoney(invoice.amountDue, invoice.currency)}
+                      {t("due")} {formatDay(invoice.dueDate)} · {t("owed")}{" "}
+                      {formatMoney(invoice.amountDue, invoice.currency)}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -395,7 +445,10 @@ function PaymentFormBody({
                         value={selected ? allocations[invoice.id] : ""}
                         error={rowErrors[invoice.id] ? t("owed") : undefined}
                         onChange={(event) => {
-                          setAllocations((current) => ({ ...current, [invoice.id]: event.target.value }));
+                          setAllocations((current) => ({
+                            ...current,
+                            [invoice.id]: event.target.value,
+                          }));
                           setAmountOverride(null);
                         }}
                       />
@@ -404,7 +457,10 @@ function PaymentFormBody({
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setAllocations((current) => ({ ...current, [invoice.id]: invoice.amountDue }));
+                        setAllocations((current) => ({
+                          ...current,
+                          [invoice.id]: invoice.amountDue,
+                        }));
                         setAmountOverride(null);
                       }}
                     >
@@ -416,9 +472,10 @@ function PaymentFormBody({
             })}
           </ul>
         )}
-        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 pr-(--gutter) pl-(--row-start) py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-col gap-1 border-t border-zinc-200 bg-zinc-50/60 py-2.5 pr-(--gutter) pl-(--row-start) text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
           <span className="font-semibold text-zinc-900 dark:text-white">
-            {t("totalApplied")}: <span className="tabular-nums">{formatMoney(totalApplied, currency)}</span>
+            {t("totalApplied")}:{" "}
+            <span className="tabular-nums">{formatMoney(totalApplied, currency)}</span>
           </span>
           {unapplied.gt(0) && (
             <span className="text-zinc-600 dark:text-zinc-400">
@@ -429,7 +486,7 @@ function PaymentFormBody({
       </DetailSection>
 
       {kind === "ap" && partyId && totalApplied.isZero() && (
-        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
+        <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
           <div className="grid items-end gap-3.5 sm:grid-cols-2">
             <ComboboxField
               label={t("purchaseOrder")}
@@ -442,7 +499,9 @@ function PaymentFormBody({
             />
             {purchaseOrderId && (
               <div>
-                <Button variant="ghost" size="sm" onClick={() => setPurchaseOrderId("")}>{t("clear")}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setPurchaseOrderId("")}>
+                  {t("clear")}
+                </Button>
               </div>
             )}
           </div>
@@ -450,7 +509,11 @@ function PaymentFormBody({
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => router.push(doc.paymentsHref)} disabled={pending}>
+        <Button
+          variant="secondary"
+          onClick={() => router.push(doc.paymentsHref)}
+          disabled={pending}
+        >
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={pending}>

@@ -1,7 +1,6 @@
 import type { TokenPair } from "@zerpto/sdk";
 import { useMemo, useSyncExternalStore } from "react";
 
-
 export type Session = {
   accessToken: string;
   refreshToken: string;

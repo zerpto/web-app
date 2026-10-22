@@ -96,17 +96,26 @@ export function PayInvoiceDialog({
 
           <ul className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
             <li className="flex gap-2">
-              <CheckCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-600 dark:text-accent-400" />
+              <CheckCircleIcon
+                aria-hidden="true"
+                className="text-accent-600 dark:text-accent-400 mt-0.5 size-4 shrink-0"
+              />
               {t("pay.methodsHint")}
             </li>
             <li className="flex gap-2">
-              <CheckCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-600 dark:text-accent-400" />
+              <CheckCircleIcon
+                aria-hidden="true"
+                className="text-accent-600 dark:text-accent-400 mt-0.5 size-4 shrink-0"
+              />
               {t("pay.saveHint")}
             </li>
           </ul>
 
           <p className="flex items-start gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-            <LockClosedIcon aria-hidden="true" className="mt-px size-3.5 shrink-0 text-accent-600 dark:text-accent-400" />
+            <LockClosedIcon
+              aria-hidden="true"
+              className="text-accent-600 dark:text-accent-400 mt-px size-3.5 shrink-0"
+            />
             {t("pay.secureNote")}
           </p>
 

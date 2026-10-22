@@ -1,6 +1,11 @@
 "use client";
 
-import { BuildingOffice2Icon, CalendarDaysIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import {
+  BuildingOffice2Icon,
+  CalendarDaysIcon,
+  PlusIcon,
+  Squares2X2Icon,
+} from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -14,7 +19,13 @@ import { Stat } from "@/components/ui/stat";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { ASSET_STATUSES, type Asset, type AssetStatus, depreciationPercent, useAssetCategories } from "@/lib/assets";
+import {
+  ASSET_STATUSES,
+  type Asset,
+  type AssetStatus,
+  depreciationPercent,
+  useAssetCategories,
+} from "@/lib/assets";
 import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { AssetStatusBadge, DepreciationBar } from "./status-badges";
 
@@ -33,7 +44,9 @@ export function AssetsPage() {
   const list = useCursorList("/v1/assets", {
     filters: { ...(status !== "all" && { status }), ...(category && { categoryId: category }) },
   });
-  const totals = useApiQuery("/v1/reports/asset-register", { asOf: toDate(today()) }, (request) => sdk.reports.getAssetRegister(request));
+  const totals = useApiQuery("/v1/reports/asset-register", { asOf: toDate(today()) }, (request) =>
+    sdk.reports.getAssetRegister(request),
+  );
 
   const columns: Column<Asset>[] = [
     {
@@ -43,7 +56,7 @@ export function AssetsPage() {
         <div className="min-w-0">
           <Link
             href={`/accounting/assets/${encodeURIComponent(asset.id)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {asset.name}
           </Link>
@@ -58,9 +71,18 @@ export function AssetsPage() {
       id: "category",
       header: t("category"),
       hideBelow: "lg",
-      cell: (asset) => <span className="text-zinc-600 dark:text-zinc-300">{categories.byId.get(asset.categoryId)?.name ?? "—"}</span>,
+      cell: (asset) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          {categories.byId.get(asset.categoryId)?.name ?? "—"}
+        </span>
+      ),
     },
-    { id: "acquired", header: t("acquired"), hideBelow: "xl", cell: (asset) => formatDay(asset.acquisitionDate) },
+    {
+      id: "acquired",
+      header: t("acquired"),
+      hideBelow: "xl",
+      cell: (asset) => formatDay(asset.acquisitionDate),
+    },
     {
       id: "cost",
       header: t("cost"),
@@ -74,14 +96,21 @@ export function AssetsPage() {
       align: "right",
       cell: (asset) => (
         <div className="ml-auto w-32">
-          <p className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(asset.netBookValue, asset.currency)}</p>
+          <p className="font-medium text-zinc-900 tabular-nums dark:text-white">
+            {formatMoney(asset.netBookValue, asset.currency)}
+          </p>
           <div className="mt-1.5">
             <DepreciationBar percent={depreciationPercent(asset)} label={t("depreciatedBar")} />
           </div>
         </div>
       ),
     },
-    { id: "status", header: tc("status"), hideBelow: "sm", cell: (asset) => <AssetStatusBadge status={asset.status} /> },
+    {
+      id: "status",
+      header: tc("status"),
+      hideBelow: "sm",
+      cell: (asset) => <AssetStatusBadge status={asset.status} />,
+    },
   ];
 
   const actions = (
@@ -104,7 +133,10 @@ export function AssetsPage() {
       {noCategories && (
         <Alert tone="info">
           {t("noCategories")}{" "}
-          <Link href="/catalog/asset-categories/new" className="font-medium text-brand-700 underline dark:text-brand-400">
+          <Link
+            href="/catalog/asset-categories/new"
+            className="text-brand-700 dark:text-brand-400 font-medium underline"
+          >
             {t("createCategory")}
           </Link>
         </Alert>
@@ -117,11 +149,17 @@ export function AssetsPage() {
         />
         <Stat
           label={t("accumulated")}
-          value={totals.data ? formatMoney(totals.data.totalAccumulatedDepreciation, totals.data.currency) : "…"}
+          value={
+            totals.data
+              ? formatMoney(totals.data.totalAccumulatedDepreciation, totals.data.currency)
+              : "…"
+          }
         />
         <Stat
           label={t("bookValue")}
-          value={totals.data ? formatMoney(totals.data.totalNetBookValue, totals.data.currency) : "…"}
+          value={
+            totals.data ? formatMoney(totals.data.totalNetBookValue, totals.data.currency) : "…"
+          }
           note={t("bookValueNote")}
         />
       </div>
@@ -131,7 +169,10 @@ export function AssetsPage() {
           label={tc("status")}
           value={status}
           onChange={setStatus}
-          options={[{ value: "all", label: tc("all") }, ...ASSET_STATUSES.map((value) => ({ value, label: ts(value) }))]}
+          options={[
+            { value: "all", label: tc("all") },
+            ...ASSET_STATUSES.map((value) => ({ value, label: ts(value) })),
+          ]}
         />
         <div className="flex w-full items-end gap-3 lg:max-w-sm">
           <div className="flex-1">
@@ -142,7 +183,12 @@ export function AssetsPage() {
               options={[{ value: "", label: t("allCategories") }, ...categories.options]}
             />
           </div>
-          <Link href="/catalog/asset-categories" className={buttonStyles("ghost")} aria-label={t("manageCategories")} title={t("manageCategories")}>
+          <Link
+            href="/catalog/asset-categories"
+            className={buttonStyles("ghost")}
+            aria-label={t("manageCategories")}
+            title={t("manageCategories")}
+          >
             <Squares2X2Icon aria-hidden="true" className="size-5" />
           </Link>
         </div>

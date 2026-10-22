@@ -10,7 +10,14 @@ import { DataTable, type Column } from "@/components/ui/data-table";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { type AnyInvoice, DOCS, type DocKind, type InvoiceStatus, isOverdue, partyIdOf } from "@/lib/finance";
+import {
+  type AnyInvoice,
+  DOCS,
+  type DocKind,
+  type InvoiceStatus,
+  isOverdue,
+  partyIdOf,
+} from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
@@ -19,7 +26,13 @@ import { DocStatusBadge } from "./status-badges";
 const STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /** /v1/ar/invoices and /v1/ap/invoices: the document list. */
-export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initialParty?: string }) {
+export function InvoicesPage({
+  kind,
+  initialParty = "",
+}: {
+  kind: DocKind;
+  initialParty?: string;
+}) {
   const t = useTranslations("documents");
   const tc = useTranslations("common");
   const tf = useTranslations("finance.docStatus");
@@ -44,7 +57,7 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
         <div className="min-w-0">
           <Link
             href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
           >
             {invoice.number}
           </Link>
@@ -54,7 +67,12 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
         </div>
       ),
     },
-    { id: "date", header: t("invoiceDate"), hideBelow: "xl", cell: (invoice) => formatDay(invoice.invoiceDate) },
+    {
+      id: "date",
+      header: t("invoiceDate"),
+      hideBelow: "xl",
+      cell: (invoice) => formatDay(invoice.invoiceDate),
+    },
     {
       id: "due",
       header: t("dueDate"),
@@ -71,7 +89,9 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
       header: t("total"),
       align: "right",
       cell: (invoice) => (
-        <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(invoice.total, invoice.currency)}</span>
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(invoice.total, invoice.currency)}
+        </span>
       ),
     },
     {
@@ -80,13 +100,22 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
       align: "right",
       hideBelow: "md",
       cell: (invoice) =>
-        invoice.status === "draft" || invoice.status === "void" ? "—" : formatMoney(invoice.amountDue, invoice.currency),
+        invoice.status === "draft" || invoice.status === "void"
+          ? "—"
+          : formatMoney(invoice.amountDue, invoice.currency),
     },
-    { id: "status", header: t("status"), cell: (invoice) => <DocStatusBadge status={invoice.status} /> },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (invoice) => <DocStatusBadge status={invoice.status} />,
+    },
   ];
 
   const createButton = (
-    <Link href={`${doc.invoicesHref}/new${party ? `?${doc.partyParam}=${party}` : ""}`} className={buttonStyles("primary")}>
+    <Link
+      href={`${doc.invoicesHref}/new${party ? `?${doc.partyParam}=${party}` : ""}`}
+      className={buttonStyles("primary")}
+    >
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${kind}`)}
     </Link>
@@ -94,7 +123,11 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t(`title.${kind}`)} description={t(`description.${kind}`)} actions={createButton} />
+      <PageHeader
+        title={t(`title.${kind}`)}
+        description={t(`description.${kind}`)}
+        actions={createButton}
+      />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <SegmentedControl
@@ -107,7 +140,13 @@ export function InvoicesPage({ kind, initialParty = "" }: { kind: DocKind; initi
           ]}
         />
         <div className="w-full lg:max-w-xs">
-          <PartyField kind={kind} value={party} onChange={setParty} label={t(`party.${kind}`)} anyLabel={t(`anyParty.${kind}`)} />
+          <PartyField
+            kind={kind}
+            value={party}
+            onChange={setParty}
+            label={t(`party.${kind}`)}
+            anyLabel={t(`anyParty.${kind}`)}
+          />
         </div>
       </div>
 

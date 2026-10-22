@@ -24,13 +24,18 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** GET/PATCH /v1/notification-settings. */
 export function NotificationSettings() {
   const t = useTranslations("notifications");
-  const query = useApiQuery("/v1/notification-settings", {}, () => sdk.notifications.getNotificationSettings());
+  const query = useApiQuery("/v1/notification-settings", {}, () =>
+    sdk.notifications.getNotificationSettings(),
+  );
 
   return (
     <div className="space-y-8">
       <PageHeader title={t("title")} description={t("description")} />
       {query.isPending ? (
-        <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />
+        <div
+          aria-busy="true"
+          className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        />
       ) : query.isError ? (
         <Card>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
@@ -70,7 +75,8 @@ function SettingsForm({ settings }: { settings: Settings }) {
     // Send only what changed.
     const body: NotificationSettingsUpdate = {};
     for (const key of EVENTS) if (draft[key] !== settings[key]) body[key] = draft[key];
-    if (JSON.stringify(draft.recipients) !== JSON.stringify(settings.recipients)) body.recipients = draft.recipients;
+    if (JSON.stringify(draft.recipients) !== JSON.stringify(settings.recipients))
+      body.recipients = draft.recipients;
     const result = await updateNotificationSettings(body);
     setSaving(false);
     if (!result.ok) {
@@ -141,7 +147,12 @@ function SettingsForm({ settings }: { settings: Settings }) {
                   <button
                     type="button"
                     aria-label={t("remove", { email: recipient })}
-                    onClick={() => setDraft({ ...draft, recipients: draft.recipients.filter((r) => r !== recipient) })}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        recipients: draft.recipients.filter((r) => r !== recipient),
+                      })
+                    }
                     className="rounded-full p-1 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white"
                   >
                     <XMarkIcon aria-hidden="true" className="size-3.5" />

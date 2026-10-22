@@ -16,16 +16,25 @@ export function maskAccountNumber(value: string) {
 /** All bank accounts (a short list). */
 export function useBankAccounts() {
   const list = useAllRows("/v1/bank/accounts");
-  const byId = useMemo(() => new Map(list.rows.map((account) => [account.id, account])), [list.rows]);
+  const byId = useMemo(
+    () => new Map(list.rows.map((account) => [account.id, account])),
+    [list.rows],
+  );
   return { ...list, accounts: list.rows, byId };
 }
 
 export function useBankAccount(id: string) {
-  return useApiQuery("/v1/bank/accounts/{id}", { id }, (request) => sdk.bankAccounts.getBankAccount(request));
+  return useApiQuery("/v1/bank/accounts/{id}", { id }, (request) =>
+    sdk.bankAccounts.getBankAccount(request),
+  );
 }
 
 /** Where the record behind a match or an unreconciled book item lives. */
 export function matchHref(type: "ar_payment" | "ap_payment" | "journal_entry", id: string) {
-  const base = { ar_payment: "/sales/payments", ap_payment: "/purchases/payments", journal_entry: "/accounting/journal" }[type];
+  const base = {
+    ar_payment: "/sales/payments",
+    ap_payment: "/purchases/payments",
+    journal_entry: "/accounting/journal",
+  }[type];
   return `${base}/${encodeURIComponent(id)}`;
 }

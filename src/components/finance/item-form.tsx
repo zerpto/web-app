@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError , SettingsSection } from "@/components/ui/page";
+import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -25,7 +25,14 @@ import { accountOptions, taxLabel, useAccounts, useBaseCurrency, useTaxRates } f
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useWarehouses } from "@/lib/inventory";
 import { useBackTarget } from "@/lib/use-back-target";
-import { createItemSchema, emptyItem, itemToBody, itemToUpdate, itemToValues, type ItemValues } from "@/lib/validations/finance";
+import {
+  createItemSchema,
+  emptyItem,
+  itemToBody,
+  itemToUpdate,
+  itemToValues,
+  type ItemValues,
+} from "@/lib/validations/finance";
 
 /** Create (no id) or edit an item on its own page. */
 export function ItemForm({ itemId }: { itemId?: string }) {
@@ -33,7 +40,12 @@ export function ItemForm({ itemId }: { itemId?: string }) {
   const existing = useItem(itemId);
 
   if (itemId && existing.isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (itemId && existing.isError) {
     return (
@@ -45,7 +57,12 @@ export function ItemForm({ itemId }: { itemId?: string }) {
       </div>
     );
   }
-  return <ItemFormBody itemId={itemId} initial={existing.data ? itemToValues(existing.data) : emptyItem} />;
+  return (
+    <ItemFormBody
+      itemId={itemId}
+      initial={existing.data ? itemToValues(existing.data) : emptyItem}
+    />
+  );
 }
 
 function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValues }) {
@@ -58,7 +75,10 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
   const { accounts } = useAccounts();
   const { taxRates } = useTaxRates();
   const { options: warehouseOptions } = useWarehouses();
-  const back = useBackTarget("/catalog/items", itemId && `/catalog/items/${encodeURIComponent(itemId)}`);
+  const back = useBackTarget(
+    "/catalog/items",
+    itemId && `/catalog/items/${encodeURIComponent(itemId)}`,
+  );
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createItemSchema(tv), [tv]);
@@ -69,7 +89,11 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     setError,
     formState: { errors, isSubmitting, dirtyFields },
   } = useForm<ItemValues>({ resolver: zodResolver(schema), defaultValues: initial });
-  const { fields: unitFields, append: addUnit, remove: removeUnit } = useFieldArray({ control, name: "units" });
+  const {
+    fields: unitFields,
+    append: addUnit,
+    remove: removeUnit,
+  } = useFieldArray({ control, name: "units" });
   const baseUnit = useWatch({ control, name: "unit" });
   const type = useWatch({ control, name: "type" });
   const isStocked = useWatch({ control, name: "isStocked" });
@@ -80,13 +104,18 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
     [accounts, noneLabel],
   );
   const purchaseAccounts = useMemo(
-    () => [{ value: "", label: noneLabel }, ...accountOptions(accounts, { types: ["expense", "asset"] })],
+    () => [
+      { value: "", label: noneLabel },
+      ...accountOptions(accounts, { types: ["expense", "asset"] }),
+    ],
     [accounts, noneLabel],
   );
   const taxOptions = useMemo(
     () => [
       { value: "", label: t("noTax") },
-      ...taxRates.filter((rate) => rate.status === "active").map((rate) => ({ value: rate.id, label: taxLabel(rate) })),
+      ...taxRates
+        .filter((rate) => rate.status === "active")
+        .map((rate) => ({ value: rate.id, label: taxLabel(rate) })),
     ],
     [taxRates, t],
   );
@@ -119,7 +148,9 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t("title")}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>
+        {back.fromDetail ? initial.name : t("title")}
+      </BackLink>
       <PageHeader title={t(itemId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 
@@ -141,8 +172,14 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
             )}
           />
           <div className="grid gap-3.5 sm:grid-cols-2">
-              <TextField label={t("sku")} hint={t("skuHint")} autoFocus error={errors.sku?.message} {...register("sku")} />
-              <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+            <TextField
+              label={t("sku")}
+              hint={t("skuHint")}
+              autoFocus
+              error={errors.sku?.message}
+              {...register("sku")}
+            />
+            <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
           </div>
           <TextAreaField label={t("descriptionLabel")} rows={2} {...register("description")} />
           <div className="sm:max-w-xs">
@@ -169,7 +206,10 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
           </div>
         </SettingsSection>
 
-        <SettingsSection title={t("units")} description={t("unitsBody", { unit: baseUnit || t("unitFallback") })}>
+        <SettingsSection
+          title={t("units")}
+          description={t("unitsBody", { unit: baseUnit || t("unitFallback") })}
+        >
           <div className="space-y-3">
             {unitFields.map((field, index) => (
               <div
@@ -208,14 +248,17 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
                     type="button"
                     aria-label={t("removeUnit")}
                     onClick={() => removeUnit(index)}
-                    className="rounded-md p-2 text-zinc-500 hover:bg-zinc-200/60 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10"
+                    className="focus-visible:outline-brand-600 rounded-md p-2 text-zinc-500 hover:bg-zinc-200/60 hover:text-red-600 focus-visible:outline-2 dark:hover:bg-white/10"
                   >
                     <TrashIcon aria-hidden="true" className="size-5" />
                   </button>
                 </div>
               </div>
             ))}
-            <Button variant="secondary" onClick={() => addUnit({ unit: "", factor: "", salesPrice: "", purchasePrice: "" })}>
+            <Button
+              variant="secondary"
+              onClick={() => addUnit({ unit: "", factor: "", salesPrice: "", purchasePrice: "" })}
+            >
               <PlusIcon aria-hidden="true" className="size-5" />
               {t("addUnit")}
             </Button>
@@ -255,7 +298,12 @@ function ItemFormBody({ itemId, initial }: { itemId?: string; initial: ItemValue
               name="taxRateId"
               control={control}
               render={({ field }) => (
-                <SelectField label={t("taxRate")} value={field.value} onChange={field.onChange} options={taxOptions} />
+                <SelectField
+                  label={t("taxRate")}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={taxOptions}
+                />
               )}
             />
           </div>

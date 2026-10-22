@@ -24,7 +24,13 @@ import {
 import { OrderStatusBadge } from "./status-badges";
 
 /** Quotations, sales orders and purchase orders share one list screen. */
-export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initialParty?: string }) {
+export function OrdersPage({
+  kind,
+  initialParty = "",
+}: {
+  kind: OrderKind;
+  initialParty?: string;
+}) {
   const t = useTranslations("orders");
   const tc = useTranslations("common");
   const ts = useTranslations("orders.status");
@@ -36,7 +42,10 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
   const partyFilter = config.party === "ar" ? "customerId" : "vendorId";
 
   const list = useCursorList(config.path, {
-    filters: { ...(status !== "all" && { status }), ...(party && { [partyFilter]: party }) } as never,
+    filters: {
+      ...(status !== "all" && { status }),
+      ...(party && { [partyFilter]: party }),
+    } as never,
   });
 
   const columns: Column<AnyOrder>[] = [
@@ -47,7 +56,7 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
         <div className="min-w-0">
           <Link
             href={`${config.href}/${encodeURIComponent(order.id)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
           >
             {order.number}
           </Link>
@@ -57,7 +66,12 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
         </div>
       ),
     },
-    { id: "date", header: t(`date.${kind}`), hideBelow: "lg", cell: (order) => formatDay(orderDate(order)) },
+    {
+      id: "date",
+      header: t(`date.${kind}`),
+      hideBelow: "lg",
+      cell: (order) => formatDay(orderDate(order)),
+    },
     {
       id: "second",
       header: t(`secondDate.${kind}`),
@@ -72,10 +86,16 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
       header: t("total"),
       align: "right",
       cell: (order) => (
-        <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(order.total, order.currency)}</span>
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(order.total, order.currency)}
+        </span>
       ),
     },
-    { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
+    {
+      id: "status",
+      header: t("statusLabel"),
+      cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
   ];
 
   const createButton = (
@@ -90,7 +110,11 @@ export function OrdersPage({ kind, initialParty = "" }: { kind: OrderKind; initi
 
   return (
     <PageContainer>
-      <PageHeader title={t(`title.${kind}`)} description={t(`description.${kind}`)} actions={createButton} />
+      <PageHeader
+        title={t(`title.${kind}`)}
+        description={t(`description.${kind}`)}
+        actions={createButton}
+      />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <SegmentedControl

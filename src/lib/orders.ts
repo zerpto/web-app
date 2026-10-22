@@ -60,9 +60,24 @@ export function orderSecondDate(order: AnyOrder) {
 export function useOrder(kind: OrderKind, id: string | undefined) {
   const enabled = (k: OrderKind) => kind === k && Boolean(id);
   const request = { id: id ?? "" };
-  const quotation = useApiQuery("/v1/sales/quotations/{id}", request, (r) => sdk.quotations.getQuotation(r), { enabled: enabled("quotation") });
-  const sales = useApiQuery("/v1/sales/orders/{id}", request, (r) => sdk.salesOrders.getSalesOrder(r), { enabled: enabled("sales_order") });
-  const purchase = useApiQuery("/v1/purchasing/orders/{id}", request, (r) => sdk.orders.getPurchaseOrder(r), { enabled: enabled("purchase_order") });
+  const quotation = useApiQuery(
+    "/v1/sales/quotations/{id}",
+    request,
+    (r) => sdk.quotations.getQuotation(r),
+    { enabled: enabled("quotation") },
+  );
+  const sales = useApiQuery(
+    "/v1/sales/orders/{id}",
+    request,
+    (r) => sdk.salesOrders.getSalesOrder(r),
+    { enabled: enabled("sales_order") },
+  );
+  const purchase = useApiQuery(
+    "/v1/purchasing/orders/{id}",
+    request,
+    (r) => sdk.orders.getPurchaseOrder(r),
+    { enabled: enabled("purchase_order") },
+  );
   return kind === "quotation" ? quotation : kind === "sales_order" ? sales : purchase;
 }
 

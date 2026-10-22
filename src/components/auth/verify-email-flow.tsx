@@ -46,7 +46,11 @@ export function VerifyEmailFlow({ token }: { token: string | null }) {
   if (step === "done") {
     return (
       <div className="motion-safe:animate-fade-up">
-        <AuthHeader icon={CheckCircleIcon} title={t("doneTitle")} description={t("doneDescription")} />
+        <AuthHeader
+          icon={CheckCircleIcon}
+          title={t("doneTitle")}
+          description={t("doneDescription")}
+        />
         <Link href="/login" className={buttonStyles("primary", "mt-8 w-full")}>
           {t("continue")}
         </Link>

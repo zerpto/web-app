@@ -18,7 +18,6 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { today, useFormatDay, dayKey } from "@/lib/format";
 import { PeriodBadge } from "./status-badges";
 
-
 /** /v1/gl/periods: list and close accounting periods. */
 export function PeriodsPage() {
   const t = useTranslations("periods");
@@ -38,7 +37,9 @@ export function PeriodsPage() {
       cell: (period) => (
         <div className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
           {period.name}
-          {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && <Badge tone="brand">{t("current")}</Badge>}
+          {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && (
+            <Badge tone="brand">{t("current")}</Badge>
+          )}
         </div>
       ),
     },
@@ -60,7 +61,9 @@ export function PeriodsPage() {
           <PeriodBadge status={period.status} />
           {period.closedAt && (
             <p className="mt-1 hidden text-xs text-zinc-500 md:block dark:text-zinc-400">
-              {t("closedOn", { date: format.dateTime(new Date(period.closedAt), { dateStyle: "medium" }) })}
+              {t("closedOn", {
+                date: format.dateTime(new Date(period.closedAt), { dateStyle: "medium" }),
+              })}
             </p>
           )}
         </div>
@@ -88,13 +91,22 @@ export function PeriodsPage() {
         list={list}
         columns={columns}
         rowKey={(period) => period.id}
-        empty={<EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />}
+        empty={
+          <EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />
+        }
       />
       <ConfirmDialog
         open={closing !== null}
         onClose={() => setClosing(null)}
         title={closing ? t("closeTitle", { name: closing.name }) : ""}
-        description={closing ? t("closeBody", { start: formatDay(closing.startDate), end: formatDay(closing.endDate) }) : ""}
+        description={
+          closing
+            ? t("closeBody", {
+                start: formatDay(closing.startDate),
+                end: formatDay(closing.endDate),
+              })
+            : ""
+        }
         confirmLabel={t("closeSubmit")}
         onConfirm={async () => {
           if (!closing) return true;

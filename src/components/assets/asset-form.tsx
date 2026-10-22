@@ -42,7 +42,13 @@ const LIST = "/accounting/assets";
 type Mode = "bill" | "existing";
 
 /** Register an asset: from a posted bill line (the usual case) or an asset the business already owns. */
-export function AssetForm({ initialBill = "", initialLine = "" }: { initialBill?: string; initialLine?: string }) {
+export function AssetForm({
+  initialBill = "",
+  initialLine = "",
+}: {
+  initialBill?: string;
+  initialLine?: string;
+}) {
   const t = useTranslations("assetForm");
   const [mode, setMode] = useState<Mode>("bill");
 
@@ -59,7 +65,11 @@ export function AssetForm({ initialBill = "", initialLine = "" }: { initialBill?
           { value: "existing", label: t("existing") },
         ]}
       />
-      {mode === "bill" ? <FromBillForm initialBill={initialBill} initialLine={initialLine} /> : <ExistingAssetForm />}
+      {mode === "bill" ? (
+        <FromBillForm initialBill={initialBill} initialLine={initialLine} />
+      ) : (
+        <ExistingAssetForm />
+      )}
     </div>
   );
 }
@@ -107,10 +117,16 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
     resolver: zodResolver(schema),
     defaultValues: { ...emptyAssetFromBill, apInvoiceId: initialBill, lineId: initialLine },
   });
-  const [billId, lineId, categoryId] = useWatch({ control, name: ["apInvoiceId", "lineId", "categoryId"] });
+  const [billId, lineId, categoryId] = useWatch({
+    control,
+    name: ["apInvoiceId", "lineId", "categoryId"],
+  });
 
   // Bills of the chosen vendor that are posted or paid (drafts and voids cannot supply an asset).
-  const bills = useAllRows("/v1/ap/invoices", { filters: { vendorId: vendor }, enabled: Boolean(vendor) });
+  const bills = useAllRows("/v1/ap/invoices", {
+    filters: { vendorId: vendor },
+    enabled: Boolean(vendor),
+  });
   const billChoices = useMemo(() => {
     const rows = bills.rows.filter((bill) => bill.status !== "draft" && bill.status !== "void");
     if (preset.data && !rows.some((bill) => bill.id === preset.data.id)) rows.unshift(preset.data);
@@ -123,7 +139,9 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
   // The category whose asset account matches the line is the obvious pick.
   useEffect(() => {
     if (!line || categoryId) return;
-    const match = categories.categories.find((c) => c.status === "active" && c.assetAccountId === line.accountId);
+    const match = categories.categories.find(
+      (c) => c.status === "active" && c.assetAccountId === line.accountId,
+    );
     if (match) setValue("categoryId", match.id);
   }, [line, categoryId, categories.categories, setValue]);
 
@@ -157,7 +175,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("purchase")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("purchaseBody")}</p>
@@ -211,7 +229,9 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
                 value: candidate.id,
                 label: candidate.description,
                 description: `${formatMoney(candidate.lineSubtotal, bill?.currency ?? "IDR")} · ${
-                  accounts.get(candidate.accountId) ? accountLabel(accounts.get(candidate.accountId)!) : ""
+                  accounts.get(candidate.accountId)
+                    ? accountLabel(accounts.get(candidate.accountId)!)
+                    : ""
                 }`,
               }))}
               error={errors.lineId?.message}
@@ -225,7 +245,7 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
         )}
       </DetailSection>
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <Controller
           name="categoryId"
@@ -233,7 +253,14 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
           render={({ field }) => (
             <SelectField
               label={t("category")}
-              hint={category ? t("categoryHint", { life: category.usefulLifeMonths, method: t(`methods.${category.depreciationMethod}`) }) : undefined}
+              hint={
+                category
+                  ? t("categoryHint", {
+                      life: category.usefulLifeMonths,
+                      method: t(`methods.${category.depreciationMethod}`),
+                    })
+                  : undefined
+              }
               value={field.value}
               onChange={field.onChange}
               placeholder={t("categoryPlaceholder")}
@@ -245,16 +272,44 @@ function FromBillForm({ initialBill, initialLine }: { initialBill: string; initi
         {mismatch && (
           <Alert>
             {t("accountMismatch", {
-              line: accounts.get(line.accountId) ? accountLabel(accounts.get(line.accountId)!) : line.accountId,
-              category: accounts.get(category.assetAccountId) ? accountLabel(accounts.get(category.assetAccountId)!) : category.assetAccountId,
+              line: accounts.get(line.accountId)
+                ? accountLabel(accounts.get(line.accountId)!)
+                : line.accountId,
+              category: accounts.get(category.assetAccountId)
+                ? accountLabel(accounts.get(category.assetAccountId)!)
+                : category.assetAccountId,
             })}
           </Alert>
         )}
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("name")} placeholder={line?.description} hint={t("nameHint")} error={errors.name?.message} {...register("name")} />
-          <TextField label={t("code")} hint={t("codeHint")} autoComplete="off" error={errors.code?.message} {...register("code")} />
-          <TextField label={t("salvage")} hint={t("salvageHint")} inputMode="decimal" error={errors.salvage?.message} {...register("salvage")} />
-          <TextField label={t("startDate")} type="date" hint={t("startDateHint")} error={errors.startDate?.message} {...register("startDate")} />
+          <TextField
+            label={t("name")}
+            placeholder={line?.description}
+            hint={t("nameHint")}
+            error={errors.name?.message}
+            {...register("name")}
+          />
+          <TextField
+            label={t("code")}
+            hint={t("codeHint")}
+            autoComplete="off"
+            error={errors.code?.message}
+            {...register("code")}
+          />
+          <TextField
+            label={t("salvage")}
+            hint={t("salvageHint")}
+            inputMode="decimal"
+            error={errors.salvage?.message}
+            {...register("salvage")}
+          />
+          <TextField
+            label={t("startDate")}
+            type="date"
+            hint={t("startDateHint")}
+            error={errors.startDate?.message}
+            {...register("startDate")}
+          />
         </div>
         <TextField label={t("location")} autoComplete="off" {...register("location")} />
       </DetailSection>
@@ -282,7 +337,10 @@ function ExistingAssetForm() {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<AssetValues>({ resolver: zodResolver(schema), defaultValues: { ...emptyAsset, acquisitionDate: today() } });
+  } = useForm<AssetValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { ...emptyAsset, acquisitionDate: today() },
+  });
   const [categoryId, method, cost, salvage, life, rate] = useWatch({
     control,
     name: ["categoryId", "method", "cost", "salvage", "life", "decliningRate"],
@@ -333,11 +391,22 @@ function ExistingAssetForm() {
       {formError && <Alert>{formError}</Alert>}
       <Alert tone="info">{t("existingNote")}</Alert>
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
-          <TextField label={t("code")} hint={t("codeHint")} autoComplete="off" error={errors.code?.message} {...register("code")} />
+          <TextField
+            label={t("name")}
+            autoFocus
+            error={errors.name?.message}
+            {...register("name")}
+          />
+          <TextField
+            label={t("code")}
+            hint={t("codeHint")}
+            autoComplete="off"
+            error={errors.code?.message}
+            {...register("code")}
+          />
           <Controller
             name="categoryId"
             control={control}
@@ -352,16 +421,31 @@ function ExistingAssetForm() {
               />
             )}
           />
-          <TextField label={t("acquisitionDate")} type="date" max={today()} error={errors.acquisitionDate?.message} {...register("acquisitionDate")} />
-          <TextField label={t("cost")} inputMode="decimal" error={errors.cost?.message} {...register("cost")} />
+          <TextField
+            label={t("acquisitionDate")}
+            type="date"
+            max={today()}
+            error={errors.acquisitionDate?.message}
+            {...register("acquisitionDate")}
+          />
+          <TextField
+            label={t("cost")}
+            inputMode="decimal"
+            error={errors.cost?.message}
+            {...register("cost")}
+          />
           <TextField label={t("location")} autoComplete="off" {...register("location")} />
         </div>
       </DetailSection>
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{category ? t("depreciationBody") : t("depreciationPickCategory")}</p>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("depreciation")}
+          </h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {category ? t("depreciationBody") : t("depreciationPickCategory")}
+          </p>
         </div>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Controller
@@ -375,7 +459,9 @@ function ExistingAssetForm() {
                 options={[
                   {
                     value: "",
-                    label: category ? t("methodDefault", { method: t(`methods.${category.depreciationMethod}`) }) : t("methodDefaultUnknown"),
+                    label: category
+                      ? t("methodDefault", { method: t(`methods.${category.depreciationMethod}`) })
+                      : t("methodDefaultUnknown"),
                   },
                   { value: "straight_line", label: t("methods.straight_line") },
                   { value: "declining_balance", label: t("methods.declining_balance") },
@@ -401,8 +487,20 @@ function ExistingAssetForm() {
               {...register("decliningRate")}
             />
           )}
-          <TextField label={t("salvage")} hint={t("salvageHint")} inputMode="decimal" error={errors.salvage?.message} {...register("salvage")} />
-          <TextField label={t("startDate")} type="date" hint={t("startDateHint")} error={errors.startDate?.message} {...register("startDate")} />
+          <TextField
+            label={t("salvage")}
+            hint={t("salvageHint")}
+            inputMode="decimal"
+            error={errors.salvage?.message}
+            {...register("salvage")}
+          />
+          <TextField
+            label={t("startDate")}
+            type="date"
+            hint={t("startDateHint")}
+            error={errors.startDate?.message}
+            {...register("startDate")}
+          />
           <TextField
             label={t("opening")}
             hint={t("openingHint")}
@@ -414,7 +512,10 @@ function ExistingAssetForm() {
         {monthly && monthly.gt(0) && (
           <p className="rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
             {effectiveMethod === "declining_balance"
-              ? t("estimateDeclining", { amount: formatMoney(monthly, baseCurrency), rate: ratePercent(rate || category?.decliningRate || "0").toString() })
+              ? t("estimateDeclining", {
+                  amount: formatMoney(monthly, baseCurrency),
+                  rate: ratePercent(rate || category?.decliningRate || "0").toString(),
+                })
               : t("estimate", { amount: formatMoney(monthly, baseCurrency) })}
           </p>
         )}

@@ -1,7 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircleIcon, ExclamationTriangleIcon, PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
+import {
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
@@ -101,8 +106,13 @@ export function JournalForm() {
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-3">
-        <TextField label={tc("date")} type="date" error={errors.date?.message} {...register("date")} />
+      <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-3">
+        <TextField
+          label={tc("date")}
+          type="date"
+          error={errors.date?.message}
+          {...register("date")}
+        />
         <div className="sm:col-span-2">
           <TextField
             label={t("descriptionLabel")}
@@ -116,12 +126,17 @@ export function JournalForm() {
           name="currency"
           control={control}
           render={({ field }) => (
-            <SelectField label={t("currency")} value={field.value} onChange={field.onChange} options={currencyOptions} />
+            <SelectField
+              label={t("currency")}
+              value={field.value}
+              onChange={field.onChange}
+              options={currencyOptions}
+            />
           )}
         />
       </DetailSection>
 
-      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
         <div className="mt-4 hidden grid-cols-12 gap-3 px-1 text-xs font-medium text-zinc-500 md:grid dark:text-zinc-400">
           <span className="col-span-4">{t("line")}</span>
@@ -154,7 +169,12 @@ export function JournalForm() {
                 />
               </div>
               <div className="col-span-2 md:col-span-3">
-                <TextField compact label={t("lineDescription")} placeholder={t("lineDescription")} {...register(`lines.${index}.description`)} />
+                <TextField
+                  compact
+                  label={t("lineDescription")}
+                  placeholder={t("lineDescription")}
+                  {...register(`lines.${index}.description`)}
+                />
               </div>
               <div className="md:col-span-2">
                 <TextField
@@ -203,10 +223,14 @@ export function JournalForm() {
           </Button>
         </div>
         {typeof errors.lines?.message === "string" && (
-          <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
+          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+            {errors.lines.message}
+          </p>
         )}
         {typeof errors.lines?.root?.message === "string" && (
-          <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.root.message}</p>
+          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+            {errors.lines.root.message}
+          </p>
         )}
 
         <div className="mt-6 flex flex-col gap-4 border-t border-zinc-200 pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
@@ -214,8 +238,8 @@ export function JournalForm() {
             role="status"
             className={
               balanced
-                ? "flex items-center gap-2 text-sm font-medium text-accent-700 dark:text-accent-400"
-                : "flex items-center gap-2 text-sm font-medium text-danger-700 dark:text-danger-400"
+                ? "text-accent-700 dark:text-accent-400 flex items-center gap-2 text-sm font-medium"
+                : "text-danger-700 dark:text-danger-400 flex items-center gap-2 text-sm font-medium"
             }
           >
             {balanced ? (
@@ -223,16 +247,22 @@ export function JournalForm() {
             ) : (
               <ExclamationTriangleIcon aria-hidden="true" className="size-5" />
             )}
-            {balanced ? t("balanced") : t("difference", { amount: formatMoney(totals.diff.abs(), currency) })}
+            {balanced
+              ? t("balanced")
+              : t("difference", { amount: formatMoney(totals.diff.abs(), currency) })}
           </p>
           <dl className="flex gap-8 text-sm tabular-nums">
             <div className="text-right">
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("totalDebit")}</dt>
-              <dd className="font-semibold text-zinc-900 dark:text-white">{formatMoney(totals.debit, currency)}</dd>
+              <dd className="font-semibold text-zinc-900 dark:text-white">
+                {formatMoney(totals.debit, currency)}
+              </dd>
             </div>
             <div className="text-right">
               <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("totalCredit")}</dt>
-              <dd className="font-semibold text-zinc-900 dark:text-white">{formatMoney(totals.credit, currency)}</dd>
+              <dd className="font-semibold text-zinc-900 dark:text-white">
+                {formatMoney(totals.credit, currency)}
+              </dd>
             </div>
           </dl>
         </div>
@@ -241,7 +271,11 @@ export function JournalForm() {
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("postNote")}</p>
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button variant="secondary" onClick={() => router.push("/accounting/journal")} disabled={isSubmitting}>
+          <Button
+            variant="secondary"
+            onClick={() => router.push("/accounting/journal")}
+            disabled={isSubmitting}
+          >
             {tc("cancel")}
           </Button>
           <Button type="submit" loading={isSubmitting}>

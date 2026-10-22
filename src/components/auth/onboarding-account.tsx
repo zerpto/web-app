@@ -33,13 +33,18 @@ function AccountMenu() {
     <Menu>
       <MenuButton
         aria-label={t("account")}
-        className="group ml-1 flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm transition-colors hover:bg-zinc-100 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-100 dark:hover:bg-white/5 dark:data-open:bg-white/5"
+        className="group data-focus:outline-brand-600 ml-1 flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm transition-colors hover:bg-zinc-100 focus:outline-none data-focus:outline-2 data-open:bg-zinc-100 dark:hover:bg-white/5 dark:data-open:bg-white/5"
       >
         <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-900 text-[11px] font-semibold text-white dark:bg-white dark:text-zinc-900">
           {user ? initials(user.name) : ""}
         </span>
-        <span className="hidden max-w-32 truncate font-medium text-zinc-700 sm:block dark:text-zinc-200">{user?.name.split(" ")[0]}</span>
-        <ChevronDownIcon aria-hidden="true" className="size-4 text-zinc-400 transition-transform group-data-open:rotate-180" />
+        <span className="hidden max-w-32 truncate font-medium text-zinc-700 sm:block dark:text-zinc-200">
+          {user?.name.split(" ")[0]}
+        </span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-4 text-zinc-400 transition-transform group-data-open:rotate-180"
+        />
       </MenuButton>
 
       <MenuItems
@@ -52,8 +57,12 @@ function AccountMenu() {
             {user ? initials(user.name) : ""}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">{user?.name}</span>
-            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">{user?.email}</span>
+            <span className="block truncate text-sm font-medium text-zinc-900 dark:text-white">
+              {user?.name}
+            </span>
+            <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
+              {user?.email}
+            </span>
           </span>
         </div>
         <MenuSeparator className="my-1 h-px bg-zinc-200 dark:bg-white/10" />

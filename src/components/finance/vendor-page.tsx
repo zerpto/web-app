@@ -1,7 +1,21 @@
 "use client";
 
-import { ArchiveBoxIcon, DocumentPlusIcon, EyeIcon, PaperAirplaneIcon, PencilSquareIcon, PlusIcon, XCircleIcon, XMarkIcon } from "@heroicons/react/20/solid";
-import { BanknotesIcon, ClipboardDocumentListIcon, DocumentTextIcon, InboxArrowDownIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  DocumentPlusIcon,
+  EyeIcon,
+  PaperAirplaneIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  XCircleIcon,
+  XMarkIcon,
+} from "@heroicons/react/20/solid";
+import {
+  BanknotesIcon,
+  ClipboardDocumentListIcon,
+  DocumentTextIcon,
+  InboxArrowDownIcon,
+} from "@heroicons/react/24/outline";
 import type { GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -22,7 +36,11 @@ import { detailStyles } from "@/components/ui/detail";
 import { EmptyState } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
-import { cancelPurchaseOrder, closePurchaseOrder, submitPurchaseOrder } from "@/lib/api/operations-api";
+import {
+  cancelPurchaseOrder,
+  closePurchaseOrder,
+  submitPurchaseOrder,
+} from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey } from "@/lib/forms";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -32,7 +50,16 @@ import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
 import { PartyInsights } from "./party-insights";
-import { InvoicesTab, linkClass, PartyInfoBand, PartyPageState, PartyTabs, PaymentsTab, PickOrderDialog, Toolbar } from "./party-page-parts";
+import {
+  InvoicesTab,
+  linkClass,
+  PartyInfoBand,
+  PartyPageState,
+  PartyTabs,
+  PaymentsTab,
+  PickOrderDialog,
+  Toolbar,
+} from "./party-page-parts";
 import { ActiveBadge } from "./status-badges";
 
 const doc = DOCS.ap;
@@ -50,7 +77,10 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
   const query = useParty("ap", vendorId);
   const [archiving, setArchiving] = useState(false);
 
-  if (!query.data) return <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.vendor")} />;
+  if (!query.data)
+    return (
+      <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.vendor")} />
+    );
 
   const vendor = query.data;
   const archived = vendor.status === "archived";
@@ -62,7 +92,12 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-              {navIcon && <navIcon.icon aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />}
+              {navIcon && (
+                <navIcon.icon
+                  aria-hidden="true"
+                  className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
+                />
+              )}
               <span className="min-w-0">{vendor.name}</span>
             </h1>
             <ActiveBadge status={vendor.status} />
@@ -71,7 +106,10 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
         </div>
         <div className="flex flex-wrap gap-3">
           <ButtonGroup>
-            <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/edit?from=detail`} className={buttonStyles("secondary")}>
+            <Link
+              href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/edit?from=detail`}
+              className={buttonStyles("secondary")}
+            >
               <PencilSquareIcon aria-hidden="true" className="size-5" />
               {tc("edit")}
             </Link>
@@ -84,11 +122,17 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
           </ButtonGroup>
           {!archived && (
             <ButtonGroup>
-              <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("secondary")}>
+              <Link
+                href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+                className={buttonStyles("secondary")}
+              >
                 <PlusIcon aria-hidden="true" className="size-5" />
                 {tv("newOrder")}
               </Link>
-              <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`} className={buttonStyles("secondary")}>
+              <Link
+                href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`}
+                className={buttonStyles("secondary")}
+              >
                 <DocumentPlusIcon aria-hidden="true" className="size-5" />
                 {tv("newBill")}
               </Link>
@@ -103,14 +147,38 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
 
       <PartyTabs
         tabs={[
-          { id: "orders", label: tv("tabs.orders"), icon: ClipboardDocumentListIcon, panel: <OrdersTab vendorId={vendorId} archived={archived} /> },
-          { id: "receipts", label: tv("tabs.receipts"), icon: InboxArrowDownIcon, panel: <ReceiptsTab vendorId={vendorId} archived={archived} /> },
-          { id: "bills", label: tv("tabs.bills"), icon: DocumentTextIcon, panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} /> },
-          { id: "payments", label: tv("tabs.payments"), icon: BanknotesIcon, panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} /> },
+          {
+            id: "orders",
+            label: tv("tabs.orders"),
+            icon: ClipboardDocumentListIcon,
+            panel: <OrdersTab vendorId={vendorId} archived={archived} />,
+          },
+          {
+            id: "receipts",
+            label: tv("tabs.receipts"),
+            icon: InboxArrowDownIcon,
+            panel: <ReceiptsTab vendorId={vendorId} archived={archived} />,
+          },
+          {
+            id: "bills",
+            label: tv("tabs.bills"),
+            icon: DocumentTextIcon,
+            panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} />,
+          },
+          {
+            id: "payments",
+            label: tv("tabs.payments"),
+            icon: BanknotesIcon,
+            panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} />,
+          },
         ]}
       />
 
-      <ArchiveDialog kind="ap" party={archiving ? vendor : null} onClose={() => setArchiving(false)} />
+      <ArchiveDialog
+        kind="ap"
+        party={archiving ? vendor : null}
+        onClose={() => setArchiving(false)}
+      />
     </div>
   );
 }
@@ -127,8 +195,16 @@ const ORDER_ACTIONS: Record<
   }
 > = {
   submit: { when: ["draft"], call: submitPurchaseOrder, toast: "submittedToast" },
-  close: { when: ["approved", "partially_received"], call: closePurchaseOrder, toast: "closedToast" },
-  cancel: { when: ["draft", "pending_approval", "approved"], call: cancelPurchaseOrder, toast: "cancelledToast" },
+  close: {
+    when: ["approved", "partially_received"],
+    call: closePurchaseOrder,
+    toast: "closedToast",
+  },
+  cancel: {
+    when: ["draft", "pending_approval", "approved"],
+    call: cancelPurchaseOrder,
+    toast: "cancelledToast",
+  },
 };
 
 function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean }) {
@@ -141,7 +217,10 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [confirming, setConfirming] = useState<{ action: OrderAction; orders: PurchaseOrder[] } | null>(null);
+  const [confirming, setConfirming] = useState<{
+    action: OrderAction;
+    orders: PurchaseOrder[];
+  } | null>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
   const errorMessage = useApiErrorMessage();
@@ -150,7 +229,9 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   });
   // The list endpoint has no text search yet: filter the loaded rows by number.
   const needle = query.trim().toLowerCase();
-  const rows = needle ? list.rows.filter((order) => order.number.toLowerCase().includes(needle)) : list.rows;
+  const rows = needle
+    ? list.rows.filter((order) => order.number.toLowerCase().includes(needle))
+    : list.rows;
   const shown = { ...list, rows };
   const chosen = list.rows.filter((order) => selected.has(order.id));
 
@@ -166,9 +247,15 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
     }
     await invalidateOperations(queryClient);
     setSelected(new Set());
-    if (eligible.length === 1 && done === 1) toast.success(t(ORDER_ACTIONS[action].toast, { number: eligible[0].number }));
+    if (eligible.length === 1 && done === 1)
+      toast.success(t(ORDER_ACTIONS[action].toast, { number: eligible[0].number }));
     else if (done > 0) toast.success(tv("batchDone", { count: done }));
-    if (failure) toast.error(eligible.length > 1 ? tv("batchFailed", { count: eligible.length - done, message: failure }) : failure);
+    if (failure)
+      toast.error(
+        eligible.length > 1
+          ? tv("batchFailed", { count: eligible.length - done, message: failure })
+          : failure,
+      );
     return failure === null;
   }
 
@@ -185,12 +272,20 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       id: "number",
       header: t("number.purchase_order"),
       cell: (order) => (
-        <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders/${encodeURIComponent(order.id)}`} className={linkClass}>
+        <Link
+          href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders/${encodeURIComponent(order.id)}`}
+          className={linkClass}
+        >
           {order.number}
         </Link>
       ),
     },
-    { id: "date", header: t("date.purchase_order"), hideBelow: "md", cell: (order) => formatDay(order.orderDate) },
+    {
+      id: "date",
+      header: t("date.purchase_order"),
+      hideBelow: "md",
+      cell: (order) => formatDay(order.orderDate),
+    },
     {
       id: "expected",
       header: t("secondDate.purchase_order"),
@@ -208,9 +303,17 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       id: "total",
       header: t("total"),
       align: "right",
-      cell: (order) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(order.total, order.currency)}</span>,
+      cell: (order) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(order.total, order.currency)}
+        </span>
+      ),
     },
-    { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
+    {
+      id: "status",
+      header: t("statusLabel"),
+      cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
     {
       id: "actions",
       header: tc("actions"),
@@ -222,7 +325,12 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
           <RowMenu
             items={[
               { label: tc("view"), icon: EyeIcon, onClick: () => router.push(orderHref) },
-              { label: t("edit"), icon: PencilSquareIcon, hidden: order.status !== "draft", onClick: () => router.push(`${orderHref}/edit`) },
+              {
+                label: t("edit"),
+                icon: PencilSquareIcon,
+                hidden: order.status !== "draft",
+                onClick: () => router.push(`${orderHref}/edit`),
+              },
               ...(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => ({
                 ...actionMeta[action],
                 hidden: !ORDER_ACTIONS[action].when.includes(order.status),
@@ -239,7 +347,10 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       <Toolbar
         action={
           archived ? undefined : (
-            <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("primary")}>
+            <Link
+              href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+              className={buttonStyles("primary")}
+            >
               <PlusIcon aria-hidden="true" className="size-5" />
               {tv("newOrder")}
             </Link>
@@ -247,25 +358,40 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         }
       >
         <div className="flex flex-wrap items-center gap-3">
-        <SearchField label={tv("searchOrders")} placeholder={tv("searchOrders")} value={query} onChange={setQuery} />
-        <SegmentedControl
-          label={t("statusLabel")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
-          ]}
-        />
+          <SearchField
+            label={tv("searchOrders")}
+            placeholder={tv("searchOrders")}
+            value={query}
+            onChange={setQuery}
+          />
+          <SegmentedControl
+            label={t("statusLabel")}
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: tc("all") },
+              ...ORDERS.purchase_order.statuses.map((value) => ({ value, label: ts(value) })),
+            ]}
+          />
         </div>
       </Toolbar>
       {chosen.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm dark:bg-brand-500/10">
-          <span className="font-medium text-zinc-900 dark:text-white">{tv("selected", { count: chosen.length })}</span>
+        <div className="bg-brand-50 dark:bg-brand-500/10 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm">
+          <span className="font-medium text-zinc-900 dark:text-white">
+            {tv("selected", { count: chosen.length })}
+          </span>
           {(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => {
-            const count = chosen.filter((order) => ORDER_ACTIONS[action].when.includes(order.status)).length;
+            const count = chosen.filter((order) =>
+              ORDER_ACTIONS[action].when.includes(order.status),
+            ).length;
             return (
-              <Button key={action} variant="secondary" size="sm" disabled={count === 0} onClick={() => request(action, chosen)}>
+              <Button
+                key={action}
+                variant="secondary"
+                size="sm"
+                disabled={count === 0}
+                onClick={() => request(action, chosen)}
+              >
                 {actionMeta[action].label} ({count})
               </Button>
             );
@@ -280,12 +406,20 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         onClose={() => setConfirming(null)}
         title={
           confirming && confirming.orders.length === 1
-            ? t(confirming.action === "cancel" ? "cancelTitle" : "closeTitle", { number: confirming.orders[0].number })
-            : tv(confirming?.action === "cancel" ? "batchCancelTitle" : "batchCloseTitle", { count: confirming?.orders.length ?? 0 })
+            ? t(confirming.action === "cancel" ? "cancelTitle" : "closeTitle", {
+                number: confirming.orders[0].number,
+              })
+            : tv(confirming?.action === "cancel" ? "batchCancelTitle" : "batchCloseTitle", {
+                count: confirming?.orders.length ?? 0,
+              })
         }
-        description={confirming?.action === "cancel" ? t("cancelBody.purchase_order") : t("closeBody")}
+        description={
+          confirming?.action === "cancel" ? t("cancelBody.purchase_order") : t("closeBody")
+        }
         confirmLabel={confirming?.action === "cancel" ? t("cancelSubmit") : t("closeSubmit")}
-        onConfirm={() => (confirming ? apply(confirming.action, confirming.orders) : Promise.resolve(true))}
+        onConfirm={() =>
+          confirming ? apply(confirming.action, confirming.orders) : Promise.resolve(true)
+        }
       />
       <DataTable
         list={shown}
@@ -300,7 +434,10 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
             description={tv("emptyOrdersBody")}
             action={
               archived ? undefined : (
-                <Link href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`} className={buttonStyles("primary")}>
+                <Link
+                  href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+                  className={buttonStyles("primary")}
+                >
                   <PlusIcon aria-hidden="true" className="size-5" />
                   {tv("newOrder")}
                 </Link>
@@ -327,7 +464,9 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
     {
       id: "number",
       header: t("number.receipt"),
-      cell: (receipt) => <span className="font-medium text-zinc-900 dark:text-white">{receipt.number}</span>,
+      cell: (receipt) => (
+        <span className="font-medium text-zinc-900 dark:text-white">{receipt.number}</span>
+      ),
     },
     {
       id: "order",
@@ -335,13 +474,23 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
       hideBelow: "sm",
       cell: (receipt) => <OrderNumber kind="receipt" id={receipt.purchaseOrderId} />,
     },
-    { id: "date", header: t("date"), hideBelow: "md", cell: (receipt) => formatDay(receipt.receivedDate) },
-    { id: "status", header: t("status"), cell: (receipt) => <PostStatusBadge status={receipt.status} /> },
+    {
+      id: "date",
+      header: t("date"),
+      hideBelow: "md",
+      cell: (receipt) => formatDay(receipt.receivedDate),
+    },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (receipt) => <PostStatusBadge status={receipt.status} />,
+    },
     {
       id: "billing",
       header: t("billingStatus"),
       hideBelow: "md",
-      cell: (receipt) => (receipt.status === "posted" ? <BillingBadge status={receipt.billingStatus} /> : "—"),
+      cell: (receipt) =>
+        receipt.status === "posted" ? <BillingBadge status={receipt.billingStatus} /> : "—",
     },
     {
       id: "bill",
@@ -350,7 +499,10 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
       align: "right",
       cell: (receipt) =>
         receipt.billId ? (
-          <Link href={`${doc.invoicesHref}/${encodeURIComponent(receipt.billId)}`} className="text-brand-700 hover:underline dark:text-brand-400">
+          <Link
+            href={`${doc.invoicesHref}/${encodeURIComponent(receipt.billId)}`}
+            className="text-brand-700 dark:text-brand-400 hover:underline"
+          >
             {t("viewBill")}
           </Link>
         ) : null,
@@ -379,13 +531,21 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
           ]}
         />
       </Toolbar>
-      {receiving && <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />}
+      {receiving && (
+        <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />
+      )}
       <DataTable
         list={list}
         columns={columns}
         rowKey={(receipt) => receipt.id}
         filtered={status !== "all"}
-        empty={<EmptyState icon={InboxArrowDownIcon} title={tv("emptyReceipts")} description={tv("emptyReceiptsBody")} />}
+        empty={
+          <EmptyState
+            icon={InboxArrowDownIcon}
+            title={tv("emptyReceipts")}
+            description={tv("emptyReceiptsBody")}
+          />
+        }
       />
     </div>
   );

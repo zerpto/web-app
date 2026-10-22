@@ -95,7 +95,12 @@ export function OrderDetail({
   const [creating, setCreating] = useState(false);
 
   if (query.isPending) {
-    return <div aria-busy="true" className="h-[32rem] animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-[32rem] animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (query.isError) {
     return (
@@ -110,21 +115,39 @@ export function OrderDetail({
 
   const o = query.data!;
   const lines = o.lines as ((typeof o.lines)[number] & LineProgress)[];
-  const progress = kind === "purchase_order" ? "received" : kind === "sales_order" ? "delivered" : null;
-  const secondary = kind === "purchase_order" ? "billed" : kind === "sales_order" ? "invoiced" : null;
-  const sum = (key: keyof LineProgress) => lines.reduce((total, line) => total.plus(line[key] ?? 0), new Decimal(0));
+  const progress =
+    kind === "purchase_order" ? "received" : kind === "sales_order" ? "delivered" : null;
+  const secondary =
+    kind === "purchase_order" ? "billed" : kind === "sales_order" ? "invoiced" : null;
+  const sum = (key: keyof LineProgress) =>
+    lines.reduce((total, line) => total.plus(line[key] ?? 0), new Decimal(0));
   const ordered = lines.reduce((total, line) => total.plus(line.quantity), new Decimal(0));
   const done = progress ? sum(`${progress}Quantity`) : new Decimal(0);
   const doneSecondary = secondary ? sum(`${secondary}Quantity`) : new Decimal(0);
   const donePercent = ordered.gt(0) ? Decimal.min(100, done.div(ordered).times(100)).toNumber() : 0;
   const canBill = progress ? done.minus(doneSecondary).gt(0) : false;
-  const expired = kind === "quotation" && "validUntil" in o && o.validUntil && dayKey(o.validUntil) < today() && o.status !== "converted";
+  const expired =
+    kind === "quotation" &&
+    "validUntil" in o &&
+    o.validUntil &&
+    dayKey(o.validUntil) < today() &&
+    o.status !== "converted";
 
   async function refresh() {
     await invalidateOperations(queryClient);
   }
 
-  async function simple<T>(name: string, call: (key: string) => Promise<ActionResult<T>>, toastKey: "markedSent" | "markedAccepted" | "confirmedToast" | "submittedToast" | "cancelledToast" | "closedToast") {
+  async function simple<T>(
+    name: string,
+    call: (key: string) => Promise<ActionResult<T>>,
+    toastKey:
+      | "markedSent"
+      | "markedAccepted"
+      | "confirmedToast"
+      | "submittedToast"
+      | "cancelledToast"
+      | "closedToast",
+  ) {
     const result = await run(name, call);
     if (!result.ok) return false;
     await refresh();
@@ -144,7 +167,9 @@ export function OrderDetail({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{o.number}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+              {o.number}
+            </h1>
             <OrderStatusBadge status={o.status} />
           </div>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -154,7 +179,10 @@ export function OrderDetail({
 
         <div className="flex flex-wrap gap-3">
           {status === "draft" && (
-            <Link href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`} className={buttonStyles("secondary")}>
+            <Link
+              href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
+              className={buttonStyles("secondary")}
+            >
               <PencilSquareIcon aria-hidden="true" className="size-5" />
               {t("edit")}
             </Link>
@@ -166,7 +194,9 @@ export function OrderDetail({
                 <Button
                   variant="secondary"
                   loading={busy === "sent"}
-                  onClick={() => simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")}
+                  onClick={() =>
+                    simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
+                  }
                 >
                   <PaperAirplaneIcon aria-hidden="true" className="size-5" />
                   {t("markSent")}
@@ -176,7 +206,13 @@ export function OrderDetail({
                 <Button
                   variant="secondary"
                   loading={busy === "accepted"}
-                  onClick={() => simple("accepted", () => updateQuotation(id, { status: "accepted" }), "markedAccepted")}
+                  onClick={() =>
+                    simple(
+                      "accepted",
+                      () => updateQuotation(id, { status: "accepted" }),
+                      "markedAccepted",
+                    )
+                  }
                 >
                   <CheckCircleIcon aria-hidden="true" className="size-5" />
                   {t("markAccepted")}
@@ -194,13 +230,21 @@ export function OrderDetail({
           {kind === "sales_order" && (
             <>
               {status === "draft" && (
-                <Button loading={busy === "confirm"} onClick={() => simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")}>
+                <Button
+                  loading={busy === "confirm"}
+                  onClick={() =>
+                    simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")
+                  }
+                >
                   <CheckCircleIcon aria-hidden="true" className="size-5" />
                   {t("confirm")}
                 </Button>
               )}
               {(status === "confirmed" || status === "partially_delivered") && (
-                <Link href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`} className={buttonStyles(canBill ? "secondary" : "primary")}>
+                <Link
+                  href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
+                  className={buttonStyles(canBill ? "secondary" : "primary")}
+                >
                   <TruckIcon aria-hidden="true" className="size-5" />
                   {t("createDelivery")}
                 </Link>
@@ -223,13 +267,21 @@ export function OrderDetail({
           {kind === "purchase_order" && (
             <>
               {status === "draft" && (
-                <Button loading={busy === "submit"} onClick={() => simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")}>
+                <Button
+                  loading={busy === "submit"}
+                  onClick={() =>
+                    simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")
+                  }
+                >
                   <PaperAirplaneIcon aria-hidden="true" className="size-5" />
                   {t("submit")}
                 </Button>
               )}
               {(status === "approved" || status === "partially_received") && (
-                <Link href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`} className={buttonStyles(canBill ? "secondary" : "primary")}>
+                <Link
+                  href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
+                  className={buttonStyles(canBill ? "secondary" : "primary")}
+                >
                   <InboxArrowDownIcon aria-hidden="true" className="size-5" />
                   {t("receiveGoods")}
                 </Link>
@@ -265,12 +317,19 @@ export function OrderDetail({
       {status === "draft" && (
         <div
           role="status"
-          className="flex gap-3 bleed border-y border-amber-300 bg-amber-50 pr-(--gutter) pl-(--row-start) py-2.5 text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+          className="bleed flex gap-3 border-y border-amber-300 bg-amber-50 py-2.5 pr-(--gutter) pl-(--row-start) text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
         >
-          <PencilSquareIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <PencilSquareIcon
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
+          />
           <div>
-            <p className="font-semibold text-amber-900 dark:text-amber-200">{t("draftBannerTitle")}</p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">{t(`draftBannerBody.${kind}`)}</p>
+            <p className="font-semibold text-amber-900 dark:text-amber-200">
+              {t("draftBannerTitle")}
+            </p>
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">
+              {t(`draftBannerBody.${kind}`)}
+            </p>
           </div>
         </div>
       )}
@@ -278,7 +337,10 @@ export function OrderDetail({
       {kind === "quotation" && "salesOrderId" in o && o.salesOrderId && (
         <Alert tone="info">
           {t("convertedNote")}{" "}
-          <Link href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`} className="font-medium underline">
+          <Link
+            href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`}
+            className="font-medium underline"
+          >
             {t("openSalesOrder")}
           </Link>
         </Alert>
@@ -286,32 +348,44 @@ export function OrderDetail({
       {kind === "sales_order" && "quotationId" in o && o.quotationId && (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {t("fromQuotation")}{" "}
-          <Link href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+          <Link
+            href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`}
+            className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+          >
             {t("openQuotation")}
           </Link>
         </p>
       )}
 
       {progress && showProgress && (
-        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
+        <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="font-medium text-zinc-900 dark:text-white">
-              {t(`progress.${progress}`, { done: format.number(done.toNumber()), total: format.number(ordered.toNumber()) })}
+              {t(`progress.${progress}`, {
+                done: format.number(done.toNumber()),
+                total: format.number(ordered.toNumber()),
+              })}
             </span>
             {secondary && (
               <span className="text-zinc-500 dark:text-zinc-400">
-                {t(`progress.${secondary}`, { done: format.number(doneSecondary.toNumber()), total: format.number(done.toNumber()) })}
+                {t(`progress.${secondary}`, {
+                  done: format.number(doneSecondary.toNumber()),
+                  total: format.number(done.toNumber()),
+                })}
               </span>
             )}
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-            <div className="h-full rounded-full bg-accent-500" style={{ width: `${donePercent}%` }} />
+            <div
+              className="bg-accent-500 h-full rounded-full"
+              style={{ width: `${donePercent}%` }}
+            />
           </div>
         </DetailSection>
       )}
 
       <DetailSection>
-        <div className="grid gap-4 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2">
+        <div className="grid gap-4 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2">
           <div>
             <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
               {t(`partyHeading.${config.party}`)}
@@ -320,7 +394,7 @@ export function OrderDetail({
               <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
                 <Link
                   href={config.party === "ar" ? "/sales/customers" : "/purchases/vendors"}
-                  className="font-semibold text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                  className="hover:text-brand-700 dark:hover:text-brand-400 font-semibold text-zinc-900 hover:underline dark:text-white"
                 >
                   {party.data.name}
                 </Link>
@@ -333,7 +407,9 @@ export function OrderDetail({
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
             <DetailMeta label={t(`date.${kind}`)}>{formatDay(orderDate(o))}</DetailMeta>
-            <DetailMeta label={t(`secondDate.${kind}`)}>{secondDate ? formatDay(secondDate) : "—"}</DetailMeta>
+            <DetailMeta label={t(`secondDate.${kind}`)}>
+              {secondDate ? formatDay(secondDate) : "—"}
+            </DetailMeta>
             <DetailMeta label={t("currency")}>{o.currency}</DetailMeta>
           </dl>
         </div>
@@ -342,13 +418,52 @@ export function OrderDetail({
           <table className="min-w-full text-[13px]">
             <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
               <tr>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) font-medium">{t("lineDescription")}</th>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("quantity")}</th>
-                {progress && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium sm:table-cell">{t(`col.${progress}`)}</th>}
-                {secondary && showProgress && <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium md:table-cell">{t(`col.${secondary}`)}</th>}
-                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium sm:table-cell">{t("unitPrice")}</th>
-                <th scope="col" className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) font-medium lg:table-cell">{t("tax")}</th>
-                <th scope="col" className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium">{t("lineTotal")}</th>
+                <th
+                  scope="col"
+                  className="px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("lineDescription")}
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("quantity")}
+                </th>
+                {progress && showProgress && (
+                  <th
+                    scope="col"
+                    className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) sm:table-cell"
+                  >
+                    {t(`col.${progress}`)}
+                  </th>
+                )}
+                {secondary && showProgress && (
+                  <th
+                    scope="col"
+                    className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) md:table-cell"
+                  >
+                    {t(`col.${secondary}`)}
+                  </th>
+                )}
+                <th
+                  scope="col"
+                  className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) sm:table-cell"
+                >
+                  {t("unitPrice")}
+                </th>
+                <th
+                  scope="col"
+                  className="hidden px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter) lg:table-cell"
+                >
+                  {t("tax")}
+                </th>
+                <th
+                  scope="col"
+                  className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                >
+                  {t("lineTotal")}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
@@ -359,24 +474,32 @@ export function OrderDetail({
                   <tr key={line.id}>
                     <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter)">
                       <p className="text-zinc-900 dark:text-white">{line.description}</p>
-                      {account && <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">{accountLabel(account)}</p>}
+                      {account && (
+                        <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">
+                          {accountLabel(account)}
+                        </p>
+                      )}
                     </td>
-                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums dark:text-zinc-300">{format.number(Number(line.quantity))}</td>
+                    <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-zinc-300">
+                      {format.number(Number(line.quantity))}
+                    </td>
                     {progress && showProgress && (
-                      <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                      <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) sm:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${progress}Quantity`] ?? 0))}
                       </td>
                     )}
                     {secondary && showProgress && (
-                      <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums md:table-cell dark:text-zinc-300">
+                      <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) md:table-cell dark:text-zinc-300">
                         {format.number(Number(line[`${secondary}Quantity`] ?? 0))}
                       </td>
                     )}
-                    <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right text-zinc-600 tabular-nums sm:table-cell dark:text-zinc-300">
+                    <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) sm:table-cell dark:text-zinc-300">
                       {formatMoney(line.unitPrice, o.currency)}
                     </td>
-                    <td className="hidden px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-zinc-600 lg:table-cell dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</td>
-                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter) text-right font-medium text-zinc-900 tabular-nums dark:text-white">
+                    <td className="hidden px-3 py-1.5 text-zinc-600 first:pl-(--row-start) last:pr-(--gutter) lg:table-cell dark:text-zinc-300">
+                      {rate ? taxLabel(rate) : "—"}
+                    </td>
+                    <td className="px-3 py-1.5 text-right font-medium text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
                       {formatMoney(line.lineSubtotal, o.currency)}
                     </td>
                   </tr>
@@ -386,12 +509,16 @@ export function OrderDetail({
           </table>
         </div>
 
-        <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 pr-(--gutter) pl-(--row-start) py-3 sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+        <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
           <div className="max-w-sm text-sm">
             {o.notes && (
               <>
-                <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{t("notes")}</p>
-                <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">{o.notes}</p>
+                <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                  {t("notes")}
+                </p>
+                <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+                  {o.notes}
+                </p>
               </>
             )}
           </div>
@@ -408,18 +535,22 @@ export function OrderDetail({
               <dt>{t("total")}</dt>
               <dd className="tabular-nums">{formatMoney(o.total, o.currency)}</dd>
             </div>
-            {"downPaymentPaid" in o && o.downPaymentPaid && !new Decimal(o.downPaymentPaid).isZero() && (
-              <>
-                <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-                  <dt>{t("downPaymentPaid")}</dt>
-                  <dd className="tabular-nums">{formatMoney(o.downPaymentPaid, o.currency)}</dd>
-                </div>
-                <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-                  <dt>{t("downPaymentBalance")}</dt>
-                  <dd className="tabular-nums">{formatMoney(o.downPaymentBalance ?? "0", o.currency)}</dd>
-                </div>
-              </>
-            )}
+            {"downPaymentPaid" in o &&
+              o.downPaymentPaid &&
+              !new Decimal(o.downPaymentPaid).isZero() && (
+                <>
+                  <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                    <dt>{t("downPaymentPaid")}</dt>
+                    <dd className="tabular-nums">{formatMoney(o.downPaymentPaid, o.currency)}</dd>
+                  </div>
+                  <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                    <dt>{t("downPaymentBalance")}</dt>
+                    <dd className="tabular-nums">
+                      {formatMoney(o.downPaymentBalance ?? "0", o.currency)}
+                    </dd>
+                  </div>
+                </>
+              )}
           </dl>
         </div>
       </DetailSection>
@@ -427,7 +558,9 @@ export function OrderDetail({
       {kind === "purchase_order" && status !== "draft" && status !== "pending_approval" && (
         <FulfilmentSection kind="receipt" orderId={id} />
       )}
-      {kind === "sales_order" && status !== "draft" && <FulfilmentSection kind="delivery" orderId={id} />}
+      {kind === "sales_order" && status !== "draft" && (
+        <FulfilmentSection kind="delivery" orderId={id} />
+      )}
 
       <ConfirmDialog
         open={confirming === "convert"}
@@ -453,7 +586,8 @@ export function OrderDetail({
         onConfirm={() =>
           simple<unknown>(
             "cancel",
-            (key) => (kind === "sales_order" ? cancelSalesOrder(id, key) : cancelPurchaseOrder(id, key)),
+            (key) =>
+              kind === "sales_order" ? cancelSalesOrder(id, key) : cancelPurchaseOrder(id, key),
             "cancelledToast",
           )
         }
@@ -472,4 +606,3 @@ export function OrderDetail({
     </div>
   );
 }
-

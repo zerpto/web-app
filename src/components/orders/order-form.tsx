@@ -83,7 +83,12 @@ export function OrderForm({
 
   if (orderId) {
     if (existing.isPending) {
-      return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+      return (
+        <div
+          aria-busy="true"
+          className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        />
+      );
     }
     if (existing.isError) {
       return (
@@ -116,7 +121,14 @@ export function OrderForm({
         date: toDateInput(orderDate(order)),
         secondDate: orderSecondDate(order) ? toDateInput(orderSecondDate(order)!) : "",
       })
-    : { partyId: presetParty, date: today(), secondDate: "", currency: baseCurrency, notes: "", lines: [{ ...blankInvoiceLine }] };
+    : {
+        partyId: presetParty,
+        date: today(),
+        secondDate: "",
+        currency: baseCurrency,
+        notes: "",
+        lines: [{ ...blankInvoiceLine }],
+      };
 
   return (
     <OrderFormBody
@@ -195,7 +207,10 @@ function OrderFormBody({
             ? await updateSalesOrder(orderId, salesOrderBody(values))
             : await createSalesOrder(salesOrderBody(values), idempotencyKey)
           : orderId
-            ? await updatePurchaseOrder(orderId, { ...purchaseOrderBody(values), expectedDate: optDate(values.secondDate) ?? null })
+            ? await updatePurchaseOrder(orderId, {
+                ...purchaseOrderBody(values),
+                expectedDate: optDate(values.secondDate) ?? null,
+              })
             : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
@@ -229,7 +244,9 @@ function OrderFormBody({
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
         {top ?? (
           <>
-            <BackLink href={orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : config.href}>
+            <BackLink
+              href={orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : config.href}
+            >
               {orderId && number ? number : t(`backTo.${kind}`)}
             </BackLink>
             <PageHeader
@@ -240,7 +257,7 @@ function OrderFormBody({
         )}
         {formError && <Alert>{formError}</Alert>}
 
-        <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
+        <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
           {!lockParty && (
             <div className="sm:col-span-2">
               <Controller
@@ -258,7 +275,12 @@ function OrderFormBody({
               />
             </div>
           )}
-          <TextField label={t(`date.${kind}`)} type="date" error={errors.date?.message} {...register("date")} />
+          <TextField
+            label={t(`date.${kind}`)}
+            type="date"
+            error={errors.date?.message}
+            {...register("date")}
+          />
           <TextField
             label={t(`secondDate.${kind}`)}
             type="date"
@@ -283,8 +305,12 @@ function OrderFormBody({
 
         <LineItemsEditor kind={config.party} />
 
-        <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
-          <TextAreaField label={td("notes")} placeholder={td("notesPlaceholder")} {...register("notes")} />
+        <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
+          <TextAreaField
+            label={td("notes")}
+            placeholder={td("notesPlaceholder")}
+            {...register("notes")}
+          />
         </DetailSection>
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -292,7 +318,13 @@ function OrderFormBody({
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             <Button
               variant="secondary"
-              onClick={() => router.push(orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : (backHref ?? config.href))}
+              onClick={() =>
+                router.push(
+                  orderId
+                    ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`)
+                    : (backHref ?? config.href),
+                )
+              }
               disabled={isSubmitting}
             >
               {tc("cancel")}

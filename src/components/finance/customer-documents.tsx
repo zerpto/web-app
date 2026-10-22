@@ -8,7 +8,12 @@ import { InvoiceDetail } from "./invoice-detail";
 import { useParty } from "./lookups";
 import { PaymentDetail } from "./payment-detail";
 
-const TAB = { order: "orders", delivery: "deliveries", invoice: "invoices", payment: "payments" } as const;
+const TAB = {
+  order: "orders",
+  delivery: "deliveries",
+  invoice: "invoices",
+  payment: "payments",
+} as const;
 
 /** Where "back" goes from a customer's document: the matching tab of the customer's page. */
 export function useCustomerBack(customerId: string, document: keyof typeof TAB) {
@@ -21,25 +26,49 @@ export function useCustomerBack(customerId: string, document: keyof typeof TAB) 
 }
 
 /** /sales/customers/[id]/orders/[orderId]: the regular sales order page, reached from a customer. */
-export function CustomerOrderDetail({ customerId, orderId }: { customerId: string; orderId: string }) {
+export function CustomerOrderDetail({
+  customerId,
+  orderId,
+}: {
+  customerId: string;
+  orderId: string;
+}) {
   const back = useCustomerBack(customerId, "order");
   return <OrderDetail kind="sales_order" id={orderId} {...back} />;
 }
 
 /** /sales/customers/[id]/deliveries/[deliveryId] */
-export function CustomerDeliveryDetail({ customerId, deliveryId }: { customerId: string; deliveryId: string }) {
+export function CustomerDeliveryDetail({
+  customerId,
+  deliveryId,
+}: {
+  customerId: string;
+  deliveryId: string;
+}) {
   const back = useCustomerBack(customerId, "delivery");
   return <DeliveryDetail id={deliveryId} {...back} />;
 }
 
 /** /sales/customers/[id]/invoices/[invoiceId] */
-export function CustomerInvoiceDetail({ customerId, invoiceId }: { customerId: string; invoiceId: string }) {
+export function CustomerInvoiceDetail({
+  customerId,
+  invoiceId,
+}: {
+  customerId: string;
+  invoiceId: string;
+}) {
   const back = useCustomerBack(customerId, "invoice");
   return <InvoiceDetail kind="ar" id={invoiceId} {...back} />;
 }
 
 /** /sales/customers/[id]/payments/[paymentId] */
-export function CustomerPaymentDetail({ customerId, paymentId }: { customerId: string; paymentId: string }) {
+export function CustomerPaymentDetail({
+  customerId,
+  paymentId,
+}: {
+  customerId: string;
+  paymentId: string;
+}) {
   const back = useCustomerBack(customerId, "payment");
   return <PaymentDetail kind="ar" id={paymentId} {...back} />;
 }

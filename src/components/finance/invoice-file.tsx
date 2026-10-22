@@ -1,6 +1,11 @@
 "use client";
 
-import { ArrowDownTrayIcon, DocumentIcon, PaperClipIcon, XMarkIcon } from "@heroicons/react/20/solid";
+import {
+  ArrowDownTrayIcon,
+  DocumentIcon,
+  PaperClipIcon,
+  XMarkIcon,
+} from "@heroicons/react/20/solid";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +33,10 @@ export function useInvoiceDocument(id: string | null | undefined) {
 export function InvoiceFileLink({ id }: { id: string }) {
   const t = useTranslations("documents.file");
   const file = useInvoiceDocument(id);
-  if (!file.data) return <span className="inline-block h-3.5 w-28 animate-pulse rounded bg-zinc-200 align-middle dark:bg-white/10" />;
+  if (!file.data)
+    return (
+      <span className="inline-block h-3.5 w-28 animate-pulse rounded bg-zinc-200 align-middle dark:bg-white/10" />
+    );
   return (
     <span className="inline-flex items-center gap-1.5">
       <DocumentIcon aria-hidden="true" className="size-4 shrink-0 text-zinc-400" />
@@ -38,7 +46,7 @@ export function InvoiceFileLink({ id }: { id: string }) {
           href={file.data.downloadUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-400"
+          className="text-brand-700 dark:text-brand-400 inline-flex items-center gap-1 font-medium hover:underline"
         >
           <ArrowDownTrayIcon aria-hidden="true" className="size-4" />
           {t("download")}
@@ -86,13 +94,25 @@ export function InvoiceFileField({
         {value && !uploading && (
           <>
             <InvoiceFileLink id={value} />
-            <Button size="sm" variant="ghost" onClick={() => onChange("")} disabled={disabled} aria-label={t("remove")}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onChange("")}
+              disabled={disabled}
+              aria-label={t("remove")}
+            >
               <XMarkIcon aria-hidden="true" className="size-4" />
               {t("remove")}
             </Button>
           </>
         )}
-        <Button size="sm" variant="secondary" loading={uploading} disabled={disabled} onClick={() => input.current?.click()}>
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={uploading}
+          disabled={disabled}
+          onClick={() => input.current?.click()}
+        >
           {!uploading && <PaperClipIcon aria-hidden="true" className="size-4" />}
           {uploading ? t("uploading") : value ? t("replace") : t("choose")}
         </Button>
@@ -107,7 +127,11 @@ export function InvoiceFileField({
         />
       </div>
       <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("hint")}</p>
-      {error && <p role="alert" className="mt-1 text-xs text-danger-600 dark:text-danger-400">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-600 dark:text-danger-400 mt-1 text-xs">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

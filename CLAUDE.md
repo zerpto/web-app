@@ -4,13 +4,13 @@
 
 ## Tech stack (mandatory)
 
-| Concern | Use |
-| --- | --- |
-| Framework | Next.js (latest, App Router) |
-| Styling | Tailwind CSS (latest version) |
-| UI primitives (dialogs, menus, tabs, etc.) | Headless UI (`@headlessui/react`) |
-| Icons | Heroicons (`@heroicons/react`) |
-| Package manager | pnpm (`pnpm add`, `pnpm dlx`, `pnpm dev`) |
+| Concern                                    | Use                                       |
+| ------------------------------------------ | ----------------------------------------- |
+| Framework                                  | Next.js (latest, App Router)              |
+| Styling                                    | Tailwind CSS (latest version)             |
+| UI primitives (dialogs, menus, tabs, etc.) | Headless UI (`@headlessui/react`)         |
+| Icons                                      | Heroicons (`@heroicons/react`)            |
+| Package manager                            | pnpm (`pnpm add`, `pnpm dlx`, `pnpm dev`) |
 
 Do not substitute other frameworks, CSS libraries, component kits, icon sets, or package managers. Never use `npm install`/`npx`/`yarn`, and never commit a `package-lock.json` or `yarn.lock`.
 
@@ -80,23 +80,25 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
    - Vendors and customers are the exception: `/purchases/vendors/[id]` (`VendorPage`: purchase orders, goods receipts, bills, payments) and `/sales/customers/[id]` (`CustomerPage`: sales orders, deliveries, invoices, payments) are dedicated pages with an info band, collapsible insights and tabs, the open tab kept in `?tab=`. A customer's documents open under the customer (`/sales/customers/[id]/orders|deliveries|invoices|payments/[docId]`, `customer-documents.tsx`: the regular detail components with a back link to the customer's tab). They share `party-page-parts.tsx` (`PartyTabs`, `PartyInfoBand`, `InvoicesTab`, `PaymentsTab`, `PickOrderDialog`) and `PartyInsights`: build any new party page from those. Records that other documents hang off get a page like this rather than a panel.
 
 10. **Page titles carry their left-menu icon.**
-   - `PageHeader` shows the icon of the left-menu entry whose link best matches the URL (`useNavIcon`, from `components/app/nav-config.ts` and `settings-nav.ts`), so `/…/new` and `/…/[id]/edit` pages keep their section's icon. A new menu entry gets it automatically; define its icon once, in the nav config.
-   - A page with no menu entry shows none. Pass `icon` to `PageHeader` to override it, or `icon={null}` to hide it.
+
+- `PageHeader` shows the icon of the left-menu entry whose link best matches the URL (`useNavIcon`, from `components/app/nav-config.ts` and `settings-nav.ts`), so `/…/new` and `/…/[id]/edit` pages keep their section's icon. A new menu entry gets it automatically; define its icon once, in the nav config.
+- A page with no menu entry shows none. Pass `icon` to `PageHeader` to override it, or `icon={null}` to hide it.
 
 11. **Detail, create and edit pages are compact and full-bleed.**
-   - A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`Section`, `Section.Content`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
-   - **`Section` is the default section wrapper for every page.** It is full-bleed (`bleed`), has a white background, and encodes its own border logic: bold top rule always, thin bottom rule between sections, bold bottom rule on the last section, adjacent sections overlap by 1 px so borders never double. Stack `<Section>` blocks directly — no wrapper div, no `space-y-*`, no `divide-*`.
-   - **`Section.Content` is the default content wrapper inside a section.** It applies `detailStyles.block` (`pr-(--gutter) pl-(--row-start) py-3`) so text lines up with the page title. Use it instead of writing the class string by hand. Pass `className` for extra overrides (e.g. `<Section.Content className="py-10">`).
-   - Components that are already full-bleed (e.g. `DataTable`) go directly inside `<Section>` without a `Section.Content` wrapper.
-   - Like list tables (rule 8), sections run under the frosted sidebar. Never pad a section's left edge with `--gutter`; always use `--row-start` (via `Section.Content` or `detailStyles.block`).
-   - Facts grids use `detailStyles.grid`; table cells use `detailStyles.th/td` (`px-3 py-2`, `first:pl-(--row-start) last:pr-(--gutter)`) with a `text-xs` header; list rows use `detailStyles.row`. The title is `text-xl`, subtitle `mt-0.5`.
-   - Banners and alerts on a detail page are full-bleed too (`bleed border-y pr-(--gutter) pl-(--row-start) py-2.5`). Side-panel detail views (rule 9) follow the same density.
-   - Retune density in `detailStyles`, not page by page.
-   - Create/edit form pages use the same sections: each group of fields sits in a `<Section><Section.Content className="flex flex-col gap-3">…</Section.Content></Section>`, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
+
+- A detail page, and the create/edit form page of a record, (invoice, order, payment, journal, asset, webhook…) is built from the tokens and components in `components/ui/detail.tsx` (`Section`, `Section.Content`, `DetailSplit`, `DetailStats`, `DetailMeta`, `detailStyles`), not hand-picked paddings or `Card`. Don't copy a local `Meta` helper.
+- **`Section` is the default section wrapper for every page.** It is full-bleed (`bleed`), has a white background, and encodes its own border logic: bold top rule always, thin bottom rule between sections, bold bottom rule on the last section, adjacent sections overlap by 1 px so borders never double. Stack `<Section>` blocks directly — no wrapper div, no `space-y-*`, no `divide-*`.
+- **`Section.Content` is the default content wrapper inside a section.** It applies `detailStyles.block` (`pr-(--gutter) pl-(--row-start) py-3`) so text lines up with the page title. Use it instead of writing the class string by hand. Pass `className` for extra overrides (e.g. `<Section.Content className="py-10">`).
+- Components that are already full-bleed (e.g. `DataTable`) go directly inside `<Section>` without a `Section.Content` wrapper.
+- Like list tables (rule 8), sections run under the frosted sidebar. Never pad a section's left edge with `--gutter`; always use `--row-start` (via `Section.Content` or `detailStyles.block`).
+- Facts grids use `detailStyles.grid`; table cells use `detailStyles.th/td` (`px-3 py-2`, `first:pl-(--row-start) last:pr-(--gutter)`) with a `text-xs` header; list rows use `detailStyles.row`. The title is `text-xl`, subtitle `mt-0.5`.
+- Banners and alerts on a detail page are full-bleed too (`bleed border-y pr-(--gutter) pl-(--row-start) py-2.5`). Side-panel detail views (rule 9) follow the same density.
+- Retune density in `detailStyles`, not page by page.
+- Create/edit form pages use the same sections: each group of fields sits in a `<Section><Section.Content className="flex flex-col gap-3">…</Section.Content></Section>`, never a `Card` with `p-6`. The line-item editor and other tables inside a form run full-bleed with gutter cells.
 
 12. **Charts use Recharts through `components/charts/`.**
-   - Pages never import `recharts` directly: use or add a themed wrapper in `components/charts/` (`MonthlyBars`, `StackedBar`, `FunnelChart` so far). Install nothing else for charts.
-   - Colors come from the `--viz-*` tokens in `globals.css` (light and dark steps chosen separately), never hard-coded hex. Billed/paid is a colorblind-validated pair; ordinal data (funnel steps, aging buckets) uses a one-hue or severity ramp. Don't use the brand red against green for two series. Check a new palette with the `dataviz` skill's validator.
-   - Every chart has a legend or direct labels (color is never the only identity), a tooltip, `role="img"` with an `aria-label`, and a visually hidden data table (`SrTable`). No animation. Money is a decimal string formatted with `useFormatMoney()`; compact axis numbers with `useFormatter()`.
-   - Charts on a record's page sit in a full-bleed `DetailSection` (rule 11). Data comes from one hook per page so a mock can be swapped for real aggregation without touching the UI (`usePartyInsights` is still mock data).
 
+- Pages never import `recharts` directly: use or add a themed wrapper in `components/charts/` (`MonthlyBars`, `StackedBar`, `FunnelChart` so far). Install nothing else for charts.
+- Colors come from the `--viz-*` tokens in `globals.css` (light and dark steps chosen separately), never hard-coded hex. Billed/paid is a colorblind-validated pair; ordinal data (funnel steps, aging buckets) uses a one-hue or severity ramp. Don't use the brand red against green for two series. Check a new palette with the `dataviz` skill's validator.
+- Every chart has a legend or direct labels (color is never the only identity), a tooltip, `role="img"` with an `aria-label`, and a visually hidden data table (`SrTable`). No animation. Money is a decimal string formatted with `useFormatMoney()`; compact axis numbers with `useFormatter()`.
+- Charts on a record's page sit in a full-bleed `DetailSection` (rule 11). Data comes from one hook per page so a mock can be swapped for real aggregation without touching the UI (`usePartyInsights` is still mock data).

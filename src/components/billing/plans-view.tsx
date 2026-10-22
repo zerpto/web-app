@@ -14,11 +14,7 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Card, PageHeader, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StepperField } from "@/components/ui/stepper-field";
-import {
-  type BillingCycle,
-  subscribe,
-  updateSubscription,
-} from "@/lib/api/billing-api";
+import { type BillingCycle, subscribe, updateSubscription } from "@/lib/api/billing-api";
 import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { estimateTotal, maxAnnualSavings, priceFor } from "@/lib/billing";
@@ -113,11 +109,7 @@ export function PlansView() {
         />
       )}
       {selected && !current && (
-        <SubscribeDialog
-          plan={selected}
-          cycle={cycle}
-          onClose={() => setSelected(null)}
-        />
+        <SubscribeDialog plan={selected} cycle={cycle} onClose={() => setSelected(null)} />
       )}
     </div>
   );
@@ -150,7 +142,8 @@ function PlanCard({
   if (!current) action = { label: t("plans.choose", { name: plan.name }), primary: true };
   else if (isCurrent) action = { label: t("plans.currentPlan"), primary: false };
   else if (isCurrentPlan) action = { label: t("plans.switchCycle", { cycle }), primary: true };
-  else if (index > currentIndex) action = { label: t("plans.upgrade", { name: plan.name }), primary: true };
+  else if (index > currentIndex)
+    action = { label: t("plans.upgrade", { name: plan.name }), primary: true };
   else action = { label: t("plans.downgrade", { name: plan.name }), primary: false };
 
   return (
@@ -158,12 +151,12 @@ function PlanCard({
       className={clsx(
         "relative flex flex-col rounded-2xl bg-white p-6 transition dark:bg-white/5",
         isCurrentPlan
-          ? "shadow-xl ring-2 shadow-brand-600/10 ring-brand-600 dark:ring-brand-500"
+          ? "shadow-brand-600/10 ring-brand-600 dark:ring-brand-500 shadow-xl ring-2"
           : "ring-1 ring-zinc-200 hover:shadow-lg hover:shadow-zinc-900/5 dark:ring-white/10",
       )}
     >
       {isCurrentPlan && (
-        <span className="absolute -top-3 left-6 rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+        <span className="bg-brand-600 absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-semibold text-white shadow-sm">
           {t("plans.currentPlan")}
         </span>
       )}
@@ -222,7 +215,10 @@ function PlanCard({
 function Feature({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-600 dark:text-accent-400" />
+      <CheckIcon
+        aria-hidden="true"
+        className="text-accent-600 dark:text-accent-400 mt-0.5 size-4 shrink-0"
+      />
       {children}
     </li>
   );
@@ -373,8 +369,11 @@ function ChangePlanDialog({
   const fromPlan = plans.find((p) => p.id === subscription.plan);
   const fromPrice = fromPlan && priceFor(fromPlan, fromCycle);
   const toPrice = priceFor(plan, cycle);
-  const from = fromPlan && fromPrice ? estimateTotal(fromPlan, fromPrice, subscription.seats) : null;
-  const to = toPrice ? estimateTotal(plan, toPrice, Math.max(subscription.seats, plan.includedSeats)) : null;
+  const from =
+    fromPlan && fromPrice ? estimateTotal(fromPlan, fromPrice, subscription.seats) : null;
+  const to = toPrice
+    ? estimateTotal(plan, toPrice, Math.max(subscription.seats, plan.includedSeats))
+    : null;
 
   async function submit() {
     setPending(true);
@@ -465,7 +464,11 @@ function PlanChip({
       <p className="text-xs text-zinc-500 dark:text-zinc-400">{label}</p>
       <p className="mt-0.5 font-semibold text-zinc-900 dark:text-white">{name}</p>
       <p className="text-xs text-zinc-600 dark:text-zinc-300">{cycle}</p>
-      {price && <p className="mt-1 text-xs font-medium text-zinc-900 tabular-nums dark:text-white">{price}</p>}
+      {price && (
+        <p className="mt-1 text-xs font-medium text-zinc-900 tabular-nums dark:text-white">
+          {price}
+        </p>
+      )}
     </div>
   );
 }

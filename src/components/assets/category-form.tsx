@@ -35,10 +35,20 @@ const LIST = "/catalog/asset-categories";
 /** Create (no id) or edit an asset category on its own page. */
 export function CategoryForm({ categoryId }: { categoryId?: string }) {
   const t = useTranslations("assetCategories");
-  const existing = useApiQuery("/v1/assets/categories/{id}", { id: categoryId ?? "" }, (request) => sdk.assetCategories.getAssetCategory(request), { enabled: Boolean(categoryId) });
+  const existing = useApiQuery(
+    "/v1/assets/categories/{id}",
+    { id: categoryId ?? "" },
+    (request) => sdk.assetCategories.getAssetCategory(request),
+    { enabled: Boolean(categoryId) },
+  );
 
   if (categoryId && existing.isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (categoryId && existing.isError) {
     return (
@@ -58,7 +68,13 @@ export function CategoryForm({ categoryId }: { categoryId?: string }) {
   );
 }
 
-function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initial: AssetCategoryValues }) {
+function CategoryFormBody({
+  categoryId,
+  initial,
+}: {
+  categoryId?: string;
+  initial: AssetCategoryValues;
+}) {
   const t = useTranslations("assetCategories");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
@@ -70,7 +86,10 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createAssetCategorySchema(tv), [tv]);
   const assetAccounts = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
-  const expenseAccounts = useMemo(() => accountOptions(accounts, { types: ["expense"] }), [accounts]);
+  const expenseAccounts = useMemo(
+    () => accountOptions(accounts, { types: ["expense"] }),
+    [accounts],
+  );
   const {
     register,
     control,
@@ -83,7 +102,9 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
   async function onSubmit(values: AssetCategoryValues) {
     setFormError(null);
     const body = assetCategoryToBody(values);
-    const result = categoryId ? await updateAssetCategory(categoryId, body) : await createAssetCategory(body, idempotencyKey);
+    const result = categoryId
+      ? await updateAssetCategory(categoryId, body)
+      : await createAssetCategory(body, idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
@@ -111,7 +132,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
       {formError && <Alert>{formError}</Alert>}
       {categoryId && <Alert tone="info">{t("editNote")}</Alert>}
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("depreciation")}</h2>
         <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
         <Controller
@@ -123,8 +144,16 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
               value={field.value}
               onChange={field.onChange}
               options={[
-                { value: "straight_line", label: t("methods.straight_line"), description: t("methodHints.straight_line") },
-                { value: "declining_balance", label: t("methods.declining_balance"), description: t("methodHints.declining_balance") },
+                {
+                  value: "straight_line",
+                  label: t("methods.straight_line"),
+                  description: t("methodHints.straight_line"),
+                },
+                {
+                  value: "declining_balance",
+                  label: t("methods.declining_balance"),
+                  description: t("methodHints.declining_balance"),
+                },
               ]}
             />
           )}
@@ -150,7 +179,7 @@ function CategoryFormBody({ categoryId, initial }: { categoryId?: string; initia
         </div>
       </DetailSection>
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <div>
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("accounts")}</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("accountsBody")}</p>

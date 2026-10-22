@@ -28,7 +28,6 @@ import {
   type WorkspaceValues,
 } from "@/lib/validations/platform";
 
-
 function toFormValues(tenant: Tenant): WorkspaceValues {
   return {
     name: tenant.name,
@@ -57,7 +56,9 @@ function toUpdate(values: WorkspaceValues, dirty: Partial<Record<keyof Workspace
 /** GET + PATCH /v1/tenant */
 export function WorkspaceSettings() {
   const t = useTranslations("workspaceSettings");
-  const { data, isPending, isError, error, refetch } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant());
+  const { data, isPending, isError, error, refetch } = useApiQuery("/v1/tenant", {}, () =>
+    sdk.tenants.getTenant(),
+  );
 
   return (
     <div className="space-y-8">
@@ -150,7 +151,9 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
         />
         {tenant.createdAt && (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t("createdOn", { date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }) })}
+            {t("createdOn", {
+              date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }),
+            })}
           </p>
         )}
       </SettingsSection>
@@ -177,7 +180,9 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
 
       <SettingsSection title={t("regional")} description={t("regionalBody")}>
         <div className="space-y-1.5">
-          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("baseCurrency")}</p>
+          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {t("baseCurrency")}
+          </p>
           <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
             <LockClosedIcon aria-hidden="true" className="size-4 text-zinc-400" />
             {currencyLabel}

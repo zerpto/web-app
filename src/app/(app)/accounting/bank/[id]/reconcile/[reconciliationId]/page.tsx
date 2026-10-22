@@ -11,6 +11,10 @@ export default async function Page({
   const { id, reconciliationId } = await params;
   const query = await searchParams;
   return (
-    <ReconciliationWorkbench accountId={id} reconciliationId={reconciliationId} statementHint={firstParam(query.statement)} />
+    <ReconciliationWorkbench
+      accountId={id}
+      reconciliationId={reconciliationId}
+      statementHint={firstParam(query.statement)}
+    />
   );
 }

@@ -94,7 +94,13 @@ export function QuickItemDialog({
   }
 
   return (
-    <Dialog open onClose={pending ? () => {} : onClose} icon={CubeIcon} title={t("title")} description={t("body")}>
+    <Dialog
+      open
+      onClose={pending ? () => {} : onClose}
+      icon={CubeIcon}
+      title={t("title")}
+      description={t("body")}
+    >
       <form
         noValidate
         onSubmit={(event) => {
@@ -135,7 +141,12 @@ export function QuickItemDialog({
               { value: "service", label: ti("service") },
             ]}
           />
-          <TextField label={ti("unit")} placeholder={t("unitPlaceholder")} value={unit} onChange={(event) => setUnit(event.target.value)} />
+          <TextField
+            label={ti("unit")}
+            placeholder={t("unitPlaceholder")}
+            value={unit}
+            onChange={(event) => setUnit(event.target.value)}
+          />
           <TextField
             label={priceKind === "sales" ? ti("salesPrice") : ti("purchasePrice")}
             hint={currency}
@@ -147,8 +158,12 @@ export function QuickItemDialog({
           />
         </div>
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>
-          <Button type="submit" loading={pending}>{t("submit")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={pending}>
+            {t("submit")}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

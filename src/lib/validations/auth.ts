@@ -24,7 +24,10 @@ function fields(t: ValidationT) {
 
 function passwordsMatch(
   t: ValidationT,
-): [(data: { password: string; confirmPassword: string }) => boolean, { path: string[]; error: string }] {
+): [
+  (data: { password: string; confirmPassword: string }) => boolean,
+  { path: string[]; error: string },
+] {
   return [
     (data) => data.password === data.confirmPassword,
     { path: ["confirmPassword"], error: t("passwordsMismatch") },

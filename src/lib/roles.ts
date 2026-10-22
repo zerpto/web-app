@@ -5,7 +5,6 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 
-
 /** Every role of the workspace (system roles and custom ones), all pages. */
 export function useRoles() {
   const list = useAllRows("/v1/roles");
@@ -14,7 +13,9 @@ export function useRoles() {
 
 /** The permission catalogue (not paginated), grouped by module. */
 export function usePermissionCatalog() {
-  const query = useApiQuery("/v1/permissions", {}, () => sdk.roles.listPermissions(), { staleTime: 5 * 60_000 });
+  const query = useApiQuery("/v1/permissions", {}, () => sdk.roles.listPermissions(), {
+    staleTime: 5 * 60_000,
+  });
   const permissions = useMemo(() => query.data?.data ?? [], [query.data]);
   const modules = useMemo(() => {
     const byModule = new Map<string, Permission[]>();

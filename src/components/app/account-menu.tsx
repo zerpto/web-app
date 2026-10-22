@@ -31,7 +31,11 @@ function Segmented({ label, children }: { label: string; children: React.ReactNo
   return (
     <div className="px-2.5 py-1.5">
       <p className="mb-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
-      <div role="group" aria-label={label} className="flex gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-white/5">
+      <div
+        role="group"
+        aria-label={label}
+        className="flex gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-white/5"
+      >
         {children}
       </div>
     </div>
@@ -107,7 +111,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <MenuButton
         aria-label={t("accountMenu")}
         title={compact ? user?.name : undefined}
-        className={`flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
+        className={`flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} data-focus:outline-brand-600 focus:outline-none data-focus:outline-2 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-white dark:text-zinc-900">
           {user ? initials(user.name) : ""}
@@ -130,7 +134,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <MenuItems
         anchor={compact ? "right end" : "top start"}
         transition
-        className="z-50 w-(--button-width) min-w-56 origin-bottom-left rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur-xl ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
+        className="z-50 w-(--button-width) min-w-56 origin-bottom-left rounded-xl bg-white/80 p-1 shadow-lg ring-1 ring-zinc-900/5 backdrop-blur-xl transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
       >
         <MenuItem>
           <Link
@@ -173,7 +177,10 @@ export function ApiStatus() {
 
   const up = data?.status === "ok";
   return (
-    <span role="status" className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+    <span
+      role="status"
+      className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-zinc-500 dark:text-zinc-400"
+    >
       <span
         aria-hidden="true"
         className={clsx("size-2 rounded-full", up ? "bg-accent-500" : "bg-danger-500")}

@@ -24,7 +24,8 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   const query = useParty("ap", vendorId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
 
-  if (query.isPending) return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
+  if (query.isPending)
+    return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
       <div className={detailStyles.stack}>
@@ -39,10 +40,17 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   const vendor = query.data;
   const header = (
     <>
-      <BackLink href={`${vendorHref}?tab=orders`}>{tv("backToVendor", { name: vendor.name })}</BackLink>
+      <BackLink href={`${vendorHref}?tab=orders`}>
+        {tv("backToVendor", { name: vendor.name })}
+      </BackLink>
       <div>
         <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-          {navIcon && <navIcon.icon aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />}
+          {navIcon && (
+            <navIcon.icon
+              aria-hidden="true"
+              className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
+            />
+          )}
           <span className="min-w-0">{tv("newOrderFor", { name: vendor.name })}</span>
         </h1>
         <p className={detailStyles.subtitle}>{tv("newOrderBody")}</p>
@@ -105,7 +113,8 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
   const orderHref = (id: string) => `${vendorHref}/orders/${encodeURIComponent(id)}`;
 
-  if (query.isPending) return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
+  if (query.isPending)
+    return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
       <div className={detailStyles.stack}>
@@ -121,11 +130,20 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
   const number = order.data?.number;
   const header = (
     <>
-      <BackLink href={orderHref(orderId)}>{number ?? tv("backToVendor", { name: vendor.name })}</BackLink>
+      <BackLink href={orderHref(orderId)}>
+        {number ?? tv("backToVendor", { name: vendor.name })}
+      </BackLink>
       <div>
         <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-          {navIcon && <navIcon.icon aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />}
-          <span className="min-w-0">{number ? to("editTitle.purchase_order", { number }) : vendor.name}</span>
+          {navIcon && (
+            <navIcon.icon
+              aria-hidden="true"
+              className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
+            />
+          )}
+          <span className="min-w-0">
+            {number ? to("editTitle.purchase_order", { number }) : vendor.name}
+          </span>
         </h1>
         <p className={detailStyles.subtitle}>{tv("newOrderFor", { name: vendor.name })}</p>
       </div>

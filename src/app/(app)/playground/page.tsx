@@ -1,7 +1,14 @@
 "use client";
 
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
-import { BanknotesIcon, CubeIcon, DocumentTextIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  BanknotesIcon,
+  BeakerIcon,
+  CubeIcon,
+  DocumentTextIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import type { BusinessPartner } from "@zerpto/sdk";
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,6 +16,7 @@ import { Suspense, useMemo, useState } from "react";
 import { DataTable, type Column, type SortItem, type TableList } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";
+import { PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -41,7 +49,10 @@ const columns: Column<BusinessPartner>[] = [
   },
 ];
 
-function useSortedList(list: TableList<BusinessPartner>, sort: SortItem[]): TableList<BusinessPartner> {
+function useSortedList(
+  list: TableList<BusinessPartner>,
+  sort: SortItem[],
+): TableList<BusinessPartner> {
   const sortedRows = useMemo(() => {
     if (sort.length === 0) return list.rows;
     return [...list.rows].sort((a, b) => {
@@ -75,8 +86,8 @@ function SectionTabs({ list }: { list: TableList<BusinessPartner> }) {
         <Section.Content className="space-y-4 text-sm text-zinc-600 dark:text-zinc-300">
           <p>
             Zerpto is a unified business operations platform designed for small and medium
-            enterprises. It connects purchasing, sales, inventory, and finance into a single workflow
-            so teams can move faster without losing visibility across the business.
+            enterprises. It connects purchasing, sales, inventory, and finance into a single
+            workflow so teams can move faster without losing visibility across the business.
           </p>
           <p>
             The platform is built around documents — purchase orders, invoices, payments, goods
@@ -126,7 +137,10 @@ function SectionTabs({ list }: { list: TableList<BusinessPartner> }) {
   ];
 
   const requested = params.get("tab");
-  const selected = Math.max(0, tabs.findIndex((t) => t.id === requested));
+  const selected = Math.max(
+    0,
+    tabs.findIndex((t) => t.id === requested),
+  );
 
   function selectTab(index: number) {
     const next = new URLSearchParams(params.toString());
@@ -137,7 +151,12 @@ function SectionTabs({ list }: { list: TableList<BusinessPartner> }) {
   return (
     <Section>
       <TabGroup selectedIndex={selected} onChange={selectTab}>
-        <TabList className={clsx(Section.Content.className, "py-0! flex gap-6 overflow-x-auto border-b border-zinc-200 dark:border-white/10")}>
+        <TabList
+          className={clsx(
+            Section.Content.className,
+            "flex gap-6 overflow-x-auto border-b border-zinc-200 py-0! dark:border-white/10",
+          )}
+        >
           {tabs.map(({ id, label, icon: Icon }) => (
             <Tab key={id} className={tabClass}>
               <Icon aria-hidden="true" className="size-4" />
@@ -162,7 +181,7 @@ const filterChip = (active: boolean) =>
     "inline-flex cursor-pointer items-center rounded-md px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition-colors select-none",
     active
       ? "bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20"
-      : "bg-zinc-100 text-zinc-600 ring-zinc-200 hover:bg-zinc-200 dark:bg-white/5 dark:text-zinc-400 dark:ring-white/10 dark:hover:bg-white/10"
+      : "bg-zinc-100 text-zinc-600 ring-zinc-200 hover:bg-zinc-200 dark:bg-white/5 dark:text-zinc-400 dark:ring-white/10 dark:hover:bg-white/10",
   );
 
 export default function PlaygroundPage() {
@@ -177,7 +196,8 @@ export default function PlaygroundPage() {
   const filteredList = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = list.rows.filter((v) => {
-      if (q && !v.name.toLowerCase().includes(q) && !(v.email ?? "").toLowerCase().includes(q)) return false;
+      if (q && !v.name.toLowerCase().includes(q) && !(v.email ?? "").toLowerCase().includes(q))
+        return false;
       if (hasEmail && !v.email) return false;
       if (hasPhone && !v.phone) return false;
       if (contact === "email" && !v.email) return false;
@@ -192,87 +212,105 @@ export default function PlaygroundPage() {
   const isFiltered = !!query.trim() || hasEmail || hasPhone || contact !== "all";
 
   return (
-    <Section.Wrapper>
-      <Section
-        title="Vendor directory"
-        // subtitle="All registered vendors and their contact details."
-      >
-        <Section.Content>hello</Section.Content>
-      </Section>
+    <PageContainer>
+      <PageHeader
+        title="Playground"
+        icon={BeakerIcon}
+        description="A sandbox for testing and experimenting with Zerpto's features and components."
+        actions={
+          <Button>
+            <PlusIcon className="size-4" />
+            New vendor
+          </Button>
+        }
+      />
 
-      <Section 
-        // title="Vendors" 
+      <Section.Wrapper>
+        <Section
+          title="Vendor directory"
+          // subtitle="All registered vendors and their contact details."
+        >
+          <Section.Content>hello</Section.Content>
+        </Section>
+
+        <Section
+        // title="Vendors"
         // subtitle="Active vendors registered in the system."
-      >
-        <DataTable
-          list={sortedList}
-          columns={columns}
-          rowKey={(v) => v.id}
-          sort={sort}
-          onSortChange={setSort}
-          filtered={isFiltered}
-          search={
-            <div className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="search"
-                placeholder="Search vendors…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pr-3 pl-8 text-sm text-zinc-900 placeholder-zinc-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder-zinc-500 dark:focus:border-brand-400"
-              />
-            </div>
-          }
-          actions={
-            <Button>
-              <PlusIcon className="size-4" />
-              New vendor
-            </Button>
-          }
-          filters={
-            <>
-              <SegmentedControl
-                label="Status"
-                size="sm"
-                value={status}
-                onChange={setStatus}
-                options={[
-                  { value: "all", label: "All" },
-                  { value: "active", label: "Active" },
-                  { value: "inactive", label: "Inactive" },
-                ]}
-              />
-              <SelectField
-                label="Contact"
-                size="sm"
-                value={contact}
-                onChange={setContact}
-                options={[
-                  { value: "all", label: "Any contact" },
-                  { value: "email", label: "Has email" },
-                  { value: "phone", label: "Has phone" },
-                  { value: "both", label: "Has email & phone" },
-                ]}
-              />
-              <button className={filterChip(hasEmail)} onClick={() => setHasEmail(!hasEmail)}>
-                Has email
-              </button>
-              <button className={filterChip(hasPhone)} onClick={() => setHasPhone(!hasPhone)}>
-                Has phone
-              </button>
-            </>
-          }
-          empty={<Section.Content className="py-10 text-sm text-zinc-500">No vendors yet.</Section.Content>}
-        />
-      </Section>
+        >
+          <DataTable
+            list={sortedList}
+            columns={columns}
+            rowKey={(v) => v.id}
+            sort={sort}
+            onSortChange={setSort}
+            filtered={isFiltered}
+            search={
+              <div className="relative">
+                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-zinc-400" />
+                <input
+                  type="search"
+                  placeholder="Search vendors…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="focus:border-brand-500 focus:ring-brand-500 dark:focus:border-brand-400 w-full rounded-md border border-zinc-300 bg-white py-1.5 pr-3 pl-8 text-sm text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:outline-none dark:border-white/15 dark:bg-white/5 dark:text-white dark:placeholder-zinc-500"
+                />
+              </div>
+            }
+            actions={
+              <Button>
+                <PlusIcon className="size-4" />
+                New vendor
+              </Button>
+            }
+            filters={
+              <>
+                <SegmentedControl
+                  label="Status"
+                  size="sm"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "active", label: "Active" },
+                    { value: "inactive", label: "Inactive" },
+                  ]}
+                />
+                <SelectField
+                  label="Contact"
+                  size="sm"
+                  value={contact}
+                  onChange={setContact}
+                  options={[
+                    { value: "all", label: "Any contact" },
+                    { value: "email", label: "Has email" },
+                    { value: "phone", label: "Has phone" },
+                    { value: "both", label: "Has email & phone" },
+                  ]}
+                />
+                <button className={filterChip(hasEmail)} onClick={() => setHasEmail(!hasEmail)}>
+                  Has email
+                </button>
+                <button className={filterChip(hasPhone)} onClick={() => setHasPhone(!hasPhone)}>
+                  Has phone
+                </button>
+              </>
+            }
+            empty={
+              <Section.Content className="py-10 text-sm text-zinc-500">
+                No vendors yet.
+              </Section.Content>
+            }
+          />
+        </Section>
 
-      <Suspense>
-        <SectionTabs list={list} />
-      </Suspense>
+        <Suspense>
+          <SectionTabs list={list} />
+        </Suspense>
 
-      <Section>
-        <Section.Content className="h-40" />
-      </Section>
-    </Section.Wrapper>
+        <Section>
+          <Section.Content className="h-40" />
+        </Section>
+      </Section.Wrapper>
+    </PageContainer>
   );
 }

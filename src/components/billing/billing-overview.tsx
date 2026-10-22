@@ -134,7 +134,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
       {/* Soft brand glow, decoration only. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 -right-24 size-80 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/15"
+        className="bg-brand-500/10 dark:bg-brand-500/15 pointer-events-none absolute -top-32 -right-24 size-80 rounded-full blur-3xl"
       />
       <div className="relative p-6 sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
@@ -152,7 +152,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
               className={clsx(
                 "mt-2 text-sm",
                 subscription.status === "past_due"
-                  ? "font-medium text-danger-700 dark:text-danger-400"
+                  ? "text-danger-700 dark:text-danger-400 font-medium"
                   : "text-zinc-600 dark:text-zinc-400",
               )}
             >
@@ -252,7 +252,7 @@ function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
     <Card className="relative overflow-hidden">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-40 mx-auto size-96 rounded-full bg-brand-500/10 blur-3xl"
+        className="bg-brand-500/10 pointer-events-none absolute inset-x-0 -top-40 mx-auto size-96 rounded-full blur-3xl"
       />
       <div className="relative">
         <EmptyState
@@ -330,16 +330,16 @@ function OpenInvoiceBanner({
   return (
     <div
       role="status"
-      className="motion-safe:animate-fade-up flex flex-col gap-4 rounded-2xl bg-danger-50 p-5 ring-1 ring-danger-200 ring-inset sm:flex-row sm:items-center dark:bg-danger-500/10 dark:ring-danger-500/20"
+      className="motion-safe:animate-fade-up bg-danger-50 ring-danger-200 dark:bg-danger-500/10 dark:ring-danger-500/20 flex flex-col gap-4 rounded-2xl p-5 ring-1 ring-inset sm:flex-row sm:items-center"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-100 text-danger-700 dark:bg-danger-500/15 dark:text-danger-300">
+      <span className="bg-danger-100 text-danger-700 dark:bg-danger-500/15 dark:text-danger-300 grid size-10 shrink-0 place-items-center rounded-xl">
         <ExclamationTriangleIcon aria-hidden="true" className="size-5" />
       </span>
       <div className="flex-1 text-sm">
-        <p className="font-semibold text-danger-900 dark:text-danger-200">
+        <p className="text-danger-900 dark:text-danger-200 font-semibold">
           {pastDue ? t("overdueTitle") : t("title")}
         </p>
-        <p className="mt-0.5 text-danger-800 dark:text-danger-300">
+        <p className="text-danger-800 dark:text-danger-300 mt-0.5">
           {t.rich("body", {
             number: open.number,
             amount: formatMoney(open.total.amount, open.total.currency),
@@ -388,7 +388,10 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
         ) : (
           <ul className="divide-y divide-zinc-200 dark:divide-white/10">
             {methods.rows.map((method) => (
-              <li key={method.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
+              <li
+                key={method.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-6"
+              >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                   <SavedMethodIcon type={method.type} />
                 </span>
@@ -403,7 +406,8 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
                   <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                     {[
                       t(`types.${method.type}`),
-                      method.expiresAt && t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
+                      method.expiresAt &&
+                        t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
                       method.lastUsedAt
                         ? t("lastUsed", { date: format.dateTime(method.lastUsedAt, DAY) })
                         : t("neverUsed"),
@@ -475,7 +479,6 @@ function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
   );
 }
 
-
 function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
   const t = useTranslations("billing");
   const tc = useTranslations("common");
@@ -491,17 +494,31 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
       ) : invoices.isError ? (
         <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={DocumentTextIcon} title={t("history.noInvoices")} description={t("history.noInvoicesBody")} />
+        <EmptyState
+          icon={DocumentTextIcon}
+          title={t("history.noInvoices")}
+          description={t("history.noInvoicesBody")}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className={tableStyles.table}>
             <thead className={tableStyles.thead}>
               <tr>
-                <th scope="col" className={tableStyles.th}>{t("history.invoice")}</th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("history.date")}</th>
-                <th scope="col" className={clsx(tableStyles.th, "text-right")}>{t("history.amount")}</th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>{t("history.status")}</th>
-                <th scope="col" className={tableStyles.th}><span className="sr-only">{tc("actions")}</span></th>
+                <th scope="col" className={tableStyles.th}>
+                  {t("history.invoice")}
+                </th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
+                  {t("history.date")}
+                </th>
+                <th scope="col" className={clsx(tableStyles.th, "text-right")}>
+                  {t("history.amount")}
+                </th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
+                  {t("history.status")}
+                </th>
+                <th scope="col" className={tableStyles.th}>
+                  <span className="sr-only">{tc("actions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody className={tableStyles.tbody}>
@@ -510,7 +527,7 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
                   <td className={tableStyles.td}>
                     <Link
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(invoice.id)}`}
-                      className="font-medium whitespace-nowrap text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+                      className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium whitespace-nowrap text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
                     >
                       {invoice.number}
                     </Link>
@@ -521,10 +538,20 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
                       <InvoiceStatusBadge status={invoice.status} />
                     </div>
                   </td>
-                  <td className={clsx(tableStyles.td, "hidden text-zinc-500 sm:table-cell dark:text-zinc-400")}>
+                  <td
+                    className={clsx(
+                      tableStyles.td,
+                      "hidden text-zinc-500 sm:table-cell dark:text-zinc-400",
+                    )}
+                  >
                     {format.dateTime(new Date(invoice.date), DAY)}
                   </td>
-                  <td className={clsx(tableStyles.td, "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white")}>
+                  <td
+                    className={clsx(
+                      tableStyles.td,
+                      "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white",
+                    )}
+                  >
                     {formatMoney(invoice.total.amount, invoice.total.currency)}
                   </td>
                   <td className={clsx(tableStyles.td, "hidden sm:table-cell")}>
@@ -546,7 +573,7 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={t("invoice.downloadFor", { number: invoice.number })}
-                          className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                          className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
                         >
                           <ArrowDownTrayIcon aria-hidden="true" className="size-5" />
                         </a>
@@ -578,16 +605,28 @@ function PaymentsTable() {
       ) : payments.isError ? (
         <QueryError error={payments.error} onRetry={() => payments.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={BanknotesIcon} title={t("history.noPayments")} description={t("history.noPaymentsBody")} />
+        <EmptyState
+          icon={BanknotesIcon}
+          title={t("history.noPayments")}
+          description={t("history.noPaymentsBody")}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className={tableStyles.table}>
             <thead className={tableStyles.thead}>
               <tr>
-                <th scope="col" className={tableStyles.th}>{t("history.date")}</th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>{t("history.method")}</th>
-                <th scope="col" className={clsx(tableStyles.th, "text-right")}>{t("history.amount")}</th>
-                <th scope="col" className={tableStyles.th}>{t("history.status")}</th>
+                <th scope="col" className={tableStyles.th}>
+                  {t("history.date")}
+                </th>
+                <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>
+                  {t("history.method")}
+                </th>
+                <th scope="col" className={clsx(tableStyles.th, "text-right")}>
+                  {t("history.amount")}
+                </th>
+                <th scope="col" className={tableStyles.th}>
+                  {t("history.status")}
+                </th>
                 <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
                   <span className="sr-only">{t("history.invoice")}</span>
                 </th>
@@ -605,10 +644,20 @@ function PaymentsTable() {
                       <PaymentMethodLabel payment={payment} />
                     </div>
                   </td>
-                  <td className={clsx(tableStyles.td, "hidden text-zinc-600 md:table-cell dark:text-zinc-300")}>
+                  <td
+                    className={clsx(
+                      tableStyles.td,
+                      "hidden text-zinc-600 md:table-cell dark:text-zinc-300",
+                    )}
+                  >
                     <PaymentMethodLabel payment={payment} />
                   </td>
-                  <td className={clsx(tableStyles.td, "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white")}>
+                  <td
+                    className={clsx(
+                      tableStyles.td,
+                      "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white",
+                    )}
+                  >
                     {formatMoney(payment.amount.amount, payment.amount.currency)}
                   </td>
                   <td className={tableStyles.td}>
@@ -617,7 +666,7 @@ function PaymentsTable() {
                   <td className={clsx(tableStyles.td, "hidden text-right sm:table-cell")}>
                     <Link
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
-                      className="text-sm font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-400"
+                      className="text-brand-700 focus-visible:outline-brand-600 dark:text-brand-400 text-sm font-medium hover:underline focus-visible:outline-2"
                     >
                       {t("history.viewInvoice")}
                     </Link>
@@ -641,7 +690,7 @@ function LoadMore({
   const tc = useTranslations("common");
   if (!list.hasNextPage) return null;
   return (
-    <div className="border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-center dark:border-white/10">
+    <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
       <Button
         variant="ghost"
         size="sm"

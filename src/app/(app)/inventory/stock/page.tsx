@@ -6,5 +6,10 @@ export const generateMetadata = pageMetadata("stock");
 
 export default async function Page({ searchParams }: PageProps<"/inventory/stock">) {
   const query = await searchParams;
-  return <StockPage initialItem={firstParam(query.item)} initialWarehouse={firstParam(query.warehouse)} />;
+  return (
+    <StockPage
+      initialItem={firstParam(query.item)}
+      initialWarehouse={firstParam(query.warehouse)}
+    />
+  );
 }

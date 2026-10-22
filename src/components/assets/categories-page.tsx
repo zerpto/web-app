@@ -1,6 +1,12 @@
 "use client";
 
-import { ArchiveBoxArrowDownIcon, ArchiveBoxIcon, PencilSquareIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxArrowDownIcon,
+  ArchiveBoxIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  Squares2X2Icon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -37,8 +43,11 @@ export function AssetCategoriesPage() {
   const [status, setStatus] = useState<StatusFilter>("active");
   const [archiving, setArchiving] = useState<AssetCategory | null>(null);
 
-  const list = useCursorList("/v1/assets/categories", { filters: { ...(status !== "all" && { status }) } });
-  const editHref = (category: AssetCategory) => `/catalog/asset-categories/${encodeURIComponent(category.id)}/edit`;
+  const list = useCursorList("/v1/assets/categories", {
+    filters: { ...(status !== "all" && { status }) },
+  });
+  const editHref = (category: AssetCategory) =>
+    `/catalog/asset-categories/${encodeURIComponent(category.id)}/edit`;
 
   async function restore(category: AssetCategory) {
     const result = await updateAssetCategory(category.id, { status: "active" });
@@ -57,7 +66,7 @@ export function AssetCategoriesPage() {
       cell: (category) => (
         <Link
           href={editHref(category)}
-          className="flex items-center gap-2 font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+          className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 font-medium text-zinc-900 hover:underline dark:text-white"
         >
           {category.name}
           <ActiveBadge status={category.status} />
@@ -72,7 +81,9 @@ export function AssetCategoriesPage() {
         <div>
           <Badge>{t(`methods.${category.depreciationMethod}`)}</Badge>
           {category.depreciationMethod === "declining_balance" && category.decliningRate && (
-            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">{ratePercent(category.decliningRate).toString()}%</span>
+            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
+              {ratePercent(category.decliningRate).toString()}%
+            </span>
           )}
         </div>
       ),
@@ -89,7 +100,11 @@ export function AssetCategoriesPage() {
       hideBelow: "lg",
       cell: (category) => {
         const account = accounts.get(category.assetAccountId);
-        return <span className="text-zinc-600 dark:text-zinc-300">{account ? accountLabel(account) : "—"}</span>;
+        return (
+          <span className="text-zinc-600 dark:text-zinc-300">
+            {account ? accountLabel(account) : "—"}
+          </span>
+        );
       },
     },
     {
@@ -100,7 +115,11 @@ export function AssetCategoriesPage() {
       cell: (category) => (
         <RowMenu
           items={[
-            { label: tc("edit"), icon: PencilSquareIcon, onClick: () => router.push(editHref(category)) },
+            {
+              label: tc("edit"),
+              icon: PencilSquareIcon,
+              onClick: () => router.push(editHref(category)),
+            },
             {
               label: tc("archive"),
               icon: ArchiveBoxIcon,
@@ -145,7 +164,14 @@ export function AssetCategoriesPage() {
         columns={columns}
         rowKey={(category) => category.id}
         filtered={status !== "active"}
-        empty={<EmptyState icon={Squares2X2Icon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+        empty={
+          <EmptyState
+            icon={Squares2X2Icon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
+        }
       />
       <ConfirmDialog
         open={archiving !== null}

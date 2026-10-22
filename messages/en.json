@@ -50,7 +50,9 @@
     "dismiss": "Dismiss",
     "more": "More",
     "selectAll": "Select all rows",
-    "selectRow": "Select row"
+    "selectRow": "Select row",
+    "breadcrumb": "Breadcrumb",
+    "new": "New"
   },
   "meta": {
     "description": "Everything your team needs, in one calm place.",

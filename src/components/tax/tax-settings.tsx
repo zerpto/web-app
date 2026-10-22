@@ -35,7 +35,10 @@ export function TaxSettings() {
     <div className="space-y-8">
       <PageHeader title={t("title")} description={t("description")} />
       {query.isPending ? (
-        <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />
+        <div
+          aria-busy="true"
+          className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        />
       ) : query.isError ? (
         <QueryError error={query.error} onRetry={() => query.refetch()} />
       ) : (
@@ -62,7 +65,10 @@ function TaxSettingsForm({ settings }: { settings: TaxSettings }) {
     reset,
     setError,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm<TaxSettingsValues>({ resolver: zodResolver(schema), defaultValues: taxSettingsToValues(settings) });
+  } = useForm<TaxSettingsValues>({
+    resolver: zodResolver(schema),
+    defaultValues: taxSettingsToValues(settings),
+  });
   const pkp = useWatch({ control, name: "pkpStatus" });
 
   const ppnRates = useMemo(
@@ -100,7 +106,12 @@ function TaxSettingsForm({ settings }: { settings: TaxSettings }) {
           name="pkpStatus"
           control={control}
           render={({ field }) => (
-            <SwitchField label={t("pkp")} description={t("pkpBody")} checked={field.value} onChange={field.onChange} />
+            <SwitchField
+              label={t("pkp")}
+              description={t("pkpBody")}
+              checked={field.value}
+              onChange={field.onChange}
+            />
           )}
         />
         {pkp && (
@@ -133,7 +144,10 @@ function TaxSettingsForm({ settings }: { settings: TaxSettings }) {
               hint={t("defaultPpnHint")}
               value={field.value}
               onChange={field.onChange}
-              options={[none, ...ppnRates.map((rate) => ({ value: rate.id, label: taxLabel(rate) }))]}
+              options={[
+                none,
+                ...ppnRates.map((rate) => ({ value: rate.id, label: taxLabel(rate) })),
+              ]}
             />
           )}
         />
@@ -146,14 +160,21 @@ function TaxSettingsForm({ settings }: { settings: TaxSettings }) {
               hint={t("defaultPph23Hint")}
               value={field.value}
               onChange={field.onChange}
-              options={[none, ...pphRates.map((rate) => ({ value: rate.id, label: taxLabel(rate) }))]}
+              options={[
+                none,
+                ...pphRates.map((rate) => ({ value: rate.id, label: taxLabel(rate) })),
+              ]}
             />
           )}
         />
       </SettingsSection>
 
       <div className="flex justify-end gap-3 border-t border-zinc-200 pt-6 dark:border-white/10">
-        <Button variant="secondary" disabled={!isDirty || isSubmitting} onClick={() => reset(taxSettingsToValues(settings))}>
+        <Button
+          variant="secondary"
+          disabled={!isDirty || isSubmitting}
+          onClick={() => reset(taxSettingsToValues(settings))}
+        >
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={isSubmitting} disabled={!isDirty}>

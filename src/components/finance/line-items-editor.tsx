@@ -24,7 +24,6 @@ import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance"
 import { ItemField } from "./item-field";
 import { DetailSection } from "@/components/ui/detail";
 
-
 /** The fields this editor reads and writes; any form with these can host it. */
 export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] };
 
@@ -63,7 +62,10 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
   const defaultLabel = t("accountDefault");
   const lineAccountType = kind === "ar" ? "revenue" : "expense";
   const accountChoices = useMemo(
-    () => [{ value: "", label: defaultLabel }, ...accountOptions(accounts, { types: [lineAccountType] })],
+    () => [
+      { value: "", label: defaultLabel },
+      ...accountOptions(accounts, { types: [lineAccountType] }),
+    ],
     [accounts, lineAccountType, defaultLabel],
   );
 
@@ -75,24 +77,67 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
       setValue(`lines.${index}.unitPrice`, price.amount, { shouldValidate: true });
     }
     setValue(`lines.${index}.taxRateId`, item.taxRateId ?? "");
-    setValue(`lines.${index}.accountId`, (kind === "ar" ? item.salesAccountId : item.purchaseAccountId) ?? "");
+    setValue(
+      `lines.${index}.accountId`,
+      (kind === "ar" ? item.salesAccountId : item.purchaseAccountId) ?? "",
+    );
   }
 
   return (
     <DetailSection>
-      <h2 className="pr-(--gutter) pl-(--row-start) pt-3 pb-2 text-sm font-semibold text-zinc-900 dark:text-white">{t("lines")}</h2>
+      <h2 className="pt-3 pr-(--gutter) pb-2 pl-(--row-start) text-sm font-semibold text-zinc-900 dark:text-white">
+        {t("lines")}
+      </h2>
       <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
         <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
           <thead className="bg-zinc-50 dark:bg-white/5">
             <tr>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-64 px-3 py-2 pl-[calc(var(--rail-offset)+0.75rem)] text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("item")}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-56 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("lineDescription")}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-24 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("quantity")}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-36 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("unitPrice")}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-44 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("tax")}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-56 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:text-zinc-400">{t(`lineAccount.${kind}`)}</th>
-              <th scope="col" className="border-b border-zinc-200 dark:border-white/10 w-36 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("lineTotal")}</th>
-              <th scope="col" className="sticky right-0 w-12 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 px-2 py-2 shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10">
+              <th
+                scope="col"
+                className="w-64 border-b border-zinc-200 px-3 py-2 pl-[calc(var(--rail-offset)+0.75rem)] text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("item")}
+              </th>
+              <th
+                scope="col"
+                className="w-56 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("lineDescription")}
+              </th>
+              <th
+                scope="col"
+                className="w-24 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("quantity")}
+              </th>
+              <th
+                scope="col"
+                className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("unitPrice")}
+              </th>
+              <th
+                scope="col"
+                className="w-44 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("tax")}
+              </th>
+              <th
+                scope="col"
+                className="w-56 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t(`lineAccount.${kind}`)}
+              </th>
+              <th
+                scope="col"
+                className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+              >
+                {t("lineTotal")}
+              </th>
+              <th
+                scope="col"
+                className="sticky right-0 w-12 border-b border-zinc-200 bg-zinc-50 px-2 py-2 shadow-[-1px_0_0_0] shadow-zinc-200 dark:border-white/10 dark:bg-zinc-900 dark:shadow-white/10"
+              >
                 <span className="sr-only">{tc("actions")}</span>
               </th>
             </tr>
@@ -100,10 +145,13 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
           <tbody>
             {fields.map((field, index) => {
               const line = lines?.[index];
-              const lineTotal = line ? dec(line.quantity).times(dec(line.unitPrice)) : new Decimal(0);
+              const lineTotal = line
+                ? dec(line.quantity).times(dec(line.unitPrice))
+                : new Decimal(0);
               const lineErrors = errors.lines?.[index];
               // The first cell starts after the sidebar the section runs under (`--rail-offset`).
-              const cell = "border-b border-zinc-200 p-0 align-top first:pl-(--rail-offset) dark:border-white/10";
+              const cell =
+                "border-b border-zinc-200 p-0 align-top first:pl-(--rail-offset) dark:border-white/10";
               const border = "border-r border-zinc-200 dark:border-white/10";
               return (
                 <tr key={field.id} className="group">
@@ -157,7 +205,13 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
                       name={`lines.${index}.taxRateId`}
                       control={control}
                       render={({ field: f }) => (
-                        <SelectField seamless label={t("tax")} value={f.value} onChange={f.onChange} options={taxOptions} />
+                        <SelectField
+                          seamless
+                          label={t("tax")}
+                          value={f.value}
+                          onChange={f.onChange}
+                          options={taxOptions}
+                        />
                       )}
                     />
                   </td>
@@ -177,16 +231,20 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
                       )}
                     />
                   </td>
-                  <td className={`${cell} ${border} px-3 py-2 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white`}>
+                  <td
+                    className={`${cell} ${border} px-3 py-2 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white`}
+                  >
                     {formatMoney(lineTotal.toDecimalPlaces(2), currency)}
                   </td>
-                  <td className={`${cell} sticky right-0 bg-white text-center align-middle shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10`}>
+                  <td
+                    className={`${cell} sticky right-0 bg-white text-center align-middle shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10`}
+                  >
                     <button
                       type="button"
                       aria-label={t("removeLine")}
                       disabled={fields.length <= 1}
                       onClick={() => remove(index)}
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                      className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-zinc-200"
                     >
                       <TrashIcon aria-hidden="true" className="size-4" />
                     </button>
@@ -204,7 +262,12 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
         </Button>
       </div>
       {typeof errors.lines?.message === "string" && (
-        <p role="alert" className="pr-6 pl-[calc(var(--rail-offset)+1.5rem)] pb-2 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
+        <p
+          role="alert"
+          className="text-danger-700 dark:text-danger-400 pr-6 pb-2 pl-[calc(var(--rail-offset)+1.5rem)] text-sm"
+        >
+          {errors.lines.message}
+        </p>
       )}
 
       <div className="flex justify-end border-t border-zinc-200 px-6 py-5 dark:border-white/10">

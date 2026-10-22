@@ -29,13 +29,7 @@ export function useRefreshAfterDecision() {
 }
 
 /** Approve with an optional comment. Mount only while open. */
-export function ApproveDialog({
-  approval,
-  onClose,
-}: {
-  approval: Approval;
-  onClose: () => void;
-}) {
+export function ApproveDialog({ approval, onClose }: { approval: Approval; onClose: () => void }) {
   const t = useTranslations("approvals");
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
@@ -90,13 +84,7 @@ export function ApproveDialog({
 }
 
 /** Reject with a required reason; the document goes back to draft. Mount only while open. */
-export function RejectDialog({
-  approval,
-  onClose,
-}: {
-  approval: Approval;
-  onClose: () => void;
-}) {
+export function RejectDialog({ approval, onClose }: { approval: Approval; onClose: () => void }) {
   const t = useTranslations("approvals");
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();

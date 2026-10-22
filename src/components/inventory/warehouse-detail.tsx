@@ -13,14 +13,27 @@ import { sdk } from "@/lib/api/sdk";
 import { ArchiveWarehouseDialog } from "./warehouses-page";
 
 /** One warehouse, read-only. Editing is a separate action. `embedded` is the side-panel version. */
-export function WarehouseDetail({ warehouseId, embedded = false }: { warehouseId: string; embedded?: boolean }) {
+export function WarehouseDetail({
+  warehouseId,
+  embedded = false,
+}: {
+  warehouseId: string;
+  embedded?: boolean;
+}) {
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
-  const query = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId }, (request) => sdk.warehouses.getWarehouse(request));
+  const query = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId }, (request) =>
+    sdk.warehouses.getWarehouse(request),
+  );
   const [archiving, setArchiving] = useState(false);
 
   if (query.isPending) {
-    return <div aria-busy="true" className="h-64 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-64 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (query.isError) {
     return (
@@ -46,16 +59,31 @@ export function WarehouseDetail({ warehouseId, embedded = false }: { warehouseId
     <div className={embedded ? "space-y-4" : "space-y-6"}>
       {!embedded && <BackLink href="/inventory/warehouses">{t("title")}</BackLink>}
 
-      <div className={embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"}>
+      <div
+        className={
+          embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+        }
+      >
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className={embedded ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white" : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"}>{warehouse.name}</h1>
+            <h1
+              className={
+                embedded
+                  ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white"
+                  : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"
+              }
+            >
+              {warehouse.name}
+            </h1>
             <ActiveBadge status={warehouse.status} />
           </div>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{warehouse.code}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href={`/inventory/warehouses/${encodeURIComponent(warehouseId)}/edit?from=detail`} className={buttonStyles("secondary")}>
+          <Link
+            href={`/inventory/warehouses/${encodeURIComponent(warehouseId)}/edit?from=detail`}
+            className={buttonStyles("secondary")}
+          >
             <PencilSquareIcon aria-hidden="true" className="size-5" />
             {tc("edit")}
           </Link>
@@ -72,12 +100,21 @@ export function WarehouseDetail({ warehouseId, embedded = false }: { warehouseId
         <dl className="text-sm">
           <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("address")}</dt>
           <dd className="mt-0.5 space-y-0.5 font-medium text-zinc-900 dark:text-white">
-            {addressLines.length > 0 ? addressLines.map((line) => <span key={line} className="block">{line}</span>) : "—"}
+            {addressLines.length > 0
+              ? addressLines.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))
+              : "—"}
           </dd>
         </dl>
       </Details>
 
-      <ArchiveWarehouseDialog warehouse={archiving ? warehouse : null} onClose={() => setArchiving(false)} />
+      <ArchiveWarehouseDialog
+        warehouse={archiving ? warehouse : null}
+        onClose={() => setArchiving(false)}
+      />
     </div>
   );
 }

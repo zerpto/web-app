@@ -8,7 +8,12 @@ export type GroupBy = NonNullable<UsageSummary["groupBy"]>;
 
 /** Usage of the current period, broken down by API key or OAuth app. */
 export function useUsageSummary(groupBy: GroupBy) {
-  return useApiQuery("/v1/billing/usage", { groupBy: groupBy }, (request) => sdk.api.getBillingUsage(request), { refetchInterval: 60_000 });
+  return useApiQuery(
+    "/v1/billing/usage",
+    { groupBy: groupBy },
+    (request) => sdk.api.getBillingUsage(request),
+    { refetchInterval: 60_000 },
+  );
 }
 
 export function useApiPlans() {

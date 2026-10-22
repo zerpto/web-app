@@ -18,7 +18,14 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { useBackTarget } from "@/lib/use-back-target";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { createPartySchema, emptyParty, partyToBody, partyToUpdate, partyToValues, type PartyValues } from "@/lib/validations/finance";
+import {
+  createPartySchema,
+  emptyParty,
+  partyToBody,
+  partyToUpdate,
+  partyToValues,
+  type PartyValues,
+} from "@/lib/validations/finance";
 import { useParty } from "./lookups";
 
 /** Create (no id) or edit a customer / vendor on its own page. */
@@ -29,7 +36,12 @@ export function PartyForm({ kind, partyId }: { kind: DocKind; partyId?: string }
   const existing = useParty(kind, partyId);
 
   if (partyId && existing.isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (partyId && existing.isError) {
     return (
@@ -50,7 +62,15 @@ export function PartyForm({ kind, partyId }: { kind: DocKind; partyId?: string }
   );
 }
 
-function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: string; initial: PartyValues }) {
+function PartyFormBody({
+  kind,
+  partyId,
+  initial,
+}: {
+  kind: DocKind;
+  partyId?: string;
+  initial: PartyValues;
+}) {
   const noun = kind === "ar" ? "customer" : "vendor";
   const t = useTranslations("parties");
   const tc = useTranslations("common");
@@ -58,7 +78,10 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const doc = DOCS[kind];
-  const back = useBackTarget(doc.partiesHref, partyId && `${doc.partiesHref}/${encodeURIComponent(partyId)}`);
+  const back = useBackTarget(
+    doc.partiesHref,
+    partyId && `${doc.partiesHref}/${encodeURIComponent(partyId)}`,
+  );
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createPartySchema(tv), [tv]);
@@ -73,7 +96,10 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
   async function onSubmit(values: PartyValues) {
     setFormError(null);
     const result = partyId
-      ? await (kind === "ar" ? updateCustomer : updateVendor)(partyId, partyToUpdate(values, dirtyFields))
+      ? await (kind === "ar" ? updateCustomer : updateVendor)(
+          partyId,
+          partyToUpdate(values, dirtyFields),
+        )
       : await (kind === "ar" ? createCustomer : createVendor)(partyToBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
@@ -96,18 +122,43 @@ function PartyFormBody({ kind, partyId, initial }: { kind: DocKind; partyId?: st
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t(`title.${noun}`)}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>
+        {back.fromDetail ? initial.name : t(`title.${noun}`)}
+      </BackLink>
       <PageHeader title={t(partyId ? `editTitle.${noun}` : `createTitle.${noun}`)} />
       {formError && <Alert>{formError}</Alert>}
 
       <div className="space-y-4">
         <SettingsSection title={t("details")} description={t(`detailsBody.${noun}`)}>
           <div className="grid gap-3.5 sm:grid-cols-2">
-            <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
+            <TextField
+              label={t("code")}
+              hint={t("codeHint")}
+              autoFocus
+              error={errors.code?.message}
+              {...register("code")}
+            />
             <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-            <TextField label={t("email")} type="email" autoComplete="off" error={errors.email?.message} {...register("email")} />
-            <TextField label={t("phone")} type="tel" autoComplete="off" error={errors.phone?.message} {...register("phone")} />
-            <TextField label={t("taxId")} inputMode="numeric" error={errors.taxId?.message} {...register("taxId")} />
+            <TextField
+              label={t("email")}
+              type="email"
+              autoComplete="off"
+              error={errors.email?.message}
+              {...register("email")}
+            />
+            <TextField
+              label={t("phone")}
+              type="tel"
+              autoComplete="off"
+              error={errors.phone?.message}
+              {...register("phone")}
+            />
+            <TextField
+              label={t("taxId")}
+              inputMode="numeric"
+              error={errors.taxId?.message}
+              {...register("taxId")}
+            />
             <TextField
               label={t("terms")}
               hint={t("termsHint")}

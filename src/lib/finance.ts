@@ -43,14 +43,19 @@ export function partyIdOf(doc: AnyInvoice | AnyPayment) {
 
 /** The tenant's base currency (new documents default to it); IDR until the tenant loads. */
 export function useBaseCurrency() {
-  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), { staleTime: 5 * 60_000 });
+  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), {
+    staleTime: 5 * 60_000,
+  });
   return data?.baseCurrency ?? "IDR";
 }
 
 /** The whole chart of accounts (small, so loaded in full and cached). */
 export function useAccounts() {
   const list = useAllRows("/v1/accounts");
-  const byId = useMemo(() => new Map(list.rows.map((account) => [account.id, account])), [list.rows]);
+  const byId = useMemo(
+    () => new Map(list.rows.map((account) => [account.id, account])),
+    [list.rows],
+  );
   return { ...list, accounts: list.rows, byId };
 }
 
@@ -89,7 +94,11 @@ export type LineDraft = {
 /** Safe decimal parse for form text: invalid or empty input counts as 0. */
 export function dec(value: string | number | undefined | null) {
   try {
-    const parsed = new Decimal(String(value ?? "").replace(/\s/g, "").replace(",", "."));
+    const parsed = new Decimal(
+      String(value ?? "")
+        .replace(/\s/g, "")
+        .replace(",", "."),
+    );
     return parsed.isFinite() ? parsed : new Decimal(0);
   } catch {
     return new Decimal(0);
@@ -115,7 +124,10 @@ export function toApiDecimal(value: Decimal | string | number) {
   return new Decimal(value).toFixed(2);
 }
 
-export function isOverdue(invoice: Pick<AnyInvoice, "status" | "dueDate" | "amountDue">, today: string) {
+export function isOverdue(
+  invoice: Pick<AnyInvoice, "status" | "dueDate" | "amountDue">,
+  today: string,
+) {
   return (
     (invoice.status === "posted" || invoice.status === "partially_paid") &&
     dayKey(invoice.dueDate) < today &&

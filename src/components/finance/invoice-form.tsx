@@ -25,11 +25,7 @@ import {
 } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import {
-  DOCS,
-  type DocKind,
-  useBaseCurrency,
-} from "@/lib/finance";
+import { DOCS, type DocKind, useBaseCurrency } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
@@ -64,7 +60,12 @@ export function InvoiceForm({
 
   if (invoiceId) {
     if (existing.isPending) {
-      return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+      return (
+        <div
+          aria-busy="true"
+          className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        />
+      );
     }
     if (existing.isError) {
       return (
@@ -103,7 +104,14 @@ export function InvoiceForm({
         lines: [{ ...blankInvoiceLine }],
       };
 
-  return <InvoiceFormBody kind={kind} invoiceId={invoiceId} number={existing.data?.number} initial={initial} />;
+  return (
+    <InvoiceFormBody
+      kind={kind}
+      invoiceId={invoiceId}
+      number={existing.data?.number}
+      initial={initial}
+    />
+  );
 }
 
 function InvoiceFormBody({
@@ -150,10 +158,14 @@ function InvoiceFormBody({
     let result;
     if (kind === "ar") {
       const body = arInvoiceBody(values);
-      result = invoiceId ? await updateArInvoice(invoiceId, body) : await createArInvoice(body, idempotencyKey);
+      result = invoiceId
+        ? await updateArInvoice(invoiceId, body)
+        : await createArInvoice(body, idempotencyKey);
     } else {
       const body = apInvoiceBody(values);
-      result = invoiceId ? await updateApInvoice(invoiceId, body) : await createApInvoice(body, idempotencyKey);
+      result = invoiceId
+        ? await updateApInvoice(invoiceId, body)
+        : await createApInvoice(body, idempotencyKey);
     }
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
@@ -177,111 +189,128 @@ function InvoiceFormBody({
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
-    <InvoiceFileSplit documentId={attachedFile}>
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <BackLink href={invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref}>
-        {invoiceId && number ? number : t(`backTo.${kind}`)}
-      </BackLink>
-      <PageHeader
-        title={invoiceId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
-        description={t(`newDescription.${kind}`)}
-      />
-      {formError && <Alert>{formError}</Alert>}
-
-      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="sm:col-span-2">
-          <Controller
-            name="partyId"
-            control={control}
-            render={({ field }) => (
-              <PartyField
-                kind={kind}
-                label={t(`party.${kind}`)}
-                value={field.value}
-                onChange={field.onChange}
-                error={errors.partyId?.message}
-              />
-            )}
+      <InvoiceFileSplit documentId={attachedFile}>
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          <BackLink href={invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref}>
+            {invoiceId && number ? number : t(`backTo.${kind}`)}
+          </BackLink>
+          <PageHeader
+            title={invoiceId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
+            description={t(`newDescription.${kind}`)}
           />
-        </div>
-        {kind === "ap" && (
-          <div className="sm:col-span-2">
+          {formError && <Alert>{formError}</Alert>}
+
+          <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
+            <div className="sm:col-span-2">
+              <Controller
+                name="partyId"
+                control={control}
+                render={({ field }) => (
+                  <PartyField
+                    kind={kind}
+                    label={t(`party.${kind}`)}
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.partyId?.message}
+                  />
+                )}
+              />
+            </div>
+            {kind === "ap" && (
+              <div className="sm:col-span-2">
+                <TextField
+                  label={t("vendorInvoiceNumber")}
+                  hint={t("vendorInvoiceNumberHint")}
+                  error={errors.vendorInvoiceNumber?.message}
+                  {...register("vendorInvoiceNumber")}
+                />
+              </div>
+            )}
             <TextField
-              label={t("vendorInvoiceNumber")}
-              hint={t("vendorInvoiceNumberHint")}
-              error={errors.vendorInvoiceNumber?.message}
-              {...register("vendorInvoiceNumber")}
+              label={t("invoiceDate")}
+              type="date"
+              error={errors.invoiceDate?.message}
+              {...register("invoiceDate")}
             />
-          </div>
-        )}
-        <TextField label={t("invoiceDate")} type="date" error={errors.invoiceDate?.message} {...register("invoiceDate")} />
-        <TextField
-          label={t("dueDateLabel")}
-          type="date"
-          hint={t("dueDateHint")}
-          error={errors.dueDate?.message}
-          {...register("dueDate")}
-        />
-        <Controller
-          name="currency"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              label={t("currency")}
-              value={field.value}
-              onChange={field.onChange}
-              options={currencyOptions}
-              error={errors.currency?.message}
+            <TextField
+              label={t("dueDateLabel")}
+              type="date"
+              hint={t("dueDateHint")}
+              error={errors.dueDate?.message}
+              {...register("dueDate")}
             />
-          )}
-        />
-      </DetailSection>
+            <Controller
+              name="currency"
+              control={control}
+              render={({ field }) => (
+                <SelectField
+                  label={t("currency")}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={currencyOptions}
+                  error={errors.currency?.message}
+                />
+              )}
+            />
+          </DetailSection>
 
-      <LineItemsEditor kind={kind} />
+          <LineItemsEditor kind={kind} />
 
-      {kind === "ap" && (
-        <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
-          <Controller
-            name="documentId"
-            control={control}
-            render={({ field }) => <InvoiceFileField value={field.value} onChange={field.onChange} disabled={isSubmitting} />}
-          />
-          <Controller
-            name="applyDownPayments"
-            control={control}
-            render={({ field }) => (
-              <SwitchField
-                label={t("applyDownPayments")}
-                description={t("applyDownPaymentsHint")}
-                checked={field.value}
-                onChange={field.onChange}
+          {kind === "ap" && (
+            <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
+              <Controller
+                name="documentId"
+                control={control}
+                render={({ field }) => (
+                  <InvoiceFileField
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isSubmitting}
+                  />
+                )}
               />
-            )}
-          />
-        </DetailSection>
-      )}
+              <Controller
+                name="applyDownPayments"
+                control={control}
+                render={({ field }) => (
+                  <SwitchField
+                    label={t("applyDownPayments")}
+                    description={t("applyDownPaymentsHint")}
+                    checked={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </DetailSection>
+          )}
 
-      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
-        <TextAreaField label={t("notes")} placeholder={t("notesPlaceholder")} {...register("notes")} />
-      </DetailSection>
+          <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
+            <TextAreaField
+              label={t("notes")}
+              placeholder={t("notesPlaceholder")}
+              {...register("notes")}
+            />
+          </DetailSection>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button
-            variant="secondary"
-            onClick={() => router.push(invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref)}
-            disabled={isSubmitting}
-          >
-            {tc("cancel")}
-          </Button>
-          <Button type="submit" loading={isSubmitting}>
-            {isSubmitting ? t("saving") : t("saveDraft")}
-          </Button>
-        </div>
-      </div>
-    </form>
-    </InvoiceFileSplit>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  router.push(invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref)
+                }
+                disabled={isSubmitting}
+              >
+                {tc("cancel")}
+              </Button>
+              <Button type="submit" loading={isSubmitting}>
+                {isSubmitting ? t("saving") : t("saveDraft")}
+              </Button>
+            </div>
+          </div>
+        </form>
+      </InvoiceFileSplit>
     </FormProvider>
   );
 }

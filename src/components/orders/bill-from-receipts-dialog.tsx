@@ -23,7 +23,15 @@ import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
  * One draft bill for confirmed receipts of one vendor (POST /v1/purchasing/bills). They may belong
  * to different purchase orders. Mount only while open.
  */
-export function BillFromReceiptsDialog({ receiptIds, onClose, onCreated }: { receiptIds: string[]; onClose: () => void; onCreated?: () => void }) {
+export function BillFromReceiptsDialog({
+  receiptIds,
+  onClose,
+  onCreated,
+}: {
+  receiptIds: string[];
+  onClose: () => void;
+  onCreated?: () => void;
+}) {
   const t = useTranslations("fulfilment.billFromReceipts");
   const td = useTranslations("documents");
   const tc = useTranslations("common");
@@ -78,8 +86,19 @@ export function BillFromReceiptsDialog({ receiptIds, onClose, onCreated }: { rec
       <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label={tf("invoiceDate")} type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
-          <TextField label={tf("dueDate")} type="date" hint={tf("dueDateHint")} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <TextField
+            label={tf("invoiceDate")}
+            type="date"
+            value={invoiceDate}
+            onChange={(e) => setInvoiceDate(e.target.value)}
+          />
+          <TextField
+            label={tf("dueDate")}
+            type="date"
+            hint={tf("dueDateHint")}
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+          />
         </div>
         <TextField
           label={tf("vendorInvoiceNumber")}
@@ -95,8 +114,12 @@ export function BillFromReceiptsDialog({ receiptIds, onClose, onCreated }: { rec
           onChange={setDownPayments}
         />
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>
-          <Button onClick={submit} loading={pending} disabled={!invoiceDate}>{t("submit")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tc("cancel")}
+          </Button>
+          <Button onClick={submit} loading={pending} disabled={!invoiceDate}>
+            {t("submit")}
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

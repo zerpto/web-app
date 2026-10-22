@@ -27,7 +27,13 @@ export function SignOutButton({ variant = "ghost", className }: SignOutButtonPro
   }
 
   return (
-    <Button type="button" variant={variant} loading={pending} onClick={signOut} className={className}>
+    <Button
+      type="button"
+      variant={variant}
+      loading={pending}
+      onClick={signOut}
+      className={className}
+    >
       {!pending && <ArrowRightStartOnRectangleIcon aria-hidden="true" className="size-5" />}
       {t("signOut")}
     </Button>

@@ -1,4 +1,22 @@
-import type { ApInvoice, ApInvoiceInput, ArInvoice, ArInvoiceInput, BusinessPartner, CustomerInput, CustomerUpdate, InvoiceLine, InvoiceLineInput, Item, ItemInput, ItemUpdate, JournalEntryInput, PurchaseOrderInput, QuotationInput, SalesOrderInput, TaxRateInput } from "@zerpto/sdk";
+import type {
+  ApInvoice,
+  ApInvoiceInput,
+  ArInvoice,
+  ArInvoiceInput,
+  BusinessPartner,
+  CustomerInput,
+  CustomerUpdate,
+  InvoiceLine,
+  InvoiceLineInput,
+  Item,
+  ItemInput,
+  ItemUpdate,
+  JournalEntryInput,
+  PurchaseOrderInput,
+  QuotationInput,
+  SalesOrderInput,
+  TaxRateInput,
+} from "@zerpto/sdk";
 import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
@@ -9,7 +27,10 @@ import { createAddressSchema, normalizeTaxId } from "./platform";
 const text = z.string().trim();
 
 /** Optional decimal typed by a person: "1500000", "1.500,50" is not accepted (use a dot). */
-export function decimalText(t: ValidationT, { required = false, max }: { required?: boolean; max?: number } = {}) {
+export function decimalText(
+  t: ValidationT,
+  { required = false, max }: { required?: boolean; max?: number } = {},
+) {
   return text.refine((value) => {
     if (value === "") return !required;
     if (!/^\d+(\.\d{1,2})?$/.test(value.replace(",", "."))) return false;
@@ -37,7 +58,13 @@ export type PartyValues = z.infer<ReturnType<typeof createPartySchema>>;
 
 export const emptyParty: PartyValues = {
   // The API's default payment terms are 30 days.
-  code: "", name: "", email: "", phone: "", taxId: "", paymentTermsDays: "30", address: emptyAddress,
+  code: "",
+  name: "",
+  email: "",
+  phone: "",
+  taxId: "",
+  paymentTermsDays: "30",
+  address: emptyAddress,
 };
 
 type Party = BusinessPartner;
@@ -72,14 +99,18 @@ export function partyToBody(v: PartyValues): CustomerInput {
  * Only the fields the user changed (`dirty` is react-hook-form's `dirtyFields`). An address is
  * sent whole, because it replaces the old one.
  */
-export function partyToUpdate(v: PartyValues, dirty: Partial<Record<keyof PartyValues, unknown>>): CustomerUpdate {
+export function partyToUpdate(
+  v: PartyValues,
+  dirty: Partial<Record<keyof PartyValues, unknown>>,
+): CustomerUpdate {
   const body: CustomerUpdate = {};
   if (dirty.code) body.code = v.code;
   if (dirty.name) body.name = v.name;
   if (dirty.email) body.email = v.email || null;
   if (dirty.phone) body.phone = v.phone || null;
   if (dirty.taxId) body.taxId = normalizeTaxId(v.taxId) || null;
-  if (dirty.paymentTermsDays && v.paymentTermsDays !== "") body.paymentTermsDays = Number(v.paymentTermsDays);
+  if (dirty.paymentTermsDays && v.paymentTermsDays !== "")
+    body.paymentTermsDays = Number(v.paymentTermsDays);
   if (dirty.address) body.address = addressToBody(v.address);
   return body;
 }
@@ -89,51 +120,73 @@ export function partyToUpdate(v: PartyValues, dirty: Partial<Record<keyof PartyV
 const normalizeDecimal = (value: string) => value.trim().replace(",", ".");
 
 export function createItemSchema(t: ValidationT) {
-  return z.object({
-    sku: text.min(1, t("skuRequired")),
-    name: text.min(1, t("nameRequiredShort")),
-    description: text,
-    type: z.enum(["goods", "service"]),
-    unit: text,
-    units: z.array(
-      z.object({
-        unit: text.min(1, t("unitRequired")),
-        // How many base units one of this unit holds: greater than zero.
-        factor: text.refine((v) => {
-          const value = normalizeDecimal(v);
-          return /^\d+(\.\d{1,4})?$/.test(value) && new Decimal(value).gt(0);
-        }, t("factorInvalid")),
-        salesPrice: decimalText(t),
-        purchasePrice: decimalText(t),
-      }),
-    ),
-    salesPrice: decimalText(t),
-    purchasePrice: decimalText(t),
-    salesAccountId: z.string(),
-    purchaseAccountId: z.string(),
-    taxRateId: z.string(),
-    isStocked: z.boolean(),
-    defaultWarehouseId: z.string(),
-  }).superRefine((value, ctx) => {
-    // Stock has to be somewhere: a tracked item needs its default warehouse.
-    if (value.type === "goods" && value.isStocked && !value.defaultWarehouseId) {
-      ctx.addIssue({ code: "custom", path: ["defaultWarehouseId"], message: t("warehouseRequired") });
-    }
-    // A unit's name differs from the base unit and from the item's other units.
-    const seen = new Set([value.unit.trim().toLowerCase()].filter(Boolean));
-    value.units.forEach((row, index) => {
-      const name = row.unit.trim().toLowerCase();
-      if (!name) return;
-      if (seen.has(name)) ctx.addIssue({ code: "custom", path: ["units", index, "unit"], message: t("unitDuplicate") });
-      seen.add(name);
+  return z
+    .object({
+      sku: text.min(1, t("skuRequired")),
+      name: text.min(1, t("nameRequiredShort")),
+      description: text,
+      type: z.enum(["goods", "service"]),
+      unit: text,
+      units: z.array(
+        z.object({
+          unit: text.min(1, t("unitRequired")),
+          // How many base units one of this unit holds: greater than zero.
+          factor: text.refine((v) => {
+            const value = normalizeDecimal(v);
+            return /^\d+(\.\d{1,4})?$/.test(value) && new Decimal(value).gt(0);
+          }, t("factorInvalid")),
+          salesPrice: decimalText(t),
+          purchasePrice: decimalText(t),
+        }),
+      ),
+      salesPrice: decimalText(t),
+      purchasePrice: decimalText(t),
+      salesAccountId: z.string(),
+      purchaseAccountId: z.string(),
+      taxRateId: z.string(),
+      isStocked: z.boolean(),
+      defaultWarehouseId: z.string(),
+    })
+    .superRefine((value, ctx) => {
+      // Stock has to be somewhere: a tracked item needs its default warehouse.
+      if (value.type === "goods" && value.isStocked && !value.defaultWarehouseId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["defaultWarehouseId"],
+          message: t("warehouseRequired"),
+        });
+      }
+      // A unit's name differs from the base unit and from the item's other units.
+      const seen = new Set([value.unit.trim().toLowerCase()].filter(Boolean));
+      value.units.forEach((row, index) => {
+        const name = row.unit.trim().toLowerCase();
+        if (!name) return;
+        if (seen.has(name))
+          ctx.addIssue({
+            code: "custom",
+            path: ["units", index, "unit"],
+            message: t("unitDuplicate"),
+          });
+        seen.add(name);
+      });
     });
-  });
 }
 export type ItemValues = z.infer<ReturnType<typeof createItemSchema>>;
 
 export const emptyItem: ItemValues = {
-  sku: "", name: "", description: "", type: "goods", unit: "", units: [], salesPrice: "", purchasePrice: "",
-  salesAccountId: "", purchaseAccountId: "", taxRateId: "", isStocked: false, defaultWarehouseId: "",
+  sku: "",
+  name: "",
+  description: "",
+  type: "goods",
+  unit: "",
+  units: [],
+  salesPrice: "",
+  purchasePrice: "",
+  salesAccountId: "",
+  purchaseAccountId: "",
+  taxRateId: "",
+  isStocked: false,
+  defaultWarehouseId: "",
 };
 
 export function itemToValues(item: Item): ItemValues {
@@ -160,7 +213,9 @@ export function itemToValues(item: Item): ItemValues {
 }
 
 const money = (amount: string, currency: string) =>
-  amount === "" ? undefined : { amount: new Decimal(normalizeDecimal(amount)).toFixed(2), currency };
+  amount === ""
+    ? undefined
+    : { amount: new Decimal(normalizeDecimal(amount)).toFixed(2), currency };
 
 /** `units` replaces the whole list on the API, so it is always sent in full. */
 function unitsToBody(v: ItemValues, currency: string): ItemInput["units"] {
@@ -195,7 +250,11 @@ export function itemToBody(v: ItemValues, currency: string): ItemInput {
  * Only the fields the user changed (`dirty` is react-hook-form's `dirtyFields`), so an untouched
  * base unit can't trip `unit_locked`. A price left empty can't be cleared, only changed.
  */
-export function itemToUpdate(v: ItemValues, dirty: Partial<Record<keyof ItemValues, unknown>>, currency: string): ItemUpdate {
+export function itemToUpdate(
+  v: ItemValues,
+  dirty: Partial<Record<keyof ItemValues, unknown>>,
+  currency: string,
+): ItemUpdate {
   const body: ItemUpdate = {};
   if (dirty.sku) body.sku = v.sku;
   if (dirty.name) body.name = v.name;
@@ -230,7 +289,11 @@ export function createTaxRateSchema(t: ValidationT) {
 export type TaxRateValues = z.infer<ReturnType<typeof createTaxRateSchema>>;
 
 export const emptyTaxRate: TaxRateValues = {
-  code: "", name: "", rate: "", type: "ppn_output", accountId: "",
+  code: "",
+  name: "",
+  rate: "",
+  type: "ppn_output",
+  accountId: "",
 };
 
 export function taxRateToBody(v: TaxRateValues): TaxRateInput {
@@ -286,7 +349,11 @@ export function createJournalSchema(t: ValidationT) {
         credit = credit.plus(c);
         // Exactly one of debit or credit is non-zero.
         if (d.isZero() === c.isZero()) {
-          ctx.addIssue({ code: "custom", path: ["lines", index, d.isZero() ? "debit" : "credit"], message: t("lineAmountOne") });
+          ctx.addIssue({
+            code: "custom",
+            path: ["lines", index, d.isZero() ? "debit" : "credit"],
+            message: t("lineAmountOne"),
+          });
         }
       });
       if (!debit.equals(credit)) {
@@ -354,13 +421,20 @@ export function createInvoiceSchema(t: ValidationT) {
 export type InvoiceValues = z.infer<ReturnType<typeof createInvoiceSchema>>;
 
 export const blankInvoiceLine: InvoiceValues["lines"][number] = {
-  itemId: "", description: "", quantity: "1", unitPrice: "", taxRateId: "", accountId: "", receiptLineId: "",
+  itemId: "",
+  description: "",
+  quantity: "1",
+  unitPrice: "",
+  taxRateId: "",
+  accountId: "",
+  receiptLineId: "",
 };
 
 export function invoiceToValues(invoice: AnyInvoiceRecord): InvoiceValues {
   return {
     partyId: "customerId" in invoice ? invoice.customerId : invoice.vendorId,
-    vendorInvoiceNumber: "vendorInvoiceNumber" in invoice ? (invoice.vendorInvoiceNumber ?? "") : "",
+    vendorInvoiceNumber:
+      "vendorInvoiceNumber" in invoice ? (invoice.vendorInvoiceNumber ?? "") : "",
     invoiceDate: toDateInput(invoice.invoiceDate),
     dueDate: toDateInput(invoice.dueDate),
     currency: invoice.currency,

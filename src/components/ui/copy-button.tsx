@@ -23,7 +23,7 @@ export function CopyButton({ value }: { value: string }) {
   return (
     <Button variant="secondary" size="sm" onClick={copy} aria-live="polite">
       {copied ? (
-        <CheckIcon aria-hidden="true" className="size-4 text-accent-600" />
+        <CheckIcon aria-hidden="true" className="text-accent-600 size-4" />
       ) : (
         <ClipboardDocumentIcon aria-hidden="true" className="size-4" />
       )}

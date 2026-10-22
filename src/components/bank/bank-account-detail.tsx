@@ -24,7 +24,12 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountLabel, dec, useAccounts } from "@/lib/finance";
 import { rangePreset, toDate, useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { type BankReconciliation, type BankStatement, maskAccountNumber, useBankAccount } from "@/lib/bank";
+import {
+  type BankReconciliation,
+  type BankStatement,
+  maskAccountNumber,
+  useBankAccount,
+} from "@/lib/bank";
 import { BankAccountDialog } from "./bank-accounts-page";
 import { ImportedStatement, StatementUploader } from "./statement-uploader";
 
@@ -47,13 +52,20 @@ export function BankAccountDetail({ id }: { id: string }) {
   const inProgress = list.rows.find((row) => row.status === "in_progress");
 
   if (account.isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (account.isError) {
     return (
       <div className="space-y-3">
         <BackLink href="/accounting/bank">{t("title")}</BackLink>
-        <DetailSection><QueryError error={account.error} onRetry={() => account.refetch()} /></DetailSection>
+        <DetailSection>
+          <QueryError error={account.error} onRetry={() => account.refetch()} />
+        </DetailSection>
       </div>
     );
   }
@@ -78,7 +90,9 @@ export function BankAccountDetail({ id }: { id: string }) {
       return;
     }
     await invalidateResource(queryClient, "/v1/bank");
-    router.push(`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(result.data.id)}?statement=${encodeURIComponent(statement.id)}`);
+    router.push(
+      `/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(result.data.id)}?statement=${encodeURIComponent(statement.id)}`,
+    );
   }
 
   const columns: Column<BankReconciliation>[] = [
@@ -88,20 +102,39 @@ export function BankAccountDetail({ id }: { id: string }) {
       cell: (row) => (
         <Link
           href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(row.id)}`}
-          className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+          className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
         >
           {formatDay(row.periodStart, "short")} – {formatDay(row.periodEnd, "short")}
         </Link>
       ),
     },
-    { id: "statement", header: t("statementBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.statementBalance, a.currency) },
-    { id: "book", header: t("bookBalance"), align: "right", hideBelow: "md", cell: (row) => formatMoney(row.bookBalance, a.currency) },
+    {
+      id: "statement",
+      header: t("statementBalance"),
+      align: "right",
+      hideBelow: "md",
+      cell: (row) => formatMoney(row.statementBalance, a.currency),
+    },
+    {
+      id: "book",
+      header: t("bookBalance"),
+      align: "right",
+      hideBelow: "md",
+      cell: (row) => formatMoney(row.bookBalance, a.currency),
+    },
     {
       id: "difference",
       header: t("difference"),
       align: "right",
       cell: (row) => (
-        <span className={clsx("font-medium", dec(row.difference).isZero() ? "text-accent-700 dark:text-accent-400" : "text-danger-700 dark:text-danger-400")}>
+        <span
+          className={clsx(
+            "font-medium",
+            dec(row.difference).isZero()
+              ? "text-accent-700 dark:text-accent-400"
+              : "text-danger-700 dark:text-danger-400",
+          )}
+        >
           {formatMoney(row.difference, a.currency)}
         </span>
       ),
@@ -109,7 +142,11 @@ export function BankAccountDetail({ id }: { id: string }) {
     {
       id: "status",
       header: t("status"),
-      cell: (row) => <Badge tone={row.status === "completed" ? "success" : "warning"}>{t(`recStatus.${row.status}`)}</Badge>,
+      cell: (row) => (
+        <Badge tone={row.status === "completed" ? "success" : "warning"}>
+          {t(`recStatus.${row.status}`)}
+        </Badge>
+      ),
     },
     {
       id: "completed",
@@ -126,7 +163,9 @@ export function BankAccountDetail({ id }: { id: string }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{a.name}</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+              {a.name}
+            </h1>
             {a.status === "archived" && <Badge>{t("archived")}</Badge>}
           </div>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
@@ -143,16 +182,22 @@ export function BankAccountDetail({ id }: { id: string }) {
       </div>
 
       {inProgress && (
-        <div role="status" className="flex flex-col gap-3 bleed border-y border-danger-200 bg-danger-50/60 pr-(--gutter) pl-(--row-start) py-2.5 sm:flex-row sm:items-center dark:bg-danger-500/10 dark:border-danger-500/20">
+        <div
+          role="status"
+          className="bleed border-danger-200 bg-danger-50/60 dark:bg-danger-500/10 dark:border-danger-500/20 flex flex-col gap-3 border-y py-2.5 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center"
+        >
           <div className="flex-1 text-sm">
             <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
             <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
-              {t("inProgressBody", { start: formatDay(inProgress.periodStart), end: formatDay(inProgress.periodEnd) })}
+              {t("inProgressBody", {
+                start: formatDay(inProgress.periodStart),
+                end: formatDay(inProgress.periodEnd),
+              })}
             </p>
           </div>
           <Link
             href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(inProgress.id)}`}
-            className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+            className="bg-brand-600 hover:bg-brand-700 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
           >
             {t("continue")}
           </Link>
@@ -173,7 +218,9 @@ export function BankAccountDetail({ id }: { id: string }) {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("reconciliations")}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("reconciliations")}
+          </h2>
           {!inProgress && a.status === "active" && (
             <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
               <PlusIcon aria-hidden="true" className="size-4" />
@@ -185,7 +232,13 @@ export function BankAccountDetail({ id }: { id: string }) {
           list={list}
           columns={columns}
           rowKey={(row) => row.id}
-          empty={<EmptyState icon={PlusIcon} title={t("noReconciliations")} description={t("noReconciliationsBody")} />}
+          empty={
+            <EmptyState
+              icon={PlusIcon}
+              title={t("noReconciliations")}
+              description={t("noReconciliationsBody")}
+            />
+          }
         />
       </section>
 
@@ -196,7 +249,13 @@ export function BankAccountDetail({ id }: { id: string }) {
 }
 
 /** Start a reconciliation for a period whose statement was imported earlier. */
-function NewReconciliationDialog({ accountId, onClose }: { accountId: string; onClose: () => void }) {
+function NewReconciliationDialog({
+  accountId,
+  onClose,
+}: {
+  accountId: string;
+  onClose: () => void;
+}) {
   const t = useTranslations("bank");
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
@@ -212,7 +271,10 @@ function NewReconciliationDialog({ accountId, onClose }: { accountId: string; on
   async function submit() {
     setPending(true);
     setError(null);
-    const result = await createReconciliation({ bankAccountId: accountId, periodStart: toDate(start), periodEnd: toDate(end) }, key);
+    const result = await createReconciliation(
+      { bankAccountId: accountId, periodStart: toDate(start), periodEnd: toDate(end) },
+      key,
+    );
     setPending(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
@@ -220,20 +282,43 @@ function NewReconciliationDialog({ accountId, onClose }: { accountId: string; on
       return;
     }
     await invalidateResource(queryClient, "/v1/bank");
-    router.push(`/accounting/bank/${encodeURIComponent(accountId)}/reconcile/${encodeURIComponent(result.data.id)}`);
+    router.push(
+      `/accounting/bank/${encodeURIComponent(accountId)}/reconcile/${encodeURIComponent(result.data.id)}`,
+    );
   }
 
   return (
-    <Dialog open onClose={pending ? () => {} : onClose} title={t("newReconciliation")} description={t("newReconciliationBody")}>
+    <Dialog
+      open
+      onClose={pending ? () => {} : onClose}
+      title={t("newReconciliation")}
+      description={t("newReconciliationBody")}
+    >
       <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label={t("periodStart")} type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} />
-          <TextField label={t("periodEnd")} type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+          <TextField
+            label={t("periodStart")}
+            type="date"
+            value={start}
+            max={end}
+            onChange={(e) => setStart(e.target.value)}
+          />
+          <TextField
+            label={t("periodEnd")}
+            type="date"
+            value={end}
+            min={start}
+            onChange={(e) => setEnd(e.target.value)}
+          />
         </div>
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={pending}>{tc("cancel")}</Button>
-          <Button onClick={submit} loading={pending} disabled={!start || !end}>{t("startReconciliation")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            {tc("cancel")}
+          </Button>
+          <Button onClick={submit} loading={pending} disabled={!start || !end}>
+            {t("startReconciliation")}
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

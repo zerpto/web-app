@@ -5,5 +5,5 @@ export const generateMetadata = pageMetadata("editItem");
 
 export default async function Page({ params }: PageProps<"/catalog/items/[id]/edit">) {
   const { id } = await params;
-  return <ItemForm  itemId={id} />;
+  return <ItemForm itemId={id} />;
 }

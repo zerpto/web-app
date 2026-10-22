@@ -62,7 +62,9 @@ export function deletePaymentMethod(id: string) {
 export function isSafePaymentUrl(url: string) {
   try {
     const { protocol } = new URL(url);
-    return protocol === "https:" || (protocol === "http:" && process.env.NODE_ENV === "development");
+    return (
+      protocol === "https:" || (protocol === "http:" && process.env.NODE_ENV === "development")
+    );
   } catch {
     return false;
   }

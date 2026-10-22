@@ -31,7 +31,7 @@ export function LocaleSwitcher() {
       <MenuButton
         aria-label={t("label")}
         disabled={pending}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-zinc-500 uppercase transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white dark:data-open:bg-white/5"
+        className="data-focus:outline-brand-600 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-zinc-500 uppercase transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-open:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white dark:data-open:bg-white/5"
       >
         <LanguageIcon aria-hidden="true" className="size-5" />
         {current}
@@ -51,7 +51,10 @@ export function LocaleSwitcher() {
             >
               {localeNames[locale]}
               {current === locale && (
-                <CheckIcon aria-hidden="true" className="ml-auto size-4 text-brand-600 dark:text-brand-400" />
+                <CheckIcon
+                  aria-hidden="true"
+                  className="text-brand-600 dark:text-brand-400 ml-auto size-4"
+                />
               )}
             </button>
           </MenuItem>

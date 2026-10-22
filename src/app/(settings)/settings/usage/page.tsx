@@ -7,5 +7,7 @@ export const generateMetadata = pageMetadata("apiUsage");
 export default async function Page({ searchParams }: PageProps<"/settings/usage">) {
   const query = await searchParams;
   const tab = firstParam(query.tab);
-  return <UsagePage initialTab={tab === "plans" || tab === "alerts" ? (tab as UsageTab) : "usage"} />;
+  return (
+    <UsagePage initialTab={tab === "plans" || tab === "alerts" ? (tab as UsageTab) : "usage"} />
+  );
 }

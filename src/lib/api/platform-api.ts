@@ -99,7 +99,5 @@ export function deleteRole(id: string) {
 
 /** PUT /v1/users/{id}/permissions. Replaces the user's whole set of direct grants. */
 export function setUserPermissions(id: string, grants: UserPermissionsInput["grants"]) {
-  return callApi(() =>
-    sdk.roles.setUserPermissions({ id, userPermissionsInput: { grants } }),
-  );
+  return callApi(() => sdk.roles.setUserPermissions({ id, userPermissionsInput: { grants } }));
 }

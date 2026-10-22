@@ -24,7 +24,7 @@ export function UsagePage({ initialTab = "usage" }: { initialTab?: UsageTab }) {
           {TABS.map((tab) => (
             <Tab
               key={tab}
-              className="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-brand-700 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-brand-400"
+              className="data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-brand-700 dark:data-selected:border-brand-500 dark:data-selected:text-brand-400 -mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 focus:outline-none data-focus:outline-2 dark:text-zinc-400 dark:hover:text-white"
             >
               {t(`tabs.${tab}`)}
             </Tab>

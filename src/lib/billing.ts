@@ -1,7 +1,6 @@
 import type { Plan, PlanPrice } from "@zerpto/sdk";
 import type { BillingCycle } from "@/lib/api/billing-api";
 
-
 export function priceFor(plan: Plan, cycle: BillingCycle): PlanPrice | undefined {
   return plan.prices.find((price) => price.billingCycle === cycle);
 }
@@ -9,8 +8,7 @@ export function priceFor(plan: Plan, cycle: BillingCycle): PlanPrice | undefined
 /** Base price plus extra seats beyond the plan's included users, per billing cycle (pre-tax). */
 export function estimateTotal(plan: Plan, price: PlanPrice, seats: number) {
   const extraSeats = Math.max(0, seats - plan.includedSeats);
-  const total =
-    Number(price.basePrice.amount) + extraSeats * Number(price.extraSeatPrice.amount);
+  const total = Number(price.basePrice.amount) + extraSeats * Number(price.extraSeatPrice.amount);
   return { total: Math.round(total * 100) / 100, extraSeats, currency: price.basePrice.currency };
 }
 
@@ -22,7 +20,8 @@ export function maxAnnualSavings(plans: Plan[]) {
     const annual = priceFor(plan, "annual");
     if (!monthly || !annual) continue;
     const yearOfMonthly = Number(monthly.basePrice.amount) * 12;
-    if (yearOfMonthly > 0) best = Math.max(best, 1 - Number(annual.basePrice.amount) / yearOfMonthly);
+    if (yearOfMonthly > 0)
+      best = Math.max(best, 1 - Number(annual.basePrice.amount) / yearOfMonthly);
   }
   return Math.floor(best * 100);
 }

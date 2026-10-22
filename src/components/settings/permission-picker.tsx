@@ -52,20 +52,29 @@ export function PermissionPicker({
   }
 
   if (catalog.isPending) {
-    return <div aria-busy="true" className="h-64 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div aria-busy="true" className="h-64 animate-pulse rounded-xl bg-zinc-100 dark:bg-white/5" />
+    );
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchField value={query} onChange={setQuery} label={t("searchPermissions")} placeholder={t("searchPermissions")} />
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          label={t("searchPermissions")}
+          placeholder={t("searchPermissions")}
+        />
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {t("selectedCount", { count: selected.size, total: catalog.permissions.length })}
         </p>
       </div>
 
       {modules.length === 0 && (
-        <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">{t("noPermissionMatch")}</p>
+        <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+          {t("noPermissionMatch")}
+        </p>
       )}
 
       {modules.map(({ module, items }) => {
@@ -83,8 +92,14 @@ export function PermissionPicker({
                 onChange={(on) => toggle(editable, on)}
                 className={boxClass}
               >
-                <CheckIcon aria-hidden="true" className="hidden size-3.5 text-white group-data-checked:block" />
-                <MinusIcon aria-hidden="true" className="hidden size-3.5 text-white group-data-indeterminate:block" />
+                <CheckIcon
+                  aria-hidden="true"
+                  className="hidden size-3.5 text-white group-data-checked:block"
+                />
+                <MinusIcon
+                  aria-hidden="true"
+                  className="hidden size-3.5 text-white group-data-indeterminate:block"
+                />
               </Checkbox>
               <h3 className="text-xs font-semibold tracking-wide text-zinc-700 uppercase dark:text-zinc-300">
                 {module}
@@ -105,7 +120,10 @@ export function PermissionPicker({
                         onChange={(on) => toggle([permission.key], on)}
                         className={`${boxClass} mt-0.5`}
                       >
-                        <CheckIcon aria-hidden="true" className="size-3.5 text-white opacity-0 group-data-checked:opacity-100" />
+                        <CheckIcon
+                          aria-hidden="true"
+                          className="size-3.5 text-white opacity-0 group-data-checked:opacity-100"
+                        />
                       </Checkbox>
                       <span className="min-w-0">
                         <span className="block truncate font-mono text-xs text-zinc-900 dark:text-white">

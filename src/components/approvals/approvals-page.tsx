@@ -39,7 +39,10 @@ export function ApprovalsPage() {
   const mine = useMyPendingApprovals();
   const [tab, setTab] = useState<Tab>("mine");
   const [docType, setDocType] = useState<ApprovalDocType | "">("");
-  const [deciding, setDeciding] = useState<{ approval: Approval; action: "approve" | "reject" } | null>(null);
+  const [deciding, setDeciding] = useState<{
+    approval: Approval;
+    action: "approve" | "reject";
+  } | null>(null);
 
   const filters = {
     ...(tab === "mine" ? { mine: true, status: "pending" as const } : { status: tab }),
@@ -56,11 +59,13 @@ export function ApprovalsPage() {
         <div className="min-w-0">
           <Link
             href={`${APPROVAL_DOC_HREF[approval.documentType]}/${encodeURIComponent(approval.documentId)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {approval.documentNumber ?? approval.documentId}
           </Link>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`types.${approval.documentType}`)}</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {t(`types.${approval.documentType}`)}
+          </p>
         </div>
       ),
     },
@@ -68,7 +73,11 @@ export function ApprovalsPage() {
       id: "amount",
       header: t("amount"),
       align: "right",
-      cell: (approval) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(approval.amount, approval.currency)}</span>,
+      cell: (approval) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(approval.amount, approval.currency)}
+        </span>
+      ),
     },
     {
       id: "requested",
@@ -76,8 +85,12 @@ export function ApprovalsPage() {
       hideBelow: "md",
       cell: (approval) => (
         <div>
-          <p className="text-zinc-900 dark:text-white">{users.names.get(approval.requestedBy) ?? "…"}</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(approval.createdAt)}</p>
+          <p className="text-zinc-900 dark:text-white">
+            {users.names.get(approval.requestedBy) ?? "…"}
+          </p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {formatDay(approval.createdAt)}
+          </p>
         </div>
       ),
     },
@@ -85,7 +98,11 @@ export function ApprovalsPage() {
       id: "approver",
       header: t("approverRole"),
       hideBelow: "lg",
-      cell: (approval) => <span className="text-zinc-600 dark:text-zinc-300">{roles.names.get(approval.approverRoleId) ?? approval.approverRoleId}</span>,
+      cell: (approval) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          {roles.names.get(approval.approverRoleId) ?? approval.approverRoleId}
+        </span>
+      ),
     },
     {
       id: "status",
@@ -94,7 +111,10 @@ export function ApprovalsPage() {
         <div>
           <Badge tone={statusTone[approval.status]}>{t(`statuses.${approval.status}`)}</Badge>
           {approval.status !== "pending" && approval.decidedBy && (
-            <p className="mt-1 max-w-48 truncate text-xs text-zinc-500 dark:text-zinc-400" title={approval.reason ?? undefined}>
+            <p
+              className="mt-1 max-w-48 truncate text-xs text-zinc-500 dark:text-zinc-400"
+              title={approval.reason ?? undefined}
+            >
               {users.names.get(approval.decidedBy) ?? "…"}
               {approval.reason ? ` · ${approval.reason}` : ""}
             </p>
@@ -110,8 +130,16 @@ export function ApprovalsPage() {
       cell: (approval) =>
         approval.status === "pending" && mineIds.has(approval.id) ? (
           <span className="inline-flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setDeciding({ approval, action: "reject" })}>{t("reject")}</Button>
-            <Button size="sm" onClick={() => setDeciding({ approval, action: "approve" })}>{t("approve")}</Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setDeciding({ approval, action: "reject" })}
+            >
+              {t("reject")}
+            </Button>
+            <Button size="sm" onClick={() => setDeciding({ approval, action: "approve" })}>
+              {t("approve")}
+            </Button>
           </span>
         ) : null,
     },
@@ -123,7 +151,10 @@ export function ApprovalsPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Link href="/settings/approvals" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+          <Link
+            href="/settings/approvals"
+            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+          >
             {t("manageRules")}
           </Link>
         }
@@ -135,7 +166,10 @@ export function ApprovalsPage() {
           onChange={setTab}
           options={TABS.map((value) => ({
             value,
-            label: value === "mine" && mine.count > 0 ? `${t(`tabs.${value}`)} (${mine.count}${mine.more ? "+" : ""})` : t(`tabs.${value}`),
+            label:
+              value === "mine" && mine.count > 0
+                ? `${t(`tabs.${value}`)} (${mine.count}${mine.more ? "+" : ""})`
+                : t(`tabs.${value}`),
           }))}
         />
         <div className="w-full lg:max-w-xs">
@@ -143,7 +177,10 @@ export function ApprovalsPage() {
             label={t("documentType")}
             value={docType}
             onChange={setDocType}
-            options={[{ value: "", label: t("allTypes") }, ...APPROVAL_DOC_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))]}
+            options={[
+              { value: "", label: t("allTypes") },
+              ...APPROVAL_DOC_TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
+            ]}
           />
         </div>
       </div>
@@ -160,8 +197,12 @@ export function ApprovalsPage() {
           />
         }
       />
-      {deciding?.action === "approve" && <ApproveDialog approval={deciding.approval} onClose={() => setDeciding(null)} />}
-      {deciding?.action === "reject" && <RejectDialog approval={deciding.approval} onClose={() => setDeciding(null)} />}
+      {deciding?.action === "approve" && (
+        <ApproveDialog approval={deciding.approval} onClose={() => setDeciding(null)} />
+      )}
+      {deciding?.action === "reject" && (
+        <RejectDialog approval={deciding.approval} onClose={() => setDeciding(null)} />
+      )}
     </PageContainer>
   );
 }

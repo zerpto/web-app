@@ -24,7 +24,9 @@ export function EventChips({ events, max = 3 }: { events: string[]; max?: number
   return (
     <span className="flex flex-wrap gap-1.5">
       {shown.map((event) => (
-        <Badge key={event}><span className="font-mono">{event}</span></Badge>
+        <Badge key={event}>
+          <span className="font-mono">{event}</span>
+        </Badge>
       ))}
       {events.length > max && <Badge>{t("more", { count: events.length - max })}</Badge>}
     </span>
@@ -65,16 +67,23 @@ export function WebhooksPage() {
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
 
       {list.isPending ? (
-        <div aria-busy="true" className="space-y-4 animate-pulse">
+        <div aria-busy="true" className="animate-pulse space-y-4">
           {[0, 1].map((i) => (
             <div key={i} className="h-28 rounded-2xl bg-zinc-100 dark:bg-white/5" />
           ))}
         </div>
       ) : list.isError ? (
-        <Card><QueryError error={list.error} onRetry={() => list.refetch()} /></Card>
+        <Card>
+          <QueryError error={list.error} onRetry={() => list.refetch()} />
+        </Card>
       ) : list.rows.length === 0 ? (
         <Card>
-          <EmptyState icon={BoltIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />
+          <EmptyState
+            icon={BoltIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
         </Card>
       ) : (
         <div className="space-y-4">
@@ -84,13 +93,17 @@ export function WebhooksPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href={`/settings/webhooks/${encodeURIComponent(webhook.id)}`}
-                    className="min-w-0 truncate font-mono text-sm font-semibold text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                    className="hover:text-brand-700 dark:hover:text-brand-400 min-w-0 truncate font-mono text-sm font-semibold text-zinc-900 hover:underline dark:text-white"
                   >
                     {webhook.url}
                   </Link>
-                  <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>{t(webhook.status)}</Badge>
+                  <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>
+                    {t(webhook.status)}
+                  </Badge>
                 </div>
-                {webhook.description && <p className="text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>}
+                {webhook.description && (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>
+                )}
                 <EventChips events={webhook.eventTypes} />
               </div>
               <div className="flex items-center gap-4">
@@ -101,7 +114,7 @@ export function WebhooksPage() {
                 />
                 <Link
                   href={`/settings/webhooks/${encodeURIComponent(webhook.id)}`}
-                  className="shrink-0 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+                  className="text-brand-700 dark:text-brand-400 shrink-0 text-sm font-medium hover:underline"
                 >
                   {t("manage")}
                 </Link>

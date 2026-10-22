@@ -40,7 +40,11 @@ export function createAddressSchema(t: ValidationT) {
       }
       // The country asks for more depth and there are regions left to choose from.
       if (address.incompleteLevel) {
-        ctx.addIssue({ code: "custom", path: [address.incompleteLevel], message: t("addressPickLevel") });
+        ctx.addIssue({
+          code: "custom",
+          path: [address.incompleteLevel],
+          message: t("addressPickLevel"),
+        });
       }
     });
 }

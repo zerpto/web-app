@@ -10,16 +10,14 @@ import {
 } from "@headlessui/react";
 import { ChevronDownIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/20/solid";
-import {
-  Bars3Icon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireSession } from "@/components/auth/require-session";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
@@ -41,7 +39,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Ctrl/Cmd+B toggles the desktop sidebar.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b") {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "b"
+      ) {
         if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
         event.preventDefault();
         setCollapsed(!collapsed);
@@ -112,7 +115,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main className="lg:pl-(--shell-rail)">
           <PastDueBanner />
-          <div className="mx-auto px-(--gutter) py-4 lg:py-6">{children}</div>
+          <div className="mx-auto px-(--gutter) lg:py-3">
+            <Breadcrumbs />
+            {children}
+          </div>
         </main>
       </div>
     </RequireSession>
@@ -150,7 +156,10 @@ function SidebarContent({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const glass = clsx("relative z-10 bg-zinc-50/70 backdrop-blur-md dark:bg-zinc-900/60", collapsed ? "px-2" : "px-4");
+  const glass = clsx(
+    "relative z-10 bg-zinc-50/70 backdrop-blur-md dark:bg-zinc-900/60",
+    collapsed ? "px-2" : "px-4",
+  );
 
   // Ctrl/Cmd+K jumps to the search box.
   useEffect(() => {
@@ -180,10 +189,18 @@ function SidebarContent({
     return [
       ...topNav.map((item) => ({ ...item, text: label(item.label), section: "" })),
       ...groups.flatMap((group) =>
-        group.items.map((item) => ({ ...item, text: label(item.label), section: t(`groups.${group.id}`) })),
+        group.items.map((item) => ({
+          ...item,
+          text: label(item.label),
+          section: t(`groups.${group.id}`),
+        })),
       ),
       ...reportsNav.map((item) => ({ ...item, text: label(item.label), section: "" })),
-      ...settingsNav.map((item) => ({ ...item, text: label(item.label), section: t("groups.settings") })),
+      ...settingsNav.map((item) => ({
+        ...item,
+        text: label(item.label),
+        section: t("groups.settings"),
+      })),
     ];
   }, [t]);
 
@@ -201,7 +218,7 @@ function SidebarContent({
   return (
     // On desktop the menu is frosted glass: full-width blocks run on underneath it (`bleed`), and a
     // light blur keeps their row bands visible through it. The mobile drawer stays opaque.
-    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
+    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 shadow-xl lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:shadow-black/40 dark:lg:bg-zinc-900/45">
       {/* The list scrolls behind the translucent workspace and account bars. */}
       <nav
         aria-label={t("navigation")}
@@ -221,28 +238,46 @@ function SidebarContent({
                       setQuery("");
                       onNavigate?.();
                     }}
-                    className="group flex items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+                    className="group focus-visible:outline-brand-600 flex items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
                   >
                     <entry.icon aria-hidden="true" className="size-4 shrink-0 text-zinc-400" />
                     <span className="flex-1 truncate">{entry.text}</span>
-                    {entry.section && <span className="text-[11px] text-zinc-400">{entry.section}</span>}
+                    {entry.section && (
+                      <span className="text-[11px] text-zinc-400">{entry.section}</span>
+                    )}
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-2.5 py-3 text-[13px] text-zinc-500 dark:text-zinc-400">{t("noMenuMatch")}</p>
+            <p className="px-2.5 py-3 text-[13px] text-zinc-500 dark:text-zinc-400">
+              {t("noMenuMatch")}
+            </p>
           )
         ) : (
           <>
             <NavList items={topNav} onNavigate={onNavigate} collapsed={collapsed} />
-            {groups.filter((group) => group.daily).map((group) => (
-              <NavSection key={group.id} group={group} onNavigate={onNavigate} collapsed={collapsed} />
-            ))}
+            {groups
+              .filter((group) => group.daily)
+              .map((group) => (
+                <NavSection
+                  key={group.id}
+                  group={group}
+                  onNavigate={onNavigate}
+                  collapsed={collapsed}
+                />
+              ))}
             <NavList items={reportsNav} onNavigate={onNavigate} collapsed={collapsed} />
-            {groups.filter((group) => !group.daily).map((group) => (
-              <NavSection key={group.id} group={group} onNavigate={onNavigate} collapsed={collapsed} />
-            ))}
+            {groups
+              .filter((group) => !group.daily)
+              .map((group) => (
+                <NavSection
+                  key={group.id}
+                  group={group}
+                  onNavigate={onNavigate}
+                  collapsed={collapsed}
+                />
+              ))}
           </>
         )}
       </nav>
@@ -257,7 +292,7 @@ function SidebarContent({
               onClick={focusSearch}
               aria-label={t("searchMenu")}
               title={t("searchMenu")}
-              className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+              className="focus-visible:outline-brand-600 grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
             >
               <MagnifyingGlassIcon aria-hidden="true" className="size-4" />
             </button>
@@ -286,7 +321,7 @@ function SidebarContent({
                   if (event.key === "Escape") setQuery("");
                   if (event.key === "Enter" && results[0]) open(results[0].href);
                 }}
-                className="block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:ring-brand-600 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10 dark:focus:ring-brand-400"
+                className="focus:ring-brand-600 dark:focus:ring-brand-400 block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10"
               />
             </div>
           </>
@@ -313,7 +348,7 @@ function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: 
       aria-label={label}
       aria-expanded={!collapsed}
       title={label}
-      className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+      className="focus-visible:outline-brand-600 grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
     >
       <Icon aria-hidden="true" className="size-4" />
     </button>
@@ -346,10 +381,13 @@ function NavSection({
     <Disclosure as="div" defaultOpen>
       <DisclosureButton
         aria-label={t("toggleGroup", { name })}
-        className="group flex w-full items-center justify-between rounded-md px-2.5 pt-2 pb-0.5 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase hover:text-zinc-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:text-zinc-200"
+        className="group focus-visible:outline-brand-600 flex w-full items-center justify-between rounded-md px-2.5 pt-2 pb-0.5 text-[11px] font-semibold tracking-wide text-zinc-500 uppercase hover:text-zinc-700 focus-visible:outline-2 dark:text-zinc-400 dark:hover:text-zinc-200"
       >
         {name}
-        <ChevronDownIcon aria-hidden="true" className="size-3.5 transition-transform group-data-open:rotate-180" />
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-3.5 transition-transform group-data-open:rotate-180"
+        />
       </DisclosureButton>
       <DisclosurePanel>
         <NavList items={group.items} onNavigate={onNavigate} />
@@ -383,7 +421,7 @@ function NavList({
               aria-current={active ? "page" : undefined}
               title={collapsed ? text : undefined}
               className={clsx(
-                "group relative flex items-center rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-brand-600",
+                "group focus-visible:outline-brand-600 relative flex items-center rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2",
                 collapsed ? "justify-center py-2" : "gap-2.5 px-2.5 py-1",
                 active
                   ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10"
@@ -420,8 +458,8 @@ function ApprovalsBadge({ compact = false }: { compact?: boolean }) {
       aria-label={t("pendingApprovals", { count })}
       className={
         compact
-          ? "absolute top-1 right-2 size-2 rounded-full bg-brand-600"
-          : "grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums"
+          ? "bg-brand-600 absolute top-1 right-2 size-2 rounded-full"
+          : "bg-brand-600 grid min-w-5 place-items-center rounded-full px-1.5 py-0.5 text-xs font-semibold text-white tabular-nums"
       }
     >
       {compact ? null : more ? `${count}+` : count}

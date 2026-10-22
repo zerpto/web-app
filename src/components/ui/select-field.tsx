@@ -55,8 +55,15 @@ export function SelectField<V extends string | number>({
   const selected = options.find((option) => option.value === value);
 
   return (
-    <Field className={compact ? undefined : "space-y-1 loose:space-y-1.5"} disabled={disabled}>
-      <Label className={clsx("text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100", compact && "sr-only")}>{label}</Label>
+    <Field className={compact ? undefined : "loose:space-y-1.5 space-y-1"} disabled={disabled}>
+      <Label
+        className={clsx(
+          "loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100",
+          compact && "sr-only",
+        )}
+      >
+        {label}
+      </Label>
       {/* `null` (not undefined) keeps the Listbox controlled while nothing is selected. */}
       <Listbox
         value={value ?? null}
@@ -67,18 +74,19 @@ export function SelectField<V extends string | number>({
         <ListboxButton
           className={clsx(
             seamless &&
-              "relative block w-full rounded-none bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-focus:ring-2 data-focus:ring-inset data-focus:ring-brand-600 data-invalid:ring-2 data-invalid:ring-inset data-invalid:ring-danger-500 dark:text-white dark:hover:bg-white/5 dark:data-focus:ring-brand-400 text-left data-disabled:cursor-not-allowed data-disabled:opacity-60 pr-9",
+              "data-focus:ring-brand-600 data-invalid:ring-danger-500 dark:data-focus:ring-brand-400 relative block w-full rounded-none bg-transparent px-3 py-2 pr-9 text-left text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-disabled:cursor-not-allowed data-disabled:opacity-60 data-focus:ring-2 data-focus:ring-inset data-invalid:ring-2 data-invalid:ring-inset dark:text-white dark:hover:bg-white/5",
             !seamless &&
               clsx(
                 "relative block w-full rounded-lg bg-white text-left text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset",
                 size === "sm"
                   ? "py-1 pr-7 pl-2.5 text-xs"
-                  : "py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-sm",
+                  : "loose:py-2.5 loose:pr-10 loose:pl-3.5 py-1.5 pr-9 pl-3 text-sm",
               ),
             !seamless &&
-              "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 data-disabled:cursor-not-allowed data-disabled:opacity-60",
+              "data-focus:ring-brand-600 focus:outline-none data-disabled:cursor-not-allowed data-disabled:opacity-60 data-focus:ring-2",
             !seamless && "data-invalid:ring-danger-500",
-            !seamless && "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+            !seamless &&
+              "dark:data-focus:ring-brand-400 dark:bg-white/5 dark:text-white dark:ring-white/10",
           )}
         >
           <span className={clsx("block truncate", !selected && "text-zinc-400")}>
@@ -95,7 +103,7 @@ export function SelectField<V extends string | number>({
         <ListboxOptions
           anchor="bottom start"
           transition
-          className="z-50 max-h-64 w-(--button-width) overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 [--anchor-gap:6px] focus:outline-none data-closed:opacity-0 transition duration-100 ease-out dark:bg-zinc-900 dark:ring-white/10"
+          className="z-50 max-h-64 w-(--button-width) overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
         >
           {options.map((option) => (
             <ListboxOption
@@ -105,7 +113,7 @@ export function SelectField<V extends string | number>({
             >
               <CheckIcon
                 aria-hidden="true"
-                className="invisible mt-0.5 size-4 shrink-0 text-brand-600 group-data-selected:visible dark:text-brand-400"
+                className="text-brand-600 dark:text-brand-400 invisible mt-0.5 size-4 shrink-0 group-data-selected:visible"
               />
               <span>
                 <span className="block group-data-selected:font-medium">{option.label}</span>
@@ -122,7 +130,7 @@ export function SelectField<V extends string | number>({
       {error ? (
         <Description
           role="alert"
-          className="flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+          className="text-danger-700 dark:text-danger-400 flex items-center gap-1.5 text-sm"
         >
           <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           {error}

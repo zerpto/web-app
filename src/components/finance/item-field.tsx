@@ -10,7 +10,6 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { QuickItemDialog } from "./quick-item-dialog";
 
-
 /** Item picker with server-side search. `onSelect` receives the full record to prefill a line. */
 export function ItemField({
   value,
@@ -41,8 +40,16 @@ export function ItemField({
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState<string | null>(null);
   const q = useDebouncedValue(query.trim(), 250);
-  const list = useCursorList("/v1/items", { limit: 20, filters: { status: "active", ...(q && { q }) } });
-  const selected = useApiQuery("/v1/items/{id}", { id: value }, (request) => sdk.items.getItem(request), { enabled: Boolean(value), staleTime: 5 * 60_000 });
+  const list = useCursorList("/v1/items", {
+    limit: 20,
+    filters: { status: "active", ...(q && { q }) },
+  });
+  const selected = useApiQuery(
+    "/v1/items/{id}",
+    { id: value },
+    (request) => sdk.items.getItem(request),
+    { enabled: Boolean(value), staleTime: 5 * 60_000 },
+  );
 
   const options = useMemo(
     () => [
@@ -59,38 +66,40 @@ export function ItemField({
 
   return (
     <>
-    <ComboboxField
-      compact={compact}
-      seamless={seamless}
-      error={error}
-      label={label}
-      value={value}
-      onChange={(id) => {
-        onChange(id);
-        onSelect?.(list.rows.find((item) => item.id === id) ?? null);
-      }}
-      options={options}
-      selected={selectedOption}
-      onSearch={setQuery}
-      loading={list.isFetching}
-      placeholder={t("itemPlaceholder")}
-      emptyText={t("noItem")}
-      footer={priceKind ? { label: t("addItem"), onClick: (typed) => setCreating(typed) } : undefined}
-    />
-    {creating !== null && priceKind && (
-      <QuickItemDialog
-        initialName={creating}
-        priceKind={priceKind}
-        onClose={() => setCreating(null)}
-        onCreated={(item) => {
-          setCreating(null);
-          onChange(item.id);
-          onSelect?.(item);
-          // The dialog hands focus back to the picker, which would reopen its list: let it go.
-          window.setTimeout(() => (document.activeElement as HTMLElement | null)?.blur(), 150);
+      <ComboboxField
+        compact={compact}
+        seamless={seamless}
+        error={error}
+        label={label}
+        value={value}
+        onChange={(id) => {
+          onChange(id);
+          onSelect?.(list.rows.find((item) => item.id === id) ?? null);
         }}
+        options={options}
+        selected={selectedOption}
+        onSearch={setQuery}
+        loading={list.isFetching}
+        placeholder={t("itemPlaceholder")}
+        emptyText={t("noItem")}
+        footer={
+          priceKind ? { label: t("addItem"), onClick: (typed) => setCreating(typed) } : undefined
+        }
       />
-    )}
+      {creating !== null && priceKind && (
+        <QuickItemDialog
+          initialName={creating}
+          priceKind={priceKind}
+          onClose={() => setCreating(null)}
+          onCreated={(item) => {
+            setCreating(null);
+            onChange(item.id);
+            onSelect?.(item);
+            // The dialog hands focus back to the picker, which would reopen its list: let it go.
+            window.setTimeout(() => (document.activeElement as HTMLElement | null)?.blur(), 150);
+          }}
+        />
+      )}
     </>
   );
 }

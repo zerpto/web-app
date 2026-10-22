@@ -67,7 +67,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
   if (linkError) return <InvitationLinkError expired={linkError === "token_expired"} />;
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5 loose:space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="loose:space-y-5 space-y-3.5">
       {formError && <Alert>{formError}</Alert>}
 
       <TextField

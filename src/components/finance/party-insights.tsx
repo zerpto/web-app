@@ -13,10 +13,26 @@ import { QueryError } from "@/components/ui/page";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";
 import { useStoredFlag } from "@/lib/use-stored-flag";
-import { AGING_BUCKETS, FUNNEL_STEPS, type InsightsKind, usePartyInsights } from "@/lib/party-insights";
+import {
+  AGING_BUCKETS,
+  FUNNEL_STEPS,
+  type InsightsKind,
+  usePartyInsights,
+} from "@/lib/party-insights";
 
-const AGING_COLORS = ["var(--viz-age-0)", "var(--viz-age-1)", "var(--viz-age-2)", "var(--viz-age-3)", "var(--viz-age-4)"];
-const FUNNEL_COLORS = ["var(--viz-step-1)", "var(--viz-step-2)", "var(--viz-step-3)", "var(--viz-step-4)"];
+const AGING_COLORS = [
+  "var(--viz-age-0)",
+  "var(--viz-age-1)",
+  "var(--viz-age-2)",
+  "var(--viz-age-3)",
+  "var(--viz-age-4)",
+];
+const FUNNEL_COLORS = [
+  "var(--viz-step-1)",
+  "var(--viz-step-2)",
+  "var(--viz-step-3)",
+  "var(--viz-step-4)",
+];
 
 /**
  * How the relationship with a vendor or customer is going, above the tabs: key figures and three
@@ -26,19 +42,29 @@ const FUNNEL_COLORS = ["var(--viz-step-1)", "var(--viz-step-2)", "var(--viz-step
 export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: string }) {
   const ts = useTranslations("parties.insights");
   // Same wording keys under `ap` and `ar`; only the text differs (billed/invoiced, received/delivered).
-  const t = (key: string, values?: Record<string, string | number>) => ts(`${kind}.${key}` as "ap.kpi.paid", values);
+  const t = (key: string, values?: Record<string, string | number>) =>
+    ts(`${kind}.${key}` as "ap.kpi.paid", values);
   const format = useFormatter();
   const formatMoney = useFormatMoney();
   const currency = useBaseCurrency();
   const query = usePartyInsights(kind, partyId);
-  const [collapsed, setCollapsed] = useStoredFlag(`zerpto.${kind === "ap" ? "vendor" : "customer"}-insights-collapsed`);
+  const [collapsed, setCollapsed] = useStoredFlag(
+    `zerpto.${kind === "ap" ? "vendor" : "customer"}-insights-collapsed`,
+  );
 
   const money = (value: number) => formatMoney(String(value), currency);
   // Short form for the small charts: IDR 63.2M, IDR 1.2B.
   const short = (value: number) =>
-    format.number(value, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
-  const axis = (value: number) => format.number(value, { notation: "compact", maximumFractionDigits: 1 });
-  const percent = (ratio: number) => format.number(ratio, { style: "percent", maximumFractionDigits: 0 });
+    format.number(value, {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+  const axis = (value: number) =>
+    format.number(value, { notation: "compact", maximumFractionDigits: 1 });
+  const percent = (ratio: number) =>
+    format.number(ratio, { style: "percent", maximumFractionDigits: 0 });
 
   const data = query.data;
   const monthly = useMemo(
@@ -66,7 +92,7 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
 
   return (
     <DetailSection>
-      <div className="flex items-center gap-3 pr-(--gutter) pl-(--row-start) py-2">
+      <div className="flex items-center gap-3 py-2 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{ts("title")}</h2>
         {data?.sample && <Badge tone="warning">{ts("sample")}</Badge>}
         {collapsed && data && (
@@ -99,18 +125,27 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
           type="button"
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
-          className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-300 dark:hover:bg-white/10"
+          className="focus-visible:outline-brand-600 ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 dark:text-zinc-300 dark:hover:bg-white/10"
         >
           {collapsed ? ts("show") : ts("hide")}
-          <ChevronDownIcon aria-hidden="true" className={`size-4 transition-transform ${collapsed ? "" : "rotate-180"}`} />
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={`size-4 transition-transform ${collapsed ? "" : "rotate-180"}`}
+          />
         </button>
       </div>
 
       {!collapsed &&
         (query.isError ? (
-          <QueryError error={{ ok: false, code: "unknown", message: "" }} onRetry={() => query.refetch()} />
+          <QueryError
+            error={{ ok: false, code: "unknown", message: "" }}
+            onRetry={() => query.refetch()}
+          />
         ) : !data ? (
-          <div aria-busy="true" className="grid gap-4 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] dark:border-white/10">
+          <div
+            aria-busy="true"
+            className="grid gap-4 border-t border-zinc-200 py-4 pr-(--gutter) pl-(--row-start) xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] dark:border-white/10"
+          >
             <div className="h-56 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5" />
             <div className="h-56 animate-pulse rounded-lg bg-zinc-100 dark:bg-white/5" />
           </div>
@@ -128,9 +163,11 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
                 ]}
               />
             </div>
-            <div className="grid gap-x-8 gap-y-6 border-t border-zinc-200 pr-(--gutter) pl-(--row-start) py-4 lg:grid-cols-2 xl:grid-cols-3 dark:border-white/10">
+            <div className="grid gap-x-8 gap-y-6 border-t border-zinc-200 py-4 pr-(--gutter) pl-(--row-start) lg:grid-cols-2 xl:grid-cols-3 dark:border-white/10">
               <section className="min-w-0 lg:col-span-2 xl:col-span-1">
-                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">{t("monthly.title")}</h3>
+                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">
+                  {t("monthly.title")}
+                </h3>
                 <MonthlyBars
                   data={monthly}
                   seriesA={t("monthly.billed")}
@@ -142,7 +179,9 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
                 />
               </section>
               <section className="min-w-0">
-                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">{t("aging.title")}</h3>
+                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">
+                  {t("aging.title")}
+                </h3>
                 <StackedBar
                   segments={agingSegments}
                   formatValue={money}
@@ -151,7 +190,9 @@ export function PartyInsights({ kind, partyId }: { kind: InsightsKind; partyId: 
                 />
               </section>
               <section className="min-w-0">
-                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">{t("funnel.title")}</h3>
+                <h3 className="mb-2 text-xs font-semibold text-zinc-500 uppercase dark:text-zinc-400">
+                  {t("funnel.title")}
+                </h3>
                 <FunnelChart
                   steps={funnelSteps}
                   formatValue={money}

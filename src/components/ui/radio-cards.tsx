@@ -25,7 +25,7 @@ export function RadioCards<V extends string>({
           <Radio
             key={option.value}
             value={option.value}
-            className="group relative flex cursor-pointer rounded-xl bg-white p-4 ring-1 ring-zinc-300 transition focus:outline-none data-checked:ring-2 data-checked:ring-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/5 dark:ring-white/10 dark:data-checked:ring-brand-500"
+            className="group data-checked:ring-brand-600 data-focus:outline-brand-600 dark:data-checked:ring-brand-500 relative flex cursor-pointer rounded-xl bg-white p-4 ring-1 ring-zinc-300 transition focus:outline-none data-checked:ring-2 data-focus:outline-2 data-focus:outline-offset-2 dark:bg-white/5 dark:ring-white/10"
           >
             <div className="flex-1">
               <Label className="block text-sm font-semibold text-zinc-900 dark:text-white">
@@ -37,7 +37,7 @@ export function RadioCards<V extends string>({
             </div>
             <CheckCircleIcon
               aria-hidden="true"
-              className="size-5 text-brand-600 opacity-0 group-data-checked:opacity-100 dark:text-brand-500"
+              className="text-brand-600 dark:text-brand-500 size-5 opacity-0 group-data-checked:opacity-100"
             />
           </Radio>
         ))}

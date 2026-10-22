@@ -27,7 +27,7 @@ export function SwitchField({
       <Switch
         checked={checked}
         onChange={onChange}
-        className="group relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-zinc-200 p-0.5 transition-colors duration-200 ease-in-out focus:outline-none data-checked:bg-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/10"
+        className="group data-checked:bg-brand-600 data-focus:outline-brand-600 relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-zinc-200 p-0.5 transition-colors duration-200 ease-in-out focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 dark:bg-white/10"
       >
         <span
           aria-hidden="true"

@@ -20,7 +20,13 @@ import type { TaxInvoice } from "@/lib/tax";
 import { createTaxNumberSchema, type TaxNumberValues } from "@/lib/validations/tax-assets";
 
 /** Records the faktur pajak number the tax portal returned for an exported invoice. */
-export function TaxNumberDialog({ invoice, onClose }: { invoice: TaxInvoice | null; onClose: () => void }) {
+export function TaxNumberDialog({
+  invoice,
+  onClose,
+}: {
+  invoice: TaxInvoice | null;
+  onClose: () => void;
+}) {
   return invoice ? <Body invoice={invoice} onClose={onClose} /> : null;
 }
 
@@ -80,7 +86,12 @@ function Body({ invoice, onClose }: { invoice: TaxInvoice; onClose: () => void }
           error={errors.number?.message}
           {...register("number")}
         />
-        <TextField label={t("issuedDate")} type="date" error={errors.issuedDate?.message} {...register("issuedDate")} />
+        <TextField
+          label={t("issuedDate")}
+          type="date"
+          error={errors.issuedDate?.message}
+          {...register("issuedDate")}
+        />
         <DialogActions>
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             {tc("cancel")}

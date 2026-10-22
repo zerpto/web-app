@@ -1,7 +1,13 @@
 import type { Address, Region } from "@zerpto/sdk";
 
 /** Address fields in region depth order: depth 1 is the country, depth 5 the village. */
-export const ADDRESS_LEVELS = ["country", "province", "district", "subDistrict", "village"] as const;
+export const ADDRESS_LEVELS = [
+  "country",
+  "province",
+  "district",
+  "subDistrict",
+  "village",
+] as const;
 export type AddressLevel = (typeof ADDRESS_LEVELS)[number];
 
 /** The parts of a `Region` the form keeps once it has been picked. */
@@ -58,7 +64,15 @@ export function regionChain(region: Region): PickedRegion[] {
 /** True once the user has typed or picked anything, so the address must then be valid. */
 export function isAddressStarted(a: AddressValue) {
   return Boolean(
-    a.country || a.regionId || a.province || a.district || a.subDistrict || a.village || a.postalCode || a.line1 || a.line2,
+    a.country ||
+    a.regionId ||
+    a.province ||
+    a.district ||
+    a.subDistrict ||
+    a.village ||
+    a.postalCode ||
+    a.line1 ||
+    a.line2,
   );
 }
 

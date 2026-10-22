@@ -41,7 +41,9 @@ export const topNav: NavItem[] = [
   { href: "/dashboard", label: "dashboard", icon: HomeIcon },
   { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon, badge: "approvals" },
 ];
-export const reportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
+export const reportsNav: NavItem[] = [
+  { href: "/reports", label: "nav.reports", icon: ChartBarIcon },
+];
 
 /** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
 export const groups: NavGroup[] = [

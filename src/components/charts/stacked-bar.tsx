@@ -37,10 +37,20 @@ export function StackedBar({
     <div>
       <div role="img" aria-label={ariaLabel}>
         <ResponsiveContainer width="100%" height={40} initialDimension={{ width: 480, height: 40 }}>
-          <BarChart data={[row]} layout="vertical" margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
+          <BarChart
+            data={[row]}
+            layout="vertical"
+            margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+            barCategoryGap={0}
+          >
             <XAxis type="number" hide domain={[0, total || 1]} />
             <YAxis type="category" dataKey={() => ""} hide />
-            <Tooltip shared={false} content={(props) => renderTip(props as unknown as TipProps)} cursor={false} isAnimationActive={false} />
+            <Tooltip
+              shared={false}
+              content={(props) => renderTip(props as unknown as TipProps)}
+              cursor={false}
+              isAnimationActive={false}
+            />
             {segments.map((segment) => (
               <Bar
                 key={segment.key}
@@ -61,7 +71,9 @@ export function StackedBar({
           <li key={segment.key} className="flex items-center gap-2">
             <Swatch color={segment.color} />
             <span className="flex-1 text-zinc-600 dark:text-zinc-300">{segment.label}</span>
-            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatValue(segment.value)}</span>
+            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatValue(segment.value)}
+            </span>
             <span className="w-12 text-right text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
               {total > 0 ? formatPercent(segment.value / total) : "—"}
             </span>

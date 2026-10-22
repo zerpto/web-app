@@ -23,7 +23,7 @@ function BillLink({ id }: { id: string }) {
   return (
     <Link
       href={`/purchases/bills/${encodeURIComponent(id)}`}
-      className="text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+      className="hover:text-brand-700 dark:hover:text-brand-400 text-zinc-900 hover:underline dark:text-white"
     >
       {bill.data?.number ?? "…"}
     </Link>
@@ -42,7 +42,11 @@ export function WithholdingsPage() {
   const [creating, setCreating] = useState(false);
 
   const list = useCursorList("/v1/tax/withholdings", {
-    filters: { ...(vendor && { vendorId: vendor }), ...(from && { dateFrom: toDate(from) }), ...(to && { dateTo: toDate(to) }) },
+    filters: {
+      ...(vendor && { vendorId: vendor }),
+      ...(from && { dateFrom: toDate(from) }),
+      ...(to && { dateTo: toDate(to) }),
+    },
   });
 
   const columns: Column<Withholding>[] = [
@@ -51,8 +55,14 @@ export function WithholdingsPage() {
       header: t("date"),
       cell: (row) => (
         <div>
-          <p className="font-medium text-zinc-900 dark:text-white">{formatDay(row.withholdingDate)}</p>
-          {row.certificateNumber && <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{row.certificateNumber}</p>}
+          <p className="font-medium text-zinc-900 dark:text-white">
+            {formatDay(row.withholdingDate)}
+          </p>
+          {row.certificateNumber && (
+            <p className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              {row.certificateNumber}
+            </p>
+          )}
         </div>
       ),
     },
@@ -76,7 +86,9 @@ export function WithholdingsPage() {
       hideBelow: "lg",
       cell: (row) => {
         const rate = taxRates.get(row.taxRateId);
-        return <span className="text-zinc-600 dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</span>;
+        return (
+          <span className="text-zinc-600 dark:text-zinc-300">{rate ? taxLabel(rate) : "—"}</span>
+        );
       },
     },
     {
@@ -90,7 +102,11 @@ export function WithholdingsPage() {
       id: "amount",
       header: t("amount"),
       align: "right",
-      cell: (row) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(row.amount, row.currency)}</span>,
+      cell: (row) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(row.amount, row.currency)}
+        </span>
+      ),
     },
     {
       id: "journal",
@@ -102,7 +118,7 @@ export function WithholdingsPage() {
         row.journalEntryId && (
           <Link
             href={`/accounting/journal/${encodeURIComponent(row.journalEntryId)}`}
-            className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
           >
             {t("viewJournal")}
           </Link>
@@ -121,16 +137,41 @@ export function WithholdingsPage() {
     <PageContainer wide>
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <PartyField kind="ap" value={vendor} onChange={setVendor} label={t("vendor")} anyLabel={t("anyVendor")} />
-        <TextField label={t("dateFrom")} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label={t("dateTo")} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        <PartyField
+          kind="ap"
+          value={vendor}
+          onChange={setVendor}
+          label={t("vendor")}
+          anyLabel={t("anyVendor")}
+        />
+        <TextField
+          label={t("dateFrom")}
+          type="date"
+          value={from}
+          max={to || undefined}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <TextField
+          label={t("dateTo")}
+          type="date"
+          value={to}
+          min={from || undefined}
+          onChange={(e) => setTo(e.target.value)}
+        />
       </div>
       <DataTable
         list={list}
         columns={columns}
         rowKey={(row) => row.id}
         filtered={Boolean(vendor || from || to)}
-        empty={<EmptyState icon={ReceiptPercentIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+        empty={
+          <EmptyState
+            icon={ReceiptPercentIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
+        }
       />
       {creating && <WithholdingDialog onClose={() => setCreating(false)} />}
     </PageContainer>

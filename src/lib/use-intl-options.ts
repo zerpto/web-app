@@ -30,7 +30,10 @@ export function useCurrencyOptions(): SelectOption<string>[] {
   const locale = useLocale();
   return useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: "currency" });
-    const codes = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : FALLBACK_CURRENCIES;
+    const codes =
+      typeof Intl.supportedValuesOf === "function"
+        ? Intl.supportedValuesOf("currency")
+        : FALLBACK_CURRENCIES;
     return codes.map((code) => ({ value: code, label: `${code} · ${names.of(code) ?? code}` }));
   }, [locale]);
 }

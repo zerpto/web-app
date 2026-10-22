@@ -41,8 +41,10 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
   }, [query, zones]);
 
   return (
-    <Field className="space-y-1 loose:space-y-1.5">
-      <Label className="text-[13px] loose:text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
+    <Field className="loose:space-y-1.5 space-y-1">
+      <Label className="loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+        {label}
+      </Label>
       <Combobox
         value={value}
         onChange={(zone: string | null) => zone && onChange(zone)}
@@ -55,9 +57,9 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
             displayValue={(zone: string) => zone?.replaceAll("_", " ") ?? ""}
             onChange={(event) => setQuery(event.target.value)}
             className={clsx(
-              "block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 loose:py-2.5 loose:pr-10 loose:pl-3.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
-              "focus:outline-none data-focus:ring-2 data-focus:ring-brand-600 aria-invalid:ring-danger-500",
-              "dark:bg-white/5 dark:text-white dark:ring-white/10 dark:data-focus:ring-brand-400",
+              "loose:py-2.5 loose:pr-10 loose:pl-3.5 block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              "data-focus:ring-brand-600 aria-invalid:ring-danger-500 focus:outline-none data-focus:ring-2",
+              "dark:data-focus:ring-brand-400 dark:bg-white/5 dark:text-white dark:ring-white/10",
             )}
           />
           <ComboboxButton className="absolute inset-y-0 right-0 grid w-10 place-items-center">
@@ -67,7 +69,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
         <ComboboxOptions
           anchor="bottom start"
           transition
-          className="z-50 max-h-64 w-(--input-width) overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 [--anchor-gap:6px] empty:invisible focus:outline-none data-closed:opacity-0 transition duration-100 ease-out dark:bg-zinc-900 dark:ring-white/10"
+          className="z-50 max-h-64 w-(--input-width) overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] empty:invisible focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
         >
           {results.map((zone) => (
             <ComboboxOption
@@ -77,7 +79,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
             >
               <CheckIcon
                 aria-hidden="true"
-                className="invisible size-4 shrink-0 text-brand-600 group-data-selected:visible dark:text-brand-400"
+                className="text-brand-600 dark:text-brand-400 invisible size-4 shrink-0 group-data-selected:visible"
               />
               {zone.replaceAll("_", " ")}
             </ComboboxOption>
@@ -87,7 +89,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
       {error && (
         <Description
           role="alert"
-          className="flex items-center gap-1.5 text-sm text-danger-700 dark:text-danger-400"
+          className="text-danger-700 dark:text-danger-400 flex items-center gap-1.5 text-sm"
         >
           <ExclamationCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           {error}

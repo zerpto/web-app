@@ -1,7 +1,26 @@
 import { sdk } from "@/lib/api/sdk";
-import type { AccountInput, AccountUpdate, ApInvoiceInput, ApInvoiceUpdate, AllocationsInput, ApPaymentInput, ArInvoiceInput, ArInvoiceUpdate, ArPaymentInput, CustomerInput, CustomerUpdate, ItemInput, ItemUpdate, JournalEntryInput, NotificationSettingsUpdate, TaxRateInput, TaxRateUpdate, VendorInput, VendorUpdate } from "@zerpto/sdk";
+import type {
+  AccountInput,
+  AccountUpdate,
+  ApInvoiceInput,
+  ApInvoiceUpdate,
+  AllocationsInput,
+  ApPaymentInput,
+  ArInvoiceInput,
+  ArInvoiceUpdate,
+  ArPaymentInput,
+  CustomerInput,
+  CustomerUpdate,
+  ItemInput,
+  ItemUpdate,
+  JournalEntryInput,
+  NotificationSettingsUpdate,
+  TaxRateInput,
+  TaxRateUpdate,
+  VendorInput,
+  VendorUpdate,
+} from "@zerpto/sdk";
 import { callApi } from "./result";
-
 
 // ---- Master data ----
 
@@ -41,9 +60,7 @@ export function archiveVendor(id: string) {
 
 /** POST /v1/items */
 export function createItem(body: ItemInput, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.items.createItem({ idempotencyKey: idempotencyKey, itemInput: body }),
-  );
+  return callApi(() => sdk.items.createItem({ idempotencyKey: idempotencyKey, itemInput: body }));
 }
 
 /** PATCH /v1/items/{id}. Only the fields passed are changed. */
@@ -101,9 +118,7 @@ export function createJournalEntry(body: JournalEntryInput, idempotencyKey: stri
 
 /** POST /v1/gl/journal-entries/{id}/reverse. Entries are never edited: this adds a reversal. */
 export function reverseJournalEntry(id: string, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.journal.reverseJournalEntry({ id, idempotencyKey: idempotencyKey }),
-  );
+  return callApi(() => sdk.journal.reverseJournalEntry({ id, idempotencyKey: idempotencyKey }));
 }
 
 /** POST /v1/gl/periods/{id}/close */
@@ -122,23 +137,17 @@ export function createArInvoice(body: ArInvoiceInput, idempotencyKey: string) {
 
 /** PATCH /v1/ar/invoices/{id}. Drafts only (posted invoices answer 409). */
 export function updateArInvoice(id: string, body: ArInvoiceUpdate) {
-  return callApi(() =>
-    sdk.customerInvoices.updateArInvoice({ id, arInvoiceUpdate: body }),
-  );
+  return callApi(() => sdk.customerInvoices.updateArInvoice({ id, arInvoiceUpdate: body }));
 }
 
 /** POST /v1/ar/invoices/{id}/confirm. Writes the journal entry and locks the invoice. */
 export function postArInvoice(id: string, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.customerInvoices.postArInvoice({ id, idempotencyKey: idempotencyKey }),
-  );
+  return callApi(() => sdk.customerInvoices.postArInvoice({ id, idempotencyKey: idempotencyKey }));
 }
 
 /** POST /v1/ar/invoices/{id}/void. Reverses the journal entry; not allowed once paid against. */
 export function voidArInvoice(id: string, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.customerInvoices.voidArInvoice({ id, idempotencyKey: idempotencyKey }),
-  );
+  return callApi(() => sdk.customerInvoices.voidArInvoice({ id, idempotencyKey: idempotencyKey }));
 }
 
 /** POST /v1/ar/payments. Posts to the ledger immediately and reduces `amount_due`. */
@@ -159,23 +168,17 @@ export function createApInvoice(body: ApInvoiceInput, idempotencyKey: string) {
 
 /** PATCH /v1/ap/invoices/{id}. Drafts only (posted invoices answer 409). */
 export function updateApInvoice(id: string, body: ApInvoiceUpdate) {
-  return callApi(() =>
-    sdk.apInvoices.updateApInvoice({ id, apInvoiceUpdate: body }),
-  );
+  return callApi(() => sdk.apInvoices.updateApInvoice({ id, apInvoiceUpdate: body }));
 }
 
 /** POST /v1/ap/invoices/{id}/confirm. Writes the journal entry and locks the invoice. */
 export function postApInvoice(id: string, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.apInvoices.postApInvoice({ id, idempotencyKey: idempotencyKey }),
-  );
+  return callApi(() => sdk.apInvoices.postApInvoice({ id, idempotencyKey: idempotencyKey }));
 }
 
 /** POST /v1/ap/invoices/{id}/void. Reverses the journal entry; not allowed once paid against. */
 export function voidApInvoice(id: string, idempotencyKey: string) {
-  return callApi(() =>
-    sdk.apInvoices.voidApInvoice({ id, idempotencyKey: idempotencyKey }),
-  );
+  return callApi(() => sdk.apInvoices.voidApInvoice({ id, idempotencyKey: idempotencyKey }));
 }
 
 /** POST /v1/ap/payments. Posts to the ledger immediately and reduces `amount_due`. */
@@ -188,7 +191,11 @@ export function createApPayment(body: ApPaymentInput, idempotencyKey: string) {
 /** POST /v1/ap/payments/{id}/allocations. Applies the unallocated balance to posted bills of the vendor. */
 export function allocateApPayment(id: string, body: AllocationsInput, idempotencyKey: string) {
   return callApi(() =>
-    sdk.apPayments.allocateApPayment({ id, idempotencyKey: idempotencyKey, allocationsInput: body }),
+    sdk.apPayments.allocateApPayment({
+      id,
+      idempotencyKey: idempotencyKey,
+      allocationsInput: body,
+    }),
   );
 }
 
@@ -201,5 +208,7 @@ export function removeApPaymentAllocation(id: string, invoiceId: string) {
 
 /** PATCH /v1/notification-settings. Only the fields passed are changed. */
 export function updateNotificationSettings(body: NotificationSettingsUpdate) {
-  return callApi(() => sdk.notifications.updateNotificationSettings({ notificationSettingsUpdate: body }));
+  return callApi(() =>
+    sdk.notifications.updateNotificationSettings({ notificationSettingsUpdate: body }),
+  );
 }

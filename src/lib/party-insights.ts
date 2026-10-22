@@ -49,7 +49,11 @@ const money = (value: number) => String(Math.round(value / 1000) * 1000);
  *  - aging: `amountDue` of open invoices by days past `dueDate`
  *  - funnel: ordered -> received/delivered -> billed/invoiced -> paid amounts
  */
-export function buildMockInsights(kind: InsightsKind, partyId: string, now = new Date()): PartyInsights {
+export function buildMockInsights(
+  kind: InsightsKind,
+  partyId: string,
+  now = new Date(),
+): PartyInsights {
   const rand = random(seedFrom(`${kind}:${partyId}`));
   const scale = 12_000_000 + rand() * 60_000_000;
 
@@ -66,22 +70,35 @@ export function buildMockInsights(kind: InsightsKind, partyId: string, now = new
   const open = Math.max(scale * 0.6, billedTotal - paidTotal * 0.92);
   const weights = [0.42, 0.26, 0.15, 0.1, 0.07].map((w) => w * (0.7 + rand() * 0.6));
   const weightSum = weights.reduce((a, b) => a + b, 0);
-  const aging = AGING_BUCKETS.map((bucket, index) => ({ bucket, amount: money((open * weights[index]) / weightSum) }));
+  const aging = AGING_BUCKETS.map((bucket, index) => ({
+    bucket,
+    amount: money((open * weights[index]) / weightSum),
+  }));
 
   const ordered = billedTotal * (1.12 + rand() * 0.2);
   const received = ordered * (0.86 + rand() * 0.1);
   const billed = Math.min(received, billedTotal * (0.98 + rand() * 0.05));
   const paid = Math.min(billed, paidTotal);
-  const funnel = [ordered, received, billed, paid].map((amount, index) => ({ step: FUNNEL_STEPS[index], amount: money(amount) }));
+  const funnel = [ordered, received, billed, paid].map((amount, index) => ({
+    step: FUNNEL_STEPS[index],
+    amount: money(amount),
+  }));
 
   const outstanding = aging.reduce((sum, a) => sum + Number(a.amount), 0);
-  const overdue = aging.filter((a) => a.bucket !== "current").reduce((sum, a) => sum + Number(a.amount), 0);
+  const overdue = aging
+    .filter((a) => a.bucket !== "current")
+    .reduce((sum, a) => sum + Number(a.amount), 0);
 
   return {
     monthly,
     aging,
     funnel,
-    kpis: { outstanding: money(outstanding), overdue: money(overdue), billed: money(billedTotal), paid: money(paidTotal) },
+    kpis: {
+      outstanding: money(outstanding),
+      overdue: money(overdue),
+      billed: money(billedTotal),
+      paid: money(paidTotal),
+    },
     sample: true,
   };
 }

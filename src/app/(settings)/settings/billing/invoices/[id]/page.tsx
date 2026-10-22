@@ -9,7 +9,8 @@ export default async function Page({
   searchParams,
 }: PageProps<"/settings/billing/invoices/[id]">) {
   const [{ id }, { checkout }] = await Promise.all([params, searchParams]);
-  const result: CheckoutReturn = checkout === "success" || checkout === "cancelled" ? checkout : null;
+  const result: CheckoutReturn =
+    checkout === "success" || checkout === "cancelled" ? checkout : null;
   // Remount on navigation between invoices so polling state starts fresh.
   return <InvoiceDetail key={id} id={id} checkout={result} />;
 }

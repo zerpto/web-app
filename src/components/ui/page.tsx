@@ -19,11 +19,7 @@ export function PageContainer({
   className?: string;
   children: React.ReactNode;
 }) {
-  return (
-    <div className={clsx("space-y-4", !wide && "mx-auto max-w-5xl", className)}>
-      {children}
-    </div>
-  );
+  return <div className={clsx("", !wide && "mx-auto max-w-5xl", className)}>{children}</div>;
 }
 
 /**
@@ -44,10 +40,15 @@ export function PageHeader({
   const navIcon = useNavIcon();
   const shown = icon === undefined ? navIcon : icon ? { icon } : undefined;
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="my-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-          {shown && <shown.icon aria-hidden="true" className="size-6 shrink-0 text-brand-600 dark:text-brand-400" />}
+          {shown && (
+            <shown.icon
+              aria-hidden="true"
+              className="text-brand-600 dark:text-brand-400 size-6 shrink-0"
+            />
+          )}
           <span className="min-w-0">{title}</span>
         </h1>
         {description && (

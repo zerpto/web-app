@@ -6,5 +6,11 @@ export const generateMetadata = pageMetadata("newPayment");
 
 export default async function Page({ searchParams }: PageProps<"/purchases/payments/new">) {
   const query = await searchParams;
-  return <PaymentForm kind="ap" presetInvoice={firstParam(query.invoice)} presetParty={firstParam(query.vendor)} />;
+  return (
+    <PaymentForm
+      kind="ap"
+      presetInvoice={firstParam(query.invoice)}
+      presetParty={firstParam(query.vendor)}
+    />
+  );
 }

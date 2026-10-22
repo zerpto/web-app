@@ -1,7 +1,13 @@
 "use client";
 
 import { Checkbox } from "@headlessui/react";
-import { ArrowDownIcon, ArrowUpIcon, ArrowsUpDownIcon, CheckIcon, MinusIcon } from "@heroicons/react/16/solid";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowsUpDownIcon,
+  CheckIcon,
+  MinusIcon,
+} from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
@@ -41,7 +47,8 @@ export type TableList<T> = {
  */
 export const tableStyles = {
   table: "min-w-full divide-y divide-zinc-200 text-[13px] dark:divide-white/10",
-  thead: "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
+  thead:
+    "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
   tbody: "divide-y-0 [&>tr:nth-child(odd)]:bg-zinc-50 dark:[&>tr:nth-child(odd)]:bg-white/[0.02]",
   row: "hover:!bg-zinc-100 dark:hover:!bg-white/[0.06]",
   th: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
@@ -53,30 +60,56 @@ export const tableStyles = {
  * section frame is needed. On the left it runs under the frosted sidebar (`bleed`); cells pad
  * with `--row-start` so text lines up with the page title.
  */
-export function TableFrame({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={clsx("bg-white dark:bg-white/5", className)}>
-      {children}
-    </div>
-  );
+export function TableFrame({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={clsx("bg-white dark:bg-white/5", className)}>{children}</div>;
 }
 
-const hide = { sm: "hidden sm:table-cell", md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell" };
+const hide = {
+  sm: "hidden sm:table-cell",
+  md: "hidden md:table-cell",
+  lg: "hidden lg:table-cell",
+  xl: "hidden xl:table-cell",
+};
 
 /** Opt-in row selection: the ids of the selected rows, and how to change them. */
-export type TableSelection = { selected: ReadonlySet<string>; onChange: (selected: Set<string>) => void };
+export type TableSelection = {
+  selected: ReadonlySet<string>;
+  onChange: (selected: Set<string>) => void;
+};
 
-function SelectBox({ checked, indeterminate, onChange, label }: { checked: boolean; indeterminate?: boolean; onChange: (checked: boolean) => void; label: string }) {
+function SelectBox({
+  checked,
+  indeterminate,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
   return (
     <Checkbox
       checked={checked}
       indeterminate={indeterminate}
       onChange={onChange}
       aria-label={label}
-      className="group grid size-4 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-checked:bg-brand-600 data-checked:ring-brand-600 data-indeterminate:bg-brand-600 data-indeterminate:ring-brand-600 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:bg-white/5 dark:ring-white/20"
+      className="group data-checked:bg-brand-600 data-checked:ring-brand-600 data-indeterminate:bg-brand-600 data-indeterminate:ring-brand-600 data-focus:outline-brand-600 grid size-4 cursor-pointer place-items-center rounded-[5px] bg-white ring-1 ring-zinc-300 ring-inset data-focus:outline-2 data-focus:outline-offset-2 dark:bg-white/5 dark:ring-white/20"
     >
-      <CheckIcon aria-hidden="true" className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-checked:opacity-100" />
-      <MinusIcon aria-hidden="true" className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-indeterminate:opacity-100" />
+      <CheckIcon
+        aria-hidden="true"
+        className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-checked:opacity-100"
+      />
+      <MinusIcon
+        aria-hidden="true"
+        className="col-start-1 row-start-1 size-3.5 text-white opacity-0 group-data-indeterminate:opacity-100"
+      />
     </Checkbox>
   );
 }
@@ -145,14 +178,14 @@ export function DataTable<T>({
     return (
       <span className="ml-1 inline-flex items-center gap-0.5">
         {item?.direction === "asc" ? (
-          <ArrowUpIcon className="size-3 text-brand-600 dark:text-brand-400" />
+          <ArrowUpIcon className="text-brand-600 dark:text-brand-400 size-3" />
         ) : item?.direction === "desc" ? (
-          <ArrowDownIcon className="size-3 text-brand-600 dark:text-brand-400" />
+          <ArrowDownIcon className="text-brand-600 dark:text-brand-400 size-3" />
         ) : (
           <ArrowsUpDownIcon className="size-3 text-zinc-400 opacity-0 group-hover:opacity-100" />
         )}
         {item && sort.length > 1 && (
-          <span className="text-[10px] font-semibold tabular-nums text-brand-600 dark:text-brand-400">
+          <span className="text-brand-600 dark:text-brand-400 text-[10px] font-semibold tabular-nums">
             {orderIndex + 1}
           </span>
         )}
@@ -170,7 +203,12 @@ export function DataTable<T>({
   return (
     <>
       {(search || actions) && (
-        <div className={clsx("flex items-center gap-3 pr-(--gutter) pl-(--row-start)", filters ? "pt-2.5 pb-0" : "py-2.5 border-b border-zinc-200 dark:border-white/10")}>
+        <div
+          className={clsx(
+            "flex items-center gap-3 pr-(--gutter) pl-(--row-start)",
+            filters ? "pt-2.5 pb-0" : "border-b border-zinc-200 py-2.5 dark:border-white/10",
+          )}
+        >
           {search && <div className="min-w-0 flex-1">{search}</div>}
           {actions && <div className="shrink-0">{actions}</div>}
         </div>
@@ -180,112 +218,126 @@ export function DataTable<T>({
           {filters}
         </div>
       )}
-    <TableFrame>
-      {toolbar && (
-        <div className="flex flex-col gap-3 border-b border-zinc-200 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
-          {toolbar}
-        </div>
-      )}
-      {list.isPending ? (
-        <TableSkeleton rows={4} />
-      ) : list.isError ? (
-        <QueryError error={list.error} onRetry={() => list.refetch()} />
-      ) : rows.length === 0 ? (
-        filtered ? (
-          <div className="py-10 pr-(--gutter) pl-(--row-start) text-center">
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("noResults")}</h3>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("noResultsBody")}</p>
+      <TableFrame>
+        {toolbar && (
+          <div className="flex flex-col gap-3 border-b border-zinc-200 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+            {toolbar}
           </div>
+        )}
+        {list.isPending ? (
+          <TableSkeleton rows={4} />
+        ) : list.isError ? (
+          <QueryError error={list.error} onRetry={() => list.refetch()} />
+        ) : rows.length === 0 ? (
+          filtered ? (
+            <div className="py-10 pr-(--gutter) pl-(--row-start) text-center">
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                {t("noResults")}
+              </h3>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("noResultsBody")}</p>
+            </div>
+          ) : (
+            empty
+          )
         ) : (
-          empty
-        )
-      ) : (
-        <div className="overflow-x-auto">
-          <table className={tableStyles.table}>
-            <thead className={tableStyles.thead}>
-              <tr>
-                {selection && (
-                  <th scope="col" className={clsx(tableStyles.th, "w-px pr-0!")}>
-                    <SelectBox
-                      label={t("selectAll")}
-                      checked={chosen > 0 && chosen === rows.length}
-                      indeterminate={chosen > 0 && chosen < rows.length}
-                      onChange={(on) => selection.onChange(on ? new Set(rows.map(rowKey)) : new Set())}
-                    />
-                  </th>
-                )}
-                {columns.map((column) => (
-                  <th
-                    key={column.id}
-                    scope="col"
-                    className={clsx(
-                      tableStyles.th,
-                      column.align === "right" && "text-right",
-                      column.hideBelow && hide[column.hideBelow],
-                      column.sortable && onSortChange && "group cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-200",
-                    )}
-                    onClick={column.sortable && onSortChange ? () => handleSortClick(column.id) : undefined}
-                  >
-                    {column.srOnly ? (
-                      <span className="sr-only">{column.header}</span>
-                    ) : column.sortable && onSortChange ? (
-                      <span className="inline-flex items-center">
-                        {column.header}
-                        <SortIcon id={column.id} />
-                      </span>
-                    ) : (
-                      column.header
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className={tableStyles.tbody}>
-              {rows.map((row) => (
-                <tr
-                  key={rowKey(row)}
-                  className={clsx(tableStyles.row, selection?.selected.has(rowKey(row)) && "bg-brand-50/50 dark:bg-brand-500/5", rowClassName?.(row))}
-                >
+          <div className="overflow-x-auto">
+            <table className={tableStyles.table}>
+              <thead className={tableStyles.thead}>
+                <tr>
                   {selection && (
-                    <td className={clsx(tableStyles.td, "w-px pr-0!")}>
+                    <th scope="col" className={clsx(tableStyles.th, "w-px pr-0!")}>
                       <SelectBox
-                        label={t("selectRow")}
-                        checked={selection.selected.has(rowKey(row))}
-                        onChange={(on) => toggle(rowKey(row), on)}
+                        label={t("selectAll")}
+                        checked={chosen > 0 && chosen === rows.length}
+                        indeterminate={chosen > 0 && chosen < rows.length}
+                        onChange={(on) =>
+                          selection.onChange(on ? new Set(rows.map(rowKey)) : new Set())
+                        }
                       />
-                    </td>
+                    </th>
                   )}
                   {columns.map((column) => (
-                    <td
+                    <th
                       key={column.id}
+                      scope="col"
                       className={clsx(
-                        tableStyles.td,
-                        column.align === "right" && "text-right tabular-nums",
+                        tableStyles.th,
+                        column.align === "right" && "text-right",
                         column.hideBelow && hide[column.hideBelow],
+                        column.sortable &&
+                          onSortChange &&
+                          "group cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-200",
                       )}
+                      onClick={
+                        column.sortable && onSortChange
+                          ? () => handleSortClick(column.id)
+                          : undefined
+                      }
                     >
-                      {column.cell(row)}
-                    </td>
+                      {column.srOnly ? (
+                        <span className="sr-only">{column.header}</span>
+                      ) : column.sortable && onSortChange ? (
+                        <span className="inline-flex items-center">
+                          {column.header}
+                          <SortIcon id={column.id} />
+                        </span>
+                      ) : (
+                        column.header
+                      )}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {list.hasNextPage && (
-        <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={list.isFetchingNextPage}
-            onClick={() => list.fetchNextPage()}
-          >
-            {t("loadMore")}
-          </Button>
-        </div>
-      )}
-    </TableFrame>
+              </thead>
+              <tbody className={tableStyles.tbody}>
+                {rows.map((row) => (
+                  <tr
+                    key={rowKey(row)}
+                    className={clsx(
+                      tableStyles.row,
+                      selection?.selected.has(rowKey(row)) && "bg-brand-50/50 dark:bg-brand-500/5",
+                      rowClassName?.(row),
+                    )}
+                  >
+                    {selection && (
+                      <td className={clsx(tableStyles.td, "w-px pr-0!")}>
+                        <SelectBox
+                          label={t("selectRow")}
+                          checked={selection.selected.has(rowKey(row))}
+                          onChange={(on) => toggle(rowKey(row), on)}
+                        />
+                      </td>
+                    )}
+                    {columns.map((column) => (
+                      <td
+                        key={column.id}
+                        className={clsx(
+                          tableStyles.td,
+                          column.align === "right" && "text-right tabular-nums",
+                          column.hideBelow && hide[column.hideBelow],
+                        )}
+                      >
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {list.hasNextPage && (
+          <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
+            <Button
+              variant="ghost"
+              size="sm"
+              loading={list.isFetchingNextPage}
+              onClick={() => list.fetchNextPage()}
+            >
+              {t("loadMore")}
+            </Button>
+          </div>
+        )}
+      </TableFrame>
     </>
   );
 }

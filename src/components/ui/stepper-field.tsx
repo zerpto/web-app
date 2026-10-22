@@ -28,7 +28,7 @@ export function StepperField({
   return (
     <Field className="space-y-1">
       <Label className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{label}</Label>
-      <div className="flex w-fit items-stretch overflow-hidden rounded-lg bg-white shadow-xs ring-1 ring-zinc-300 ring-inset focus-within:ring-2 focus-within:ring-brand-600 dark:bg-white/5 dark:ring-white/10">
+      <div className="focus-within:ring-brand-600 flex w-fit items-stretch overflow-hidden rounded-lg bg-white shadow-xs ring-1 ring-zinc-300 ring-inset focus-within:ring-2 dark:bg-white/5 dark:ring-white/10">
         <button
           type="button"
           aria-label={t("decrease")}
@@ -48,7 +48,7 @@ export function StepperField({
             const next = event.target.valueAsNumber;
             if (!Number.isNaN(next)) onChange(clamp(next));
           }}
-          className="w-16 border-x border-zinc-200 bg-transparent text-center text-sm font-semibold text-zinc-900 tabular-nums [appearance:textfield] focus:outline-none dark:border-white/10 dark:text-white [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          className="w-16 [appearance:textfield] border-x border-zinc-200 bg-transparent text-center text-sm font-semibold text-zinc-900 tabular-nums focus:outline-none dark:border-white/10 dark:text-white [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <button
           type="button"
@@ -60,7 +60,9 @@ export function StepperField({
           <PlusIcon aria-hidden="true" className="size-4" />
         </button>
       </div>
-      {hint && <Description className="text-sm text-zinc-500 dark:text-zinc-400">{hint}</Description>}
+      {hint && (
+        <Description className="text-sm text-zinc-500 dark:text-zinc-400">{hint}</Description>
+      )}
     </Field>
   );
 }

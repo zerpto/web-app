@@ -20,7 +20,9 @@ export function AuthHeader({ title, description, icon: Icon, tone = "brand" }: A
   return (
     <div>
       {Icon && (
-        <span className={clsx("mb-6 grid size-12 place-items-center rounded-xl ring-1", tones[tone])}>
+        <span
+          className={clsx("mb-6 grid size-12 place-items-center rounded-xl ring-1", tones[tone])}
+        >
           <Icon aria-hidden="true" className="size-6" />
         </span>
       )}

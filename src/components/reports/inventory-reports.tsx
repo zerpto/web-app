@@ -24,7 +24,13 @@ import { AsOfControls, RangeControls, ReportShell } from "./report-shell";
 const cell = tableStyles.td;
 
 /** GET /v1/reports/stock-card: every movement of one item, with a running balance. */
-export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { initialItem?: string; initialWarehouse?: string }) {
+export function StockCardReport({
+  initialItem = "",
+  initialWarehouse = "",
+}: {
+  initialItem?: string;
+  initialWarehouse?: string;
+}) {
   const t = useTranslations("reports");
   const ts = useTranslations("stockCard");
   const tm = useTranslations("movements");
@@ -36,7 +42,17 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
   const [item, setItem] = useState(initialItem);
   const [warehouse, setWarehouse] = useState(initialWarehouse);
   const [range, setRange] = useState(() => rangePreset("thisMonth"));
-  const query = useApiQuery("/v1/reports/stock-card", { itemId: item, startDate: toDate(range.start), endDate: toDate(range.end), ...(warehouse && { warehouseId: warehouse }) }, (request) => sdk.reports.getStockCard(request), { enabled: Boolean(item), placeholderData: keepPreviousData });
+  const query = useApiQuery(
+    "/v1/reports/stock-card",
+    {
+      itemId: item,
+      startDate: toDate(range.start),
+      endDate: toDate(range.end),
+      ...(warehouse && { warehouseId: warehouse }),
+    },
+    (request) => sdk.reports.getStockCard(request),
+    { enabled: Boolean(item), placeholderData: keepPreviousData },
+  );
   const data = query.data;
 
   return (
@@ -46,8 +62,19 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
       controls={
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <ItemField compact={false} stockedOnly label={ts("item")} value={item} onChange={setItem} />
-            <SelectField label={ts("warehouse")} value={warehouse} onChange={setWarehouse} options={[{ value: "", label: ts("allWarehouses") }, ...options]} />
+            <ItemField
+              compact={false}
+              stockedOnly
+              label={ts("item")}
+              value={item}
+              onChange={setItem}
+            />
+            <SelectField
+              label={ts("warehouse")}
+              value={warehouse}
+              onChange={setWarehouse}
+              options={[{ value: "", label: ts("allWarehouses") }, ...options]}
+            />
           </div>
           <RangeControls start={range.start} end={range.end} onChange={setRange} />
         </div>
@@ -59,7 +86,13 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
           downloadCsv(`stock-card-${dayKey(data.startDate)}-${dayKey(data.endDate)}`, [
             [ts("date"), ts("type"), ts("quantity"), ts("unitCost"), ts("running")],
             [ts("opening"), "", "", "", data.openingQuantity],
-            ...data.lines.map((l) => [dayKey(l.date), tm(`types.${l.type}`), l.quantity, l.unitCost ?? "", l.runningQuantity ?? ""]),
+            ...data.lines.map((l) => [
+              dayKey(l.date),
+              tm(`types.${l.type}`),
+              l.quantity,
+              l.unitCost ?? "",
+              l.runningQuantity ?? "",
+            ]),
             [ts("closing"), "", "", "", data.closingQuantity],
           ]))
       }
@@ -81,7 +114,9 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
           <div className="grid gap-4 sm:grid-cols-3">
             <Card className="p-5">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{ts("opening")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{format.number(Number(data.openingQuantity))}</p>
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+                {format.number(Number(data.openingQuantity))}
+              </p>
             </Card>
             <Card className="p-5">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{ts("movement")}</p>
@@ -91,11 +126,13 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
             </Card>
             <Card className="p-5">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{ts("closing")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{format.number(Number(data.closingQuantity))}</p>
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+                {format.number(Number(data.closingQuantity))}
+              </p>
             </Card>
           </div>
           <TableFrame>
-            <p className="border-b border-zinc-200 pr-(--gutter) pl-(--row-start) py-2 text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
+            <p className="border-b border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-sm font-medium text-zinc-900 dark:border-white/10 dark:text-white">
               <ItemName id={data.itemId} showSku />
             </p>
             {data.lines.length === 0 ? (
@@ -105,18 +142,37 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
                 <table className={tableStyles.table}>
                   <thead className={tableStyles.thead}>
                     <tr>
-                      <th scope="col" className={clsx(cell, "font-medium")}>{ts("date")}</th>
-                      <th scope="col" className={clsx(cell, "font-medium")}>{ts("type")}</th>
-                      <th scope="col" className={clsx(cell, "hidden font-medium md:table-cell")}>{ts("warehouse")}</th>
-                      <th scope="col" className={clsx(cell, "text-right font-medium")}>{ts("quantity")}</th>
-                      <th scope="col" className={clsx(cell, "hidden text-right font-medium md:table-cell")}>{ts("unitCost")}</th>
-                      <th scope="col" className={clsx(cell, "text-right font-medium")}>{ts("running")}</th>
+                      <th scope="col" className={clsx(cell, "font-medium")}>
+                        {ts("date")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "font-medium")}>
+                        {ts("type")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "hidden font-medium md:table-cell")}>
+                        {ts("warehouse")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "text-right font-medium")}>
+                        {ts("quantity")}
+                      </th>
+                      <th
+                        scope="col"
+                        className={clsx(cell, "hidden text-right font-medium md:table-cell")}
+                      >
+                        {ts("unitCost")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "text-right font-medium")}>
+                        {ts("running")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className={tableStyles.tbody}>
                     <tr className="bg-zinc-50/60 text-zinc-600 dark:bg-white/[0.02] dark:text-zinc-400">
-                      <td className={cell} colSpan={5}>{ts("opening")}</td>
-                      <td className={clsx(cell, "text-right tabular-nums")}>{format.number(Number(data.openingQuantity))}</td>
+                      <td className={cell} colSpan={5}>
+                        {ts("opening")}
+                      </td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>
+                        {format.number(Number(data.openingQuantity))}
+                      </td>
                     </tr>
                     {data.lines.map((line) => {
                       const qty = Number(line.quantity);
@@ -127,21 +183,47 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
                             <span className="flex items-center gap-2">
                               <Badge>{tm(`types.${line.type}`)}</Badge>
                               {line.sourceType && (
-                                <Link href={MOVEMENT_SOURCE_HREF[line.sourceType]} className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-400">
+                                <Link
+                                  href={MOVEMENT_SOURCE_HREF[line.sourceType]}
+                                  className="text-brand-700 dark:text-brand-400 text-xs font-medium hover:underline"
+                                >
                                   {tm(`sources.${line.sourceType}`)}
                                 </Link>
                               )}
                             </span>
                           </td>
-                          <td className={clsx(cell, "hidden md:table-cell")}><WarehouseName id={line.warehouseId} /></td>
-                          <td className={clsx(cell, "text-right font-medium tabular-nums", qty < 0 ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400")}>
-                            {qty > 0 ? "+" : ""}{format.number(qty)}
+                          <td className={clsx(cell, "hidden md:table-cell")}>
+                            <WarehouseName id={line.warehouseId} />
                           </td>
-                          <td className={clsx(cell, "hidden text-right tabular-nums text-zinc-700 md:table-cell dark:text-zinc-300")}>
+                          <td
+                            className={clsx(
+                              cell,
+                              "text-right font-medium tabular-nums",
+                              qty < 0
+                                ? "text-danger-700 dark:text-danger-400"
+                                : "text-accent-700 dark:text-accent-400",
+                            )}
+                          >
+                            {qty > 0 ? "+" : ""}
+                            {format.number(qty)}
+                          </td>
+                          <td
+                            className={clsx(
+                              cell,
+                              "hidden text-right text-zinc-700 tabular-nums md:table-cell dark:text-zinc-300",
+                            )}
+                          >
                             {line.unitCost ? formatMoney(line.unitCost, baseCurrency) : "—"}
                           </td>
-                          <td className={clsx(cell, "text-right tabular-nums text-zinc-900 dark:text-white")}>
-                            {line.runningQuantity ? format.number(Number(line.runningQuantity)) : "—"}
+                          <td
+                            className={clsx(
+                              cell,
+                              "text-right text-zinc-900 tabular-nums dark:text-white",
+                            )}
+                          >
+                            {line.runningQuantity
+                              ? format.number(Number(line.runningQuantity))
+                              : "—"}
                           </td>
                         </tr>
                       );
@@ -149,8 +231,12 @@ export function StockCardReport({ initialItem = "", initialWarehouse = "" }: { i
                   </tbody>
                   <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
                     <tr>
-                      <td className={cell} colSpan={5}>{ts("closing")}</td>
-                      <td className={clsx(cell, "text-right tabular-nums")}>{format.number(Number(data.closingQuantity))}</td>
+                      <td className={cell} colSpan={5}>
+                        {ts("closing")}
+                      </td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>
+                        {format.number(Number(data.closingQuantity))}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>
@@ -172,7 +258,12 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
   const { options } = useWarehouses();
   const [asOf, setAsOf] = useState(today());
   const [warehouse, setWarehouse] = useState(initialWarehouse);
-  const query = useApiQuery("/v1/reports/inventory-valuation", { asOf: toDate(asOf), ...(warehouse && { warehouseId: warehouse }) }, (request) => sdk.reports.getInventoryValuation(request), { placeholderData: keepPreviousData });
+  const query = useApiQuery(
+    "/v1/reports/inventory-valuation",
+    { asOf: toDate(asOf), ...(warehouse && { warehouseId: warehouse }) },
+    (request) => sdk.reports.getInventoryValuation(request),
+    { placeholderData: keepPreviousData },
+  );
   const data = query.data;
 
   return (
@@ -183,7 +274,12 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
         <div className="space-y-4">
           <AsOfControls value={asOf} onChange={setAsOf} />
           <div className="max-w-xs">
-            <SelectField label={tv("warehouse")} value={warehouse} onChange={setWarehouse} options={[{ value: "", label: tv("allWarehouses") }, ...options]} />
+            <SelectField
+              label={tv("warehouse")}
+              value={warehouse}
+              onChange={setWarehouse}
+              options={[{ value: "", label: tv("allWarehouses") }, ...options]}
+            />
           </div>
         </div>
       }
@@ -193,7 +289,13 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
         (() =>
           downloadCsv(`inventory-valuation-${dayKey(data.asOf)}`, [
             [tv("item"), tv("warehouse"), tv("quantity"), tv("averageCost"), tv("value")],
-            ...data.lines.map((l) => [l.itemId, l.warehouseId, l.quantity, l.averageCost ?? "0", l.value ?? "0"]),
+            ...data.lines.map((l) => [
+              l.itemId,
+              l.warehouseId,
+              l.quantity,
+              l.averageCost ?? "0",
+              l.value ?? "0",
+            ]),
             [tv("total"), "", "", "", data.total],
           ]))
       }
@@ -210,7 +312,9 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
         <div className="space-y-6">
           <Card className="p-5">
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{tv("total")}</p>
-            <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{formatMoney(data.total, data.currency)}</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(data.total, data.currency)}
+            </p>
             <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">{tv("tiesToGl")}</p>
           </Card>
           <TableFrame>
@@ -221,28 +325,62 @@ export function InventoryValuationReport({ initialWarehouse = "" }: { initialWar
                 <table className={tableStyles.table}>
                   <thead className={tableStyles.thead}>
                     <tr>
-                      <th scope="col" className={clsx(cell, "font-medium")}>{tv("item")}</th>
-                      <th scope="col" className={clsx(cell, "hidden font-medium sm:table-cell")}>{tv("warehouse")}</th>
-                      <th scope="col" className={clsx(cell, "text-right font-medium")}>{tv("quantity")}</th>
-                      <th scope="col" className={clsx(cell, "hidden text-right font-medium md:table-cell")}>{tv("averageCost")}</th>
-                      <th scope="col" className={clsx(cell, "text-right font-medium")}>{tv("value")}</th>
+                      <th scope="col" className={clsx(cell, "font-medium")}>
+                        {tv("item")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "hidden font-medium sm:table-cell")}>
+                        {tv("warehouse")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "text-right font-medium")}>
+                        {tv("quantity")}
+                      </th>
+                      <th
+                        scope="col"
+                        className={clsx(cell, "hidden text-right font-medium md:table-cell")}
+                      >
+                        {tv("averageCost")}
+                      </th>
+                      <th scope="col" className={clsx(cell, "text-right font-medium")}>
+                        {tv("value")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className={tableStyles.tbody}>
                     {data.lines.map((line) => (
                       <tr key={`${line.itemId}:${line.warehouseId}`}>
-                        <td className={cell}><span className="font-medium text-zinc-900 dark:text-white"><ItemName id={line.itemId} showSku /></span></td>
-                        <td className={clsx(cell, "hidden sm:table-cell")}><WarehouseName id={line.warehouseId} /></td>
-                        <td className={clsx(cell, "text-right tabular-nums")}>{format.number(Number(line.quantity))}</td>
-                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>{formatMoney(line.averageCost ?? "0", data.currency)}</td>
-                        <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>{formatMoney(line.value ?? "0", data.currency)}</td>
+                        <td className={cell}>
+                          <span className="font-medium text-zinc-900 dark:text-white">
+                            <ItemName id={line.itemId} showSku />
+                          </span>
+                        </td>
+                        <td className={clsx(cell, "hidden sm:table-cell")}>
+                          <WarehouseName id={line.warehouseId} />
+                        </td>
+                        <td className={clsx(cell, "text-right tabular-nums")}>
+                          {format.number(Number(line.quantity))}
+                        </td>
+                        <td className={clsx(cell, "hidden text-right tabular-nums md:table-cell")}>
+                          {formatMoney(line.averageCost ?? "0", data.currency)}
+                        </td>
+                        <td
+                          className={clsx(
+                            cell,
+                            "text-right font-medium text-zinc-900 tabular-nums dark:text-white",
+                          )}
+                        >
+                          {formatMoney(line.value ?? "0", data.currency)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
                     <tr>
-                      <td className={cell} colSpan={4}>{tv("total")}</td>
-                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(data.total, data.currency)}</td>
+                      <td className={cell} colSpan={4}>
+                        {tv("total")}
+                      </td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>
+                        {formatMoney(data.total, data.currency)}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>

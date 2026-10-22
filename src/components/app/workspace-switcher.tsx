@@ -20,7 +20,7 @@ export function WorkspaceAvatar({ name, className }: { name: string; className?:
     <span
       className={
         className ??
-        "grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br from-brand-500 to-brand-700 text-sm font-semibold text-white shadow-sm"
+        "from-brand-500 to-brand-700 grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br text-sm font-semibold text-white shadow-sm"
       }
     >
       {name.trim().charAt(0).toUpperCase()}
@@ -77,7 +77,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
       <MenuButton
         aria-label={t("switchWorkspace")}
         title={compact ? tenant?.name : undefined}
-        className={`group flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
+        className={`group flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} data-focus:outline-brand-600 focus:outline-none data-focus:outline-2 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
         {tenant ? (
           <WorkspaceAvatar name={tenant.name} />
@@ -101,7 +101,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
       <MenuItems
         anchor={compact ? "right start" : "bottom start"}
         transition
-        className="z-50 w-(--button-width) min-w-64 origin-top-left rounded-xl bg-white/80 p-1 shadow-lg backdrop-blur-xl ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] max-h-(--anchor-max-height) overflow-y-auto focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
+        className="z-50 max-h-(--anchor-max-height) w-(--button-width) min-w-64 origin-top-left overflow-y-auto rounded-xl bg-white/80 p-1 shadow-lg ring-1 ring-zinc-900/5 backdrop-blur-xl transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900/80 dark:ring-white/10"
       >
         <p className="px-2.5 pt-2 pb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
           {t("workspaces")}
@@ -115,19 +115,29 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
           );
           const label = (
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-zinc-900 dark:text-white">{membership.tenant.name}</span>
-              <span className="block text-xs text-zinc-500 capitalize">{membership.tenant.roles.join(", ")}</span>
+              <span className="block truncate font-medium text-zinc-900 dark:text-white">
+                {membership.tenant.name}
+              </span>
+              <span className="block text-xs text-zinc-500 capitalize">
+                {membership.tenant.roles.join(", ")}
+              </span>
             </span>
           );
 
           // The workspace you are in: marked with a check, and a gear that opens its settings.
           if (membership.isActive) {
             return (
-              <div key={membership.tenant.id} className="flex items-center gap-1 rounded-lg py-1 pr-1 pl-2.5">
+              <div
+                key={membership.tenant.id}
+                className="flex items-center gap-1 rounded-lg py-1 pr-1 pl-2.5"
+              >
                 <div className="flex min-w-0 flex-1 items-center gap-3 py-1">
                   {avatar}
                   {label}
-                  <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-brand-600 dark:text-brand-400" />
+                  <CheckIcon
+                    aria-hidden="true"
+                    className="text-brand-600 dark:text-brand-400 size-4 shrink-0"
+                  />
                 </div>
                 <MenuItem>
                   <Link

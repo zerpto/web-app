@@ -16,7 +16,13 @@ import { today, useFormatMoney, toDate, dayKey } from "@/lib/format";
 import { AsOfControls, ReportShell } from "./report-shell";
 
 const BUCKETS = ["current", "days_1_30", "days_31_60", "days_61_90", "days_over_90"] as const;
-const bucketLabel = { current: "current", days_1_30: "d1", days_31_60: "d2", days_61_90: "d3", days_over_90: "d4" } as const;
+const bucketLabel = {
+  current: "current",
+  days_1_30: "d1",
+  days_31_60: "d2",
+  days_61_90: "d3",
+  days_over_90: "d4",
+} as const;
 const bucketBar = {
   current: "bg-accent-500",
   days_1_30: "bg-danger-300",
@@ -34,8 +40,14 @@ export function AgingReport({ kind }: { kind: DocKind }) {
   const [asOf, setAsOf] = useState(today());
   const options = { placeholderData: keepPreviousData };
   const request = { asOf: toDate(asOf) };
-  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), { ...options, enabled: kind === "ar" });
-  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), { ...options, enabled: kind === "ap" });
+  const ar = useApiQuery("/v1/reports/ar-aging", request, (r) => sdk.reports.getArAging(r), {
+    ...options,
+    enabled: kind === "ar",
+  });
+  const ap = useApiQuery("/v1/reports/ap-aging", request, (r) => sdk.reports.getApAging(r), {
+    ...options,
+    enabled: kind === "ap",
+  });
   const query = kind === "ar" ? ar : ap;
   const data = query.data;
 
@@ -95,7 +107,7 @@ export function AgingReport({ kind }: { kind: DocKind }) {
             </Card>
             <Card className="p-5">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{ta("overdueTotal")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-danger-700 tabular-nums dark:text-danger-400">
+              <p className="text-danger-700 dark:text-danger-400 mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                 {formatMoney(overdue, data.currency)}
               </p>
             </Card>
@@ -110,33 +122,53 @@ export function AgingReport({ kind }: { kind: DocKind }) {
           {grand.gt(0) && (
             <div
               role="img"
-              aria-label={BUCKETS.map((key) => `${ta(bucketLabel[key])}: ${formatMoney(totals[key], data.currency)}`).join(", ")}
+              aria-label={BUCKETS.map(
+                (key) => `${ta(bucketLabel[key])}: ${formatMoney(totals[key], data.currency)}`,
+              ).join(", ")}
               className="flex h-3 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
             >
               {BUCKETS.map((key) => (
-                <div key={key} className={bucketBar[key]} style={{ width: `${dec(totals[key]).div(grand).times(100).toNumber()}%` }} />
+                <div
+                  key={key}
+                  className={bucketBar[key]}
+                  style={{ width: `${dec(totals[key]).div(grand).times(100).toNumber()}%` }}
+                />
               ))}
             </div>
           )}
 
           <TableFrame>
             {rows.length === 0 ? (
-              <EmptyState icon={ChartBarIcon} title={ta(kind === "ar" ? "nothingOwedAr" : "nothingOwedAp")} />
+              <EmptyState
+                icon={ChartBarIcon}
+                title={ta(kind === "ar" ? "nothingOwedAr" : "nothingOwedAp")}
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className={tableStyles.table}>
                   <thead className={tableStyles.thead}>
                     <tr>
-                      <th scope="col" className={clsx(cell, "font-medium")}>{ta(kind === "ar" ? "customer" : "vendor")}</th>
+                      <th scope="col" className={clsx(cell, "font-medium")}>
+                        {ta(kind === "ar" ? "customer" : "vendor")}
+                      </th>
                       {BUCKETS.map((key) => (
-                        <th key={key} scope="col" className={clsx(cell, "text-right font-medium whitespace-nowrap")}>
+                        <th
+                          key={key}
+                          scope="col"
+                          className={clsx(cell, "text-right font-medium whitespace-nowrap")}
+                        >
                           <span className="inline-flex items-center gap-1.5">
-                            <span aria-hidden="true" className={clsx("size-2 rounded-full", bucketBar[key])} />
+                            <span
+                              aria-hidden="true"
+                              className={clsx("size-2 rounded-full", bucketBar[key])}
+                            />
                             {ta(bucketLabel[key])}
                           </span>
                         </th>
                       ))}
-                      <th scope="col" className={clsx(cell, "text-right font-medium")}>{ta("total")}</th>
+                      <th scope="col" className={clsx(cell, "text-right font-medium")}>
+                        {ta("total")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className={tableStyles.tbody}>
@@ -145,17 +177,28 @@ export function AgingReport({ kind }: { kind: DocKind }) {
                         <td className={cell}>
                           <Link
                             href={`${DOCS[kind].invoicesHref}?${DOCS[kind].partyParam}=${row.id}`}
-                            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+                            className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
                           >
                             {row.name}
                           </Link>
                         </td>
                         {BUCKETS.map((key) => (
-                          <td key={key} className={clsx(cell, "text-right tabular-nums text-zinc-700 dark:text-zinc-300")}>
+                          <td
+                            key={key}
+                            className={clsx(
+                              cell,
+                              "text-right text-zinc-700 tabular-nums dark:text-zinc-300",
+                            )}
+                          >
                             {dec(row[key]).isZero() ? "—" : formatMoney(row[key], data.currency)}
                           </td>
                         ))}
-                        <td className={clsx(cell, "text-right font-medium tabular-nums text-zinc-900 dark:text-white")}>
+                        <td
+                          className={clsx(
+                            cell,
+                            "text-right font-medium text-zinc-900 tabular-nums dark:text-white",
+                          )}
+                        >
                           {formatMoney(row.total, data.currency)}
                         </td>
                       </tr>
@@ -165,9 +208,13 @@ export function AgingReport({ kind }: { kind: DocKind }) {
                     <tr>
                       <td className={cell}>{ta("total")}</td>
                       {BUCKETS.map((key) => (
-                        <td key={key} className={clsx(cell, "text-right tabular-nums")}>{formatMoney(totals[key], data.currency)}</td>
+                        <td key={key} className={clsx(cell, "text-right tabular-nums")}>
+                          {formatMoney(totals[key], data.currency)}
+                        </td>
                       ))}
-                      <td className={clsx(cell, "text-right tabular-nums")}>{formatMoney(totals.total, data.currency)}</td>
+                      <td className={clsx(cell, "text-right tabular-nums")}>
+                        {formatMoney(totals.total, data.currency)}
+                      </td>
                     </tr>
                   </tfoot>
                 </table>

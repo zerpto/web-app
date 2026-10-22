@@ -31,10 +31,20 @@ import {
 /** Create (no id) or edit a warehouse on its own page. */
 export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   const t = useTranslations("warehouses");
-  const existing = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId ?? "" }, (request) => sdk.warehouses.getWarehouse(request), { enabled: Boolean(warehouseId) });
+  const existing = useApiQuery(
+    "/v1/inventory/warehouses/{id}",
+    { id: warehouseId ?? "" },
+    (request) => sdk.warehouses.getWarehouse(request),
+    { enabled: Boolean(warehouseId) },
+  );
 
   if (warehouseId && existing.isPending) {
-    return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (warehouseId && existing.isError) {
     return (
@@ -54,13 +64,22 @@ export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   );
 }
 
-function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; initial: WarehouseValues }) {
+function WarehouseFormBody({
+  warehouseId,
+  initial,
+}: {
+  warehouseId?: string;
+  initial: WarehouseValues;
+}) {
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
-  const back = useBackTarget("/inventory/warehouses", warehouseId && `/inventory/warehouses/${encodeURIComponent(warehouseId)}`);
+  const back = useBackTarget(
+    "/inventory/warehouses",
+    warehouseId && `/inventory/warehouses/${encodeURIComponent(warehouseId)}`,
+  );
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createWarehouseSchema(tv), [tv]);
@@ -79,7 +98,9 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
       : await createWarehouse(warehouseToBody(values), key);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
-      setFormError(applyActionError(result, errorMessage(result), setError, { code: "code", name: "name" }));
+      setFormError(
+        applyActionError(result, errorMessage(result), setError, { code: "code", name: "name" }),
+      );
       return;
     }
     await invalidateResource(queryClient, "/v1/inventory/warehouses");
@@ -89,7 +110,9 @@ function WarehouseFormBody({ warehouseId, initial }: { warehouseId?: string; ini
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>{back.fromDetail ? initial.name : t("title")}</BackLink>
+      <BackLink href={back.href} onNavigate={back.fromDetail ? back.go : undefined}>
+        {back.fromDetail ? initial.name : t("title")}
+      </BackLink>
       <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
       {formError && <Alert>{formError}</Alert>}
 

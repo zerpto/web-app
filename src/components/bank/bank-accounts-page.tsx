@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArchiveBoxArrowDownIcon, ArchiveBoxIcon, BuildingLibraryIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxArrowDownIcon,
+  ArchiveBoxIcon,
+  BuildingLibraryIcon,
+  PencilSquareIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -37,10 +43,15 @@ export function BankAccountsPage() {
   const [editing, setEditing] = useState<BankAccount | "new" | null>(null);
   const list = useCursorList("/v1/bank/accounts", { limit: 50, filters: { status } });
   const progress = useAllRows("/v1/bank/reconciliations", { filters: { status: "in_progress" } });
-  const inProgress = useMemo(() => new Map(progress.rows.map((row) => [row.bankAccountId, row])), [progress.rows]);
+  const inProgress = useMemo(
+    () => new Map(progress.rows.map((row) => [row.bankAccountId, row])),
+    [progress.rows],
+  );
 
   async function setArchived(account: BankAccount, archived: boolean) {
-    const result = await updateBankAccount(account.id, { status: archived ? "archived" : "active" });
+    const result = await updateBankAccount(account.id, {
+      status: archived ? "archived" : "active",
+    });
     if (!result.ok) {
       toast.error(errorMessage(result));
       return;
@@ -76,7 +87,9 @@ export function BankAccountsPage() {
           ))}
         </div>
       ) : list.isError ? (
-        <Card><QueryError error={list.error} onRetry={() => list.refetch()} /></Card>
+        <Card>
+          <QueryError error={list.error} onRetry={() => list.refetch()} />
+        </Card>
       ) : list.rows.length === 0 ? (
         <Card>
           <EmptyState
@@ -94,20 +107,35 @@ export function BankAccountsPage() {
             return (
               <Card key={account.id} className="flex flex-col p-6">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20">
+                  <span className="bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20 grid size-10 place-items-center rounded-xl ring-1">
                     <BuildingLibraryIcon aria-hidden="true" className="size-5" />
                   </span>
                   <RowMenu
                     items={[
-                      { label: tc("edit"), icon: PencilSquareIcon, onClick: () => setEditing(account) },
-                      { label: tc("archive"), icon: ArchiveBoxIcon, tone: "danger", hidden: account.status === "archived", onClick: () => setArchived(account, true) },
-                      { label: t("restore"), icon: ArchiveBoxArrowDownIcon, hidden: account.status === "active", onClick: () => setArchived(account, false) },
+                      {
+                        label: tc("edit"),
+                        icon: PencilSquareIcon,
+                        onClick: () => setEditing(account),
+                      },
+                      {
+                        label: tc("archive"),
+                        icon: ArchiveBoxIcon,
+                        tone: "danger",
+                        hidden: account.status === "archived",
+                        onClick: () => setArchived(account, true),
+                      },
+                      {
+                        label: t("restore"),
+                        icon: ArchiveBoxArrowDownIcon,
+                        hidden: account.status === "active",
+                        onClick: () => setArchived(account, false),
+                      },
                     ]}
                   />
                 </div>
                 <Link
                   href={`/accounting/bank/${encodeURIComponent(account.id)}`}
-                  className="mt-4 rounded font-semibold text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+                  className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 mt-4 rounded font-semibold text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
                 >
                   {account.name}
                 </Link>
@@ -117,7 +145,9 @@ export function BankAccountsPage() {
                 <dl className="mt-4 flex-1 space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                   <div className="flex justify-between gap-3">
                     <dt>{t("ledgerAccount")}</dt>
-                    <dd className="truncate text-right text-zinc-700 dark:text-zinc-300">{gl ? accountLabel(gl) : "…"}</dd>
+                    <dd className="truncate text-right text-zinc-700 dark:text-zinc-300">
+                      {gl ? accountLabel(gl) : "…"}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt>{t("currency")}</dt>
@@ -128,15 +158,20 @@ export function BankAccountsPage() {
                   {open ? (
                     <Link
                       href={`/accounting/bank/${encodeURIComponent(account.id)}/reconcile/${encodeURIComponent(open.id)}`}
-                      className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400"
+                      className="text-brand-700 dark:text-brand-400 inline-flex items-center gap-2 text-sm font-medium hover:underline"
                     >
                       <Badge tone="warning">{t("inProgress")}</Badge>
                       {t("continue")}
                     </Link>
                   ) : (
-                    <span className="text-sm text-zinc-500 dark:text-zinc-400">{t("noReconciliation")}</span>
+                    <span className="text-sm text-zinc-500 dark:text-zinc-400">
+                      {t("noReconciliation")}
+                    </span>
                   )}
-                  <Link href={`/accounting/bank/${encodeURIComponent(account.id)}`} className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300">
+                  <Link
+                    href={`/accounting/bank/${encodeURIComponent(account.id)}`}
+                    className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                  >
                     {t("open")}
                   </Link>
                 </div>
@@ -145,12 +180,23 @@ export function BankAccountsPage() {
           })}
         </div>
       )}
-      {editing && <BankAccountDialog account={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <BankAccountDialog
+          account={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </PageContainer>
   );
 }
 
-export function BankAccountDialog({ account, onClose }: { account: BankAccount | null; onClose: () => void }) {
+export function BankAccountDialog({
+  account,
+  onClose,
+}: {
+  account: BankAccount | null;
+  onClose: () => void;
+}) {
   const t = useTranslations("bank");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
@@ -169,7 +215,12 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
   } = useForm<BankAccountValues>({
     resolver: zodResolver(schema),
     defaultValues: account
-      ? { name: account.name, bankName: account.bankName, accountNumber: account.accountNumber, glAccountId: account.glAccountId }
+      ? {
+          name: account.name,
+          bankName: account.bankName,
+          accountNumber: account.accountNumber,
+          glAccountId: account.glAccountId,
+        }
       : { name: "", bankName: "", accountNumber: "", glAccountId: "" },
   });
   const glOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
@@ -177,9 +228,18 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
   async function onSubmit(values: BankAccountValues) {
     setFormError(null);
     const result = account
-      ? await updateBankAccount(account.id, { name: values.name, bankName: values.bankName, accountNumber: values.accountNumber })
+      ? await updateBankAccount(account.id, {
+          name: values.name,
+          bankName: values.bankName,
+          accountNumber: values.accountNumber,
+        })
       : await createBankAccount(
-          { name: values.name, bankName: values.bankName, accountNumber: values.accountNumber, glAccountId: values.glAccountId },
+          {
+            name: values.name,
+            bankName: values.bankName,
+            accountNumber: values.accountNumber,
+            glAccountId: values.glAccountId,
+          },
           key,
         );
     if (!result.ok) {
@@ -209,10 +269,25 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
-        <TextField label={t("name")} hint={t("nameHint")} autoFocus error={errors.name?.message} {...register("name")} />
+        <TextField
+          label={t("name")}
+          hint={t("nameHint")}
+          autoFocus
+          error={errors.name?.message}
+          {...register("name")}
+        />
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("bankName")} error={errors.bankName?.message} {...register("bankName")} />
-          <TextField label={t("accountNumber")} inputMode="numeric" error={errors.accountNumber?.message} {...register("accountNumber")} />
+          <TextField
+            label={t("bankName")}
+            error={errors.bankName?.message}
+            {...register("bankName")}
+          />
+          <TextField
+            label={t("accountNumber")}
+            inputMode="numeric"
+            error={errors.accountNumber?.message}
+            {...register("accountNumber")}
+          />
         </div>
         <Controller
           name="glAccountId"
@@ -231,8 +306,12 @@ export function BankAccountDialog({ account, onClose }: { account: BankAccount |
           )}
         />
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>{tc("cancel")}</Button>
-          <Button type="submit" loading={isSubmitting}>{isSubmitting ? tc("saving") : tc("save")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? tc("saving") : tc("save")}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

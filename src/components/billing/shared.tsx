@@ -1,6 +1,12 @@
 "use client";
 
-import type { BillingInvoice, BillingPayment, PaymentMethod as SavedPaymentMethod, Plan, Subscription } from "@zerpto/sdk";
+import type {
+  BillingInvoice,
+  BillingPayment,
+  PaymentMethod as SavedPaymentMethod,
+  Plan,
+  Subscription,
+} from "@zerpto/sdk";
 export type { Subscription, Plan, BillingInvoice } from "@zerpto/sdk";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
@@ -18,7 +24,6 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { sortPlans } from "@/lib/billing";
-
 
 export const BILLING_PATH = "/settings/billing";
 export const SUBSCRIPTION_KEY = ["get", "/v1/billing/subscription"];
@@ -51,7 +56,9 @@ export function useSubscription() {
 
 /** GET /v1/plans (public). Few plans, so the first page is all of them. */
 export function usePlans() {
-  const query = useApiQuery("/v1/plans", {}, () => sdk.plans.listPlans(), { staleTime: 10 * 60_000 });
+  const query = useApiQuery("/v1/plans", {}, () => sdk.plans.listPlans(), {
+    staleTime: 10 * 60_000,
+  });
   return { ...query, plans: query.data ? sortPlans(query.data.data) : [] };
 }
 
@@ -61,7 +68,12 @@ export function planName(plans: Plan[], id: string) {
 
 export function SubscriptionStatusBadge({ status }: { status: Subscription["status"] }) {
   const t = useTranslations("billing.subscriptionStatus");
-  const tone = { trialing: "brand", active: "success", past_due: "warning", canceled: "neutral" } as const;
+  const tone = {
+    trialing: "brand",
+    active: "success",
+    past_due: "warning",
+    canceled: "neutral",
+  } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
@@ -73,7 +85,12 @@ export function InvoiceStatusBadge({ status }: { status: BillingInvoice["status"
 
 export function PaymentStatusBadge({ status }: { status: BillingPayment["status"] }) {
   const t = useTranslations("billing.paymentStatus");
-  const tone = { pending: "neutral", paid: "success", expired: "neutral", failed: "warning" } as const;
+  const tone = {
+    pending: "neutral",
+    paid: "success",
+    expired: "neutral",
+    failed: "warning",
+  } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
@@ -106,7 +123,9 @@ export function PaymentMethodLabel({
       <Icon aria-hidden="true" className="size-4 text-zinc-400" />
       {payment.channel || t(`methods.${payment.method}`)}
       {payment.source === "auto_charge" && (
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">· {t("methods.autoCharge")}</span>
+        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+          · {t("methods.autoCharge")}
+        </span>
       )}
     </span>
   );
@@ -133,7 +152,7 @@ export function BackToBilling() {
   return (
     <Link
       href={BILLING_PATH}
-      className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:text-white"
+      className="focus-visible:outline-brand-600 inline-flex items-center gap-1.5 rounded text-sm font-medium text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:text-white"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-4" />
       {t("backToBilling")}

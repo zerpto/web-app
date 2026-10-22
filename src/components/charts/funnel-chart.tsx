@@ -23,14 +23,23 @@ export function FunnelChart({
   height?: number;
 }) {
   const first = steps[0]?.value ?? 0;
-  const data = steps.map((step) => ({ ...step, name: step.label, fill: step.color, ratio: first > 0 ? step.value / first : 0 }));
+  const data = steps.map((step) => ({
+    ...step,
+    name: step.label,
+    fill: step.color,
+    ratio: first > 0 ? step.value / first : 0,
+  }));
 
   function renderTip({ active, payload }: TipProps) {
     if (!active || !payload?.length) return null;
     const point = payload[0].payload as (typeof data)[number];
     return (
       <TipBox title={point.label}>
-        <TipRow color={point.color} label={formatValue(point.value)} value={formatPercent(point.ratio)} />
+        <TipRow
+          color={point.color}
+          label={formatValue(point.value)}
+          value={formatPercent(point.ratio)}
+        />
       </TipBox>
     );
   }
@@ -40,7 +49,10 @@ export function FunnelChart({
       <div role="img" aria-label={ariaLabel}>
         <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 360, height }}>
           <RechartsFunnel margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-            <Tooltip content={(props) => renderTip(props as unknown as TipProps)} isAnimationActive={false} />
+            <Tooltip
+              content={(props) => renderTip(props as unknown as TipProps)}
+              isAnimationActive={false}
+            />
             <Funnel
               data={data}
               dataKey="value"
@@ -58,15 +70,23 @@ export function FunnelChart({
           <li key={point.key} className="flex items-center gap-2">
             <Swatch color={point.color} />
             <span className="flex-1 text-zinc-600 dark:text-zinc-300">{point.label}</span>
-            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatValue(point.value)}</span>
-            <span className="w-12 text-right text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{formatPercent(point.ratio)}</span>
+            <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatValue(point.value)}
+            </span>
+            <span className="w-12 text-right text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+              {formatPercent(point.ratio)}
+            </span>
           </li>
         ))}
       </ul>
       <SrTable
         caption={ariaLabel}
         head={["", "", ""]}
-        rows={data.map((point) => [point.label, formatValue(point.value), formatPercent(point.ratio)])}
+        rows={data.map((point) => [
+          point.label,
+          formatValue(point.value),
+          formatPercent(point.ratio),
+        ])}
       />
     </div>
   );

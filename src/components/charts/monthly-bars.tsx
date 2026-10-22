@@ -40,18 +40,59 @@ export function MonthlyBars({
   return (
     <div>
       <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-300">
-        <li className="flex items-center gap-1.5"><Swatch color="var(--viz-billed)" />{seriesA}</li>
-        <li className="flex items-center gap-1.5"><Swatch color="var(--viz-paid)" />{seriesB}</li>
+        <li className="flex items-center gap-1.5">
+          <Swatch color="var(--viz-billed)" />
+          {seriesA}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <Swatch color="var(--viz-paid)" />
+          {seriesB}
+        </li>
       </ul>
       <div role="img" aria-label={ariaLabel}>
         <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
-          <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
+          <BarChart
+            data={data}
+            margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
+            barGap={2}
+            barCategoryGap="22%"
+          >
             <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={axisTick} interval="preserveStartEnd" />
-            <YAxis tickLine={false} axisLine={false} tick={axisTick} width={48} tickFormatter={formatAxis} />
-            <Tooltip content={(props) => renderTip(props as unknown as TipProps)} cursor={{ fill: "var(--viz-grid)" }} isAnimationActive={false} />
-            <Bar dataKey="a" name={seriesA} fill="var(--viz-billed)" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
-            <Bar dataKey="b" name={seriesB} fill="var(--viz-paid)" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tick={axisTick}
+              interval="preserveStartEnd"
+            />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              tick={axisTick}
+              width={48}
+              tickFormatter={formatAxis}
+            />
+            <Tooltip
+              content={(props) => renderTip(props as unknown as TipProps)}
+              cursor={{ fill: "var(--viz-grid)" }}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="a"
+              name={seriesA}
+              fill="var(--viz-billed)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={18}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="b"
+              name={seriesB}
+              fill="var(--viz-paid)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={18}
+              isAnimationActive={false}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

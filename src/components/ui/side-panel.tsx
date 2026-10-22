@@ -25,7 +25,10 @@ function remPx() {
 /** The limits in pixels for the current window. */
 function limits() {
   const rem = remPx();
-  return { min: MIN_REM * rem, max: Math.max(MIN_REM * rem, Math.min(MAX_REM * rem, window.innerWidth * MAX_FRACTION)) };
+  return {
+    min: MIN_REM * rem,
+    max: Math.max(MIN_REM * rem, Math.min(MAX_REM * rem, window.innerWidth * MAX_FRACTION)),
+  };
 }
 
 function clampWidth(px: number) {
@@ -60,7 +63,13 @@ function savedWidth() {
  * slot (`@panel`), so while it is open the list keeps its own space and stays usable.
  * Use it from the route's `layout.tsx`: `<SidePanelLayout panel={panel}>{children}</SidePanelLayout>`.
  */
-export function SidePanelLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
+export function SidePanelLayout({
+  children,
+  panel,
+}: {
+  children: React.ReactNode;
+  panel: React.ReactNode;
+}) {
   return (
     <div className="transition-[padding] duration-200 has-[[data-side-panel]]:lg:pr-(--side-panel-w) [html[data-panel-resizing]_&]:transition-none">
       {children}
@@ -74,7 +83,13 @@ export function SidePanelLayout({ children, panel }: { children: React.ReactNode
  * the URL is the record's own URL: reload or share it and the list shows with the panel open.
  * `closeHref` is the list the panel sits on.
  */
-export function SidePanel({ children, closeHref }: { children: React.ReactNode; closeHref: string }) {
+export function SidePanel({
+  children,
+  closeHref,
+}: {
+  children: React.ReactNode;
+  closeHref: string;
+}) {
   const t = useTranslations("common");
   const router = useRouter();
   const [closing, setClosing] = useState(false);
@@ -151,7 +166,8 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
   }
 
   function onHandleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    const current = panelRef.current?.getBoundingClientRect().width ?? clampWidth(DEFAULT_REM * remPx());
+    const current =
+      panelRef.current?.getBoundingClientRect().width ?? clampWidth(DEFAULT_REM * remPx());
     const { min, max } = limits();
     if (event.key === "ArrowLeft") commit(current + KEY_STEP);
     else if (event.key === "ArrowRight") commit(current - KEY_STEP);
@@ -176,7 +192,7 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
       data-side-panel
       aria-label={t("details")}
       className={clsx(
-        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l [--shell-rail:0px] border-zinc-200 bg-white shadow-xl sm:w-(--side-panel-w) dark:border-white/10 dark:bg-zinc-950",
+        "fixed inset-y-0 right-0 z-40 flex w-full flex-col border-l border-zinc-200 bg-white shadow-xl [--shell-rail:0px] sm:w-(--side-panel-w) dark:border-white/10 dark:bg-zinc-950",
         closing ? "animate-panel-out" : slideIn && "animate-panel-in",
       )}
     >
@@ -191,14 +207,14 @@ export function SidePanel({ children, closeHref }: { children: React.ReactNode; 
         onPointerDown={startResize}
         onKeyDown={onHandleKeyDown}
         onDoubleClick={() => commit(DEFAULT_REM * remPx())}
-        className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none transition-colors hover:bg-brand-500/30 focus-visible:bg-brand-500/40 focus-visible:outline-none active:bg-brand-500/40 sm:block"
+        className="hover:bg-brand-500/30 focus-visible:bg-brand-500/40 active:bg-brand-500/40 absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none transition-colors focus-visible:outline-none sm:block"
       />
       <div className="flex shrink-0 items-center justify-end gap-1 border-b border-zinc-200 px-2 py-1.5 dark:border-white/10">
         <button
           type="button"
           onClick={close}
           aria-label={t("close")}
-          className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
+          className="focus-visible:outline-brand-600 grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
         >
           <XMarkIcon aria-hidden="true" className="size-5" />
         </button>

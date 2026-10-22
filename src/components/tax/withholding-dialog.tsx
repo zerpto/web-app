@@ -30,7 +30,13 @@ import {
 } from "@/lib/validations/tax-assets";
 
 /** Records PPh 23 withheld from a vendor bill; `invoiceId` fixes the bill when opened from it. */
-export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; onClose: () => void }) {
+export function WithholdingDialog({
+  invoiceId,
+  onClose,
+}: {
+  invoiceId?: string;
+  onClose: () => void;
+}) {
   const t = useTranslations("withholdings");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
@@ -43,11 +49,20 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createWithholdingSchema(tv), [tv]);
 
-  const posted = useAllRows("/v1/ap/invoices", { filters: { status: "posted" }, enabled: !invoiceId });
-  const partial = useAllRows("/v1/ap/invoices", { filters: { status: "partially_paid" }, enabled: !invoiceId });
+  const posted = useAllRows("/v1/ap/invoices", {
+    filters: { status: "posted" },
+    enabled: !invoiceId,
+  });
+  const partial = useAllRows("/v1/ap/invoices", {
+    filters: { status: "partially_paid" },
+    enabled: !invoiceId,
+  });
   const vendors = useAllRows("/v1/vendors");
   const fixed = useBill(invoiceId);
-  const vendorNames = useMemo(() => new Map(vendors.rows.map((vendor) => [vendor.id, vendor.name])), [vendors.rows]);
+  const vendorNames = useMemo(
+    () => new Map(vendors.rows.map((vendor) => [vendor.id, vendor.name])),
+    [vendors.rows],
+  );
   const bills = useMemo(
     () => (invoiceId ? (fixed.data ? [fixed.data] : []) : [...posted.rows, ...partial.rows]),
     [invoiceId, fixed.data, posted.rows, partial.rows],
@@ -79,11 +94,17 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
       certificateNumber: "",
     },
   });
-  const [billId, rateId, baseAmount] = useWatch({ control, name: ["apInvoiceId", "taxRateId", "baseAmount"] });
+  const [billId, rateId, baseAmount] = useWatch({
+    control,
+    name: ["apInvoiceId", "taxRateId", "baseAmount"],
+  });
   const bill = bills.find((candidate) => candidate.id === billId);
   const rate = rates.find((candidate) => candidate.id === rateId);
   const base = baseAmount ? dec(baseAmount) : bill ? new Decimal(bill.subtotal) : null;
-  const withheld = base && rate ? base.times(ratePercent(rate.rate)).div(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP) : null;
+  const withheld =
+    base && rate
+      ? base.times(ratePercent(rate.rate)).div(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
+      : null;
 
   async function onSubmit(values: WithholdingValues) {
     setFormError(null);
@@ -143,14 +164,21 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
                 value={field.value}
                 onChange={field.onChange}
                 placeholder={t("ratePlaceholder")}
-                options={rates.map((candidate) => ({ value: candidate.id, label: taxLabel(candidate) }))}
+                options={rates.map((candidate) => ({
+                  value: candidate.id,
+                  label: taxLabel(candidate),
+                }))}
                 error={errors.taxRateId?.message}
               />
             )}
           />
           <TextField
             label={t("base")}
-            hint={bill ? t("baseHint", { amount: formatMoney(bill.subtotal, bill.currency) }) : t("baseHintEmpty")}
+            hint={
+              bill
+                ? t("baseHint", { amount: formatMoney(bill.subtotal, bill.currency) })
+                : t("baseHintEmpty")
+            }
             inputMode="decimal"
             error={errors.baseAmount?.message}
             {...register("baseAmount")}
@@ -163,7 +191,13 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
             {...register("date")}
             max={today()}
           />
-          <TextField label={t("certificate")} hint={t("certificateHint")} autoComplete="off" error={errors.certificateNumber?.message} {...register("certificateNumber")} />
+          <TextField
+            label={t("certificate")}
+            hint={t("certificateHint")}
+            autoComplete="off"
+            error={errors.certificateNumber?.message}
+            {...register("certificateNumber")}
+          />
         </div>
 
         {rates.length === 0 && <Alert tone="info">{t("noRates")}</Alert>}
@@ -172,12 +206,17 @@ export function WithholdingDialog({ invoiceId, onClose }: { invoiceId?: string; 
           <dl className="space-y-1.5 rounded-xl bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10">
             <div className="flex justify-between gap-4">
               <dt className="text-zinc-600 dark:text-zinc-400">{t("preview.withheld")}</dt>
-              <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(withheld, bill.currency)}</dd>
+              <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(withheld, bill.currency)}
+              </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-zinc-600 dark:text-zinc-400">{t("preview.payable")}</dt>
               <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">
-                {formatMoney(Decimal.max(0, new Decimal(bill.amountDue).minus(withheld)), bill.currency)}
+                {formatMoney(
+                  Decimal.max(0, new Decimal(bill.amountDue).minus(withheld)),
+                  bill.currency,
+                )}
               </dd>
             </div>
           </dl>

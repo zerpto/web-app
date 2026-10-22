@@ -19,7 +19,8 @@ import { useUsageAlerts } from "@/lib/usage";
 
 type Settings = UsageAlertSettings;
 
-const sameList = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((value, index) => value === b[index]);
+const sameList = <T,>(a: T[], b: T[]) =>
+  a.length === b.length && a.every((value, index) => value === b[index]);
 
 /** Email warnings when usage crosses a share of the quota. */
 export function UsageAlerts() {
@@ -27,7 +28,12 @@ export function UsageAlerts() {
   const t = useTranslations("usageAlerts");
 
   if (query.isPending) {
-    return <div aria-busy="true" className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (query.isError) {
     return (
@@ -50,7 +56,9 @@ function AlertsForm({ settings }: { settings: Settings }) {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [enabled, setEnabled] = useState(settings.enabled);
-  const [thresholds, setThresholds] = useState([...settings.thresholdsPercent].sort((a, b) => a - b));
+  const [thresholds, setThresholds] = useState(
+    [...settings.thresholdsPercent].sort((a, b) => a - b),
+  );
   const [recipients, setRecipients] = useState(settings.recipients);
   const [thresholdDraft, setThresholdDraft] = useState("");
   const [recipientDraft, setRecipientDraft] = useState("");
@@ -60,12 +68,16 @@ function AlertsForm({ settings }: { settings: Settings }) {
   const [saving, setSaving] = useState(false);
 
   const original = [...settings.thresholdsPercent].sort((a, b) => a - b);
-  const dirty = enabled !== settings.enabled || !sameList(thresholds, original) || !sameList(recipients, settings.recipients);
+  const dirty =
+    enabled !== settings.enabled ||
+    !sameList(thresholds, original) ||
+    !sameList(recipients, settings.recipients);
   const incomplete = enabled && (thresholds.length === 0 || recipients.length === 0);
 
   function addThreshold() {
     const value = Number(thresholdDraft);
-    if (!Number.isInteger(value) || value < 1 || value > 200) return setThresholdError(t("thresholdInvalid"));
+    if (!Number.isInteger(value) || value < 1 || value > 200)
+      return setThresholdError(t("thresholdInvalid"));
     if (thresholds.includes(value)) return setThresholdError(t("thresholdDuplicate"));
     setThresholds([...thresholds, value].sort((a, b) => a - b));
     setThresholdDraft("");
@@ -97,11 +109,18 @@ function AlertsForm({ settings }: { settings: Settings }) {
   return (
     <Card className="space-y-6 p-6">
       {formError && <Alert>{formError}</Alert>}
-      <SwitchField label={t("enabled")} description={t("enabledBody")} checked={enabled} onChange={setEnabled} />
+      <SwitchField
+        label={t("enabled")}
+        description={t("enabledBody")}
+        checked={enabled}
+        onChange={setEnabled}
+      />
 
       <div className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("thresholds")}</h3>
+          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {t("thresholds")}
+          </h3>
           <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{t("thresholdsBody")}</p>
         </div>
         <Chips
@@ -136,7 +155,9 @@ function AlertsForm({ settings }: { settings: Settings }) {
 
       <div className="space-y-3">
         <div>
-          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("recipients")}</h3>
+          <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            {t("recipients")}
+          </h3>
           <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{t("recipientsBody")}</p>
         </div>
         <Chips
@@ -203,7 +224,8 @@ function Chips({
   removeLabel: (label: string) => string;
   empty: string;
 }) {
-  if (items.length === 0) return <p className="text-sm text-zinc-500 italic dark:text-zinc-400">{empty}</p>;
+  if (items.length === 0)
+    return <p className="text-sm text-zinc-500 italic dark:text-zinc-400">{empty}</p>;
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
@@ -216,7 +238,7 @@ function Chips({
             type="button"
             onClick={() => onRemove(item.key)}
             aria-label={removeLabel(item.label)}
-            className="grid size-5 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-white"
+            className="focus-visible:outline-brand-600 grid size-5 place-items-center rounded-full text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 focus-visible:outline-2 dark:hover:bg-white/10 dark:hover:text-white"
           >
             <XMarkIcon aria-hidden="true" className="size-3.5" />
           </button>

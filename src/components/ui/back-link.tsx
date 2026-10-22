@@ -26,7 +26,7 @@ export function BackLink({
             }
           : undefined
       }
-      className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-zinc-400 dark:hover:text-white"
+      className="focus-visible:outline-brand-600 inline-flex items-center gap-1.5 rounded text-sm font-medium text-zinc-500 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:text-white"
     >
       <ArrowLeftIcon aria-hidden="true" className="size-4" />
       {children}

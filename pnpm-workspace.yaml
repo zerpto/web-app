@@ -1,5 +1,5 @@
 allowBuilds:
-  '@parcel/watcher': false
-  '@swc/core': false
-  '@zerpto/sdk': true
+  "@parcel/watcher": false
+  "@swc/core": false
+  "@zerpto/sdk": true
   unrs-resolver: false

@@ -32,7 +32,13 @@ export const detailStyles = {
  * `divide-zinc-200`), so stacked sections are clearly separated when scanning down the page. Runs
  * under the frosted sidebar — pad content with `--row-start` / `--gutter`.
  */
-function SectionContent({ children, className }: { children?: React.ReactNode; className?: string }) {
+function SectionContent({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
   return <div className={clsx(detailStyles.block, className)}>{children}</div>;
 }
 SectionContent.className = detailStyles.block;
@@ -52,7 +58,7 @@ export function Section({
     <div
       className={clsx(
         "bleed bg-white dark:bg-white/5",
-        "border-t border-t-zinc-300 border-b border-b-zinc-200",
+        "border-t border-b border-t-zinc-300 border-b-zinc-200",
         "last:border-b-zinc-300",
         "[&+&]:-mt-px",
         "dark:border-t-white/20 dark:border-b-white/10 dark:last:border-b-white/20",
@@ -60,9 +66,11 @@ export function Section({
       )}
     >
       {(title || subtitle) && (
-        <div className="pr-(--gutter) pl-(--row-start) pt-3 pb-2">
+        <div className="pt-3 pr-(--gutter) pb-2 pl-(--row-start)">
           {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
-          {subtitle && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>}
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+          )}
         </div>
       )}
       {children}
@@ -72,7 +80,13 @@ export function Section({
 
 Section.Content = SectionContent;
 
-function SectionWrapper({ children, className }: { children?: React.ReactNode; className?: string }) {
+function SectionWrapper({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
   return <div className={clsx("space-y-3", className)}>{children}</div>;
 }
 Section.Wrapper = SectionWrapper;
@@ -81,9 +95,20 @@ Section.Wrapper = SectionWrapper;
  * A block of a detail page: full width of the content area with rules above and below, no card
  * frame and no side margin. Put `detailStyles.block`/`grid`/`row` inside for padding.
  */
-export function DetailSection({ children, className }: { children: React.ReactNode; className?: string }) {
+export function DetailSection({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={clsx("bleed border-y border-zinc-300 bg-white dark:border-white/20 dark:bg-white/5", className)}>
+    <section
+      className={clsx(
+        "bleed border-y border-zinc-300 bg-white dark:border-white/20 dark:bg-white/5",
+        className,
+      )}
+    >
       {children}
     </section>
   );
@@ -108,7 +133,13 @@ export function DetailMeta({
 }
 
 /** Two or more panels side by side inside one bleed section; they stack on small screens. */
-export function DetailSplit({ children, className }: { children: React.ReactNode; className?: string }) {
+export function DetailSplit({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     // The section runs on under the sidebar; padding by `--rail-offset` keeps the columns equal in the
     // visible area, and each panel pads with the plain gutter.
@@ -144,10 +175,17 @@ export function DetailStats({
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className="pr-(--gutter) pl-(--row-start) py-3 sm:first:pl-(--row-start) sm:px-4">
+        <div
+          key={item.label}
+          className="py-3 pr-(--gutter) pl-(--row-start) sm:px-4 sm:first:pl-(--row-start)"
+        >
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
-          <p className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">{item.value}</p>
-          {item.note && <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.note}</p>}
+          <p className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+            {item.value}
+          </p>
+          {item.note && (
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.note}</p>
+          )}
         </div>
       ))}
     </Frame>

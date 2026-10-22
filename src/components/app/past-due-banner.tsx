@@ -14,13 +14,16 @@ export function PastDueBanner() {
   if (subscription?.status !== "past_due" || pathname.startsWith(BILLING_PATH)) return null;
 
   return (
-    <div className="border-b border-danger-200 bg-danger-50 dark:border-danger-500/20 dark:bg-danger-500/10">
+    <div className="border-danger-200 bg-danger-50 dark:border-danger-500/20 dark:bg-danger-500/10 border-b">
       <div className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-6 lg:px-10">
-        <ExclamationTriangleIcon aria-hidden="true" className="size-4 shrink-0 text-danger-600 dark:text-danger-400" />
-        <p className="flex-1 text-danger-900 dark:text-danger-200">{t("body")}</p>
+        <ExclamationTriangleIcon
+          aria-hidden="true"
+          className="text-danger-600 dark:text-danger-400 size-4 shrink-0"
+        />
+        <p className="text-danger-900 dark:text-danger-200 flex-1">{t("body")}</p>
         <Link
           href={BILLING_PATH}
-          className="shrink-0 font-semibold text-danger-900 underline underline-offset-2 hover:no-underline dark:text-danger-200"
+          className="text-danger-900 dark:text-danger-200 shrink-0 font-semibold underline underline-offset-2 hover:no-underline"
         >
           {t("cta")}
         </Link>

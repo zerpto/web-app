@@ -41,11 +41,7 @@ export function ResetPasswordFlow({ token }: { token: string | null }) {
 
   return (
     <div key={step} className="motion-safe:animate-fade-up">
-      {step === "done" ? (
-        <SuccessStep />
-      ) : (
-        <ResetForm token={token ?? ""} onResult={setStep} />
-      )}
+      {step === "done" ? <SuccessStep /> : <ResetForm token={token ?? ""} onResult={setStep} />}
     </div>
   );
 }
@@ -91,7 +87,11 @@ function ResetForm({ token, onResult }: { token: string; onResult: (step: Step) 
         description={t("resetPassword.description")}
       />
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-3.5 loose:space-y-5">
+      <form
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+        className="loose:space-y-5 mt-8 space-y-3.5"
+      >
         {formError && <Alert>{formError}</Alert>}
 
         <PasswordField

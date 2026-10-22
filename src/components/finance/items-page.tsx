@@ -63,9 +63,10 @@ export function ItemsPage() {
             href={`/catalog/items/${encodeURIComponent(item.id)}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
-              if (pathname === `/catalog/items/${encodeURIComponent(item.id)}`) event.preventDefault();
+              if (pathname === `/catalog/items/${encodeURIComponent(item.id)}`)
+                event.preventDefault();
             }}
-            className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {item.name}
             <ActiveBadge status={item.status} />
@@ -98,7 +99,9 @@ export function ItemsPage() {
       align: "right",
       hideBelow: "sm",
       cell: (item) =>
-        item.purchasePrice ? formatMoney(item.purchasePrice.amount, item.purchasePrice.currency) : "—",
+        item.purchasePrice
+          ? formatMoney(item.purchasePrice.amount, item.purchasePrice.currency)
+          : "—",
     },
     {
       id: "tax",
@@ -117,7 +120,11 @@ export function ItemsPage() {
       cell: (item) => (
         <RowMenu
           items={[
-            { label: tc("edit"), icon: PencilSquareIcon, onClick: () => router.push(`/catalog/items/${encodeURIComponent(item.id)}/edit`) },
+            {
+              label: tc("edit"),
+              icon: PencilSquareIcon,
+              onClick: () => router.push(`/catalog/items/${encodeURIComponent(item.id)}/edit`),
+            },
             {
               label: tc("archive"),
               icon: ArchiveBoxIcon,
@@ -142,7 +149,12 @@ export function ItemsPage() {
     <div className="space-y-6">
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} label={tc("search")} />
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t("searchPlaceholder")}
+          label={tc("search")}
+        />
         <SegmentedControl
           label={tc("status")}
           value={status}
@@ -172,9 +184,20 @@ export function ItemsPage() {
         columns={columns}
         rowKey={(item) => item.id}
         // The row whose detail is open in the side panel.
-        rowClassName={(item) => (pathname === `/catalog/items/${encodeURIComponent(item.id)}` ? "bg-brand-50/60 dark:bg-brand-500/10" : undefined)}
+        rowClassName={(item) =>
+          pathname === `/catalog/items/${encodeURIComponent(item.id)}`
+            ? "bg-brand-50/60 dark:bg-brand-500/10"
+            : undefined
+        }
         filtered={Boolean(q) || status !== "active" || type !== "all" || stockedOnly}
-        empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+        empty={
+          <EmptyState
+            icon={CubeIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
+        }
       />
       <ArchiveItemDialog item={archiving} onClose={() => setArchiving(null)} />
     </div>

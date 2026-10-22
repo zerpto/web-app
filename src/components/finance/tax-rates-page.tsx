@@ -2,7 +2,12 @@
 
 import type { TaxRate } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArchiveBoxIcon, PencilSquareIcon, PlusIcon, ReceiptPercentIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  ReceiptPercentIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -29,7 +34,12 @@ import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
 import { ratePercent } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { createTaxRateSchema, emptyTaxRate, taxRateToBody, type TaxRateValues } from "@/lib/validations/finance";
+import {
+  createTaxRateSchema,
+  emptyTaxRate,
+  taxRateToBody,
+  type TaxRateValues,
+} from "@/lib/validations/finance";
 import { ActiveBadge } from "./status-badges";
 
 type StatusFilter = "active" | "archived" | "all";
@@ -59,7 +69,7 @@ export function TaxRatesPage() {
           <button
             type="button"
             onClick={() => setEditing(rate)}
-            className="flex items-center gap-2 text-left font-medium text-zinc-900 hover:text-brand-700 hover:underline dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
           >
             {rate.name}
             <ActiveBadge status={rate.status} />
@@ -74,14 +84,23 @@ export function TaxRatesPage() {
       align: "right",
       cell: (rate) => `${ratePercent(rate.rate).toString()}%`,
     },
-    { id: "type", header: t("type"), hideBelow: "md", cell: (rate) => <Badge>{t(rate.type)}</Badge> },
+    {
+      id: "type",
+      header: t("type"),
+      hideBelow: "md",
+      cell: (rate) => <Badge>{t(rate.type)}</Badge>,
+    },
     {
       id: "account",
       header: t("account"),
       hideBelow: "lg",
       cell: (rate) => {
         const account = accounts.get(rate.accountId);
-        return <span className="text-zinc-600 dark:text-zinc-300">{account ? accountLabel(account) : "—"}</span>;
+        return (
+          <span className="text-zinc-600 dark:text-zinc-300">
+            {account ? accountLabel(account) : "—"}
+          </span>
+        );
       },
     },
     {
@@ -117,7 +136,12 @@ export function TaxRatesPage() {
     <div className="space-y-6">
       <PageHeader title={t("title")} description={t("description")} actions={createButton} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} label={tc("search")} />
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder={t("searchPlaceholder")}
+          label={tc("search")}
+        />
         <SegmentedControl
           label={tc("status")}
           value={status}
@@ -134,9 +158,18 @@ export function TaxRatesPage() {
         columns={columns}
         rowKey={(rate) => rate.id}
         filtered={Boolean(q) || status !== "active"}
-        empty={<EmptyState icon={ReceiptPercentIcon} title={t("empty")} description={t("emptyBody")} action={createButton} />}
+        empty={
+          <EmptyState
+            icon={ReceiptPercentIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={createButton}
+          />
+        }
       />
-      {editing && <TaxRateDialog rate={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <TaxRateDialog rate={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+      )}
       <ArchiveDialog rate={archiving} onClose={() => setArchiving(null)} />
     </div>
   );
@@ -152,7 +185,10 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createTaxRateSchema(tv), [tv]);
-  const accountChoices = useMemo(() => accountOptions(accounts, { types: ["liability", "asset", "expense"] }), [accounts]);
+  const accountChoices = useMemo(
+    () => accountOptions(accounts, { types: ["liability", "asset", "expense"] }),
+    [accounts],
+  );
   const {
     register,
     control,
@@ -162,14 +198,22 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: rate
-      ? { code: rate.code, name: rate.name, rate: ratePercent(rate.rate).toString(), type: rate.type, accountId: rate.accountId }
+      ? {
+          code: rate.code,
+          name: rate.name,
+          rate: ratePercent(rate.rate).toString(),
+          type: rate.type,
+          accountId: rate.accountId,
+        }
       : emptyTaxRate,
   });
 
   async function onSubmit(values: TaxRateValues) {
     setFormError(null);
     const body = taxRateToBody(values);
-    const result = rate ? await updateTaxRate(rate.id, body) : await createTaxRate(body, idempotencyKey);
+    const result = rate
+      ? await updateTaxRate(rate.id, body)
+      : await createTaxRate(body, idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
@@ -197,9 +241,21 @@ function TaxRateDialog({ rate, onClose }: { rate: TaxRate | null; onClose: () =>
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("code")} hint={t("codeHint")} autoFocus error={errors.code?.message} {...register("code")} />
+          <TextField
+            label={t("code")}
+            hint={t("codeHint")}
+            autoFocus
+            error={errors.code?.message}
+            {...register("code")}
+          />
           <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-          <TextField label={t("rate")} hint={t("rateHint")} inputMode="decimal" error={errors.rate?.message} {...register("rate")} />
+          <TextField
+            label={t("rate")}
+            hint={t("rateHint")}
+            inputMode="decimal"
+            error={errors.rate?.message}
+            {...register("rate")}
+          />
           <Controller
             name="type"
             control={control}

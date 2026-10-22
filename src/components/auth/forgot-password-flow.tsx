@@ -1,7 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeftIcon, EnvelopeIcon, EnvelopeOpenIcon, KeyIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowLeftIcon,
+  EnvelopeIcon,
+  EnvelopeOpenIcon,
+  KeyIcon,
+} from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -78,7 +83,11 @@ function RequestStep({ onSent }: { onSent: (email: string) => void }) {
         description={t("forgotPassword.description")}
       />
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-3.5 loose:space-y-5">
+      <form
+        noValidate
+        onSubmit={handleSubmit(onSubmit)}
+        className="loose:space-y-5 mt-8 space-y-3.5"
+      >
         {formError && <Alert>{formError}</Alert>}
 
         <TextField
@@ -149,7 +158,7 @@ function CheckEmailStep({ email, onChangeEmail }: { email: string; onChangeEmail
               type="button"
               onClick={resend}
               disabled={resending}
-              className="inline-flex items-center gap-1.5 font-medium text-brand-600 hover:text-brand-500 disabled:opacity-60 dark:text-brand-400"
+              className="text-brand-600 hover:text-brand-500 dark:text-brand-400 inline-flex items-center gap-1.5 font-medium disabled:opacity-60"
             >
               {resending && <Spinner className="size-3.5" />}
               {t("resend")}
@@ -161,7 +170,7 @@ function CheckEmailStep({ email, onChangeEmail }: { email: string; onChangeEmail
           <button
             type="button"
             onClick={onChangeEmail}
-            className="font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400"
+            className="text-brand-600 hover:text-brand-500 dark:text-brand-400 font-medium"
           >
             {t("useDifferent")}
           </button>

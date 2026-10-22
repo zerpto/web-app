@@ -1,7 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PencilSquareIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  PencilSquareIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -19,10 +24,19 @@ import { Bone } from "@/components/ui/skeletons";
 import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { createApprovalRule, deleteApprovalRule, updateApprovalRule } from "@/lib/api/operations-api";
+import {
+  createApprovalRule,
+  deleteApprovalRule,
+  updateApprovalRule,
+} from "@/lib/api/operations-api";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { APPROVAL_DOC_TYPES, type ApprovalDocType, type ApprovalRule, useRoleNames } from "@/lib/approvals";
+import {
+  APPROVAL_DOC_TYPES,
+  type ApprovalDocType,
+  type ApprovalRule,
+  useRoleNames,
+} from "@/lib/approvals";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
@@ -36,10 +50,16 @@ export function ApprovalRulesPage() {
   const errorMessage = useApiErrorMessage();
   const rules = useAllRows("/v1/approval-rules");
   const roles = useRoleNames();
-  const [editing, setEditing] = useState<{ rule: ApprovalRule | null; docType: ApprovalDocType } | null>(null);
+  const [editing, setEditing] = useState<{
+    rule: ApprovalRule | null;
+    docType: ApprovalDocType;
+  } | null>(null);
   const [removing, setRemoving] = useState<ApprovalRule | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
-  const byType = useMemo(() => new Map(rules.rows.map((rule) => [rule.documentType, rule])), [rules.rows]);
+  const byType = useMemo(
+    () => new Map(rules.rows.map((rule) => [rule.documentType, rule])),
+    [rules.rows],
+  );
 
   async function toggle(rule: ApprovalRule, active: boolean) {
     setToggling(rule.id);
@@ -50,7 +70,9 @@ export function ApprovalRulesPage() {
       return;
     }
     await invalidateResource(queryClient, "/v1/approval-rules");
-    toast.success(t(active ? "enabledToast" : "disabledToast", { type: t(`types.${rule.documentType}`) }));
+    toast.success(
+      t(active ? "enabledToast" : "disabledToast", { type: t(`types.${rule.documentType}`) }),
+    );
   }
 
   return (
@@ -59,7 +81,9 @@ export function ApprovalRulesPage() {
       <PageHeader title={t("title")} description={t("description")} />
 
       {rules.isError ? (
-        <Card><QueryError error={rules.error} onRetry={() => rules.refetch()} /></Card>
+        <Card>
+          <QueryError error={rules.error} onRetry={() => rules.refetch()} />
+        </Card>
       ) : (
         <div className="grid gap-3 lg:grid-cols-3">
           {APPROVAL_DOC_TYPES.map((docType) => {
@@ -68,10 +92,18 @@ export function ApprovalRulesPage() {
               <Card key={docType} className="flex flex-col p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t(`types.${docType}`)}</h2>
-                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t(`about.${docType}`)}</p>
+                    <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                      {t(`types.${docType}`)}
+                    </h2>
+                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                      {t(`about.${docType}`)}
+                    </p>
                   </div>
-                  {rule && <Badge tone={rule.isActive ? "success" : "neutral"}>{t(rule.isActive ? "active" : "inactive")}</Badge>}
+                  {rule && (
+                    <Badge tone={rule.isActive ? "success" : "neutral"}>
+                      {t(rule.isActive ? "active" : "inactive")}
+                    </Badge>
+                  )}
                 </div>
 
                 {rules.isPending ? (
@@ -80,14 +112,20 @@ export function ApprovalRulesPage() {
                   <>
                     <dl className="mt-6 space-y-3 text-sm">
                       <div>
-                        <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("threshold")}</dt>
+                        <dt className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {t("threshold")}
+                        </dt>
                         <dd className="mt-0.5 text-lg font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
                           {formatMoney(rule.thresholdAmount, rule.currency)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("approver")}</dt>
-                        <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">{roles.names.get(rule.approverRoleId) ?? rule.approverRoleId}</dd>
+                        <dt className="text-xs text-zinc-500 dark:text-zinc-400">
+                          {t("approver")}
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
+                          {roles.names.get(rule.approverRoleId) ?? rule.approverRoleId}
+                        </dd>
                       </div>
                     </dl>
                     <div className="mt-6 space-y-4 border-t border-zinc-200 pt-4 dark:border-white/10">
@@ -97,7 +135,11 @@ export function ApprovalRulesPage() {
                         onChange={(value) => toggling === null && toggle(rule, value)}
                       />
                       <div className="flex gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => setEditing({ rule, docType })}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setEditing({ rule, docType })}
+                        >
                           <PencilSquareIcon aria-hidden="true" className="size-4" />
                           {t("edit")}
                         </Button>
@@ -123,7 +165,13 @@ export function ApprovalRulesPage() {
         </div>
       )}
 
-      {editing && <RuleDialog rule={editing.rule} docType={editing.docType} onClose={() => setEditing(null)} />}
+      {editing && (
+        <RuleDialog
+          rule={editing.rule}
+          docType={editing.docType}
+          onClose={() => setEditing(null)}
+        />
+      )}
       <ConfirmDialog
         open={removing !== null}
         onClose={() => setRemoving(null)}
@@ -146,7 +194,15 @@ export function ApprovalRulesPage() {
   );
 }
 
-function RuleDialog({ rule, docType, onClose }: { rule: ApprovalRule | null; docType: ApprovalDocType; onClose: () => void }) {
+function RuleDialog({
+  rule,
+  docType,
+  onClose,
+}: {
+  rule: ApprovalRule | null;
+  docType: ApprovalDocType;
+  onClose: () => void;
+}) {
   const t = useTranslations("approvalRules");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
@@ -165,16 +221,28 @@ function RuleDialog({ rule, docType, onClose }: { rule: ApprovalRule | null; doc
     formState: { errors, isSubmitting },
   } = useForm<ApprovalRuleValues>({
     resolver: zodResolver(schema),
-    defaultValues: { documentType: docType, threshold: rule ? rule.thresholdAmount : "", approverRoleId: rule?.approverRoleId ?? "" },
+    defaultValues: {
+      documentType: docType,
+      threshold: rule ? rule.thresholdAmount : "",
+      approverRoleId: rule?.approverRoleId ?? "",
+    },
   });
 
   async function onSubmit(values: ApprovalRuleValues) {
     setFormError(null);
     const amount = Number(values.threshold.replace(",", ".")).toFixed(2);
     const result = rule
-      ? await updateApprovalRule(rule.id, { thresholdAmount: amount, approverRoleId: values.approverRoleId })
+      ? await updateApprovalRule(rule.id, {
+          thresholdAmount: amount,
+          approverRoleId: values.approverRoleId,
+        })
       : await createApprovalRule(
-          { documentType: values.documentType, thresholdAmount: amount, approverRoleId: values.approverRoleId, isActive: true },
+          {
+            documentType: values.documentType,
+            thresholdAmount: amount,
+            approverRoleId: values.approverRoleId,
+            isActive: true,
+          },
           key,
         );
     if (!result.ok) {
@@ -226,8 +294,12 @@ function RuleDialog({ rule, docType, onClose }: { rule: ApprovalRule | null; doc
           )}
         />
         <DialogActions>
-          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>{tc("cancel")}</Button>
-          <Button type="submit" loading={isSubmitting}>{isSubmitting ? tc("saving") : tc("save")}</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? tc("saving") : tc("save")}
+          </Button>
         </DialogActions>
       </form>
     </Dialog>

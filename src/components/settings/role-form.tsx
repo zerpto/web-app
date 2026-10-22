@@ -37,7 +37,12 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
   const { roles, isPending, isError, error, refetch } = useRoles();
 
   if (isPending) {
-    return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (isError) {
     return (
@@ -56,7 +61,9 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
       <div className="space-y-6">
         <BackLink href={LIST}>{t("title")}</BackLink>
         <DetailSection>
-          <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">{t("notFound")}</p>
+          <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            {t("notFound")}
+          </p>
         </DetailSection>
       </div>
     );
@@ -94,7 +101,10 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
   });
 
   const cloneOptions: SelectOption<string>[] = useMemo(
-    () => [{ value: "", label: t("startBlank") }, ...roles.map((r) => ({ value: r.id, label: r.name }))],
+    () => [
+      { value: "", label: t("startBlank") },
+      ...roles.map((r) => ({ value: r.id, label: r.name })),
+    ],
     [roles, t],
   );
 
@@ -102,7 +112,11 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
     setFormError(null);
     const description = values.description || null;
     const result = role
-      ? await updateRole(role.id, { name: values.name, description, permissions: values.permissions })
+      ? await updateRole(role.id, {
+          name: values.name,
+          description,
+          permissions: values.permissions,
+        })
       : await createRole({ name: values.name, description, permissions: values.permissions });
 
     if (!result.ok) {
@@ -128,7 +142,10 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         description={readOnly ? t("systemNote") : undefined}
         actions={
           readOnly ? (
-            <Link href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`} className={buttonStyles("secondary")}>
+            <Link
+              href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`}
+              className={buttonStyles("secondary")}
+            >
               <DocumentDuplicateIcon aria-hidden="true" className="size-5" />
               {t("clone")}
             </Link>
@@ -140,13 +157,20 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
       )}
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
           {readOnly && <Badge>{t("systemBadge")}</Badge>}
         </div>
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("name")} hint={t("nameHint")} autoFocus={!readOnly} disabled={readOnly} error={errors.name?.message} {...register("name")} />
+          <TextField
+            label={t("name")}
+            hint={t("nameHint")}
+            autoFocus={!readOnly}
+            disabled={readOnly}
+            error={errors.name?.message}
+            {...register("name")}
+          />
           {!role && (
             <Controller
               name="cloneFrom"
@@ -167,13 +191,23 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
             />
           )}
         </div>
-        <TextAreaField label={t("descriptionLabel")} rows={2} disabled={readOnly} error={errors.description?.message} {...register("description")} />
+        <TextAreaField
+          label={t("descriptionLabel")}
+          rows={2}
+          disabled={readOnly}
+          error={errors.description?.message}
+          {...register("description")}
+        />
       </DetailSection>
 
-      <DetailSection className="space-y-4 pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("permissions")}</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{readOnly ? t("permissionsReadOnly") : t("permissionsHint")}</p>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("permissions")}
+          </h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            {readOnly ? t("permissionsReadOnly") : t("permissionsHint")}
+          </p>
         </div>
         <Controller
           name="permissions"
@@ -187,7 +221,11 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
             />
           )}
         />
-        {errors.permissions?.message && <p role="alert" className="text-sm text-danger-700">{errors.permissions.message}</p>}
+        {errors.permissions?.message && (
+          <p role="alert" className="text-danger-700 text-sm">
+            {errors.permissions.message}
+          </p>
+        )}
       </DetailSection>
 
       {!readOnly && (

@@ -82,7 +82,10 @@ export function unwrap<T>(response: T): Unwrapped<T> {
 /** Turns anything the SDK can throw into an `ActionError`. */
 export async function toFailure(cause: unknown): Promise<ActionError> {
   if (cause instanceof ResponseError) {
-    const body: unknown = await cause.response.clone().json().catch(() => undefined);
+    const body: unknown = await cause.response
+      .clone()
+      .json()
+      .catch(() => undefined);
     return toActionError(body, cause.response);
   }
   if (!(cause instanceof FetchError)) console.error("[api] request failed", cause);

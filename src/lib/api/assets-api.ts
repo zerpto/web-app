@@ -1,11 +1,19 @@
-import type { AssetCategoryInput, AssetCategoryUpdate, AssetDisposeInput, AssetFromBillInput, AssetInput, AssetUpdate } from "@zerpto/sdk";
+import type {
+  AssetCategoryInput,
+  AssetCategoryUpdate,
+  AssetDisposeInput,
+  AssetFromBillInput,
+  AssetInput,
+  AssetUpdate,
+} from "@zerpto/sdk";
 import { sdk } from "@/lib/api/sdk";
 import { callApi } from "./result";
 
-
 /** POST /v1/assets/categories */
 export function createAssetCategory(body: AssetCategoryInput, key: string) {
-  return callApi(() => sdk.assetCategories.createAssetCategory({ idempotencyKey: key, assetCategoryInput: body }));
+  return callApi(() =>
+    sdk.assetCategories.createAssetCategory({ idempotencyKey: key, assetCategoryInput: body }),
+  );
 }
 
 /** PATCH /v1/assets/categories/{id}. Applies to assets registered afterwards. */
@@ -20,7 +28,9 @@ export function createAsset(body: AssetInput, key: string) {
 
 /** POST /v1/assets/from-bill. Registers an asset from a posted bill line. */
 export function createAssetFromBill(body: AssetFromBillInput, key: string) {
-  return callApi(() => sdk.assets.createAssetFromBill({ idempotencyKey: key, assetFromBillInput: body }));
+  return callApi(() =>
+    sdk.assets.createAssetFromBill({ idempotencyKey: key, assetFromBillInput: body }),
+  );
 }
 
 /** PATCH /v1/assets/{id}. Cost and acquisition date are fixed. */
@@ -38,6 +48,9 @@ export function disposeAsset(id: string, body: AssetDisposeInput, key: string) {
 /** POST /v1/assets/depreciation-runs. One journal entry for every active asset in the period. */
 export function createDepreciationRun(periodId: string, key: string) {
   return callApi(() =>
-    sdk.depreciation.createDepreciationRun({ idempotencyKey: key, depreciationRunInput: { periodId: periodId } }),
+    sdk.depreciation.createDepreciationRun({
+      idempotencyKey: key,
+      depreciationRunInput: { periodId: periodId },
+    }),
   );
 }

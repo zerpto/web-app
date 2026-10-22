@@ -1,7 +1,17 @@
 "use client";
 
-import { ArchiveBoxIcon, DocumentPlusIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/20/solid";
-import { BanknotesIcon, ClipboardDocumentListIcon, DocumentTextIcon, TruckIcon } from "@heroicons/react/24/outline";
+import {
+  ArchiveBoxIcon,
+  DocumentPlusIcon,
+  PencilSquareIcon,
+  PlusIcon,
+} from "@heroicons/react/20/solid";
+import {
+  BanknotesIcon,
+  ClipboardDocumentListIcon,
+  DocumentTextIcon,
+  TruckIcon,
+} from "@heroicons/react/24/outline";
 import type { Delivery, SalesOrder } from "@zerpto/sdk";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -49,7 +59,10 @@ export function CustomerPage({ customerId }: { customerId: string }) {
   const query = useParty("ar", customerId);
   const [archiving, setArchiving] = useState(false);
 
-  if (!query.data) return <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.customer")} />;
+  if (!query.data)
+    return (
+      <PartyPageState query={query} backHref={doc.partiesHref} backLabel={t("title.customer")} />
+    );
 
   const customer = query.data;
   const archived = customer.status === "archived";
@@ -63,7 +76,12 @@ export function CustomerPage({ customerId }: { customerId: string }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-              {navIcon && <navIcon.icon aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-400" />}
+              {navIcon && (
+                <navIcon.icon
+                  aria-hidden="true"
+                  className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
+                />
+              )}
               <span className="min-w-0">{customer.name}</span>
             </h1>
             <ActiveBadge status={customer.status} />
@@ -85,11 +103,17 @@ export function CustomerPage({ customerId }: { customerId: string }) {
           </ButtonGroup>
           {!archived && (
             <ButtonGroup>
-              <Link href={`/sales/orders/new?customer=${customerId}`} className={buttonStyles("secondary")}>
+              <Link
+                href={`/sales/orders/new?customer=${customerId}`}
+                className={buttonStyles("secondary")}
+              >
                 <PlusIcon aria-hidden="true" className="size-5" />
                 {tu("newOrder")}
               </Link>
-              <Link href={`${doc.invoicesHref}/new?${doc.partyParam}=${customerId}`} className={buttonStyles("secondary")}>
+              <Link
+                href={`${doc.invoicesHref}/new?${doc.partyParam}=${customerId}`}
+                className={buttonStyles("secondary")}
+              >
                 <DocumentPlusIcon aria-hidden="true" className="size-5" />
                 {tu("newInvoice")}
               </Link>
@@ -104,14 +128,38 @@ export function CustomerPage({ customerId }: { customerId: string }) {
 
       <PartyTabs
         tabs={[
-          { id: "orders", label: tu("tabs.orders"), icon: ClipboardDocumentListIcon, panel: <OrdersTab customerId={customerId} archived={archived} /> },
-          { id: "deliveries", label: tu("tabs.deliveries"), icon: TruckIcon, panel: <DeliveriesTab customerId={customerId} archived={archived} /> },
-          { id: "invoices", label: tu("tabs.invoices"), icon: DocumentTextIcon, panel: <InvoicesTab kind="ar" partyId={customerId} archived={archived} /> },
-          { id: "payments", label: tu("tabs.payments"), icon: BanknotesIcon, panel: <PaymentsTab kind="ar" partyId={customerId} archived={archived} /> },
+          {
+            id: "orders",
+            label: tu("tabs.orders"),
+            icon: ClipboardDocumentListIcon,
+            panel: <OrdersTab customerId={customerId} archived={archived} />,
+          },
+          {
+            id: "deliveries",
+            label: tu("tabs.deliveries"),
+            icon: TruckIcon,
+            panel: <DeliveriesTab customerId={customerId} archived={archived} />,
+          },
+          {
+            id: "invoices",
+            label: tu("tabs.invoices"),
+            icon: DocumentTextIcon,
+            panel: <InvoicesTab kind="ar" partyId={customerId} archived={archived} />,
+          },
+          {
+            id: "payments",
+            label: tu("tabs.payments"),
+            icon: BanknotesIcon,
+            panel: <PaymentsTab kind="ar" partyId={customerId} archived={archived} />,
+          },
         ]}
       />
 
-      <ArchiveDialog kind="ar" party={archiving ? customer : null} onClose={() => setArchiving(false)} />
+      <ArchiveDialog
+        kind="ar"
+        party={archiving ? customer : null}
+        onClose={() => setArchiving(false)}
+      />
     </div>
   );
 }
@@ -146,21 +194,40 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
         </Link>
       ),
     },
-    { id: "date", header: t("date.sales_order"), hideBelow: "md", cell: (order) => formatDay(order.orderDate) },
+    {
+      id: "date",
+      header: t("date.sales_order"),
+      hideBelow: "md",
+      cell: (order) => formatDay(order.orderDate),
+    },
     {
       id: "delivery",
       header: t("secondDate.sales_order"),
       hideBelow: "lg",
       cell: (order) => (order.deliveryDate ? formatDay(order.deliveryDate) : "—"),
     },
-    { id: "items", header: tv("items"), align: "right", hideBelow: "sm", cell: (order) => order.lines.length },
+    {
+      id: "items",
+      header: tv("items"),
+      align: "right",
+      hideBelow: "sm",
+      cell: (order) => order.lines.length,
+    },
     {
       id: "total",
       header: t("total"),
       align: "right",
-      cell: (order) => <span className="font-medium text-zinc-900 dark:text-white">{formatMoney(order.total, order.currency)}</span>,
+      cell: (order) => (
+        <span className="font-medium text-zinc-900 dark:text-white">
+          {formatMoney(order.total, order.currency)}
+        </span>
+      ),
     },
-    { id: "status", header: t("statusLabel"), cell: (order) => <OrderStatusBadge status={order.status} /> },
+    {
+      id: "status",
+      header: t("statusLabel"),
+      cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
   ];
 
   return (
@@ -170,7 +237,10 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
           label={t("statusLabel")}
           value={status}
           onChange={setStatus}
-          options={[{ value: "all", label: tc("all") }, ...ORDERS.sales_order.statuses.map((value) => ({ value, label: ts(value) }))]}
+          options={[
+            { value: "all", label: tc("all") },
+            ...ORDERS.sales_order.statuses.map((value) => ({ value, label: ts(value) })),
+          ]}
         />
       </Toolbar>
       <DataTable
@@ -178,7 +248,14 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
         columns={columns}
         rowKey={(order) => order.id}
         filtered={status !== "all"}
-        empty={<EmptyState icon={ClipboardDocumentListIcon} title={tu("emptyOrders")} description={tu("emptyOrdersBody")} action={create} />}
+        empty={
+          <EmptyState
+            icon={ClipboardDocumentListIcon}
+            title={tu("emptyOrders")}
+            description={tu("emptyOrdersBody")}
+            action={create}
+          />
+        }
       />
     </div>
   );
@@ -198,7 +275,9 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   const [delivering, setDelivering] = useState(false);
   const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const orders = useAllRows("/v1/sales/orders", { filters: { customerId } as never });
-  const deliveries = useAllRows("/v1/sales/deliveries", { filters: { ...(status !== "all" && { status }) } as never });
+  const deliveries = useAllRows("/v1/sales/deliveries", {
+    filters: { ...(status !== "all" && { status }) } as never,
+  });
 
   const orderIds = new Set(orders.rows.map((order) => order.id));
   const list = {
@@ -222,21 +301,39 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
       id: "number",
       header: t("number.delivery"),
       cell: (delivery) => (
-        <Link href={`${customerHref}/deliveries/${encodeURIComponent(delivery.id)}`} className={linkClass}>
+        <Link
+          href={`${customerHref}/deliveries/${encodeURIComponent(delivery.id)}`}
+          className={linkClass}
+        >
           {delivery.number}
         </Link>
       ),
     },
-    { id: "order", header: t("order.delivery"), hideBelow: "sm", cell: (delivery) => <OrderNumber kind="delivery" id={delivery.salesOrderId} /> },
-    { id: "date", header: t("date"), hideBelow: "md", cell: (delivery) => formatDay(delivery.deliveryDate) },
+    {
+      id: "order",
+      header: t("order.delivery"),
+      hideBelow: "sm",
+      cell: (delivery) => <OrderNumber kind="delivery" id={delivery.salesOrderId} />,
+    },
+    {
+      id: "date",
+      header: t("date"),
+      hideBelow: "md",
+      cell: (delivery) => formatDay(delivery.deliveryDate),
+    },
     {
       id: "quantity",
       header: t("quantity"),
       align: "right",
       hideBelow: "md",
-      cell: (delivery) => format.number(delivery.lines.reduce((sum, line) => sum + Number(line.quantity), 0)),
+      cell: (delivery) =>
+        format.number(delivery.lines.reduce((sum, line) => sum + Number(line.quantity), 0)),
     },
-    { id: "status", header: t("status"), cell: (delivery) => <PostStatusBadge status={delivery.status} /> },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (delivery) => <PostStatusBadge status={delivery.status} />,
+    },
   ];
 
   return (
@@ -253,13 +350,21 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
           ]}
         />
       </Toolbar>
-      {delivering && <PickOrderDialog kind="ar" partyId={customerId} onClose={() => setDelivering(false)} />}
+      {delivering && (
+        <PickOrderDialog kind="ar" partyId={customerId} onClose={() => setDelivering(false)} />
+      )}
       <DataTable
         list={list}
         columns={columns}
         rowKey={(delivery) => delivery.id}
         filtered={status !== "all"}
-        empty={<EmptyState icon={TruckIcon} title={tu("emptyDeliveries")} description={tu("emptyDeliveriesBody")} />}
+        empty={
+          <EmptyState
+            icon={TruckIcon}
+            title={tu("emptyDeliveries")}
+            description={tu("emptyDeliveriesBody")}
+          />
+        }
       />
     </div>
   );

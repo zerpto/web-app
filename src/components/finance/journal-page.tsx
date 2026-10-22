@@ -82,12 +82,16 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
         <div className="min-w-0">
           <Link
             href={`/accounting/journal/${encodeURIComponent(entry.id)}`}
-            className="font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400"
+            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
           >
             {entry.number}
           </Link>
-          <p className="max-w-xs truncate text-xs text-zinc-500 dark:text-zinc-400">{entry.description}</p>
-          <p className="text-xs text-zinc-500 sm:hidden dark:text-zinc-400">{formatDay(entry.date)}</p>
+          <p className="max-w-xs truncate text-xs text-zinc-500 dark:text-zinc-400">
+            {entry.description}
+          </p>
+          <p className="text-xs text-zinc-500 sm:hidden dark:text-zinc-400">
+            {formatDay(entry.date)}
+          </p>
         </div>
       ),
     },
@@ -137,8 +141,18 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
             ...SOURCES.map((value) => ({ value, label: t(`sources.${value}`) })),
           ]}
         />
-        <TextField label={t("dateFrom")} type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-        <TextField label={t("dateTo")} type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+        <TextField
+          label={t("dateFrom")}
+          type="date"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+        />
+        <TextField
+          label={t("dateTo")}
+          type="date"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+        />
         <ComboboxField
           label={t("account")}
           value={account}
@@ -180,7 +194,12 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
         rowKey={(entry) => entry.id}
         filtered={filtered}
         empty={
-          <EmptyState icon={QueueListIcon} title={t("empty")} description={t("emptyBody")} action={newButton} />
+          <EmptyState
+            icon={QueueListIcon}
+            title={t("empty")}
+            description={t("emptyBody")}
+            action={newButton}
+          />
         }
       />
     </div>

@@ -1,6 +1,10 @@
 "use client";
 
-import { ArrowDownTrayIcon, CheckCircleIcon, DocumentArrowDownIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowDownTrayIcon,
+  CheckCircleIcon,
+  DocumentArrowDownIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useFormatter, useTranslations } from "next-intl";
@@ -43,7 +47,13 @@ export function TaxExportDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (id: string) => void }) {
+function ExportForm({
+  onClose,
+  onStarted,
+}: {
+  onClose: () => void;
+  onStarted: (id: string) => void;
+}) {
   const t = useTranslations("taxInvoices");
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
@@ -62,7 +72,10 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
     const missing = new Set<string>();
     for (const invoice of pending.rows) {
       const sum = totals.get(invoice.currency) ?? { dpp: new Decimal(0), ppn: new Decimal(0) };
-      totals.set(invoice.currency, { dpp: sum.dpp.plus(invoice.dpp), ppn: sum.ppn.plus(invoice.ppn) });
+      totals.set(invoice.currency, {
+        dpp: sum.dpp.plus(invoice.dpp),
+        ppn: sum.ppn.plus(invoice.ppn),
+      });
       if (!invoice.customerTaxId) missing.add(invoice.customerName);
     }
     return { totals: [...totals.entries()], missing: [...missing] };
@@ -73,7 +86,10 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
   async function start() {
     setSubmitting(true);
     setError(null);
-    const result = await createTaxExport({ startDate: toDate(range.start), endDate: toDate(range.end), format: "coretax" }, idempotencyKey);
+    const result = await createTaxExport(
+      { startDate: toDate(range.start), endDate: toDate(range.end), format: "coretax" },
+      idempotencyKey,
+    );
     setSubmitting(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
@@ -101,7 +117,10 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
       )}
       <RangeControls start={range.start} end={range.end} onChange={setRange} />
 
-      <div className="rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10" aria-live="polite">
+      <div
+        className="rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10"
+        aria-live="polite"
+      >
         {!ready ? (
           <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
             <Spinner className="size-4" />
@@ -111,10 +130,15 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("exportNothing")}</p>
         ) : (
           <div className="space-y-1 text-sm">
-            <p className="font-medium text-zinc-900 dark:text-white">{t("exportCount", { count })}</p>
+            <p className="font-medium text-zinc-900 dark:text-white">
+              {t("exportCount", { count })}
+            </p>
             {summary.totals.map(([currency, sum]) => (
               <p key={currency} className="text-zinc-600 tabular-nums dark:text-zinc-400">
-                {t("exportTotals", { dpp: formatMoney(sum.dpp, currency), ppn: formatMoney(sum.ppn, currency) })}
+                {t("exportTotals", {
+                  dpp: formatMoney(sum.dpp, currency),
+                  ppn: formatMoney(sum.ppn, currency),
+                })}
               </p>
             ))}
           </div>
@@ -122,7 +146,12 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
       </div>
 
       {ready && summary.missing.length > 0 && (
-        <Alert tone="info">{t("exportMissingTaxId", { count: summary.missing.length, names: summary.missing.slice(0, 3).join(", ") })}</Alert>
+        <Alert tone="info">
+          {t("exportMissingTaxId", {
+            count: summary.missing.length,
+            names: summary.missing.slice(0, 3).join(", "),
+          })}
+        </Alert>
       )}
 
       <DialogActions>
@@ -137,12 +166,27 @@ function ExportForm({ onClose, onStarted }: { onClose: () => void; onStarted: (i
   );
 }
 
-function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; onRetry: () => void }) {
+function Progress({
+  id,
+  onClose,
+  onRetry,
+}: {
+  id: string;
+  onClose: () => void;
+  onRetry: () => void;
+}) {
   const t = useTranslations("taxInvoices");
   const format = useFormatter();
   const formatDay = useFormatDay();
   const queryClient = useQueryClient();
-  const query = useApiQuery("/v1/tax/exports/{id}", { id }, (request) => sdk.tax.getTaxExport(request), { refetchInterval: (q) => (q.state.data?.status === "pending" || !q.state.data ? 1500 : false) });
+  const query = useApiQuery(
+    "/v1/tax/exports/{id}",
+    { id },
+    (request) => sdk.tax.getTaxExport(request),
+    {
+      refetchInterval: (q) => (q.state.data?.status === "pending" || !q.state.data ? 1500 : false),
+    },
+  );
   const data = query.data;
   const refreshed = useRef(false);
 
@@ -170,7 +214,7 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
   if (data?.status === "ready") {
     return (
       <div className="space-y-5">
-        <div className="flex items-start gap-3 rounded-xl bg-accent-50 p-4 text-accent-900 ring-1 ring-accent-200 ring-inset dark:bg-accent-500/10 dark:text-accent-200 dark:ring-accent-500/20">
+        <div className="bg-accent-50 text-accent-900 ring-accent-200 dark:bg-accent-500/10 dark:text-accent-200 dark:ring-accent-500/20 flex items-start gap-3 rounded-xl p-4 ring-1 ring-inset">
           <CheckCircleIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
           <div className="text-sm">
             <p className="font-medium">{t("exportReady", { count: data.invoiceCount })}</p>
@@ -179,7 +223,12 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
               {data.expiresAt && (
                 <>
                   {" · "}
-                  {t("exportExpires", { date: format.dateTime(new Date(data.expiresAt), { dateStyle: "medium", timeStyle: "short" }) })}
+                  {t("exportExpires", {
+                    date: format.dateTime(new Date(data.expiresAt), {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  })}
                 </>
               )}
             </p>
@@ -194,7 +243,11 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
             {t("close")}
           </Button>
           {data.downloadUrl && (
-            <a href={data.downloadUrl} rel="noopener noreferrer" className={buttonStyles("primary")}>
+            <a
+              href={data.downloadUrl}
+              rel="noopener noreferrer"
+              className={buttonStyles("primary")}
+            >
               <ArrowDownTrayIcon aria-hidden="true" className="size-5" />
               {t("exportDownload")}
             </a>
@@ -206,7 +259,7 @@ function Progress({ id, onClose, onRetry }: { id: string; onClose: () => void; o
 
   return (
     <div className="space-y-5 py-4 text-center" aria-live="polite">
-      <Spinner className="mx-auto size-8 text-brand-600" />
+      <Spinner className="text-brand-600 mx-auto size-8" />
       <div>
         <p className="text-sm font-medium text-zinc-900 dark:text-white">{t("exportBuilding")}</p>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("exportBuildingBody")}</p>

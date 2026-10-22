@@ -20,7 +20,7 @@ export function ThemeToggle() {
     <Menu>
       <MenuButton
         aria-label={t("label")}
-        className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 data-open:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white dark:data-open:bg-white/5"
+        className="data-focus:outline-brand-600 grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-open:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white dark:data-open:bg-white/5"
       >
         {/* CSS-driven so the icon is correct before hydration. */}
         <SunIcon aria-hidden="true" className="size-5 dark:hidden" />
@@ -42,7 +42,10 @@ export function ThemeToggle() {
               <Icon aria-hidden="true" className="size-4 text-zinc-400" />
               {t(value)}
               {theme === value && (
-                <CheckIcon aria-hidden="true" className="ml-auto size-4 text-brand-600 dark:text-brand-400" />
+                <CheckIcon
+                  aria-hidden="true"
+                  className="text-brand-600 dark:text-brand-400 ml-auto size-4"
+                />
               )}
             </button>
           </MenuItem>

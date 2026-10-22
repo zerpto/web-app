@@ -23,7 +23,11 @@ import { accountOptions, useAccounts } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useWarehouses } from "@/lib/inventory";
-import { adjustmentToBody, type AdjustmentValues, createAdjustmentSchema } from "@/lib/validations/operations";
+import {
+  adjustmentToBody,
+  type AdjustmentValues,
+  createAdjustmentSchema,
+} from "@/lib/validations/operations";
 import { useStockQuantity } from "./lookups";
 import { DetailSection } from "@/components/ui/detail";
 
@@ -49,7 +53,13 @@ export function AdjustmentForm() {
     formState: { errors, isSubmitting },
   } = useForm<AdjustmentValues>({
     resolver: zodResolver(schema),
-    defaultValues: { warehouseId: "", date: today(), reason: "", adjustmentAccountId: "", lines: [{ itemId: "", counted: "" }] },
+    defaultValues: {
+      warehouseId: "",
+      date: today(),
+      reason: "",
+      adjustmentAccountId: "",
+      lines: [{ itemId: "", counted: "" }],
+    },
   });
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
   const warehouseId = useWatch({ control, name: "warehouseId" });
@@ -57,7 +67,10 @@ export function AdjustmentForm() {
 
   const defaultLabel = t("accountDefault");
   const accountChoices = useMemo(
-    () => [{ value: "", label: defaultLabel }, ...accountOptions(accounts, { types: ["expense", "asset", "equity", "revenue"] })],
+    () => [
+      { value: "", label: defaultLabel },
+      ...accountOptions(accounts, { types: ["expense", "asset", "equity", "revenue"] }),
+    ],
     [accounts, defaultLabel],
   );
 
@@ -86,7 +99,7 @@ export function AdjustmentForm() {
       <PageHeader title={t("newTitle")} description={t("newDescription")} />
       {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 pr-(--gutter) pl-(--row-start) py-3 sm:grid-cols-2 lg:grid-cols-4">
+      <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
         <Controller
           name="warehouseId"
           control={control}
@@ -101,7 +114,12 @@ export function AdjustmentForm() {
             />
           )}
         />
-        <TextField label={t("date")} type="date" error={errors.date?.message} {...register("date")} />
+        <TextField
+          label={t("date")}
+          type="date"
+          error={errors.date?.message}
+          {...register("date")}
+        />
         <div className="sm:col-span-2">
           <Controller
             name="adjustmentAccountId"
@@ -119,11 +137,15 @@ export function AdjustmentForm() {
           />
         </div>
         <div className="sm:col-span-2 lg:col-span-4">
-          <TextField label={t("reason")} placeholder={t("reasonPlaceholder")} {...register("reason")} />
+          <TextField
+            label={t("reason")}
+            placeholder={t("reasonPlaceholder")}
+            {...register("reason")}
+          />
         </div>
       </DetailSection>
 
-      <DetailSection className="pr-(--gutter) pl-(--row-start) py-3">
+      <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("countSheet")}</h2>
         <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("countSheetBody")}</p>
         <div className="mt-4 space-y-3">
@@ -150,18 +172,30 @@ export function AdjustmentForm() {
           </Button>
         </div>
         {typeof errors.lines?.message === "string" && (
-          <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.message}</p>
+          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+            {errors.lines.message}
+          </p>
         )}
         {typeof errors.lines?.root?.message === "string" && (
-          <p role="alert" className="mt-3 text-sm text-danger-700 dark:text-danger-400">{errors.lines.root.message}</p>
+          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+            {errors.lines.root.message}
+          </p>
         )}
       </DetailSection>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
         <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button variant="secondary" onClick={() => router.push("/inventory/adjustments")} disabled={isSubmitting}>{tc("cancel")}</Button>
-          <Button type="submit" loading={isSubmitting}>{t("save")}</Button>
+          <Button
+            variant="secondary"
+            onClick={() => router.push("/inventory/adjustments")}
+            disabled={isSubmitting}
+          >
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {t("save")}
+          </Button>
         </div>
       </div>
     </form>
@@ -186,7 +220,11 @@ function AdjustmentLine({
   counted: string;
   control: ReturnType<typeof useForm<AdjustmentValues>>["control"];
   register: ReturnType<typeof useForm<AdjustmentValues>>["register"];
-  error: NonNullable<ReturnType<typeof useForm<AdjustmentValues>>["formState"]["errors"]["lines"]>[number] | undefined;
+  error:
+    | NonNullable<
+        ReturnType<typeof useForm<AdjustmentValues>>["formState"]["errors"]["lines"]
+      >[number]
+    | undefined;
   canRemove: boolean;
   onRemove: () => void;
   format: ReturnType<typeof useFormatter>;
@@ -204,7 +242,14 @@ function AdjustmentLine({
           name={`lines.${index}.itemId`}
           control={control}
           render={({ field }) => (
-            <ItemField compact={false} stockedOnly label={t("item")} value={field.value} onChange={field.onChange} error={error?.itemId?.message} />
+            <ItemField
+              compact={false}
+              stockedOnly
+              label={t("item")}
+              value={field.value}
+              onChange={field.onChange}
+              error={error?.itemId?.message}
+            />
           )}
         />
       </div>
@@ -220,7 +265,11 @@ function AdjustmentLine({
       <div className="md:col-span-2">
         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{t("system")}</p>
         <p className="mt-2.5 text-right text-sm text-zinc-700 tabular-nums dark:text-zinc-300">
-          {itemId && warehouseId ? (system.quantity === undefined ? "…" : format.number(system.quantity)) : "—"}
+          {itemId && warehouseId
+            ? system.quantity === undefined
+              ? "…"
+              : format.number(system.quantity)
+            : "—"}
         </p>
       </div>
       <div className="flex items-start justify-between gap-3 md:col-span-3">

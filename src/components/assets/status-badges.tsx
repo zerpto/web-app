@@ -22,7 +22,10 @@ export function DepreciationBar({ percent, label }: { percent: number; label: st
       aria-valuenow={Math.round(percent)}
       className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
     >
-      <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${percent}%` }} />
+      <div
+        className="bg-brand-600 h-full rounded-full transition-[width]"
+        style={{ width: `${percent}%` }}
+      />
     </div>
   );
 }

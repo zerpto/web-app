@@ -2,7 +2,13 @@
 
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
-import { DocumentDuplicateIcon, LockClosedIcon, PlusIcon, ShieldCheckIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  DocumentDuplicateIcon,
+  LockClosedIcon,
+  PlusIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -55,8 +61,19 @@ export function RolesSettings() {
         </Card>
       ) : (
         <>
-          <RoleGroup title={t("custom")} hint={t("customHint")} roles={custom} empty={t("noCustom")} onDelete={setDeleting} />
-          <RoleGroup title={t("system")} hint={t("systemHint")} roles={system} onDelete={setDeleting} />
+          <RoleGroup
+            title={t("custom")}
+            hint={t("customHint")}
+            roles={custom}
+            empty={t("noCustom")}
+            onDelete={setDeleting}
+          />
+          <RoleGroup
+            title={t("system")}
+            hint={t("systemHint")}
+            roles={system}
+            onDelete={setDeleting}
+          />
         </>
       )}
 
@@ -104,20 +121,29 @@ function RoleGroup({
         <p className="text-sm text-zinc-500 dark:text-zinc-400">{hint}</p>
       </div>
       <Card className="divide-y divide-zinc-200 dark:divide-white/10">
-        {roles.length === 0 && <p className="px-6 py-5 text-sm text-zinc-500 dark:text-zinc-400">{empty}</p>}
+        {roles.length === 0 && (
+          <p className="px-6 py-5 text-sm text-zinc-500 dark:text-zinc-400">{empty}</p>
+        )}
         {roles.map((role) => (
           <div key={role.id} className="flex items-center gap-4 px-6 py-3.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20">
+            <span className="bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20 grid size-9 shrink-0 place-items-center rounded-lg ring-1">
               {role.type === "system" ? (
                 <LockClosedIcon aria-hidden="true" className="size-5" />
               ) : (
                 <ShieldCheckIcon aria-hidden="true" className="size-5" />
               )}
             </span>
-            <Link href={`/settings/roles/${encodeURIComponent(role.id)}`} className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-brand-600">
-              <span className="block truncate text-sm font-semibold text-zinc-900 capitalize dark:text-white">{role.name}</span>
+            <Link
+              href={`/settings/roles/${encodeURIComponent(role.id)}`}
+              className="focus-visible:outline-brand-600 min-w-0 flex-1 focus-visible:outline-2"
+            >
+              <span className="block truncate text-sm font-semibold text-zinc-900 capitalize dark:text-white">
+                {role.name}
+              </span>
               {role.description && (
-                <span className="block truncate text-sm text-zinc-500 dark:text-zinc-400">{role.description}</span>
+                <span className="block truncate text-sm text-zinc-500 dark:text-zinc-400">
+                  {role.description}
+                </span>
               )}
             </Link>
             <div className="hidden items-center gap-2 sm:flex">
@@ -127,7 +153,7 @@ function RoleGroup({
             <Menu>
               <MenuButton
                 aria-label={t("actions", { name: role.name })}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 data-focus:outline-brand-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+                className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
               >
                 <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
               </MenuButton>
@@ -150,7 +176,7 @@ function RoleGroup({
                     <button
                       type="button"
                       onClick={() => onDelete(role)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10"
+                      className="text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm"
                     >
                       <TrashIcon aria-hidden="true" className="size-4" />
                       {t("delete")}

@@ -13,7 +13,15 @@ import { Card, EmptyState, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatDay, useFormatMoney, dayKey, endOfDay } from "@/lib/format";
-import { type ApiPlan, type GroupBy, useApiPlans, useUsageAlerts, percentTone, usagePercent, useUsageSummary } from "@/lib/usage";
+import {
+  type ApiPlan,
+  type GroupBy,
+  useApiPlans,
+  useUsageAlerts,
+  percentTone,
+  usagePercent,
+  useUsageSummary,
+} from "@/lib/usage";
 
 type Period = UsagePeriod;
 
@@ -30,7 +38,12 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
   const { plans } = useApiPlans();
 
   if (query.isPending) {
-    return <div aria-busy="true" className="h-72 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+    return (
+      <div
+        aria-busy="true"
+        className="h-72 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   }
   if (query.isError) {
     return (
@@ -45,7 +58,10 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
   const tone = percentTone(percent);
   const plan = plans.find((candidate) => candidate.id === data.planId);
   const thresholds = alerts.data?.enabled ? alerts.data.thresholdsPercent : [];
-  const daysLeft = Math.max(0, Math.ceil((endOfDay(data.periodEnd).getTime() - now.getTime()) / 86_400_000));
+  const daysLeft = Math.max(
+    0,
+    Math.ceil((endOfDay(data.periodEnd).getTime() - now.getTime()) / 86_400_000),
+  );
   const total = data.breakdown.reduce((sum, row) => sum + row.requestCount, 0);
 
   return (
@@ -57,12 +73,16 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
           <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
             {t("period", { start: formatDay(data.periodStart), end: formatDay(data.periodEnd) })}
           </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("resets", { days: daysLeft })}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            {t("resets", { days: daysLeft })}
+          </p>
         </div>
 
         <p className="mt-4 text-4xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
           {format.number(data.used)}
-          <span className="ml-2 text-lg font-normal text-zinc-500 dark:text-zinc-400">{t("ofQuota", { quota: format.number(data.quota) })}</span>
+          <span className="ml-2 text-lg font-normal text-zinc-500 dark:text-zinc-400">
+            {t("ofQuota", { quota: format.number(data.quota) })}
+          </span>
         </p>
 
         <div className="relative mt-5">
@@ -74,7 +94,10 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
             aria-valuenow={Math.min(100, Math.round(percent))}
             className="h-3 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
           >
-            <div className={clsx("h-full rounded-full transition-[width]", tone.bar)} style={{ width: `${Math.min(100, percent)}%` }} />
+            <div
+              className={clsx("h-full rounded-full transition-[width]", tone.bar)}
+              style={{ width: `${Math.min(100, percent)}%` }}
+            />
           </div>
           {thresholds
             .filter((value) => value <= 100)
@@ -90,16 +113,25 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
         </div>
         <div className="mt-2 flex justify-between text-xs text-zinc-500 dark:text-zinc-400">
           <span>{t("percentUsed", { percent: Math.round(percent) })}</span>
-          <span>{data.overage > 0 ? t("overBy", { count: format.number(data.overage) }) : t("remaining", { count: format.number(data.remaining) })}</span>
+          <span>
+            {data.overage > 0
+              ? t("overBy", { count: format.number(data.overage) })
+              : t("remaining", { count: format.number(data.remaining) })}
+          </span>
         </div>
 
         {data.overage > 0 && (
-          <div className="mt-5 rounded-xl bg-danger-50 p-4 text-sm text-danger-800 ring-1 ring-danger-200 ring-inset dark:bg-danger-500/10 dark:text-danger-300 dark:ring-danger-500/20">
-            <p className="font-medium">{t("overageTitle", { count: format.number(data.overage) })}</p>
+          <div className="bg-danger-50 text-danger-800 ring-danger-200 dark:bg-danger-500/10 dark:text-danger-300 dark:ring-danger-500/20 mt-5 rounded-xl p-4 text-sm ring-1 ring-inset">
+            <p className="font-medium">
+              {t("overageTitle", { count: format.number(data.overage) })}
+            </p>
             <p className="mt-0.5">
               {data.estimatedOverageCharge
                 ? t(data.meteringMode === "shadow" ? "overageChargeShadow" : "overageCharge", {
-                    amount: formatMoney(data.estimatedOverageCharge.amount, data.estimatedOverageCharge.currency),
+                    amount: formatMoney(
+                      data.estimatedOverageCharge.amount,
+                      data.estimatedOverageCharge.currency,
+                    ),
                   })
                 : t("overageNoCharge")}
             </p>
@@ -111,7 +143,10 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4 text-sm dark:border-white/10">
           <p className="text-zinc-600 dark:text-zinc-400">
-            {t("currentPlan")}: <span className="font-medium text-zinc-900 dark:text-white">{plan?.name ?? data.planId}</span>
+            {t("currentPlan")}:{" "}
+            <span className="font-medium text-zinc-900 dark:text-white">
+              {plan?.name ?? data.planId}
+            </span>
             {plan && ` · ${t("rateLimit", { count: plan.rateLimitPerMinute ?? 0 })}`}
           </p>
           <Button variant="ghost" size="sm" onClick={onChangePlan}>
@@ -135,7 +170,11 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
         </div>
         <Card className="overflow-hidden">
           {data.breakdown.length === 0 ? (
-            <EmptyState icon={ChartBarSquareIcon} title={t("noUsage")} description={t("noUsageBody")} />
+            <EmptyState
+              icon={ChartBarSquareIcon}
+              title={t("noUsage")}
+              description={t("noUsageBody")}
+            />
           ) : (
             <ul className="divide-y divide-zinc-200 dark:divide-white/10">
               {[...data.breakdown]
@@ -148,7 +187,10 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
                         <span className="min-w-0 truncate font-medium text-zinc-900 dark:text-white">
                           {row.name ?? row.sourceId}
                           {row.sourceType === "key" && (
-                            <Link href="/settings/api-keys" className="ml-2 text-xs font-normal text-brand-700 hover:underline dark:text-brand-400">
+                            <Link
+                              href="/settings/api-keys"
+                              className="text-brand-700 dark:text-brand-400 ml-2 text-xs font-normal hover:underline"
+                            >
                               {t("manageKeys")}
                             </Link>
                           )}
@@ -158,7 +200,10 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
                         </span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-                        <div className="h-full rounded-full bg-brand-600" style={{ width: `${share}%` }} />
+                        <div
+                          className="bg-brand-600 h-full rounded-full"
+                          style={{ width: `${share}%` }}
+                        />
                       </div>
                     </li>
                   );
@@ -195,7 +240,11 @@ function History() {
       id: "plan",
       header: t("historyPlan"),
       hideBelow: "md",
-      cell: (row) => <span className="text-zinc-600 dark:text-zinc-300">{plans.find((plan: ApiPlan) => plan.id === row.planId)?.name ?? row.planId}</span>,
+      cell: (row) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          {plans.find((plan: ApiPlan) => plan.id === row.planId)?.name ?? row.planId}
+        </span>
+      ),
     },
     {
       id: "used",
@@ -203,7 +252,8 @@ function History() {
       align: "right",
       cell: (row) => (
         <span className="tabular-nums">
-          {format.number(row.used)} <span className="text-zinc-400">/ {format.number(row.quota)}</span>
+          {format.number(row.used)}{" "}
+          <span className="text-zinc-400">/ {format.number(row.quota)}</span>
         </span>
       ),
     },
@@ -214,9 +264,10 @@ function History() {
       hideBelow: "sm",
       cell: (row) =>
         row.overage > 0 ? (
-          <span className="tabular-nums text-danger-700 dark:text-danger-400">
+          <span className="text-danger-700 dark:text-danger-400 tabular-nums">
             {format.number(row.overage)}
-            {row.overageCharge && ` · ${formatMoney(row.overageCharge.amount, row.overageCharge.currency)}`}
+            {row.overageCharge &&
+              ` · ${formatMoney(row.overageCharge.amount, row.overageCharge.currency)}`}
           </span>
         ) : (
           "—"
@@ -229,7 +280,10 @@ function History() {
       hideBelow: "lg",
       cell: (row) =>
         row.invoiceId ? (
-          <Link href={`/settings/billing/invoices/${encodeURIComponent(row.invoiceId)}`} className="font-medium text-brand-700 hover:underline dark:text-brand-400">
+          <Link
+            href={`/settings/billing/invoices/${encodeURIComponent(row.invoiceId)}`}
+            className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+          >
             {t("viewInvoice")}
           </Link>
         ) : (
@@ -245,7 +299,13 @@ function History() {
         list={list}
         columns={columns}
         rowKey={(row) => dayKey(row.periodStart)}
-        empty={<EmptyState icon={ChartBarSquareIcon} title={t("historyEmpty")} description={t("historyEmptyBody")} />}
+        empty={
+          <EmptyState
+            icon={ChartBarSquareIcon}
+            title={t("historyEmpty")}
+            description={t("historyEmptyBody")}
+          />
+        }
       />
     </section>
   );

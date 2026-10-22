@@ -1,7 +1,12 @@
 "use client";
 
 import type { WebhookDelivery } from "@zerpto/sdk";
-import { ArrowPathIcon, PaperAirplaneIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowPathIcon,
+  PaperAirplaneIcon,
+  PencilSquareIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
@@ -20,7 +25,12 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { deleteWebhook, rotateWebhookSecret, testWebhook, updateWebhook } from "@/lib/api/operations-api";
+import {
+  deleteWebhook,
+  rotateWebhookSecret,
+  testWebhook,
+  updateWebhook,
+} from "@/lib/api/operations-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
@@ -38,19 +48,29 @@ export function WebhookDetail({ id }: { id: string }) {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const query = useApiQuery("/v1/webhooks/{id}", { id }, (request) => sdk.webhooks.getWebhook(request));
+  const query = useApiQuery("/v1/webhooks/{id}", { id }, (request) =>
+    sdk.webhooks.getWebhook(request),
+  );
   const { run, busy } = useDocActions();
   const [editing, setEditing] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
 
-  if (query.isPending) return <div aria-busy="true" className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />;
+  if (query.isPending)
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
   if (query.isError) {
     return (
       <div className="space-y-3">
         <BackLink href="/settings/webhooks">{t("title")}</BackLink>
-        <DetailSection><QueryError error={query.error} onRetry={() => query.refetch()} /></DetailSection>
+        <DetailSection>
+          <QueryError error={query.error} onRetry={() => query.refetch()} />
+        </DetailSection>
       </div>
     );
   }
@@ -73,10 +93,16 @@ export function WebhookDetail({ id }: { id: string }) {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="min-w-0 truncate font-mono text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">{webhook.url}</h1>
-            <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>{t(webhook.status)}</Badge>
+            <h1 className="min-w-0 truncate font-mono text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+              {webhook.url}
+            </h1>
+            <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>
+              {t(webhook.status)}
+            </Badge>
           </div>
-          {webhook.description && <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>}
+          {webhook.description && (
+            <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{webhook.description}</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-3">
           <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -92,7 +118,9 @@ export function WebhookDetail({ id }: { id: string }) {
 
       <DetailSplit>
         <div className={`${detailStyles.block} space-y-3`}>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("subscriptions")}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("subscriptions")}
+          </h2>
           <EventChips events={webhook.eventTypes} max={8} />
           <div className="border-t border-zinc-200 pt-4 dark:border-white/10">
             <SwitchField
@@ -105,7 +133,9 @@ export function WebhookDetail({ id }: { id: string }) {
         </div>
 
         <div className={`${detailStyles.block} space-y-3`}>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("secretSection")}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+            {t("secretSection")}
+          </h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("secretSectionBody")}</p>
           <Button variant="secondary" onClick={() => setRotating(true)}>
             <ArrowPathIcon aria-hidden="true" className="size-5" />
@@ -152,7 +182,11 @@ export function WebhookDetail({ id }: { id: string }) {
           return true;
         }}
       />
-      {busy === "rotate" && <span className="sr-only" role="status">{t("rotating")}</span>}
+      {busy === "rotate" && (
+        <span className="sr-only" role="status">
+          {t("rotating")}
+        </span>
+      )}
     </div>
   );
 }
@@ -194,7 +228,10 @@ function TestPanel({ id, eventTypes }: { id: string; eventTypes: string[] }) {
             label={t("testEvent")}
             value={eventType}
             onChange={setEventType}
-            options={[{ value: "", label: t("testDefault") }, ...choices.map((value) => ({ value, label: value }))]}
+            options={[
+              { value: "", label: t("testDefault") },
+              ...choices.map((value) => ({ value, label: value })),
+            ]}
           />
         </div>
         <Button onClick={send} loading={pending}>
@@ -216,7 +253,9 @@ function TestPanel({ id, eventTypes }: { id: string; eventTypes: string[] }) {
             {result.status === "succeeded" ? t("testOk") : t("testFailed")}
           </p>
           <p className="mt-1 text-zinc-600 dark:text-zinc-300">
-            {result.responseStatus ? t("testResponse", { status: result.responseStatus }) : t("testNoResponse")}
+            {result.responseStatus
+              ? t("testResponse", { status: result.responseStatus })
+              : t("testNoResponse")}
             {result.error ? ` · ${result.error}` : ""}
           </p>
         </div>
@@ -246,22 +285,55 @@ function Deliveries({ id }: { id: string }) {
       header: t("event"),
       cell: (row) => (
         <div className="min-w-0">
-          <p className="font-mono text-xs font-medium text-zinc-900 dark:text-white">{row.eventType}</p>
+          <p className="font-mono text-xs font-medium text-zinc-900 dark:text-white">
+            {row.eventType}
+          </p>
           <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.eventId}</p>
         </div>
       ),
     },
-    { id: "status", header: t("deliveryStatus"), cell: (row) => <Badge tone={statusTone[row.status]}>{t(`deliveryStatuses.${row.status}`)}</Badge> },
-    { id: "attempts", header: t("attempts"), align: "right", hideBelow: "sm", cell: (row) => row.attempts },
-    { id: "response", header: t("response"), align: "right", hideBelow: "md", cell: (row) => row.responseStatus ?? "—" },
-    { id: "last", header: t("lastAttempt"), hideBelow: "lg", cell: (row) => when(row.lastAttemptAt) },
-    { id: "next", header: t("nextAttempt"), hideBelow: "xl", cell: (row) => (row.status === "pending" ? when(row.nextAttemptAt) : "—") },
+    {
+      id: "status",
+      header: t("deliveryStatus"),
+      cell: (row) => (
+        <Badge tone={statusTone[row.status]}>{t(`deliveryStatuses.${row.status}`)}</Badge>
+      ),
+    },
+    {
+      id: "attempts",
+      header: t("attempts"),
+      align: "right",
+      hideBelow: "sm",
+      cell: (row) => row.attempts,
+    },
+    {
+      id: "response",
+      header: t("response"),
+      align: "right",
+      hideBelow: "md",
+      cell: (row) => row.responseStatus ?? "—",
+    },
+    {
+      id: "last",
+      header: t("lastAttempt"),
+      hideBelow: "lg",
+      cell: (row) => when(row.lastAttemptAt),
+    },
+    {
+      id: "next",
+      header: t("nextAttempt"),
+      hideBelow: "xl",
+      cell: (row) => (row.status === "pending" ? when(row.nextAttemptAt) : "—"),
+    },
     {
       id: "error",
       header: t("error"),
       hideBelow: "lg",
       cell: (row) => (
-        <span className="block max-w-56 truncate text-zinc-600 dark:text-zinc-300" title={row.error ?? undefined}>
+        <span
+          className="block max-w-56 truncate text-zinc-600 dark:text-zinc-300"
+          title={row.error ?? undefined}
+        >
           {row.error ?? "—"}
         </span>
       ),
@@ -288,7 +360,10 @@ function Deliveries({ id }: { id: string }) {
             label={t("event")}
             value={eventType}
             onChange={setEventType}
-            options={[{ value: "", label: t("allEventTypes") }, ...types.rows.map((row) => ({ value: row.type, label: row.type }))]}
+            options={[
+              { value: "", label: t("allEventTypes") },
+              ...types.rows.map((row) => ({ value: row.type, label: row.type })),
+            ]}
           />
         </div>
       </div>
@@ -297,7 +372,13 @@ function Deliveries({ id }: { id: string }) {
         columns={columns}
         rowKey={(row) => row.id}
         filtered={status !== "all" || Boolean(eventType)}
-        empty={<EmptyState icon={PaperAirplaneIcon} title={t("noDeliveries")} description={t("noDeliveriesBody")} />}
+        empty={
+          <EmptyState
+            icon={PaperAirplaneIcon}
+            title={t("noDeliveries")}
+            description={t("noDeliveriesBody")}
+          />
+        }
       />
     </section>
   );

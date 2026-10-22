@@ -54,7 +54,10 @@ export function EditAssetDialog({ asset, onClose }: { asset: Asset; onClose: () 
     defaultValues: {
       name: asset.name,
       categoryId: asset.categoryId,
-      salvage: asset.salvageValue && new Decimal(asset.salvageValue).gt(0) ? new Decimal(asset.salvageValue).toFixed(2) : "",
+      salvage:
+        asset.salvageValue && new Decimal(asset.salvageValue).gt(0)
+          ? new Decimal(asset.salvageValue).toFixed(2)
+          : "",
       life: String(asset.usefulLifeMonths),
       location: asset.location ?? "",
     },
@@ -92,7 +95,12 @@ export function EditAssetDialog({ asset, onClose }: { asset: Asset; onClose: () 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("name")} autoFocus error={errors.name?.message} {...register("name")} />
+          <TextField
+            label={t("name")}
+            autoFocus
+            error={errors.name?.message}
+            {...register("name")}
+          />
           <Controller
             name="categoryId"
             control={control}
@@ -106,8 +114,19 @@ export function EditAssetDialog({ asset, onClose }: { asset: Asset; onClose: () 
               />
             )}
           />
-          <TextField label={t("salvage")} inputMode="decimal" error={errors.salvage?.message} {...register("salvage")} />
-          <TextField label={t("life")} hint={t("lifeHint")} inputMode="numeric" error={errors.life?.message} {...register("life")} />
+          <TextField
+            label={t("salvage")}
+            inputMode="decimal"
+            error={errors.salvage?.message}
+            {...register("salvage")}
+          />
+          <TextField
+            label={t("life")}
+            hint={t("lifeHint")}
+            inputMode="numeric"
+            error={errors.life?.message}
+            {...register("life")}
+          />
         </div>
         <TextField label={t("location")} autoComplete="off" {...register("location")} />
         <DialogActions>
@@ -197,7 +216,12 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: Asset; onClose: 
           </Alert>
         )}
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField label={t("disposalDate")} type="date" error={errors.date?.message} {...register("date")} />
+          <TextField
+            label={t("disposalDate")}
+            type="date"
+            error={errors.date?.message}
+            {...register("date")}
+          />
           <Controller
             name="type"
             control={control}
@@ -244,18 +268,28 @@ export function DisposeAssetDialog({ asset, onClose }: { asset: Asset; onClose: 
         <dl className="space-y-1.5 rounded-xl bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10">
           <div className="flex justify-between gap-4">
             <dt className="text-zinc-600 dark:text-zinc-400">{t("bookValue")}</dt>
-            <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(nbv, asset.currency)}</dd>
+            <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(nbv, asset.currency)}
+            </dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-zinc-600 dark:text-zinc-400">{t("proceeds")}</dt>
-            <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">{formatMoney(received, asset.currency)}</dd>
+            <dd className="font-medium text-zinc-900 tabular-nums dark:text-white">
+              {formatMoney(received, asset.currency)}
+            </dd>
           </div>
           <div className="flex justify-between gap-4 border-t border-zinc-200 pt-1.5 dark:border-white/10">
-            <dt className="font-medium text-zinc-900 dark:text-white">{gain.isNegative() ? t("loss") : t("gain")}</dt>
+            <dt className="font-medium text-zinc-900 dark:text-white">
+              {gain.isNegative() ? t("loss") : t("gain")}
+            </dt>
             <dd
               className={clsx(
                 "font-semibold tabular-nums",
-                gain.isZero() ? "text-zinc-900 dark:text-white" : gain.isNegative() ? "text-danger-700 dark:text-danger-400" : "text-accent-700 dark:text-accent-400",
+                gain.isZero()
+                  ? "text-zinc-900 dark:text-white"
+                  : gain.isNegative()
+                    ? "text-danger-700 dark:text-danger-400"
+                    : "text-accent-700 dark:text-accent-400",
               )}
             >
               {formatMoney(gain.abs(), asset.currency)}

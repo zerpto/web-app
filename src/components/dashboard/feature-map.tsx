@@ -162,8 +162,13 @@ function FeatureMapCanvas() {
   const edges = useMemo<Edge[]>(
     () =>
       FEATURE_EDGES.map(([source, target, kind]) => {
-        const sameLane = FEATURE_NODES.find((n) => n.id === source)?.lane === FEATURE_NODES.find((n) => n.id === target)?.lane;
-        const highlighted = chain ? (chain.up.has(source) && chain.up.has(target)) || (chain.down.has(source) && chain.down.has(target)) : false;
+        const sameLane =
+          FEATURE_NODES.find((n) => n.id === source)?.lane ===
+          FEATURE_NODES.find((n) => n.id === target)?.lane;
+        const highlighted = chain
+          ? (chain.up.has(source) && chain.up.has(target)) ||
+            (chain.down.has(source) && chain.down.has(target))
+          : false;
         const color = highlighted ? "var(--color-brand-600)" : "var(--map-edge)";
         return {
           id: `${source}->${target}`,
@@ -189,7 +194,10 @@ function FeatureMapCanvas() {
     <section aria-labelledby="feature-map-title" className="hidden space-y-3 lg:block">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="feature-map-title" className="text-base font-semibold text-zinc-900 dark:text-white">
+          <h2
+            id="feature-map-title"
+            className="text-base font-semibold text-zinc-900 dark:text-white"
+          >
             {t("title")}
           </h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("description")}</p>
@@ -209,7 +217,9 @@ function FeatureMapCanvas() {
             onNodeMouseEnter={(_, node) => node.type === "feature" && setActive(node.id)}
             onNodeMouseLeave={() => setActive(null)}
             onFocusCapture={(event) => {
-              const id = (event.target as HTMLElement).closest("[data-feature]")?.getAttribute("data-feature");
+              const id = (event.target as HTMLElement)
+                .closest("[data-feature]")
+                ?.getAttribute("data-feature");
               if (id) setActive(id);
             }}
             onBlurCapture={() => setActive(null)}
@@ -247,7 +257,15 @@ function Legend() {
       </li>
       <li className="flex items-center gap-2">
         <svg aria-hidden="true" width="28" height="6">
-          <line x1="0" y1="3" x2="28" y2="3" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 4" />
+          <line
+            x1="0"
+            y1="3"
+            x2="28"
+            y2="3"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeDasharray="5 4"
+          />
         </svg>
         {t("requires")}
       </li>
@@ -279,7 +297,10 @@ function Dot({ tone }: { tone: Tone }) {
 function LaneNode({ data }: NodeProps<Node<LaneData>>) {
   const t = useTranslations("featureMap.lanes");
   return (
-    <div style={{ width: NODE_WIDTH }} className="px-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+    <div
+      style={{ width: NODE_WIDTH }}
+      className="px-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
+    >
       {t(data.lane)}
     </div>
   );
@@ -296,30 +317,60 @@ function FeatureNode({ data }: NodeProps<Node<FeatureData>>) {
 
   return (
     <>
-      <Handle id="left" type="target" position={Position.Left} className={handle} isConnectable={false} />
-      <Handle id="top" type="target" position={Position.Top} className={handle} isConnectable={false} />
+      <Handle
+        id="left"
+        type="target"
+        position={Position.Left}
+        className={handle}
+        isConnectable={false}
+      />
+      <Handle
+        id="top"
+        type="target"
+        position={Position.Top}
+        className={handle}
+        isConnectable={false}
+      />
       <Link
         href={def.href}
         data-feature={def.id}
         style={{ width: NODE_WIDTH }}
         className={clsx(
-          "nodrag nopan group flex items-start gap-3 rounded-xl bg-white p-3 shadow-xs ring-1 transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:bg-zinc-900",
-          dimmed ? "opacity-30 ring-zinc-200 dark:ring-white/10" : "ring-zinc-200 hover:ring-brand-400 dark:ring-white/10 dark:hover:ring-brand-500/60",
+          "nodrag nopan group focus-visible:outline-brand-600 flex items-start gap-3 rounded-xl bg-white p-3 shadow-xs ring-1 transition duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-zinc-900",
+          dimmed
+            ? "opacity-30 ring-zinc-200 dark:ring-white/10"
+            : "hover:ring-brand-400 dark:hover:ring-brand-500/60 ring-zinc-200 dark:ring-white/10",
           lit?.has(def.id) && "ring-brand-300 dark:ring-brand-500/40",
         )}
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20">
+        <span className="bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-400 dark:ring-brand-500/20 grid size-8 shrink-0 place-items-center rounded-lg ring-1">
           <Icon aria-hidden="true" className="size-4" />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-zinc-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-400">
+          <span className="group-hover:text-brand-700 dark:group-hover:text-brand-400 block truncate text-sm font-medium text-zinc-900 dark:text-white">
             {t(def.label as Parameters<typeof t>[0])}
           </span>
-          {def.status ? <StatusLine status={def.status} nodeId={def.id} /> : <span className="mt-0.5 block text-xs text-zinc-400">{t("featureMap.open")}</span>}
+          {def.status ? (
+            <StatusLine status={def.status} nodeId={def.id} />
+          ) : (
+            <span className="mt-0.5 block text-xs text-zinc-400">{t("featureMap.open")}</span>
+          )}
         </span>
       </Link>
-      <Handle id="right" type="source" position={Position.Right} className={handle} isConnectable={false} />
-      <Handle id="bottom" type="source" position={Position.Bottom} className={handle} isConnectable={false} />
+      <Handle
+        id="right"
+        type="source"
+        position={Position.Right}
+        className={handle}
+        isConnectable={false}
+      />
+      <Handle
+        id="bottom"
+        type="source"
+        position={Position.Bottom}
+        className={handle}
+        isConnectable={false}
+      />
     </>
   );
 }
@@ -342,7 +393,13 @@ function StatusLine({ status, nodeId }: { status: NodeStatus; nodeId: string }) 
 }
 
 /** Counts one page of up to 100 rows; "100+" when there are more. */
-function ListStatus({ status, nodeId }: { status: Extract<NodeStatus, { path: string }>; nodeId: string }) {
+function ListStatus({
+  status,
+  nodeId,
+}: {
+  status: Extract<NodeStatus, { path: string }>;
+  nodeId: string;
+}) {
   const t = useTranslations("featureMap");
   const list = useCursorList(status.path, { limit: 100, filters: status.filters as never });
   if (list.isPending) return <StatusText tone="idle">…</StatusText>;
@@ -353,9 +410,17 @@ function ListStatus({ status, nodeId }: { status: Extract<NodeStatus, { path: st
   const key = `status.${nodeId}` as Parameters<typeof t>[0];
 
   if (status.kind === "setup") {
-    return count === 0 ? <StatusText tone="warn">{t("notSetUp")}</StatusText> : <StatusText tone="ok">{t(key, { count: shown })}</StatusText>;
+    return count === 0 ? (
+      <StatusText tone="warn">{t("notSetUp")}</StatusText>
+    ) : (
+      <StatusText tone="ok">{t(key, { count: shown })}</StatusText>
+    );
   }
-  return count === 0 ? <StatusText tone="ok">{t("allClear")}</StatusText> : <StatusText tone="todo">{t(key, { count: shown })}</StatusText>;
+  return count === 0 ? (
+    <StatusText tone="ok">{t("allClear")}</StatusText>
+  ) : (
+    <StatusText tone="todo">{t(key, { count: shown })}</StatusText>
+  );
 }
 
 function PkpStatus() {
@@ -363,7 +428,11 @@ function PkpStatus() {
   const settings = useTaxSettings();
   if (settings.isPending) return <StatusText tone="idle">…</StatusText>;
   if (!settings.data) return <StatusText tone="idle">{t("unavailable")}</StatusText>;
-  return settings.data.pkpStatus ? <StatusText tone="ok">{t("pkpYes")}</StatusText> : <StatusText tone="warn">{t("pkpNo")}</StatusText>;
+  return settings.data.pkpStatus ? (
+    <StatusText tone="ok">{t("pkpYes")}</StatusText>
+  ) : (
+    <StatusText tone="warn">{t("pkpNo")}</StatusText>
+  );
 }
 
 function ApprovalsStatus() {
@@ -373,6 +442,8 @@ function ApprovalsStatus() {
   return count === 0 ? (
     <StatusText tone="ok">{t("allClear")}</StatusText>
   ) : (
-    <StatusText tone="todo">{t("status.approvals", { count: more ? `${count}+` : String(count) })}</StatusText>
+    <StatusText tone="todo">
+      {t("status.approvals", { count: more ? `${count}+` : String(count) })}
+    </StatusText>
   );
 }

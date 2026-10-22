@@ -87,14 +87,20 @@ export function ratePercent(rate: string) {
 }
 
 /** Date ranges for report presets, as `YYYY-MM-DD` strings. */
-export function rangePreset(preset: "thisMonth" | "lastMonth" | "thisQuarter" | "thisYear" | "lastYear", now = today()) {
+export function rangePreset(
+  preset: "thisMonth" | "lastMonth" | "thisQuarter" | "thisYear" | "lastYear",
+  now = today(),
+) {
   const year = Number(now.slice(0, 4));
   const month = Number(now.slice(5, 7));
   const pad = (n: number) => String(n).padStart(2, "0");
   const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   switch (preset) {
     case "thisMonth":
-      return { start: `${year}-${pad(month)}-01`, end: `${year}-${pad(month)}-${lastDay(year, month)}` };
+      return {
+        start: `${year}-${pad(month)}-01`,
+        end: `${year}-${pad(month)}-${lastDay(year, month)}`,
+      };
     case "lastMonth": {
       const y = month === 1 ? year - 1 : year;
       const m = month === 1 ? 12 : month - 1;
@@ -102,7 +108,10 @@ export function rangePreset(preset: "thisMonth" | "lastMonth" | "thisQuarter" | 
     }
     case "thisQuarter": {
       const first = Math.floor((month - 1) / 3) * 3 + 1;
-      return { start: `${year}-${pad(first)}-01`, end: `${year}-${pad(first + 2)}-${lastDay(year, first + 2)}` };
+      return {
+        start: `${year}-${pad(first)}-01`,
+        end: `${year}-${pad(first + 2)}-${lastDay(year, first + 2)}`,
+      };
     }
     case "thisYear":
       return { start: `${year}-01-01`, end: `${year}-12-31` };
