@@ -421,6 +421,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         filters={
           <SegmentedControl
             label={t("statusLabel")}
+            size="sm"
             value={status}
             onChange={setStatus}
             options={[
