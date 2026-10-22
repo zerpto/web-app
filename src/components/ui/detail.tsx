@@ -48,16 +48,20 @@ export function Section({
   className,
   title,
   subtitle,
+  background = true,
 }: {
   children?: React.ReactNode;
   className?: string;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** Set false for a section that sits on the page background instead of a white block. */
+  background?: boolean;
 }) {
   return (
     <div
       className={clsx(
-        "bleed bg-white dark:bg-white/5",
+        "bleed",
+        background && "bg-white dark:bg-white/5",
         "border-t border-b border-t-zinc-300 border-b-zinc-200",
         "last:border-b-zinc-300",
         "[&+&]:-mt-px",

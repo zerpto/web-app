@@ -13,7 +13,7 @@ import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { PageHeader, QueryError } from "@/components/ui/page";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
@@ -49,7 +49,7 @@ import {
   quotationBody,
   salesOrderBody,
 } from "@/lib/validations/finance";
-import { DetailSection } from "@/components/ui/detail";
+import { Section } from "@/components/ui/detail";
 
 /** Create (no id) or edit (draft id) a quotation, sales order or purchase order. */
 export function OrderForm({
@@ -94,9 +94,9 @@ export function OrderForm({
       return (
         <div className="space-y-6">
           <BackLink href={config.href}>{t(`backTo.${kind}`)}</BackLink>
-          <DetailSection>
+          <Section>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
-          </DetailSection>
+          </Section>
         </div>
       );
     }
@@ -241,100 +241,103 @@ function OrderFormBody({
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-        {top ?? (
-          <>
-            <BackLink
-              href={orderId ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`) : config.href}
-            >
-              {orderId && number ? number : t(`backTo.${kind}`)}
-            </BackLink>
+      <PageContainer>
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+          {top ?? (
             <PageHeader
               title={orderId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
               description={t(`newDescription.${kind}`)}
             />
-          </>
-        )}
-        {formError && <Alert>{formError}</Alert>}
-
-        <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
-          {!lockParty && (
-            <div className="sm:col-span-2">
-              <Controller
-                name="partyId"
-                control={control}
-                render={({ field }) => (
-                  <PartyField
-                    kind={config.party}
-                    label={td(`party.${config.party}`)}
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.partyId?.message}
-                  />
-                )}
-              />
-            </div>
           )}
-          <TextField
-            label={t(`date.${kind}`)}
-            type="date"
-            error={errors.date?.message}
-            {...register("date")}
-          />
-          <TextField
-            label={t(`secondDate.${kind}`)}
-            type="date"
-            hint={t(`secondDateHint.${kind}`)}
-            error={errors.secondDate?.message}
-            {...register("secondDate")}
-          />
-          <Controller
-            name="currency"
-            control={control}
-            render={({ field }) => (
-              <SelectField
-                label={td("currency")}
-                value={field.value}
-                onChange={field.onChange}
-                options={currencyOptions}
-                error={errors.currency?.message}
-              />
-            )}
-          />
-        </DetailSection>
+          {formError && <Alert>{formError}</Alert>}
 
-        <LineItemsEditor kind={config.party} />
+          <Section.Wrapper>
+            <Section>
+              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {!lockParty && (
+                  <div className="sm:col-span-2">
+                    <Controller
+                      name="partyId"
+                      control={control}
+                      render={({ field }) => (
+                        <PartyField
+                          kind={config.party}
+                          label={td(`party.${config.party}`)}
+                          value={field.value}
+                          onChange={field.onChange}
+                          error={errors.partyId?.message}
+                        />
+                      )}
+                    />
+                  </div>
+                )}
+                <TextField
+                  label={t(`date.${kind}`)}
+                  type="date"
+                  error={errors.date?.message}
+                  {...register("date")}
+                />
+                <TextField
+                  label={t(`secondDate.${kind}`)}
+                  type="date"
+                  hint={t(`secondDateHint.${kind}`)}
+                  error={errors.secondDate?.message}
+                  {...register("secondDate")}
+                />
+                <Controller
+                  name="currency"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={td("currency")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={currencyOptions}
+                      error={errors.currency?.message}
+                    />
+                  )}
+                />
+              </Section.Content>
+            </Section>
 
-        <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
-          <TextAreaField
-            label={td("notes")}
-            placeholder={td("notesPlaceholder")}
-            {...register("notes")}
-          />
-        </DetailSection>
+            <LineItemsEditor kind={config.party} />
 
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Button
-              variant="secondary"
-              onClick={() =>
-                router.push(
-                  orderId
-                    ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`)
-                    : (backHref ?? config.href),
-                )
-              }
-              disabled={isSubmitting}
-            >
-              {tc("cancel")}
-            </Button>
-            <Button type="submit" loading={isSubmitting}>
-              {isSubmitting ? td("saving") : td("saveDraft")}
-            </Button>
-          </div>
-        </div>
-      </form>
+            <Section>
+              <Section.Content>
+                <TextAreaField
+                  label={td("notes")}
+                  placeholder={td("notesPlaceholder")}
+                  {...register("notes")}
+                />
+              </Section.Content>
+            </Section>
+          </Section.Wrapper>
+
+          <PageFooter>
+            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    router.push(
+                      orderId
+                        ? (orderHref?.(orderId) ?? `${config.href}/${orderId}`)
+                        : (backHref ?? config.href),
+                    )
+                  }
+                  disabled={isSubmitting}
+                >
+                  {tc("cancel")}
+                </Button>
+                <Button type="submit" loading={isSubmitting}>
+                  {isSubmitting ? td("saving") : td("saveDraft")}
+                </Button>
+              </div>
+            </div>
+          </PageFooter>
+        </form>
+      </PageContainer>
     </FormProvider>
   );
 }

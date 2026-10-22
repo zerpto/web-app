@@ -60,6 +60,19 @@ export function PageHeader({
   );
 }
 
+/** Bottom row for app pages (e.g. save/cancel actions), mirroring `PageHeader`'s spacing. */
+export function PageFooter({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={clsx("my-6 flex items-center justify-end gap-3", className)}>{children}</div>
+  );
+}
+
 /** Settings block: heading + description on the left, content card on the right. */
 export function SettingsSection({
   title,

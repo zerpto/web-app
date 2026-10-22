@@ -144,12 +144,7 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
                 id: "orders",
                 label: tv("tabs.orders"),
                 icon: ClipboardDocumentListIcon,
-                panel: (
-                  // <Section.Content>
-
-                  <OrdersTab vendorId={vendorId} archived={archived} />
-                  // </Section.Content>
-                ),
+                panel: <OrdersTab vendorId={vendorId} archived={archived} />,
               },
               {
                 id: "receipts",
@@ -218,10 +213,10 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   const ts = useTranslations("orders.status");
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState<{
     action: OrderAction;
     orders: PurchaseOrder[];
+    clear?: () => void;
   } | null>(null);
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -235,10 +230,9 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
     ? list.rows.filter((order) => order.number.toLowerCase().includes(needle))
     : list.rows;
   const shown = { ...list, rows };
-  const chosen = list.rows.filter((order) => selected.has(order.id));
 
   /** Runs one action on each order in turn (there is no bulk endpoint), then reports the tally. */
-  async function apply(action: OrderAction, orders: PurchaseOrder[]) {
+  async function apply(action: OrderAction, orders: PurchaseOrder[], clear?: () => void) {
     const eligible = orders.filter((order) => ORDER_ACTIONS[action].when.includes(order.status));
     let done = 0;
     let failure: string | null = null;
@@ -248,7 +242,7 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       else failure ??= errorMessage(result);
     }
     await invalidateOperations(queryClient);
-    setSelected(new Set());
+    clear?.();
     if (eligible.length === 1 && done === 1)
       toast.success(t(ORDER_ACTIONS[action].toast, { number: eligible[0].number }));
     else if (done > 0) toast.success(tv("batchDone", { count: done }));
@@ -267,8 +261,10 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
     cancel: { label: t("cancel"), icon: XMarkIcon, tone: "danger" as const },
   };
   /** Submit runs straight away; close and cancel ask first. */
-  const request = (action: OrderAction, orders: PurchaseOrder[]) =>
-    action === "submit" ? void apply(action, orders) : setConfirming({ action, orders });
+  const request = (action: OrderAction, orders: PurchaseOrder[], clear?: () => void) =>
+    action === "submit"
+      ? void apply(action, orders, clear)
+      : setConfirming({ action, orders, clear });
   const columns: Column<PurchaseOrder>[] = [
     {
       id: "number",
@@ -346,32 +342,6 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   ];
   return (
     <>
-      {chosen.length > 0 && (
-        <div className="bg-brand-50 dark:bg-brand-500/10 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm">
-          <span className="font-medium text-zinc-900 dark:text-white">
-            {tv("selected", { count: chosen.length })}
-          </span>
-          {(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => {
-            const count = chosen.filter((order) =>
-              ORDER_ACTIONS[action].when.includes(order.status),
-            ).length;
-            return (
-              <Button
-                key={action}
-                variant="secondary"
-                size="sm"
-                disabled={count === 0}
-                onClick={() => request(action, chosen)}
-              >
-                {actionMeta[action].label} ({count})
-              </Button>
-            );
-          })}
-          <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
-            {tv("clearSelection")}
-          </Button>
-        </div>
-      )}
       <ConfirmDialog
         open={confirming !== null}
         onClose={() => setConfirming(null)}
@@ -389,14 +359,35 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         }
         confirmLabel={confirming?.action === "cancel" ? t("cancelSubmit") : t("closeSubmit")}
         onConfirm={() =>
-          confirming ? apply(confirming.action, confirming.orders) : Promise.resolve(true)
+          confirming
+            ? apply(confirming.action, confirming.orders, confirming.clear)
+            : Promise.resolve(true)
         }
       />
       <DataTable
         list={shown}
         columns={columns}
         rowKey={(order) => order.id}
-        selection={{ selected, onChange: setSelected }}
+        bulkAction={(selectedRows, clear) => (
+          <>
+            {(Object.keys(ORDER_ACTIONS) as OrderAction[]).map((action) => {
+              const count = selectedRows.filter((order) =>
+                ORDER_ACTIONS[action].when.includes(order.status),
+              ).length;
+              return (
+                <Button
+                  key={action}
+                  variant="secondary"
+                  size="sm"
+                  disabled={count === 0}
+                  onClick={() => request(action, selectedRows, clear)}
+                >
+                  {actionMeta[action].label} ({count})
+                </Button>
+              );
+            })}
+          </>
+        )}
         filtered={status !== "all" || needle !== ""}
         search={
           <SearchField

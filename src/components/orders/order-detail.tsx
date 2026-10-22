@@ -24,7 +24,7 @@ import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { QueryError } from "@/components/ui/page";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import {
   cancelPurchaseOrder,
@@ -50,7 +50,7 @@ import { useDocActions } from "@/lib/use-doc-actions";
 import { CreateFromOrderDialog } from "./create-from-order-dialog";
 import { FulfilmentSection } from "./fulfilment";
 import { OrderStatusBadge } from "./status-badges";
-import { DetailMeta, DetailSection } from "@/components/ui/detail";
+import { DetailMeta, Section } from "@/components/ui/detail";
 
 type Confirming = "cancel" | "close" | "convert" | null;
 
@@ -106,9 +106,9 @@ export function OrderDetail({
     return (
       <div className="space-y-3">
         <BackLink href={backHref ?? config.href}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
-        <DetailSection>
+        <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </DetailSection>
+        </Section>
       </div>
     );
   }
@@ -161,406 +161,402 @@ export function OrderDetail({
   const secondDate = orderSecondDate(o);
 
   return (
-    <div className="space-y-3">
-      <BackLink href={backHref ?? config.href}>{backLabel ?? t(`backTo.${kind}`)}</BackLink>
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+    <PageContainer>
+      <PageHeader
+        title={o.number}
+        description={`${party.data?.name ?? "…"} · ${formatDay(orderDate(o))}`}
+        actions={
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-              {o.number}
-            </h1>
             <OrderStatusBadge status={o.status} />
-          </div>
-          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-            {party.data?.name ?? "…"} · {formatDay(orderDate(o))}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap gap-3">
-          {status === "draft" && (
-            <Link
-              href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
-              className={buttonStyles("secondary")}
-            >
-              <PencilSquareIcon aria-hidden="true" className="size-5" />
-              {t("edit")}
-            </Link>
-          )}
+            {status === "draft" && (
+              <Link
+                href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
+                className={buttonStyles("secondary")}
+              >
+                <PencilSquareIcon aria-hidden="true" className="size-5" />
+                {t("edit")}
+              </Link>
+            )}
 
-          {kind === "quotation" && (
-            <>
-              {status === "draft" && (
-                <Button
-                  variant="secondary"
-                  loading={busy === "sent"}
-                  onClick={() =>
-                    simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
-                  }
-                >
-                  <PaperAirplaneIcon aria-hidden="true" className="size-5" />
-                  {t("markSent")}
-                </Button>
-              )}
-              {status === "sent" && (
-                <Button
-                  variant="secondary"
-                  loading={busy === "accepted"}
-                  onClick={() =>
-                    simple(
-                      "accepted",
-                      () => updateQuotation(id, { status: "accepted" }),
-                      "markedAccepted",
-                    )
-                  }
-                >
-                  <CheckCircleIcon aria-hidden="true" className="size-5" />
-                  {t("markAccepted")}
-                </Button>
-              )}
-              {(status === "draft" || status === "sent" || status === "accepted") && (
-                <Button onClick={() => setConfirming("convert")}>
-                  <ArrowRightIcon aria-hidden="true" className="size-5" />
-                  {t("convert")}
-                </Button>
-              )}
-            </>
-          )}
+            {kind === "quotation" && (
+              <>
+                {status === "draft" && (
+                  <Button
+                    variant="secondary"
+                    loading={busy === "sent"}
+                    onClick={() =>
+                      simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
+                    }
+                  >
+                    <PaperAirplaneIcon aria-hidden="true" className="size-5" />
+                    {t("markSent")}
+                  </Button>
+                )}
+                {status === "sent" && (
+                  <Button
+                    variant="secondary"
+                    loading={busy === "accepted"}
+                    onClick={() =>
+                      simple(
+                        "accepted",
+                        () => updateQuotation(id, { status: "accepted" }),
+                        "markedAccepted",
+                      )
+                    }
+                  >
+                    <CheckCircleIcon aria-hidden="true" className="size-5" />
+                    {t("markAccepted")}
+                  </Button>
+                )}
+                {(status === "draft" || status === "sent" || status === "accepted") && (
+                  <Button onClick={() => setConfirming("convert")}>
+                    <ArrowRightIcon aria-hidden="true" className="size-5" />
+                    {t("convert")}
+                  </Button>
+                )}
+              </>
+            )}
 
-          {kind === "sales_order" && (
-            <>
-              {status === "draft" && (
-                <Button
-                  loading={busy === "confirm"}
-                  onClick={() =>
-                    simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")
-                  }
-                >
-                  <CheckCircleIcon aria-hidden="true" className="size-5" />
-                  {t("confirm")}
-                </Button>
-              )}
-              {(status === "confirmed" || status === "partially_delivered") && (
-                <Link
-                  href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
-                  className={buttonStyles(canBill ? "secondary" : "primary")}
-                >
-                  <TruckIcon aria-hidden="true" className="size-5" />
-                  {t("createDelivery")}
-                </Link>
-              )}
-              {canBill && (status === "partially_delivered" || status === "delivered") && (
-                <Button onClick={() => setCreating(true)}>
-                  <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                  {t("createInvoice")}
-                </Button>
-              )}
-              {(status === "draft" || status === "confirmed") && (
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
-                  <NoSymbolIcon aria-hidden="true" className="size-5" />
-                  {t("cancel")}
-                </Button>
-              )}
-            </>
-          )}
+            {kind === "sales_order" && (
+              <>
+                {status === "draft" && (
+                  <Button
+                    loading={busy === "confirm"}
+                    onClick={() =>
+                      simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")
+                    }
+                  >
+                    <CheckCircleIcon aria-hidden="true" className="size-5" />
+                    {t("confirm")}
+                  </Button>
+                )}
+                {(status === "confirmed" || status === "partially_delivered") && (
+                  <Link
+                    href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
+                    className={buttonStyles(canBill ? "secondary" : "primary")}
+                  >
+                    <TruckIcon aria-hidden="true" className="size-5" />
+                    {t("createDelivery")}
+                  </Link>
+                )}
+                {canBill && (status === "partially_delivered" || status === "delivered") && (
+                  <Button onClick={() => setCreating(true)}>
+                    <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                    {t("createInvoice")}
+                  </Button>
+                )}
+                {(status === "draft" || status === "confirmed") && (
+                  <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                    <NoSymbolIcon aria-hidden="true" className="size-5" />
+                    {t("cancel")}
+                  </Button>
+                )}
+              </>
+            )}
 
-          {kind === "purchase_order" && (
-            <>
-              {status === "draft" && (
-                <Button
-                  loading={busy === "submit"}
-                  onClick={() =>
-                    simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")
-                  }
-                >
-                  <PaperAirplaneIcon aria-hidden="true" className="size-5" />
-                  {t("submit")}
-                </Button>
-              )}
-              {(status === "approved" || status === "partially_received") && (
-                <Link
-                  href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
-                  className={buttonStyles(canBill ? "secondary" : "primary")}
-                >
-                  <InboxArrowDownIcon aria-hidden="true" className="size-5" />
-                  {t("receiveGoods")}
-                </Link>
-              )}
-              {canBill && (
-                <Button onClick={() => setCreating(true)}>
-                  <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                  {t("createBill")}
-                </Button>
-              )}
-              {/* Closing is for orders that were approved but won't be completed. */}
-              {(status === "approved" || status === "partially_received") && (
-                <Button variant="secondary" onClick={() => setConfirming("close")}>
-                  <LockClosedIcon aria-hidden="true" className="size-5" />
-                  {t("close")}
-                </Button>
-              )}
-              {/* Cancelling is only possible before any goods are received. */}
-              {(status === "draft" || status === "pending_approval" || status === "approved") && (
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
-                  <NoSymbolIcon aria-hidden="true" className="size-5" />
-                  {t("cancel")}
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {kind === "purchase_order" && (
-        <ApprovalBanner documentType="purchase_order" documentId={id} status={status} />
-      )}
-      {status === "draft" && (
-        <div
-          role="status"
-          className="bleed flex gap-3 border-y border-amber-300 bg-amber-50 py-2.5 pr-(--gutter) pl-(--row-start) text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
-        >
-          <PencilSquareIcon
-            aria-hidden="true"
-            className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
-          />
-          <div>
-            <p className="font-semibold text-amber-900 dark:text-amber-200">
-              {t("draftBannerTitle")}
-            </p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">
-              {t(`draftBannerBody.${kind}`)}
-            </p>
-          </div>
-        </div>
-      )}
-      {expired && status !== "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}
-      {kind === "quotation" && "salesOrderId" in o && o.salesOrderId && (
-        <Alert tone="info">
-          {t("convertedNote")}{" "}
-          <Link
-            href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`}
-            className="font-medium underline"
-          >
-            {t("openSalesOrder")}
-          </Link>
-        </Alert>
-      )}
-      {kind === "sales_order" && "quotationId" in o && o.quotationId && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {t("fromQuotation")}{" "}
-          <Link
-            href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`}
-            className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
-          >
-            {t("openQuotation")}
-          </Link>
-        </p>
-      )}
-
-      {progress && showProgress && (
-        <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-medium text-zinc-900 dark:text-white">
-              {t(`progress.${progress}`, {
-                done: format.number(done.toNumber()),
-                total: format.number(ordered.toNumber()),
-              })}
-            </span>
-            {secondary && (
-              <span className="text-zinc-500 dark:text-zinc-400">
-                {t(`progress.${secondary}`, {
-                  done: format.number(doneSecondary.toNumber()),
-                  total: format.number(done.toNumber()),
-                })}
-              </span>
+            {kind === "purchase_order" && (
+              <>
+                {status === "draft" && (
+                  <Button
+                    loading={busy === "submit"}
+                    onClick={() =>
+                      simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")
+                    }
+                  >
+                    <PaperAirplaneIcon aria-hidden="true" className="size-5" />
+                    {t("submit")}
+                  </Button>
+                )}
+                {(status === "approved" || status === "partially_received") && (
+                  <Link
+                    href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
+                    className={buttonStyles(canBill ? "secondary" : "primary")}
+                  >
+                    <InboxArrowDownIcon aria-hidden="true" className="size-5" />
+                    {t("receiveGoods")}
+                  </Link>
+                )}
+                {canBill && (
+                  <Button onClick={() => setCreating(true)}>
+                    <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                    {t("createBill")}
+                  </Button>
+                )}
+                {/* Closing is for orders that were approved but won't be completed. */}
+                {(status === "approved" || status === "partially_received") && (
+                  <Button variant="secondary" onClick={() => setConfirming("close")}>
+                    <LockClosedIcon aria-hidden="true" className="size-5" />
+                    {t("close")}
+                  </Button>
+                )}
+                {/* Cancelling is only possible before any goods are received. */}
+                {(status === "draft" || status === "pending_approval" || status === "approved") && (
+                  <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                    <NoSymbolIcon aria-hidden="true" className="size-5" />
+                    {t("cancel")}
+                  </Button>
+                )}
+              </>
             )}
           </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
-            <div
-              className="bg-accent-500 h-full rounded-full"
-              style={{ width: `${donePercent}%` }}
+        }
+      />
+
+      <Section.Wrapper>
+        {kind === "purchase_order" && (
+          <ApprovalBanner documentType="purchase_order" documentId={id} status={status} />
+        )}
+        {status === "draft" && (
+          <div
+            role="status"
+            className="bleed flex gap-3 border-y border-amber-300 bg-amber-50 py-2.5 pr-(--gutter) pl-(--row-start) text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+          >
+            <PencilSquareIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
             />
+            <div>
+              <p className="font-semibold text-amber-900 dark:text-amber-200">
+                {t("draftBannerTitle")}
+              </p>
+              <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">
+                {t(`draftBannerBody.${kind}`)}
+              </p>
+            </div>
           </div>
-        </DetailSection>
-      )}
+        )}
+        {expired && status !== "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}
+        {kind === "quotation" && "salesOrderId" in o && o.salesOrderId && (
+          <Alert tone="info">
+            {t("convertedNote")}{" "}
+            <Link
+              href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`}
+              className="font-medium underline"
+            >
+              {t("openSalesOrder")}
+            </Link>
+          </Alert>
+        )}
+        {kind === "sales_order" && "quotationId" in o && o.quotationId && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {t("fromQuotation")}{" "}
+            <Link
+              href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`}
+              className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+            >
+              {t("openQuotation")}
+            </Link>
+          </p>
+        )}
 
-      <DetailSection>
-        <div className="grid gap-4 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-              {t(`partyHeading.${config.party}`)}
-            </p>
-            {party.data ? (
-              <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
-                <Link
-                  href={config.party === "ar" ? "/sales/customers" : "/purchases/vendors"}
-                  className="hover:text-brand-700 dark:hover:text-brand-400 font-semibold text-zinc-900 hover:underline dark:text-white"
-                >
-                  {party.data.name}
-                </Link>
-                {party.data.email && <p>{party.data.email}</p>}
-                {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
+        {progress && showProgress && (
+          <Section>
+            <Section.Content>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <span className="font-medium text-zinc-900 dark:text-white">
+                  {t(`progress.${progress}`, {
+                    done: format.number(done.toNumber()),
+                    total: format.number(ordered.toNumber()),
+                  })}
+                </span>
+                {secondary && (
+                  <span className="text-zinc-500 dark:text-zinc-400">
+                    {t(`progress.${secondary}`, {
+                      done: format.number(doneSecondary.toNumber()),
+                      total: format.number(done.toNumber()),
+                    })}
+                  </span>
+                )}
               </div>
-            ) : (
-              <div className="mt-2 h-10 w-40 animate-pulse rounded bg-zinc-100 dark:bg-white/10" />
-            )}
-          </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-            <DetailMeta label={t(`date.${kind}`)}>{formatDay(orderDate(o))}</DetailMeta>
-            <DetailMeta label={t(`secondDate.${kind}`)}>
-              {secondDate ? formatDay(secondDate) : "—"}
-            </DetailMeta>
-            <DetailMeta label={t("currency")}>{o.currency}</DetailMeta>
-          </dl>
-        </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+                <div
+                  className="bg-accent-500 h-full rounded-full"
+                  style={{ width: `${donePercent}%` }}
+                />
+              </div>
+            </Section.Content>
+          </Section>
+        )}
 
-        <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
-          <table className="min-w-full text-[13px]">
-            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
-              <tr>
-                <th
-                  scope="col"
-                  className="px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("lineDescription")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("quantity")}
-                </th>
-                {progress && showProgress && (
+        <Section>
+          <Section.Content className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                {t(`partyHeading.${config.party}`)}
+              </p>
+              {party.data ? (
+                <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
+                  <Link
+                    href={config.party === "ar" ? "/sales/customers" : "/purchases/vendors"}
+                    className="hover:text-brand-700 dark:hover:text-brand-400 font-semibold text-zinc-900 hover:underline dark:text-white"
+                  >
+                    {party.data.name}
+                  </Link>
+                  {party.data.email && <p>{party.data.email}</p>}
+                  {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
+                </div>
+              ) : (
+                <div className="mt-2 h-10 w-40 animate-pulse rounded bg-zinc-100 dark:bg-white/10" />
+              )}
+            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              <DetailMeta label={t(`date.${kind}`)}>{formatDay(orderDate(o))}</DetailMeta>
+              <DetailMeta label={t(`secondDate.${kind}`)}>
+                {secondDate ? formatDay(secondDate) : "—"}
+              </DetailMeta>
+              <DetailMeta label={t("currency")}>{o.currency}</DetailMeta>
+            </dl>
+          </Section.Content>
+
+          <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
+            <table className="min-w-full text-[13px]">
+              <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <tr>
+                  <th
+                    scope="col"
+                    className="px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                  >
+                    {t("lineDescription")}
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                  >
+                    {t("quantity")}
+                  </th>
+                  {progress && showProgress && (
+                    <th
+                      scope="col"
+                      className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) sm:table-cell"
+                    >
+                      {t(`col.${progress}`)}
+                    </th>
+                  )}
+                  {secondary && showProgress && (
+                    <th
+                      scope="col"
+                      className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) md:table-cell"
+                    >
+                      {t(`col.${secondary}`)}
+                    </th>
+                  )}
                   <th
                     scope="col"
                     className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) sm:table-cell"
                   >
-                    {t(`col.${progress}`)}
+                    {t("unitPrice")}
                   </th>
-                )}
-                {secondary && showProgress && (
                   <th
                     scope="col"
-                    className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) md:table-cell"
+                    className="hidden px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter) lg:table-cell"
                   >
-                    {t(`col.${secondary}`)}
+                    {t("tax")}
                   </th>
-                )}
-                <th
-                  scope="col"
-                  className="hidden px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter) sm:table-cell"
-                >
-                  {t("unitPrice")}
-                </th>
-                <th
-                  scope="col"
-                  className="hidden px-3 py-1.5 font-medium first:pl-(--row-start) last:pr-(--gutter) lg:table-cell"
-                >
-                  {t("tax")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("lineTotal")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
-              {lines.map((line) => {
-                const rate = line.taxRateId ? taxRates.get(line.taxRateId) : undefined;
-                const account = accounts.get(line.accountId);
-                return (
-                  <tr key={line.id}>
-                    <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter)">
-                      <p className="text-zinc-900 dark:text-white">{line.description}</p>
-                      {account && (
-                        <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">
-                          {accountLabel(account)}
-                        </p>
+                  <th
+                    scope="col"
+                    className="px-3 py-1.5 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
+                  >
+                    {t("lineTotal")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                {lines.map((line) => {
+                  const rate = line.taxRateId ? taxRates.get(line.taxRateId) : undefined;
+                  const account = accounts.get(line.accountId);
+                  return (
+                    <tr key={line.id}>
+                      <td className="px-3 py-1.5 first:pl-(--row-start) last:pr-(--gutter)">
+                        <p className="text-zinc-900 dark:text-white">{line.description}</p>
+                        {account && (
+                          <p className="text-xs leading-tight text-zinc-500 dark:text-zinc-400">
+                            {accountLabel(account)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-zinc-300">
+                        {format.number(Number(line.quantity))}
+                      </td>
+                      {progress && showProgress && (
+                        <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) sm:table-cell dark:text-zinc-300">
+                          {format.number(Number(line[`${progress}Quantity`] ?? 0))}
+                        </td>
                       )}
-                    </td>
-                    <td className="px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-zinc-300">
-                      {format.number(Number(line.quantity))}
-                    </td>
-                    {progress && showProgress && (
+                      {secondary && showProgress && (
+                        <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) md:table-cell dark:text-zinc-300">
+                          {format.number(Number(line[`${secondary}Quantity`] ?? 0))}
+                        </td>
+                      )}
                       <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) sm:table-cell dark:text-zinc-300">
-                        {format.number(Number(line[`${progress}Quantity`] ?? 0))}
+                        {formatMoney(line.unitPrice, o.currency)}
                       </td>
-                    )}
-                    {secondary && showProgress && (
-                      <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) md:table-cell dark:text-zinc-300">
-                        {format.number(Number(line[`${secondary}Quantity`] ?? 0))}
+                      <td className="hidden px-3 py-1.5 text-zinc-600 first:pl-(--row-start) last:pr-(--gutter) lg:table-cell dark:text-zinc-300">
+                        {rate ? taxLabel(rate) : "—"}
                       </td>
-                    )}
-                    <td className="hidden px-3 py-1.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) sm:table-cell dark:text-zinc-300">
-                      {formatMoney(line.unitPrice, o.currency)}
-                    </td>
-                    <td className="hidden px-3 py-1.5 text-zinc-600 first:pl-(--row-start) last:pr-(--gutter) lg:table-cell dark:text-zinc-300">
-                      {rate ? taxLabel(rate) : "—"}
-                    </td>
-                    <td className="px-3 py-1.5 text-right font-medium text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
-                      {formatMoney(line.lineSubtotal, o.currency)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
-          <div className="max-w-sm text-sm">
-            {o.notes && (
-              <>
-                <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-                  {t("notes")}
-                </p>
-                <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">
-                  {o.notes}
-                </p>
-              </>
-            )}
+                      <td className="px-3 py-1.5 text-right font-medium text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
+                        {formatMoney(line.lineSubtotal, o.currency)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <dl className="w-full max-w-xs space-y-2 text-sm">
-            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-              <dt>{t("subtotal")}</dt>
-              <dd className="tabular-nums">{formatMoney(o.subtotal, o.currency)}</dd>
-            </div>
-            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-              <dt>{t("taxTotal")}</dt>
-              <dd className="tabular-nums">{formatMoney(o.taxTotal, o.currency)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
-              <dt>{t("total")}</dt>
-              <dd className="tabular-nums">{formatMoney(o.total, o.currency)}</dd>
-            </div>
-            {"downPaymentPaid" in o &&
-              o.downPaymentPaid &&
-              !new Decimal(o.downPaymentPaid).isZero() && (
+
+          <div className="flex flex-col gap-4 border-t border-zinc-200 bg-zinc-50/60 py-3 pr-(--gutter) pl-(--row-start) sm:flex-row sm:justify-between dark:border-white/10 dark:bg-white/[0.02]">
+            <div className="max-w-sm text-sm">
+              {o.notes && (
                 <>
-                  <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-                    <dt>{t("downPaymentPaid")}</dt>
-                    <dd className="tabular-nums">{formatMoney(o.downPaymentPaid, o.currency)}</dd>
-                  </div>
-                  <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-                    <dt>{t("downPaymentBalance")}</dt>
-                    <dd className="tabular-nums">
-                      {formatMoney(o.downPaymentBalance ?? "0", o.currency)}
-                    </dd>
-                  </div>
+                  <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                    {t("notes")}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+                    {o.notes}
+                  </p>
                 </>
               )}
-          </dl>
-        </div>
-      </DetailSection>
+            </div>
+            <dl className="w-full max-w-xs space-y-2 text-sm">
+              <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                <dt>{t("subtotal")}</dt>
+                <dd className="tabular-nums">{formatMoney(o.subtotal, o.currency)}</dd>
+              </div>
+              <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                <dt>{t("taxTotal")}</dt>
+                <dd className="tabular-nums">{formatMoney(o.taxTotal, o.currency)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
+                <dt>{t("total")}</dt>
+                <dd className="tabular-nums">{formatMoney(o.total, o.currency)}</dd>
+              </div>
+              {"downPaymentPaid" in o &&
+                o.downPaymentPaid &&
+                !new Decimal(o.downPaymentPaid).isZero() && (
+                  <>
+                    <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                      <dt>{t("downPaymentPaid")}</dt>
+                      <dd className="tabular-nums">{formatMoney(o.downPaymentPaid, o.currency)}</dd>
+                    </div>
+                    <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                      <dt>{t("downPaymentBalance")}</dt>
+                      <dd className="tabular-nums">
+                        {formatMoney(o.downPaymentBalance ?? "0", o.currency)}
+                      </dd>
+                    </div>
+                  </>
+                )}
+            </dl>
+          </div>
+        </Section>
 
-      {kind === "purchase_order" && status !== "draft" && status !== "pending_approval" && (
-        <FulfilmentSection kind="receipt" orderId={id} />
-      )}
-      {kind === "sales_order" && status !== "draft" && (
-        <FulfilmentSection kind="delivery" orderId={id} />
-      )}
+        {kind === "purchase_order" && status !== "draft" && status !== "pending_approval" && (
+          <FulfilmentSection kind="receipt" orderId={id} />
+        )}
+        {kind === "sales_order" && status !== "draft" && (
+          <FulfilmentSection kind="delivery" orderId={id} />
+        )}
+      </Section.Wrapper>
 
       <ConfirmDialog
         open={confirming === "convert"}
@@ -603,6 +599,6 @@ export function OrderDetail({
       {creating && (kind === "sales_order" || kind === "purchase_order") && (
         <CreateFromOrderDialog kind={kind} orderId={id} onClose={() => setCreating(false)} />
       )}
-    </div>
+    </PageContainer>
   );
 }

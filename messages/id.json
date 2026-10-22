@@ -1074,8 +1074,6 @@
       "searchReceipts": "Cari nomor penerimaan",
       "searchBills": "Cari nomor tagihan",
       "searchPayments": "Cari referensi",
-      "selected": "{count} dipilih",
-      "clearSelection": "Batal pilih",
       "batchDone": "{count} pesanan diperbarui.",
       "batchFailed": "{count} pesanan gagal diperbarui: {message}",
       "batchCancelTitle": "Batalkan {count} pesanan?",

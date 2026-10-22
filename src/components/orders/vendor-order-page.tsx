@@ -1,13 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useNavIcon } from "@/components/app/use-nav-icon";
 import { useParty } from "@/components/finance/lookups";
 import { VendorInfo } from "@/components/finance/vendor-info";
 import { Alert } from "@/components/ui/alert";
 import { BackLink } from "@/components/ui/back-link";
-import { DetailSection, detailStyles } from "@/components/ui/detail";
-import { QueryError } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { DOCS } from "@/lib/finance";
 import { useOrder } from "@/lib/orders";
 import { OrderDetail } from "./order-detail";
@@ -20,7 +19,6 @@ import { OrderForm } from "./order-form";
 export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
-  const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
 
@@ -28,12 +26,12 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
     return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
-      <div className={detailStyles.stack}>
+      <PageContainer>
         <BackLink href={DOCS.ap.partiesHref}>{t("title.vendor")}</BackLink>
-        <DetailSection>
+        <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </DetailSection>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
 
@@ -43,28 +41,20 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
       <BackLink href={`${vendorHref}?tab=orders`}>
         {tv("backToVendor", { name: vendor.name })}
       </BackLink>
-      <div>
-        <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-          {navIcon && (
-            <navIcon.icon
-              aria-hidden="true"
-              className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
-            />
-          )}
-          <span className="min-w-0">{tv("newOrderFor", { name: vendor.name })}</span>
-        </h1>
-        <p className={detailStyles.subtitle}>{tv("newOrderBody")}</p>
-      </div>
+      <PageHeader
+        title={tv("newOrderFor", { name: vendor.name })}
+        description={tv("newOrderBody")}
+      />
       <VendorInfo vendor={vendor} />
     </>
   );
 
   if (vendor.status === "archived") {
     return (
-      <div className={detailStyles.stack}>
+      <PageContainer>
         {header}
         <Alert tone="info">{tv("archivedVendor")}</Alert>
-      </div>
+      </PageContainer>
     );
   }
 
@@ -107,7 +97,6 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
   const t = useTranslations("parties");
   const tv = useTranslations("parties.vendorPage");
   const to = useTranslations("orders");
-  const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const order = useOrder("purchase_order", orderId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
@@ -117,12 +106,12 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
     return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
   if (query.isError) {
     return (
-      <div className={detailStyles.stack}>
+      <PageContainer>
         <BackLink href={DOCS.ap.partiesHref}>{t("title.vendor")}</BackLink>
-        <DetailSection>
+        <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </DetailSection>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
 
@@ -133,20 +122,10 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
       <BackLink href={orderHref(orderId)}>
         {number ?? tv("backToVendor", { name: vendor.name })}
       </BackLink>
-      <div>
-        <h1 className={`flex items-center gap-2 ${detailStyles.title}`}>
-          {navIcon && (
-            <navIcon.icon
-              aria-hidden="true"
-              className="text-brand-600 dark:text-brand-400 size-5 shrink-0"
-            />
-          )}
-          <span className="min-w-0">
-            {number ? to("editTitle.purchase_order", { number }) : vendor.name}
-          </span>
-        </h1>
-        <p className={detailStyles.subtitle}>{tv("newOrderFor", { name: vendor.name })}</p>
-      </div>
+      <PageHeader
+        title={number ? to("editTitle.purchase_order", { number }) : vendor.name}
+        description={tv("newOrderFor", { name: vendor.name })}
+      />
       <VendorInfo vendor={vendor} />
     </>
   );

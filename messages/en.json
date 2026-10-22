@@ -1074,8 +1074,6 @@
       "searchReceipts": "Search receipt number",
       "searchBills": "Search bill number",
       "searchPayments": "Search reference",
-      "selected": "{count} selected",
-      "clearSelection": "Clear",
       "batchDone": "{count} orders updated.",
       "batchFailed": "{count} orders could not be updated: {message}",
       "batchCancelTitle": "Cancel {count} orders?",
