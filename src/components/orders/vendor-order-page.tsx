@@ -1,11 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useParty } from "@/components/finance/lookups";
 import { VendorInfo } from "@/components/finance/vendor-info";
 import { Alert } from "@/components/ui/alert";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { DOCS } from "@/lib/finance";
 import { useOrder } from "@/lib/orders";
 import { OrderDetail } from "./order-detail";
@@ -17,8 +19,16 @@ import { OrderForm } from "./order-form";
  */
 export function VendorOrderPage({ vendorId }: { vendorId: string }) {
   const tv = useTranslations("parties.vendorPage");
+  const tc = useTranslations("common");
+  const c = useCrumbs();
   const query = useParty("ap", vendorId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
+  useBreadcrumbTrail([
+    ...c.nav(DOCS.ap.partiesHref),
+    { label: query.data?.name ?? "…", href: vendorHref },
+    { label: tv("tabs.orders"), href: `${vendorHref}?tab=orders` },
+    { label: tc("new") },
+  ]);
 
   if (query.isPending)
     return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
@@ -39,7 +49,7 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
         title={tv("newOrderFor", { name: vendor.name })}
         description={tv("newOrderBody")}
       />
-      <VendorInfo vendor={vendor} />
+      {/* <VendorInfo vendor={vendor} /> */}
     </>
   );
 
@@ -59,7 +69,7 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
       lockParty
       backHref={`${vendorHref}?tab=orders`}
       savedHref={(orderId) => `${vendorHref}/orders/${encodeURIComponent(orderId)}`}
-      top={header}
+      // top={header}
     />
   );
 }
@@ -69,7 +79,15 @@ export function VendorOrderPage({ vendorId }: { vendorId: string }) {
  * vendor.
  */
 export function VendorOrderDetail({ vendorId, orderId }: { vendorId: string; orderId: string }) {
+  const c = useCrumbs();
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
+  const vendor = useParty("ap", vendorId);
+  const order = useOrder("purchase_order", orderId);
+  useBreadcrumbTrail([
+    ...c.nav(DOCS.ap.partiesHref),
+    { label: vendor.data?.name ?? "…", href: `${vendorHref}?tab=orders` },
+    { label: order.data?.number ?? orderId },
+  ]);
   return (
     <OrderDetail
       kind="purchase_order"
@@ -86,10 +104,19 @@ export function VendorOrderDetail({ vendorId, orderId }: { vendorId: string; ord
 export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; orderId: string }) {
   const tv = useTranslations("parties.vendorPage");
   const to = useTranslations("orders");
+  const tc = useTranslations("common");
+  const c = useCrumbs();
   const query = useParty("ap", vendorId);
   const order = useOrder("purchase_order", orderId);
   const vendorHref = `${DOCS.ap.partiesHref}/${encodeURIComponent(vendorId)}`;
   const orderHref = (id: string) => `${vendorHref}/orders/${encodeURIComponent(id)}`;
+  useBreadcrumbTrail([
+    ...c.nav(DOCS.ap.partiesHref),
+    { label: query.data?.name ?? "…", href: vendorHref },
+    { label: tv("tabs.orders"), href: `${vendorHref}?tab=orders` },
+    { label: order.data?.number ?? orderId, href: orderHref(orderId) },
+    { label: tc("edit") },
+  ]);
 
   if (query.isPending)
     return <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />;
@@ -111,7 +138,7 @@ export function VendorOrderEdit({ vendorId, orderId }: { vendorId: string; order
         title={number ? to("editTitle.purchase_order", { number }) : vendor.name}
         description={tv("newOrderFor", { name: vendor.name })}
       />
-      <VendorInfo vendor={vendor} />
+      {/* <VendorInfo vendor={vendor} /> */}
     </>
   );
 

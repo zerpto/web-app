@@ -9,6 +9,7 @@ import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { LineItemsEditor, type LinesFormValues } from "@/components/finance/line-items-editor";
+import { useParty } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -49,6 +50,7 @@ import {
   salesOrderBody,
 } from "@/lib/validations/finance";
 import { Section } from "@/components/ui/detail";
+import { VendorInfo } from "../finance/vendor-info";
 
 /** Create (no id) or edit (draft id) a quotation, sales order or purchase order. */
 export function OrderForm({
@@ -171,9 +173,11 @@ function OrderFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const config = ORDERS[kind];
+  const party = useParty(config.party, lockParty ? initial.partyId : undefined);
   const currencies = useCurrencies();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
+  const [linesError, setLinesError] = useState(false);
   const schema = useMemo(() => createOrderSchema(tv), [tv]);
   const form = useForm<OrderValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const {
@@ -194,6 +198,7 @@ function OrderFormBody({
 
   async function onSubmit(values: OrderValues) {
     setFormError(null);
+    setLinesError(false);
     const result =
       kind === "quotation"
         ? orderId
@@ -211,8 +216,11 @@ function OrderFormBody({
             : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+      // The API can only say the lines as a whole are wrong, not which line; show its own
+      // message rather than a translated one, since there's no code to translate it from.
+      const isLinesError = result.field === "lines";
       setFormError(
-        applyActionError(result, errorMessage(result), setError, {
+        applyActionError(result, isLinesError ? result.message : errorMessage(result), setError, {
           customer_id: "partyId",
           vendor_id: "partyId",
           quote_date: "date",
@@ -223,6 +231,7 @@ function OrderFormBody({
           currency: "currency",
         }),
       );
+      setLinesError(isLinesError);
       return;
     }
     await invalidateResource(queryClient, config.path);
@@ -246,11 +255,13 @@ function OrderFormBody({
               description={t(`newDescription.${kind}`)}
             />
           )}
-          {formError && <Alert>{formError}</Alert>}
+          {formError && <Alert className="mb-3">{formError}</Alert>}
 
           <Section.Wrapper>
             <Section>
               <Section.Content>
+                {lockParty && party.data && <VendorInfo vendor={party.data} />}
+
                 {!lockParty && (
                   <div className="sm:col-span-2">
                     <Controller
@@ -302,19 +313,13 @@ function OrderFormBody({
               </Section.Content>
             </Section>
 
-            <Section>
-              <Section.Content>
-                <LineItemsEditor kind={config.party} />
-              </Section.Content>
+            <Section title="Lines">
+              <LineItemsEditor kind={config.party} error={linesError} />
             </Section>
 
-            <Section>
+            <Section title={td("notes")}>
               <Section.Content>
-                <TextAreaField
-                  label={td("notes")}
-                  placeholder={td("notesPlaceholder")}
-                  {...register("notes")}
-                />
+                <TextAreaField placeholder={td("notesPlaceholder")} {...register("notes")} />
               </Section.Content>
             </Section>
           </Section.Wrapper>

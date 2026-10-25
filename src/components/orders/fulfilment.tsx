@@ -13,7 +13,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -23,7 +23,7 @@ import {
   type FulfilmentKind,
   FULFIL,
   fulfilDate,
-  fulfilOrderId,
+  fulfilOrderIds,
 } from "@/lib/fulfilment";
 import { ORDERS, useOrder } from "@/lib/orders";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
@@ -48,6 +48,20 @@ export function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) 
     >
       {order.data.number}
     </Link>
+  );
+}
+
+/** A receipt can now cover several purchase orders; a delivery is always against just one. */
+export function OrderNumbers({ kind, ids }: { kind: FulfilmentKind; ids: string[] }) {
+  return (
+    <>
+      {ids.map((id, index) => (
+        <span key={id}>
+          {index > 0 && ", "}
+          <OrderNumber kind={kind} id={id} />
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -96,7 +110,7 @@ export function FulfilmentDialog({
           <div>
             <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t(`order.${kind}`)}</dt>
             <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-              <OrderNumber kind={kind} id={fulfilOrderId(doc)} />
+              <OrderNumbers kind={kind} ids={fulfilOrderIds(doc)} />
             </dd>
           </div>
           <div>
@@ -211,6 +225,7 @@ export function FulfilmentDialog({
 /** Receipts / deliveries of one order, on the order page. */
 export function FulfilmentSection({ kind, orderId }: { kind: FulfilmentKind; orderId: string }) {
   const t = useTranslations("fulfilment");
+  const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const config = FULFIL[kind];
   const list = useCursorList(config.path, {
@@ -219,47 +234,62 @@ export function FulfilmentSection({ kind, orderId }: { kind: FulfilmentKind; ord
   });
   const [open, setOpen] = useState<FulfilmentDoc | null>(null);
   const { post, busy } = usePostFulfilment(kind);
-  const rows = list.rows as FulfilmentDoc[];
+
+  const columns: Column<FulfilmentDoc>[] = [
+    {
+      id: "number",
+      header: t(`number.${kind}`),
+      cell: (doc) => (
+        <button
+          type="button"
+          onClick={() => setOpen(doc)}
+          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+        >
+          {doc.number}
+        </button>
+      ),
+    },
+    { id: "date", header: t("date"), hideBelow: "sm", cell: (doc) => formatDay(fulfilDate(doc)) },
+    {
+      id: "warehouse",
+      header: t("warehouse"),
+      hideBelow: "md",
+      cell: (doc) => <WarehouseName id={doc.warehouseId} />,
+    },
+    { id: "status", header: t("status"), cell: (doc) => <PostStatusBadge status={doc.status} /> },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (doc) =>
+        doc.status === "draft" ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={busy === `post:${doc.id}`}
+            onClick={() => post(doc)}
+          >
+            {t(`post.${kind}`)}
+          </Button>
+        ) : null,
+    },
+  ];
 
   return (
-    <section>
-      <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-        {t(`sectionTitle.${kind}`)}
-      </h2>
-      <Card className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
-        {list.isPending ? (
-          <div aria-busy="true" className="h-16 animate-pulse" />
-        ) : rows.length === 0 ? (
-          <p className="px-6 py-5 text-sm text-zinc-500 dark:text-zinc-400">{t(`none.${kind}`)}</p>
-        ) : (
-          rows.map((doc) => (
-            <div
-              key={doc.id}
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 text-sm"
-            >
-              <button
-                type="button"
-                onClick={() => setOpen(doc)}
-                className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 min-w-32 rounded text-left font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
-              >
-                {doc.number}
-              </button>
-              <span className="text-zinc-600 dark:text-zinc-300">{formatDay(fulfilDate(doc))}</span>
-              <span className="flex-1 text-zinc-600 dark:text-zinc-300">
-                <WarehouseName id={doc.warehouseId} />
-              </span>
-              <PostStatusBadge status={doc.status} />
-              {doc.status === "draft" && (
-                <Button size="sm" loading={busy === `post:${doc.id}`} onClick={() => post(doc)}>
-                  {t(`post.${kind}`)}
-                </Button>
-              )}
-            </div>
-          ))
-        )}
-      </Card>
+    <Section title={t(`sectionTitle.${kind}`)}>
+      <DataTable
+        list={list}
+        columns={columns}
+        rowKey={(doc) => doc.id}
+        empty={
+          <p className="py-10 pr-(--gutter) pl-(--row-start) text-sm text-zinc-500 dark:text-zinc-400">
+            {t(`none.${kind}`)}
+          </p>
+        }
+      />
       {open && <FulfilmentDialog kind={kind} doc={open} onClose={() => setOpen(null)} />}
-    </section>
+    </Section>
   );
 }
 
@@ -309,21 +339,26 @@ export function FulfilmentPage({
     {
       id: "number",
       header: t(`number.${kind}`),
-      cell: (doc) => (
-        <button
-          type="button"
-          onClick={() => setOpen(doc)}
-          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
-        >
-          {doc.number}
-        </button>
-      ),
+      cell: (doc) => {
+        const className =
+          "hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white";
+        // A receipt has its own page (documents, lines per order); a delivery still opens in a dialog.
+        return kind === "receipt" ? (
+          <Link href={`${config.href}/${encodeURIComponent(doc.id)}`} className={className}>
+            {doc.number}
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setOpen(doc)} className={className}>
+            {doc.number}
+          </button>
+        );
+      },
     },
     {
       id: "order",
       header: t(`order.${kind}`),
       hideBelow: "sm",
-      cell: (doc) => <OrderNumber kind={kind} id={fulfilOrderId(doc)} />,
+      cell: (doc) => <OrderNumbers kind={kind} ids={fulfilOrderIds(doc)} />,
     },
     ...(kind === "receipt"
       ? [
@@ -385,17 +420,15 @@ export function FulfilmentPage({
     },
   ];
 
-  // Goods are received from a purchase order's "Receive goods" action, so receipts only list here.
-  const createButton =
-    kind === "receipt" ? undefined : (
-      <Link
-        href={`${config.href}/new${initialOrder ? `?order=${encodeURIComponent(initialOrder)}` : ""}`}
-        className={buttonStyles("primary")}
-      >
-        <PlusIcon aria-hidden="true" className="size-5" />
-        {t(`create.${kind}`)}
-      </Link>
-    );
+  const createButton = (
+    <Link
+      href={`${config.href}/new${initialOrder ? `?order=${encodeURIComponent(initialOrder)}` : ""}`}
+      className={buttonStyles("primary")}
+    >
+      <PlusIcon aria-hidden="true" className="size-5" />
+      {t(`create.${kind}`)}
+    </Link>
+  );
 
   return (
     <PageContainer>
@@ -451,7 +484,9 @@ export function FulfilmentPage({
         </Section>
       </Section.Wrapper>
 
-      {open && <FulfilmentDialog kind={kind} doc={open} onClose={() => setOpen(null)} />}
+      {open && kind === "delivery" && (
+        <FulfilmentDialog kind={kind} doc={open} onClose={() => setOpen(null)} />
+      )}
       {billing && (
         <BillFromReceiptsDialog
           receiptIds={[...selected]}

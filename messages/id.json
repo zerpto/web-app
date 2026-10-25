@@ -4,6 +4,7 @@
     "cancel": "Batal",
     "save": "Simpan perubahan",
     "saving": "Menyimpan…",
+    "saved": "Tersimpan",
     "close": "Tutup",
     "details": "Detail",
     "resizePanel": "Ubah lebar panel",
@@ -117,6 +118,7 @@
     "purchaseOrder": "Pesanan pembelian",
     "editPurchaseOrder": "Ubah pesanan pembelian",
     "receipts": "Penerimaan barang",
+    "receipt": "Penerimaan barang",
     "newReceipt": "Penerimaan barang baru",
     "stock": "Stok tersedia",
     "movements": "Mutasi stok",
@@ -161,7 +163,12 @@
     "assetRegister": "Daftar aset",
     "newRole": "Peran baru",
     "editRole": "Peran",
-    "userPermissions": "Izin anggota"
+    "userPermissions": "Izin anggota",
+    "editPayment": "Ubah pembayaran",
+    "expenses": "Pengeluaran",
+    "newExpense": "Pengeluaran baru",
+    "expense": "Pengeluaran",
+    "editExpense": "Ubah pengeluaran"
   },
   "theme": {
     "label": "Ganti tema",
@@ -284,7 +291,8 @@
     "fiscalMonthRequired": "Pilih bulan awal tahun fiskal.",
     "addressPickLevel": "Pilih salah satu opsi untuk melengkapi alamat.",
     "addressCountryRequired": "Pilih atau isi negara untuk alamat.",
-    "roleNameRequired": "Masukkan nama peran"
+    "roleNameRequired": "Masukkan nama peran",
+    "payeeRequired": "Tambahkan vendor atau nama penerima"
   },
   "errors": {
     "network": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
@@ -607,7 +615,8 @@
       "depreciation": "Penyusutan",
       "assetCategories": "Kategori aset",
       "taxProfile": "Profil pajak",
-      "apiUsage": "Penggunaan API"
+      "apiUsage": "Penggunaan API",
+      "expenses": "Pengeluaran"
     },
     "toggleGroup": "Tampilkan atau sembunyikan {name}",
     "navigation": "Navigasi utama",
@@ -1528,7 +1537,8 @@
       "showPreview": "Tampilkan file faktur",
       "download": "Unduh",
       "unsupported": "Unggah file PDF, JPEG, atau PNG.",
-      "tooLarge": "File lebih besar dari 10 MB."
+      "tooLarge": "File lebih besar dari 10 MB.",
+      "subtitle": "Faktur pemasok adalah acuan utama tagihan ini. Cocokkan baris dan totalnya dengan faktur."
     },
     "viewReceipts": "Lihat penerimaan",
     "yes": "Ya",
@@ -1633,7 +1643,8 @@
     "terms": "Termin pembayaran",
     "withholdPph": "Potong PPh 23",
     "registerAsset": "Daftarkan sebagai aset tetap",
-    "viewTaxInvoice": "Lihat faktur pajak"
+    "viewTaxInvoice": "Lihat faktur pajak",
+    "detailsTitle": "Detail"
   },
   "payments": {
     "unallocated": "Belum dialokasikan",
@@ -1748,7 +1759,27 @@
     "filteringBy": {
       "ar": "Menampilkan pembayaran dari {name}",
       "ap": "Menampilkan pembayaran ke {name}"
-    }
+    },
+    "status": {
+      "draft": "Draf",
+      "posted": "Diposting",
+      "cancelled": "Dibatalkan",
+      "void": "Dibatalkan (void)"
+    },
+    "confirmPayment": "Konfirmasi pembayaran",
+    "cancelPayment": "Batalkan pembayaran",
+    "voidPayment": "Void pembayaran",
+    "cancelTitle": "Batalkan pembayaran ini?",
+    "cancelBody": "Draf dibuang. Belum ada yang diposting ke buku besar.",
+    "voidTitle": "Void pembayaran ini?",
+    "voidBody": "Jurnal dibalik dan tagihan yang dialokasikan kembali harus dibayar.",
+    "actionDone": {
+      "post": "Pembayaran dikonfirmasi",
+      "cancel": "Pembayaran dibatalkan",
+      "void": "Pembayaran di-void"
+    },
+    "editTitle": "Ubah pembayaran",
+    "updated": "Pembayaran diperbarui"
   },
   "reports": {
     "title": "Laporan",
@@ -2193,7 +2224,48 @@
       "receipt": "Tanggal perkiraan",
       "delivery": "Tanggal pengiriman"
     },
-    "orderTotal": "Total"
+    "orderTotal": "Total",
+    "pickOrders": "Pesanan pembelian",
+    "pickOrdersHint": "Pilih satu atau lebih pesanan yang disetujui dari vendor ini; baris dari semuanya digabung di bawah.",
+    "files": {
+      "title": "Lampiran",
+      "noteLabel": "Surat jalan",
+      "noteHint": "Opsional. PDF, JPEG, atau PNG, maksimal 10 MB.",
+      "choose": "Pilih file",
+      "replace": "Ganti",
+      "uploading": "Mengunggah…",
+      "download": "Unduh",
+      "unsupported": "Unggah file PDF, JPEG, atau PNG.",
+      "noteTooLarge": "File tersebut lebih besar dari 10 MB.",
+      "evidenceLabel": "Bukti",
+      "evidenceHint": "Foto, video, atau PDF, maksimal 50 MB per file.",
+      "addEvidence": "Tambah bukti",
+      "evidenceTooLarge": "Setiap file harus berukuran 50 MB atau kurang.",
+      "noteSubtitle": "Dokumen dari pemasok adalah acuan utama barang yang diterima. Cocokkan jumlahnya dengan dokumen ini.",
+      "noteDrop": "Letakkan surat jalan di sini, atau klik untuk memilih",
+      "evidenceDrop": "Letakkan foto, video, atau PDF di sini, atau klik untuk memilih",
+      "evidenceSubtitle": "Foto barang, kemasan, atau kerusakan. Opsional."
+    },
+    "detailsTitle": "Detail penerimaan",
+    "noOrdersPicked": "Pilih PO di atas untuk menampilkan barangnya di sini.",
+    "open": "Sisa",
+    "editTitle": {
+      "receipt": "Ubah {number}"
+    },
+    "editDescription": {
+      "receipt": "Ubah draf sebelum diposting. Jumlah, pesanan, gudang, dan tanggal bisa diubah."
+    },
+    "saveChanges": "Simpan perubahan",
+    "updatedToast": "Penerimaan {number} diperbarui.",
+    "notEditable": "Hanya draf yang bisa diubah. Penerimaan ini berstatus {status}.",
+    "cancelReceipt": {
+      "action": "Batalkan penerimaan",
+      "title": "Batalkan {number}?",
+      "body": "Draf dibuang: stok tidak berubah dan tidak ada jurnal. Penerimaan tetap tampil di daftar sebagai dibatalkan dan tidak bisa diposting.",
+      "submit": "Batalkan penerimaan",
+      "toast": "Penerimaan {number} dibatalkan."
+    },
+    "edit": "Ubah"
   },
   "approvals": {
     "approvedToast": "{number} disetujui.",
@@ -2536,7 +2608,8 @@
       "types": {
         "ar_payment": "Pembayaran pelanggan",
         "ap_payment": "Pembayaran vendor",
-        "journal_entry": "Jurnal"
+        "journal_entry": "Jurnal",
+        "expense": "Pengeluaran"
       },
       "bestMatch": "Paling cocok",
       "selected": "Dipilih",
@@ -2574,7 +2647,8 @@
       "types": {
         "ar_payment": "Pembayaran pelanggan",
         "ap_payment": "Pembayaran vendor",
-        "journal_entry": "Jurnal"
+        "journal_entry": "Jurnal",
+        "expense": "Pengeluaran"
       },
       "bookItemsNote": "Catatan ini ada di buku besar untuk periode tersebut tetapi belum dicocokkan dengan baris mutasi.",
       "completeTitle": "Selesaikan rekonsiliasi ini?",
@@ -3220,5 +3294,82 @@
     "remove": "Hapus {permission}",
     "unsaved": "Perubahan belum disimpan",
     "saved": "Izin {name} diperbarui"
+  },
+  "expenses": {
+    "title": "Pengeluaran",
+    "description": "Uang yang dikeluarkan langsung dari rekening kas atau bank, tanpa tagihan vendor.",
+    "create": "Catat pengeluaran",
+    "empty": "Belum ada pengeluaran",
+    "emptyBody": "Catat pengeluaran saat Anda membayar sesuatu secara langsung, seperti bensin, parkir, atau makan.",
+    "date": "Tanggal",
+    "payee": "Penerima",
+    "anyVendor": "Semua vendor",
+    "method": "Metode",
+    "methodLabel": "Metode",
+    "methods": {
+      "bank_transfer": "Transfer bank",
+      "cash": "Tunai",
+      "card": "Kartu",
+      "other": "Lainnya"
+    },
+    "statusLabel": "Status",
+    "anyStatus": "Semua status",
+    "status": {
+      "draft": "Draf",
+      "posted": "Diposting",
+      "cancelled": "Dibatalkan",
+      "void": "Dibatalkan (void)"
+    },
+    "total": "Total",
+    "newTitle": "Catat pengeluaran",
+    "newDescription": "Catat uang yang dikeluarkan berdasarkan struk, lalu posting setelah benar.",
+    "editTitle": "Ubah pengeluaran {number}",
+    "onlyDrafts": "Hanya pengeluaran berstatus draf yang dapat diubah.",
+    "openDocument": "Buka pengeluaran",
+    "payeeTitle": "Penerima",
+    "vendor": "Vendor",
+    "noVendor": "Tanpa vendor",
+    "payeeName": "Nama penerima",
+    "payeeNameHint": "Digunakan jika tidak ada vendor, atau bersama vendor (misalnya nama kasir pada struk).",
+    "noPayee": "Tanpa penerima",
+    "detailsTitle": "Detail",
+    "expenseDate": "Tanggal pengeluaran",
+    "currency": "Mata uang",
+    "paidFrom": "Dibayar dari",
+    "paidFromHint": "Rekening kas atau bank tempat uang keluar.",
+    "referenceLabel": "Referensi",
+    "referencePlaceholder": "Nomor struk…",
+    "lines": "Baris",
+    "lineDescription": "Deskripsi",
+    "quantity": "Jumlah",
+    "unitPrice": "Harga satuan",
+    "tax": "Pajak",
+    "lineTotal": "Total baris",
+    "subtotal": "Subtotal",
+    "taxTotal": "Pajak",
+    "notes": "Catatan",
+    "notesPlaceholder": "Catatan internal…",
+    "draftNote": "Disimpan sebagai draf; tidak ada yang diposting ke buku besar sampai dikonfirmasi.",
+    "saving": "Menyimpan…",
+    "saveDraft": "Simpan draf",
+    "draftCreated": "Pengeluaran {number} disimpan sebagai draf",
+    "draftUpdated": "Pengeluaran {number} diperbarui",
+    "confirmExpense": "Konfirmasi pengeluaran",
+    "cancelExpense": "Batalkan pengeluaran",
+    "voidExpense": "Void pengeluaran",
+    "cancelTitle": "Batalkan pengeluaran ini?",
+    "cancelBody": "Draf dibatalkan. Tidak ada yang diposting ke buku besar.",
+    "voidTitle": "Void pengeluaran ini?",
+    "voidBody": "Jurnal dibalik dan pengeluaran tidak lagi terhitung pada akun tersebut.",
+    "actionDone": {
+      "post": "Pengeluaran dikonfirmasi",
+      "cancel": "Pengeluaran dibatalkan",
+      "void": "Pengeluaran di-void"
+    },
+    "viewJournal": "Lihat jurnal",
+    "attachmentsTitle": "Struk",
+    "attachmentsSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB per berkas.",
+    "removeAttachmentTitle": "Hapus berkas ini?",
+    "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pengeluaran ini."
   }
 }

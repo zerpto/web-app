@@ -2,16 +2,56 @@
 
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { groups, reportsNav, topNav } from "./nav-config";
 import { settingsNav } from "./settings-nav";
 
 /** One step of the trail. A crumb without `href` is not a link: a group, or the current page. */
 export type Crumb = { label: string; href?: string };
 
+const OverrideValueContext = createContext<Crumb[] | null>(null);
+const OverrideSetterContext = createContext<(crumbs: Crumb[] | null) => void>(() => {});
+
+/** Wraps the app shell so a page below it can replace the URL-derived trail with `useBreadcrumbTrail`. */
+export function BreadcrumbsOverrideProvider({ children }: { children: ReactNode }) {
+  const [override, setOverride] = useState<Crumb[] | null>(null);
+  return (
+    <OverrideSetterContext.Provider value={setOverride}>
+      <OverrideValueContext.Provider value={override}>{children}</OverrideValueContext.Provider>
+    </OverrideSetterContext.Provider>
+  );
+}
+
+/**
+ * A page calls this with its own trail (everything after "Dashboard") when the generic,
+ * URL-segment guess is wrong — typically a document nested under a party, where an id in the
+ * path should link to its own record instead of showing as a raw segment. An inline array is fine:
+ * the trail is only re-registered when its labels or links change. Pass `null` to fall back to the
+ * URL guess. Cleared automatically when the page unmounts.
+ *
+ * `PageHeader`'s `crumbs` prop calls this for a page that renders its header straight away. A page
+ * that loads data before it has a header (so the trail would show the raw id meanwhile) calls the
+ * hook itself, up front, with a placeholder label.
+ */
+export function useBreadcrumbTrail(crumbs: Crumb[] | null | undefined) {
+  const setOverride = useContext(OverrideSetterContext);
+  // `undefined` is "this caller has no opinion" (a `PageHeader` without `crumbs`): leave whatever
+  // another caller registered alone. `null` actively clears to the URL guess.
+  const signature =
+    crumbs === undefined
+      ? undefined
+      : JSON.stringify(crumbs && crumbs.map((crumb) => [crumb.label, crumb.href]));
+  useEffect(() => {
+    if (signature === undefined) return;
+    const trail = JSON.parse(signature) as [string, string | undefined][] | null;
+    setOverride(trail && trail.map(([label, href]) => ({ label, href })));
+    return () => setOverride(null);
+  }, [signature, setOverride]);
+}
+
 const [home] = topNav;
 
-const entries: { href: string; label: string; group?: string }[] = [
+export const entries: { href: string; label: string; group?: string }[] = [
   ...topNav.map((item) => ({ href: item.href, label: item.label })),
   ...groups.flatMap((group) =>
     group.items.map((item) => ({ href: item.href, label: item.label, group: group.id })),
@@ -35,12 +75,19 @@ export function useBreadcrumbs(): Crumb[] {
   const pathname = usePathname();
   const t = useTranslations("shell");
   const tc = useTranslations("common");
+  const override = useContext(OverrideValueContext);
 
   return useMemo(() => {
     if (pathname === home.href) return [];
     const label = (key: string) => t(key as Parameters<typeof t>[0]);
 
     const crumbs: Crumb[] = [{ label: label(home.label), href: home.href }];
+
+    if (override) {
+      crumbs.push(...override);
+      delete crumbs[crumbs.length - 1].href;
+      return crumbs;
+    }
 
     let best: (typeof entries)[number] | undefined;
     for (const entry of entries) {
@@ -67,5 +114,5 @@ export function useBreadcrumbs(): Crumb[] {
     // The page being shown is where the user already is, so it never links anywhere.
     delete crumbs[crumbs.length - 1].href;
     return crumbs;
-  }, [pathname, t, tc]);
+  }, [pathname, t, tc, override]);
 }

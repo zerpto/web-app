@@ -2,6 +2,7 @@
 
 import type { Item } from "@zerpto/sdk";
 import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
+import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -31,7 +32,14 @@ export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] 
  * Line items card with live totals, shared by invoices, bills, quotations and orders.
  * Must be rendered inside a react-hook-form `FormProvider`.
  */
-export function LineItemsEditor({ kind }: { kind: DocKind }) {
+export function LineItemsEditor({
+  kind,
+  error,
+}: {
+  kind: DocKind;
+  /** A server error about the lines as a whole; the API doesn't say which line, so the whole table is highlighted. */
+  error?: boolean;
+}) {
   const t = useTranslations("documents");
   const tc = useTranslations("common");
   const formatMoney = useFormatMoney();
@@ -85,16 +93,18 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
 
   return (
     <>
-      <h2 className="pt-3 pr-(--gutter) pb-2 pl-(--row-start) text-sm font-semibold text-zinc-900 dark:text-white">
-        {t("lines")}
-      </h2>
-      <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
+      <div
+        className={clsx(
+          "overflow-x-auto border-t border-zinc-200 dark:border-white/10",
+          error && "ring-danger-500 dark:ring-danger-400 ring-1 ring-inset",
+        )}
+      >
         <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
           <thead className="bg-zinc-50 dark:bg-white/5">
             <tr>
               <th
                 scope="col"
-                className="w-64 border-b border-zinc-200 px-3 py-2 pl-[calc(var(--rail-offset)+0.75rem)] text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                className="w-64 border-b border-zinc-200 px-3 py-2 pl-(--row-start) text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
               >
                 {t("item")}
               </th>
@@ -155,7 +165,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
               const border = "border-r border-zinc-200 dark:border-white/10";
               return (
                 <tr key={field.id} className="group">
-                  <td className={`${cell} ${border}`}>
+                  <td className={clsx(cell, border)}>
                     <Controller
                       name={`lines.${index}.itemId`}
                       control={control}
@@ -200,7 +210,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
                       {...register(`lines.${index}.unitPrice`)}
                     />
                   </td>
-                  <td className={`${cell} ${border}`}>
+                  <td className={clsx(cell, border)}>
                     <Controller
                       name={`lines.${index}.taxRateId`}
                       control={control}
@@ -215,7 +225,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
                       )}
                     />
                   </td>
-                  <td className={`${cell} ${border}`}>
+                  <td className={clsx(cell, border)}>
                     <Controller
                       name={`lines.${index}.accountId`}
                       control={control}
@@ -255,7 +265,7 @@ export function LineItemsEditor({ kind }: { kind: DocKind }) {
           </tbody>
         </table>
       </div>
-      <div className="py-2 pr-3 pl-[calc(var(--rail-offset)+0.75rem)]">
+      <div className="py-2 pr-3 pl-(--rail-offset)">
         <Button variant="ghost" size="sm" onClick={() => append({ ...blankInvoiceLine })}>
           <PlusIcon aria-hidden="true" className="size-4" />
           {t("addLine")}

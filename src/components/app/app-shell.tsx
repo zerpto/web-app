@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireSession } from "@/components/auth/require-session";
+import { BreadcrumbsOverrideProvider } from "@/components/app/use-breadcrumbs";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiQuery } from "@/lib/api/query";
@@ -67,7 +68,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands. */}
       <div
         className={clsx(
-          "min-h-dvh bg-zinc-100 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+          // "app-shell-bg",
+          "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
           collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
         )}
       >
@@ -116,8 +118,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="lg:pl-(--shell-rail)">
           <PastDueBanner />
           <div className="mx-auto px-(--gutter) lg:py-3">
-            <Breadcrumbs />
-            {children}
+            <BreadcrumbsOverrideProvider>
+              <Breadcrumbs />
+              {children}
+            </BreadcrumbsOverrideProvider>
           </div>
         </main>
       </div>

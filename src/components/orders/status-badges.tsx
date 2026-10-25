@@ -27,14 +27,10 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return <Badge tone={tones[status]}>{t(status)}</Badge>;
 }
 
-/** Draft / posted, shared by receipts, deliveries, adjustments and transfers. */
-export function PostStatusBadge({ status }: { status: "draft" | "posted" }) {
+/** Draft / posted (/ cancelled), shared by receipts, deliveries, adjustments and transfers. */
+export function PostStatusBadge({ status }: { status: "draft" | "posted" | "cancelled" }) {
   const t = useTranslations("orders.status");
-  return (
-    <Badge tone={status === "posted" ? "success" : "neutral"}>
-      {t(status === "posted" ? "posted" : "draft")}
-    </Badge>
-  );
+  return <Badge tone={status === "posted" ? "success" : "neutral"}>{t(status)}</Badge>;
 }
 
 /** Whether a goods receipt has been billed (vendor invoice recorded against it). */

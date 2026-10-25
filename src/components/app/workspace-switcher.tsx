@@ -5,6 +5,7 @@ import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/20/solid";
 import { Cog6ToothIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -28,17 +29,26 @@ export function WorkspaceAvatar({ name, className }: { name: string; className?:
   );
 }
 
-/** The active workspace as the brand mark of signed-in pages: its avatar and name. */
+/** The app's own mark: the top-left logo, not tied to any one workspace. */
+export function AppLogo({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/logo/zerpto-mark-2048x2048.png"
+      alt=""
+      width={32}
+      height={32}
+      className={className ?? "size-8 shrink-0 rounded-lg"}
+    />
+  );
+}
+
+/** The active workspace as the brand mark of signed-in pages: the app logo and its name. */
 export function WorkspaceBrand({ className }: { className?: string }) {
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const tenant = me.data?.tenant;
   return (
     <span className={`inline-flex min-w-0 items-center gap-2.5 ${className ?? ""}`}>
-      {tenant ? (
-        <WorkspaceAvatar name={tenant.name} />
-      ) : (
-        <span className="size-8 shrink-0 animate-pulse rounded-lg bg-zinc-200 dark:bg-white/10" />
-      )}
+      <AppLogo />
       <span className="truncate text-base font-semibold tracking-tight text-zinc-900 dark:text-white">
         {tenant?.name ?? " "}
       </span>
@@ -79,11 +89,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         title={compact ? tenant?.name : undefined}
         className={`group flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} data-focus:outline-brand-600 focus:outline-none data-focus:outline-2 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
-        {tenant ? (
-          <WorkspaceAvatar name={tenant.name} />
-        ) : (
-          <span className="size-8 animate-pulse rounded-lg bg-zinc-200 dark:bg-white/10" />
-        )}
+        <AppLogo />
         {!compact && (
           <>
             <span className="min-w-0 flex-1">

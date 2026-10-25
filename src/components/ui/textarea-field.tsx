@@ -2,7 +2,7 @@ import { Description, Field, Label, Textarea } from "@headlessui/react";
 import { ExclamationCircleIcon } from "@heroicons/react/16/solid";
 
 type TextAreaFieldProps = Omit<React.ComponentProps<"textarea">, "className"> & {
-  label: string;
+  label?: string;
   error?: string;
   hint?: React.ReactNode;
 };
@@ -10,9 +10,11 @@ type TextAreaFieldProps = Omit<React.ComponentProps<"textarea">, "className"> & 
 export function TextAreaField({ label, error, hint, rows = 3, ...props }: TextAreaFieldProps) {
   return (
     <Field className="loose:space-y-1.5 space-y-1">
-      <Label className="loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
-        {label}
-      </Label>
+      {label && (
+        <Label className="loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+          {label}
+        </Label>
+      )}
       <Textarea
         {...props}
         rows={rows}

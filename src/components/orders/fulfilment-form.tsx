@@ -17,49 +17,56 @@ import { TextField } from "@/components/ui/text-field";
 import Link from "next/link";
 import { OrderStatusBadge } from "@/components/orders/status-badges";
 import { invalidateOperations } from "@/lib/api/invalidate";
-import { createDelivery, createGoodsReceipt } from "@/lib/api/operations-api";
+import { createDelivery } from "@/lib/api/operations-api";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { today, useFormatMoney, useFormatDay, toDate } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { FULFIL, type FulfilmentKind } from "@/lib/fulfilment";
+import { FULFIL } from "@/lib/fulfilment";
 import { useWarehouses } from "@/lib/inventory";
 import {
   orderDate,
   orderPartyId,
   ORDERS,
   orderSecondDate,
-  type PurchaseOrder,
-  remaining,
   type SalesOrder,
+  remaining,
   useOrder,
 } from "@/lib/orders";
 import { DetailSection } from "@/components/ui/detail";
 
-type OrderLine = (PurchaseOrder | SalesOrder)["lines"][number] & {
-  receivedQuantity?: string;
-  deliveredQuantity?: string;
-};
+type OrderLine = SalesOrder["lines"][number] & { deliveredQuantity?: string };
 
-const handled = (line: OrderLine) => line.receivedQuantity ?? line.deliveredQuantity;
+const handled = (line: OrderLine) => line.deliveredQuantity;
 
-/** New goods receipt (against a purchase order) or delivery (against a sales order). */
+/**
+ * New delivery against a sales order. Goods receipts have their own multi-PO flow
+ * (`ReceiptForm`): the API now lets one receipt combine lines from several purchase orders of
+ * the same vendor, which doesn't fit this single-order shape.
+ */
 export function FulfilmentForm({
   kind,
   presetOrder = "",
+  partyId,
+  savedHref,
 }: {
-  kind: FulfilmentKind;
+  kind: "delivery";
   presetOrder?: string;
+  /** Narrows the order picker to this customer's open orders. */
+  partyId?: string;
+  /** Where to go after creating the document (default: the order's own page). */
+  savedHref?: (id: string) => string;
 }) {
   const t = useTranslations("fulfilment");
   const formatMoney = useFormatMoney();
   const config = FULFIL[kind];
   const [orderId, setOrderId] = useState(presetOrder);
+  const partyFilter = partyId ? { [config.orderPartyParam]: partyId } : {};
   const first = useAllRows(ORDERS[config.orderKind].path, {
-    filters: { status: config.openStatuses[0] } as never,
+    filters: { ...partyFilter, status: config.openStatuses[0] } as never,
   });
   const second = useAllRows(ORDERS[config.orderKind].path, {
-    filters: { status: config.openStatuses[1] } as never,
+    filters: { ...partyFilter, status: config.openStatuses[1] } as never,
   });
   const order = useOrder(config.orderKind, orderId || undefined);
 
@@ -113,6 +120,7 @@ export function FulfilmentForm({
           kind={kind}
           orderId={orderId}
           lines={order.data.lines as OrderLine[]}
+          savedHref={savedHref}
         />
       )}
     </div>
@@ -123,10 +131,12 @@ function FulfilmentLines({
   kind,
   orderId,
   lines,
+  savedHref,
 }: {
-  kind: FulfilmentKind;
+  kind: "delivery";
   orderId: string;
   lines: OrderLine[];
+  savedHref?: (id: string) => string;
 }) {
   const t = useTranslations("fulfilment");
   const tc = useTranslations("common");
@@ -179,26 +189,15 @@ function FulfilmentLines({
     setError(null);
     const quantityOf = (id: string) =>
       new Decimal((quantities[id] ?? "0").replace(",", ".")).toFixed();
-    const result =
-      kind === "receipt"
-        ? await createGoodsReceipt(
-            {
-              warehouseId,
-              purchaseOrderId: orderId,
-              receivedDate: toDate(date),
-              lines: entered.map((line) => ({ poLineId: line.id, quantity: quantityOf(line.id) })),
-            },
-            key,
-          )
-        : await createDelivery(
-            {
-              warehouseId,
-              salesOrderId: orderId,
-              deliveryDate: toDate(date),
-              lines: entered.map((line) => ({ soLineId: line.id, quantity: quantityOf(line.id) })),
-            },
-            key,
-          );
+    const result = await createDelivery(
+      {
+        warehouseId,
+        salesOrderId: orderId,
+        deliveryDate: toDate(date),
+        lines: entered.map((line) => ({ soLineId: line.id, quantity: quantityOf(line.id) })),
+      },
+      key,
+    );
     setPending(false);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
@@ -207,7 +206,10 @@ function FulfilmentLines({
     }
     await invalidateOperations(queryClient);
     toast.success(t(`createdToast.${kind}`, { number: result.data.number }));
-    router.push(`${ORDERS[config.orderKind].href}/${encodeURIComponent(orderId)}`);
+    router.push(
+      savedHref?.(result.data.id) ??
+        `${ORDERS[config.orderKind].href}/${encodeURIComponent(orderId)}`,
+    );
   }
 
   if (stocked.length === 0) return <Alert tone="info">{t("noStockedLines")}</Alert>;
@@ -329,7 +331,7 @@ function OrderSummary({
   orderId,
   order,
 }: {
-  kind: FulfilmentKind;
+  kind: "delivery";
   orderId: string;
   order: ReturnType<typeof useOrder>["data"];
 }) {

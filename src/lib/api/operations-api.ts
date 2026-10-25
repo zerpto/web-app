@@ -10,6 +10,7 @@ import type {
   BillFromReceiptsInput,
   DeliveryInput,
   GoodsReceiptInput,
+  GoodsReceiptUpdate,
   InvoiceFromSalesOrderInput,
   PurchaseOrderInput,
   PurchaseOrderUpdate,
@@ -143,9 +144,33 @@ export function createGoodsReceipt(body: GoodsReceiptInput, key: string) {
   );
 }
 
+/** PATCH /v1/purchasing/receipts/{id}. Draft only; `lines`, when sent, replace the whole list. */
+export function updateGoodsReceipt(id: string, body: GoodsReceiptUpdate) {
+  return callApi(() => sdk.goodsReceipts.updateGoodsReceipt({ id, goodsReceiptUpdate: body }));
+}
+
+/** POST /v1/purchasing/receipts/{id}/cancel. Draft only: nothing moved, nothing booked. */
+export function cancelGoodsReceipt(id: string, key: string) {
+  return callApi(() => sdk.goodsReceipts.cancelGoodsReceipt({ id, idempotencyKey: key }));
+}
+
 /** POST /v1/purchasing/receipts/{id}/confirm. Moves stock in and posts the GRNI accrual. */
 export function postGoodsReceipt(id: string, key: string) {
   return callApi(() => sdk.goodsReceipts.postGoodsReceipt({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/purchasing/receipts/{id}/delivery-note. Replaces the receipt's delivery note. */
+export function uploadReceiptDeliveryNote(id: string, file: File, key: string) {
+  return callApi(() =>
+    sdk.goodsReceipts.uploadGoodsReceiptDeliveryNote({ id, file, idempotencyKey: key }),
+  );
+}
+
+/** POST /v1/purchasing/receipts/{id}/evidences. Appends supporting files to the receipt. */
+export function uploadReceiptEvidences(id: string, files: File[], key: string) {
+  return callApi(() =>
+    sdk.goodsReceipts.uploadGoodsReceiptEvidences({ id, files, idempotencyKey: key }),
+  );
 }
 
 /** POST /v1/purchasing/bills. One draft bill from posted receipts of one vendor, across purchase orders. */

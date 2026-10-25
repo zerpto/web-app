@@ -27,6 +27,7 @@ import { archiveCustomer, archiveVendor } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { ActiveBadge } from "./status-badges";
@@ -40,6 +41,7 @@ const PAGE_SIZE = 25;
 export function PartiesPage({ kind }: { kind: DocKind }) {
   const noun = kind === "ar" ? "customer" : "vendor";
   const t = useTranslations("parties");
+  const c = useCrumbs();
   const tc = useTranslations("common");
   const tf = useTranslations("finance.statusFilter");
   const router = useRouter();
@@ -145,6 +147,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
         title={t(`title.${noun}`)}
         description={t(`description.${noun}`)}
         actions={createButton}
+        crumbs={c.nav(doc.partiesHref)}
       />
 
       <Section.Wrapper>

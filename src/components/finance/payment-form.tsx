@@ -18,7 +18,7 @@ import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import { createApPayment, createArPayment } from "@/lib/api/finance-api";
+import { createApPayment, createArPayment, updateApPayment } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useCurrencies } from "@/lib/currencies";
@@ -35,13 +35,15 @@ import {
   useAccounts,
   useBaseCurrency,
 } from "@/lib/finance";
-import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
+import { dayKey, today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   createPaymentSchema,
   PAYMENT_METHODS,
   type PaymentValues,
 } from "@/lib/validations/finance";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useInvoice } from "./lookups";
 import { PartyField } from "./party-field";
 import { DetailSection } from "@/components/ui/detail";
@@ -49,15 +51,76 @@ import { DetailSection } from "@/components/ui/detail";
 /** Record a customer/vendor payment and apply it to open documents. `?invoice=` prefills it. */
 export function PaymentForm({
   kind,
+  paymentId,
   presetInvoice,
   presetParty = "",
+  lockParty,
+  backHref,
+  savedHref,
 }: {
   kind: DocKind;
+  /** Edit this draft vendor payment instead of recording a new one. */
+  paymentId?: string;
   presetInvoice?: string;
   presetParty?: string;
+  /** Shows the party read-only (the party-scoped route). */
+  lockParty?: boolean;
+  /** Where Cancel goes (default: the payments list). */
+  backHref?: string;
+  /** Where to go after recording (default: the payment under the global list). */
+  savedHref?: (id: string) => string;
 }) {
   const preset = useInvoice(kind, presetInvoice);
   const baseCurrency = useBaseCurrency();
+  const existing = useApiQuery(
+    "/v1/ap/payments/{id}",
+    { id: paymentId ?? "" },
+    (request) => sdk.apPayments.getApPayment(request),
+    { enabled: Boolean(paymentId) },
+  );
+
+  if (paymentId && existing.isPending) {
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
+  }
+  if (paymentId && existing.isError) {
+    return (
+      <div className="space-y-6">
+        <DetailSection>
+          <QueryError error={existing.error} onRetry={() => existing.refetch()} />
+        </DetailSection>
+      </div>
+    );
+  }
+  if (paymentId && existing.data) {
+    const payment = existing.data;
+    return (
+      <PaymentFormBody
+        kind={kind}
+        paymentId={paymentId}
+        initialParty={payment.vendorId}
+        initialCurrency={payment.currency}
+        initialAllocations={Object.fromEntries(
+          payment.allocations.map((a) => [a.invoiceId, a.amount]),
+        )}
+        initialValues={{
+          paymentDate: dayKey(payment.paymentDate),
+          method: payment.method ?? "bank_transfer",
+          reference: payment.reference ?? "",
+          bankAccountId: payment.bankAccountId ?? "",
+        }}
+        initialAmount={payment.amount}
+        initialPurchaseOrderId={payment.purchaseOrderId ?? ""}
+        lockParty
+        backHref={backHref}
+        savedHref={savedHref}
+      />
+    );
+  }
 
   if (presetInvoice && preset.isPending) {
     return (
@@ -83,20 +146,37 @@ export function PaymentForm({
       initialParty={invoice ? partyIdOf(invoice) : presetParty}
       initialCurrency={invoice?.currency ?? baseCurrency}
       initialAllocations={invoice ? { [invoice.id]: invoice.amountDue } : {}}
+      lockParty={lockParty}
+      backHref={backHref}
+      savedHref={savedHref}
     />
   );
 }
 
 function PaymentFormBody({
   kind,
+  paymentId,
   initialParty,
   initialCurrency,
   initialAllocations,
+  initialValues,
+  initialAmount,
+  initialPurchaseOrderId = "",
+  lockParty,
+  backHref,
+  savedHref,
 }: {
   kind: DocKind;
+  paymentId?: string;
   initialParty: string;
   initialCurrency: string;
   initialAllocations: Record<string, string>;
+  initialValues?: Partial<PaymentValues>;
+  initialAmount?: string;
+  initialPurchaseOrderId?: string;
+  lockParty?: boolean;
+  backHref?: string;
+  savedHref?: (id: string) => string;
 }) {
   const t = useTranslations("payments");
   const td = useTranslations("documents");
@@ -113,10 +193,10 @@ function PaymentFormBody({
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [allocations, setAllocations] = useState<Record<string, string>>(initialAllocations);
-  const [amountOverride, setAmountOverride] = useState<string | null>(null);
+  const [amountOverride, setAmountOverride] = useState<string | null>(initialAmount ?? null);
   const [rowErrors, setRowErrors] = useState<Record<string, boolean>>({});
   const [pending, setPending] = useState(false);
-  const [purchaseOrderId, setPurchaseOrderId] = useState("");
+  const [purchaseOrderId, setPurchaseOrderId] = useState(initialPurchaseOrderId);
   const schema = useMemo(() => createPaymentSchema(tv), [tv]);
   const {
     register,
@@ -133,6 +213,7 @@ function PaymentFormBody({
       method: "bank_transfer",
       reference: "",
       bankAccountId: "",
+      ...initialValues,
     },
   });
   const partyId = useWatch({ control, name: "partyId" });
@@ -242,17 +323,15 @@ function PaymentFormBody({
         amount: toApiDecimal(value),
       })),
     };
-    const result =
-      kind === "ar"
+    const apBody = {
+      ...common,
+      ...(applied.length === 0 && purchaseOrderId && { purchaseOrderId }),
+    };
+    const result = paymentId
+      ? await updateApPayment(paymentId, { vendorId: values.partyId, ...apBody })
+      : kind === "ar"
         ? await createArPayment({ customerId: values.partyId, ...common }, idempotencyKey)
-        : await createApPayment(
-            {
-              vendorId: values.partyId,
-              ...common,
-              ...(applied.length === 0 && purchaseOrderId && { purchaseOrderId }),
-            },
-            idempotencyKey,
-          );
+        : await createApPayment({ vendorId: values.partyId, ...apBody }, idempotencyKey);
     setPending(false);
 
     if (!result.ok) {
@@ -274,13 +353,17 @@ function PaymentFormBody({
       "/v1/gl/journal-entries",
       "/v1/reports",
     );
-    toast.success(t("recorded"));
-    router.push(`${doc.paymentsHref}/${encodeURIComponent(result.data.id)}`);
+    toast.success(t(paymentId ? "updated" : "recorded"));
+    const savedId = result.data.id;
+    router.push(savedHref?.(savedId) ?? `${doc.paymentsHref}/${encodeURIComponent(savedId)}`);
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <PageHeader title={t(`newTitle.${kind}`)} description={t(`newDescription.${kind}`)} />
+      <PageHeader
+        title={paymentId ? t("editTitle") : t(`newTitle.${kind}`)}
+        description={t(`newDescription.${kind}`)}
+      />
       {formError && <Alert>{formError}</Alert>}
 
       <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-3">
@@ -300,6 +383,7 @@ function PaymentFormBody({
                   setAmountOverride(null);
                 }}
                 error={errors.partyId?.message}
+                disabled={lockParty}
               />
             )}
           />
@@ -506,13 +590,20 @@ function PaymentFormBody({
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button
           variant="secondary"
-          onClick={() => router.push(doc.paymentsHref)}
+          onClick={() =>
+            router.push(
+              backHref ??
+                (paymentId
+                  ? `${doc.paymentsHref}/${encodeURIComponent(paymentId)}`
+                  : doc.paymentsHref),
+            )
+          }
           disabled={pending}
         >
           {tc("cancel")}
         </Button>
         <Button type="submit" loading={pending}>
-          {pending ? t("submitting") : t("submit")}
+          {pending ? t("submitting") : paymentId ? tc("save") : t("submit")}
         </Button>
       </div>
     </form>

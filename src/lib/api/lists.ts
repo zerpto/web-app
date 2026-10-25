@@ -23,6 +23,7 @@ export const LISTS = {
   "/v1/ar/payments": sdk.customerPayments.listArPayments.bind(sdk.customerPayments),
   "/v1/ap/invoices": sdk.apInvoices.listApInvoices.bind(sdk.apInvoices),
   "/v1/ap/payments": sdk.apPayments.listApPayments.bind(sdk.apPayments),
+  "/v1/expenses": sdk.expenses.listExpenses.bind(sdk.expenses),
   "/v1/bank/accounts": sdk.bankAccounts.listBankAccounts.bind(sdk.bankAccounts),
   "/v1/bank/statements/{id}/lines": sdk.statements.listBankStatementLines.bind(sdk.statements),
   "/v1/bank/reconciliations": sdk.bank.listBankReconciliations.bind(sdk.bank),

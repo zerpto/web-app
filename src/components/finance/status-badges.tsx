@@ -31,3 +31,27 @@ export function JournalBadge({ status }: { status: "posted" | "reversed" }) {
   const t = useTranslations("finance.journalStatus");
   return <Badge tone={status === "posted" ? "success" : "neutral"}>{t(status)}</Badge>;
 }
+
+const paymentTones = {
+  draft: "neutral",
+  posted: "success",
+  cancelled: "neutral",
+  void: "neutral",
+} as const;
+
+export function PaymentStatusBadge({ status }: { status: keyof typeof paymentTones }) {
+  const t = useTranslations("payments.status");
+  return <Badge tone={paymentTones[status]}>{t(status)}</Badge>;
+}
+
+const expenseTones = {
+  draft: "neutral",
+  posted: "success",
+  cancelled: "neutral",
+  void: "neutral",
+} as const;
+
+export function ExpenseStatusBadge({ status }: { status: keyof typeof expenseTones }) {
+  const t = useTranslations("expenses.status");
+  return <Badge tone={expenseTones[status]}>{t(status)}</Badge>;
+}

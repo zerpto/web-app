@@ -11,7 +11,7 @@ import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from 
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { PageHeader, QueryError } from "@/components/ui/page";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { SwitchField } from "@/components/ui/switch-field";
@@ -26,6 +26,7 @@ import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { DOCS, type DocKind, useBaseCurrency } from "@/lib/finance";
 import { today } from "@/lib/format";
+import { uploadInvoiceDocument } from "@/lib/api/operations-api";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   apInvoiceBody,
@@ -35,22 +36,32 @@ import {
   invoiceToValues,
   type InvoiceValues,
 } from "@/lib/validations/finance";
-import { useInvoice } from "./lookups";
-import { InvoiceFileField } from "./invoice-file";
-import { InvoiceFileSplit } from "./invoice-file-split";
+import { useInvoice, useParty } from "./lookups";
+import { useInvoiceDocument } from "./invoice-file";
 import { LineItemsEditor, type LinesFormValues } from "./line-items-editor";
 import { PartyField } from "./party-field";
-import { DetailSection } from "@/components/ui/detail";
+import { DetailSection, Section } from "@/components/ui/detail";
+import { NotePane, ReceiptSplit } from "@/components/orders/receipt-parts";
+import { VendorInfo } from "./vendor-info";
 
 /** Create (no id) or edit (draft id) a sales invoice / purchase bill. */
 export function InvoiceForm({
   kind,
   invoiceId,
   presetParty = "",
+  lockParty,
+  backHref,
+  savedHref,
 }: {
   kind: DocKind;
   invoiceId?: string;
   presetParty?: string;
+  /** Shows the preset party read-only (the party-scoped route). */
+  lockParty?: boolean;
+  /** Where Cancel goes (default: the list, or the draft being edited). */
+  backHref?: string;
+  /** Where to go after saving (default: the document under the global list). */
+  savedHref?: (id: string) => string;
 }) {
   const t = useTranslations("documents");
   const baseCurrency = useBaseCurrency();
@@ -107,6 +118,9 @@ export function InvoiceForm({
       invoiceId={invoiceId}
       number={existing.data?.number}
       initial={initial}
+      lockParty={lockParty}
+      backHref={backHref}
+      savedHref={savedHref}
     />
   );
 }
@@ -116,11 +130,17 @@ function InvoiceFormBody({
   invoiceId,
   number,
   initial,
+  lockParty,
+  backHref,
+  savedHref,
 }: {
   kind: DocKind;
   invoiceId?: string;
   number?: string;
   initial: InvoiceValues;
+  lockParty?: boolean;
+  backHref?: string;
+  savedHref?: (id: string) => string;
 }) {
   const t = useTranslations("documents");
   const tc = useTranslations("common");
@@ -148,10 +168,33 @@ function InvoiceFormBody({
         : [{ value: initial.currency, label: initial.currency }],
     [currencies.rows, initial.currency],
   );
-  const attachedFile = useWatch({ control, name: "documentId" });
+  const savedDocumentId = useWatch({ control, name: "documentId" });
+  // The vendor's invoice is only staged here; `onSubmit` uploads it before the bill is saved.
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [uploaded, setUploaded] = useState<{ file: File; id: string } | null>(null);
+  const [uploadKey, setUploadKey] = useState(newIdempotencyKey);
+  const savedFile = useInvoiceDocument(invoiceFile ? undefined : savedDocumentId);
+  const vendorFixed = kind === "ap" && Boolean(lockParty);
+  const vendor = useParty("ap", vendorFixed ? initial.partyId : undefined);
 
-  async function onSubmit(values: InvoiceValues) {
+  async function onSubmit(formValues: InvoiceValues) {
     setFormError(null);
+    let values = formValues;
+    if (kind === "ap" && invoiceFile) {
+      let documentId = uploaded?.file === invoiceFile ? uploaded.id : "";
+      if (!documentId) {
+        const upload = await uploadInvoiceDocument(invoiceFile, uploadKey);
+        if (!upload.ok) {
+          if (shouldRotateIdempotencyKey(upload)) setUploadKey(newIdempotencyKey());
+          setFormError(errorMessage(upload));
+          return;
+        }
+        documentId = upload.data.id;
+        setUploaded({ file: invoiceFile, id: documentId });
+        setUploadKey(newIdempotencyKey());
+      }
+      values = { ...values, documentId };
+    }
     let result;
     if (kind === "ar") {
       const body = arInvoiceBody(values);
@@ -181,110 +224,156 @@ function InvoiceFormBody({
     }
     await invalidateResource(queryClient, doc.invoicesPath);
     toast.success(t(invoiceId ? "draftUpdated" : "draftCreated", { number: result.data.number }));
-    router.push(`${doc.invoicesHref}/${encodeURIComponent(result.data.id)}`);
+    router.push(
+      savedHref?.(result.data.id) ?? `${doc.invoicesHref}/${encodeURIComponent(result.data.id)}`,
+    );
   }
+
+  const details = (
+    <>
+      <Section title={vendorFixed ? (vendor.data?.name ?? "…") : undefined}>
+        <Section.Content className={vendorFixed ? "pt-0" : undefined}>
+          {vendorFixed ? (
+            vendor.data ? (
+              <VendorInfo vendor={vendor.data} />
+            ) : (
+              <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
+            )
+          ) : (
+            <Controller
+              name="partyId"
+              control={control}
+              render={({ field }) => (
+                <PartyField
+                  kind={kind}
+                  label={t(`party.${kind}`)}
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.partyId?.message}
+                  disabled={lockParty}
+                />
+              )}
+            />
+          )}
+        </Section.Content>
+      </Section>
+
+      <Section title={t("detailsTitle")}>
+        <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2">
+          {kind === "ap" && (
+            <div className="sm:col-span-2">
+              <TextField
+                label={t("vendorInvoiceNumber")}
+                hint={t("vendorInvoiceNumberHint")}
+                error={errors.vendorInvoiceNumber?.message}
+                {...register("vendorInvoiceNumber")}
+              />
+            </div>
+          )}
+          <TextField
+            label={t("invoiceDate")}
+            type="date"
+            error={errors.invoiceDate?.message}
+            {...register("invoiceDate")}
+          />
+          <TextField
+            label={t("dueDateLabel")}
+            type="date"
+            hint={t("dueDateHint")}
+            error={errors.dueDate?.message}
+            {...register("dueDate")}
+          />
+          <Controller
+            name="currency"
+            control={control}
+            render={({ field }) => (
+              <SelectField
+                label={t("currency")}
+                value={field.value}
+                onChange={field.onChange}
+                options={currencyOptions}
+                error={errors.currency?.message}
+              />
+            )}
+          />
+        </Section.Content>
+      </Section>
+
+      <Section title={t("lines")}>
+        <LineItemsEditor kind={kind} />
+      </Section>
+
+      <Section>
+        <Section.Content className="flex flex-col gap-4">
+          {kind === "ap" && (
+            <Controller
+              name="applyDownPayments"
+              control={control}
+              render={({ field }) => (
+                <SwitchField
+                  label={t("applyDownPayments")}
+                  description={t("applyDownPaymentsHint")}
+                  checked={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          )}
+          <TextAreaField
+            label={t("notes")}
+            placeholder={t("notesPlaceholder")}
+            {...register("notes")}
+          />
+        </Section.Content>
+      </Section>
+    </>
+  );
 
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
-      <InvoiceFileSplit documentId={attachedFile}>
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+      <PageContainer>
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <PageHeader
             title={invoiceId && number ? t(`editTitle.${kind}`, { number }) : t(`newTitle.${kind}`)}
             description={t(`newDescription.${kind}`)}
           />
           {formError && <Alert>{formError}</Alert>}
 
-          <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
-            <div className="sm:col-span-2">
-              <Controller
-                name="partyId"
-                control={control}
-                render={({ field }) => (
-                  <PartyField
-                    kind={kind}
-                    label={t(`party.${kind}`)}
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.partyId?.message}
-                  />
-                )}
-              />
-            </div>
-            {kind === "ap" && (
-              <div className="sm:col-span-2">
-                <TextField
-                  label={t("vendorInvoiceNumber")}
-                  hint={t("vendorInvoiceNumberHint")}
-                  error={errors.vendorInvoiceNumber?.message}
-                  {...register("vendorInvoiceNumber")}
+          {kind === "ap" ? (
+            <ReceiptSplit
+              pane={
+                <NotePane
+                  title={t("file.label")}
+                  subtitle={t("file.hint")}
+                  file={
+                    invoiceFile
+                      ? {
+                          name: invoiceFile.name,
+                          size: invoiceFile.size,
+                          type: invoiceFile.type,
+                          local: invoiceFile,
+                        }
+                      : savedFile.data
+                        ? {
+                            name: savedFile.data.filename,
+                            size: savedFile.data.size,
+                            type: savedFile.data.contentType,
+                            url: savedFile.data.downloadUrl,
+                          }
+                        : null
+                  }
+                  onPick={setInvoiceFile}
+                  // A staged replacement can be dropped (back to the saved file); the saved one can't.
+                  onRemove={invoiceFile ? () => setInvoiceFile(null) : undefined}
+                  disabled={isSubmitting}
                 />
-              </div>
-            )}
-            <TextField
-              label={t("invoiceDate")}
-              type="date"
-              error={errors.invoiceDate?.message}
-              {...register("invoiceDate")}
-            />
-            <TextField
-              label={t("dueDateLabel")}
-              type="date"
-              hint={t("dueDateHint")}
-              error={errors.dueDate?.message}
-              {...register("dueDate")}
-            />
-            <Controller
-              name="currency"
-              control={control}
-              render={({ field }) => (
-                <SelectField
-                  label={t("currency")}
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={currencyOptions}
-                  error={errors.currency?.message}
-                />
-              )}
-            />
-          </DetailSection>
-
-          <LineItemsEditor kind={kind} />
-
-          {kind === "ap" && (
-            <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
-              <Controller
-                name="documentId"
-                control={control}
-                render={({ field }) => (
-                  <InvoiceFileField
-                    value={field.value}
-                    onChange={field.onChange}
-                    disabled={isSubmitting}
-                  />
-                )}
-              />
-              <Controller
-                name="applyDownPayments"
-                control={control}
-                render={({ field }) => (
-                  <SwitchField
-                    label={t("applyDownPayments")}
-                    description={t("applyDownPaymentsHint")}
-                    checked={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </DetailSection>
+              }
+            >
+              {details}
+            </ReceiptSplit>
+          ) : (
+            <Section.Wrapper>{details}</Section.Wrapper>
           )}
-
-          <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
-            <TextAreaField
-              label={t("notes")}
-              placeholder={t("notesPlaceholder")}
-              {...register("notes")}
-            />
-          </DetailSection>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
@@ -292,7 +381,9 @@ function InvoiceFormBody({
               <Button
                 variant="secondary"
                 onClick={() =>
-                  router.push(invoiceId ? `${doc.invoicesHref}/${invoiceId}` : doc.invoicesHref)
+                  router.push(
+                    invoiceId ? `${doc.invoicesHref}/${invoiceId}` : (backHref ?? doc.invoicesHref),
+                  )
                 }
                 disabled={isSubmitting}
               >
@@ -304,7 +395,7 @@ function InvoiceFormBody({
             </div>
           </div>
         </form>
-      </InvoiceFileSplit>
+      </PageContainer>
     </FormProvider>
   );
 }

@@ -30,11 +30,15 @@ export function useBankAccount(id: string) {
 }
 
 /** Where the record behind a match or an unreconciled book item lives. */
-export function matchHref(type: "ar_payment" | "ap_payment" | "journal_entry", id: string) {
+export function matchHref(
+  type: "ar_payment" | "ap_payment" | "journal_entry" | "expense",
+  id: string,
+) {
   const base = {
     ar_payment: "/sales/payments",
     ap_payment: "/purchases/payments",
     journal_entry: "/accounting/journal",
+    expense: "/purchases/expenses",
   }[type];
   return `${base}/${encodeURIComponent(id)}`;
 }

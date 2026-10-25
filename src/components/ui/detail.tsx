@@ -62,8 +62,7 @@ export function Section({
       className={clsx(
         "bleed",
         background && "bg-white dark:bg-white/5",
-        "border-t border-b border-t-zinc-300 border-b-zinc-200",
-        "last:border-b-zinc-300",
+        "border-t border-b border-t-zinc-300 border-b-zinc-300",
         "[&+&]:-mt-px",
         "dark:border-t-white/20 dark:border-b-white/10 dark:last:border-b-white/20",
         className,
@@ -195,3 +194,98 @@ export function DetailStats({
     </Frame>
   );
 }
+
+type SectionSideProps = {
+  children?: React.ReactNode;
+  className?: string;
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  /** Set false for a panel that sits on the page background instead of a white block. */
+  background?: boolean;
+};
+
+function SectionLeft({
+  children,
+  className,
+  title,
+  subtitle,
+  background = true,
+}: SectionSideProps) {
+  return (
+    <div
+      className={clsx(
+        "bleed-left",
+        background && "bg-white dark:bg-white/5",
+        "border-t border-r border-b border-t-zinc-300 border-r-zinc-300 border-b-zinc-300",
+        "[&+&]:-mt-px",
+        "dark:border-t-white/20 dark:border-r-white/20 dark:border-b-white/10 dark:last:border-b-white/20",
+        className,
+      )}
+    >
+      {(title || subtitle) && (
+        <div className="pt-3 pr-(--gutter) pb-2 pl-(--row-start)">
+          {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function SectionLeftContent({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={clsx("py-3 pr-(--gutter) pl-(--row-start)", className)}>{children}</div>;
+}
+SectionLeft.Content = SectionLeftContent;
+Section.Left = SectionLeft;
+
+function SectionRight({
+  children,
+  className,
+  title,
+  subtitle,
+  background = true,
+}: SectionSideProps) {
+  return (
+    <div
+      className={clsx(
+        "bleed-right",
+        background && "bg-white dark:bg-white/5",
+        "border-t border-b border-l border-t-zinc-300 border-b-zinc-300 border-l-zinc-300",
+        "[&+&]:-mt-px",
+        "dark:border-t-white/20 dark:border-b-white/10 dark:border-l-white/20 dark:last:border-b-white/20",
+        className,
+      )}
+    >
+      {(title || subtitle) && (
+        <div className="px-(--gutter) pt-3 pb-2">
+          {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function SectionRightContent({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={clsx("px-(--gutter) py-3", className)}>{children}</div>;
+}
+SectionRight.Content = SectionRightContent;
+Section.Right = SectionRight;

@@ -318,6 +318,39 @@ export default function PlaygroundPage() {
         <Section>
           <Section.Content className="h-40" />
         </Section>
+
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[1fr_2fr]">
+          <Section.Left title="Left panel" subtitle="This is the left panel.">
+            <Section.Left.Content>
+              Zerpto is a unified business operations platform designed for small and medium
+              enterprises. It connects purchasing, sales, inventory, and finance into a single
+              workflow so teams can move faster without losing visibility across the business. The
+              platform is built around documents — purchase orders, invoices, payments, goods
+              receipts — that flow from one team to the next. Each document is traceable back to its
+              origin, making audits straightforward and reconciliation a matter of minutes rather
+              than days. Vendors, customers, and items are shared across all modules. A vendor
+              created in purchasing is immediately available in finance; an item defined in the
+              catalog carries its cost and tax settings into every order line. There is no manual
+              synchronisation between departments. Reports draw from the same live data as the
+              transaction screens, so the numbers a manager sees in a dashboard match exactly what
+              the accountant posted in the journal. Closing a period locks the entries without
+              hiding them from view.
+            </Section.Left.Content>
+          </Section.Left>
+          <div className="space-y-3">
+            <Section.Right title="Right panel" subtitle="This is the right panel.">
+              <Section.Right.Content>right</Section.Right.Content>
+            </Section.Right>
+
+            <Section.Right title="Right panel" subtitle="This is the right panel.">
+              <Section.Right.Content>right</Section.Right.Content>
+            </Section.Right>
+
+            <Section.Right title="Right panel" subtitle="This is the right panel.">
+              <Section.Right.Content>right</Section.Right.Content>
+            </Section.Right>
+          </div>
+        </div>
       </Section.Wrapper>
     </PageContainer>
   );

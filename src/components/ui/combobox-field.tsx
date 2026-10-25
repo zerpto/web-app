@@ -34,6 +34,8 @@ type ComboboxFieldProps = {
   selected?: ComboOption | null;
   /** Remote search: called with the typed text, and `options` are then used as-is (no local filter). */
   onSearch?: (query: string) => void;
+  /** Raw text as the person types it, for a field that also accepts free text (e.g. a payee). */
+  onTextChange?: (text: string) => void;
   loading?: boolean;
   placeholder?: string;
   emptyText: string;
@@ -60,6 +62,7 @@ export function ComboboxField({
   options,
   selected,
   onSearch,
+  onTextChange,
   loading,
   placeholder,
   emptyText,
@@ -114,6 +117,7 @@ export function ComboboxField({
             onChange={(event) => {
               setQuery(event.target.value);
               onSearch?.(event.target.value);
+              onTextChange?.(event.target.value);
             }}
             className={clsx(
               seamless &&

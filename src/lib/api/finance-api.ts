@@ -6,11 +6,14 @@ import type {
   ApInvoiceUpdate,
   AllocationsInput,
   ApPaymentInput,
+  ApPaymentUpdate,
   ArInvoiceInput,
   ArInvoiceUpdate,
   ArPaymentInput,
   CustomerInput,
   CustomerUpdate,
+  ExpenseInput,
+  ExpenseUpdate,
   ItemInput,
   ItemUpdate,
   JournalEntryInput,
@@ -202,6 +205,69 @@ export function allocateApPayment(id: string, body: AllocationsInput, idempotenc
 /** DELETE /v1/ap/payments/{id}/allocations/{invoice_id}. Takes the amount back to the unallocated balance. */
 export function removeApPaymentAllocation(id: string, invoiceId: string) {
   return callApi(() => sdk.apPayments.removeApPaymentAllocation({ id, invoiceId }));
+}
+
+// ---- AP payment lifecycle ----
+
+/** PATCH /v1/ap/payments/{id}. Drafts only. */
+export function updateApPayment(id: string, body: ApPaymentUpdate) {
+  return callApi(() => sdk.apPayments.updateApPayment({ id, apPaymentUpdate: body }));
+}
+
+/** POST /v1/ap/payments/{id}/confirm. Posts a draft to the ledger. */
+export function postApPayment(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.apPayments.postApPayment({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/ap/payments/{id}/cancel. Discards a draft. */
+export function cancelApPayment(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.apPayments.cancelApPayment({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/ap/payments/{id}/void. Reverses a posted payment. */
+export function voidApPayment(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.apPayments.voidApPayment({ id, idempotencyKey: idempotencyKey }));
+}
+
+// ---- Expenses ----
+
+/** POST /v1/expenses. Creates a draft; nothing hits the ledger until it's confirmed. */
+export function createExpense(body: ExpenseInput, idempotencyKey: string) {
+  return callApi(() =>
+    sdk.expenses.createExpense({ idempotencyKey: idempotencyKey, expenseInput: body }),
+  );
+}
+
+/** PATCH /v1/expenses/{id}. Drafts only (posted expenses answer 409). */
+export function updateExpense(id: string, body: ExpenseUpdate) {
+  return callApi(() => sdk.expenses.updateExpense({ id, expenseUpdate: body }));
+}
+
+/** POST /v1/expenses/{id}/confirm. Writes the journal entry and locks the expense. */
+export function postExpense(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.expenses.postExpense({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/expenses/{id}/cancel. Discards a draft that is no longer wanted. */
+export function cancelExpense(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.expenses.cancelExpense({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/expenses/{id}/void. Reverses a posted expense's journal entry. */
+export function voidExpense(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.expenses.voidExpense({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/expenses/{id}/attachments. PDF, JPEG or PNG, up to 10 MB each. */
+export function uploadExpenseAttachments(id: string, files: File[], idempotencyKey: string) {
+  return callApi(() =>
+    sdk.expenses.uploadExpenseAttachments({ id, files, idempotencyKey: idempotencyKey }),
+  );
+}
+
+/** DELETE /v1/expenses/{id}/attachments/{attachment_id}. Drafts only. */
+export function deleteExpenseAttachment(id: string, attachmentId: string) {
+  return callApi(() => sdk.expenses.deleteExpenseAttachment({ id, attachmentId }));
 }
 
 // ---- Notifications ----

@@ -1,6 +1,7 @@
 import {
   AccountsApi,
   CreditNotesApi,
+  ExpensesApi,
   GoodsReceiptApi,
   InvoiceApi,
   PaymentApi,
@@ -208,6 +209,7 @@ export const sdk = {
   apCreditNotes: new CreditNotesApi(configuration),
   purchaseBills: new PurchaseBillApi(configuration),
   goodsReceipts: new GoodsReceiptApi(configuration),
+  expenses: new ExpensesApi(configuration),
   returns: new ReturnApi(configuration),
   reports: new ReportsApi(configuration),
   notifications: new NotificationsApi(configuration),

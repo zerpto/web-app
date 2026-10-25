@@ -3,6 +3,7 @@
 import { ExclamationTriangleIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import { type Crumb, useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { Button } from "./button";
 
@@ -31,13 +32,17 @@ export function PageHeader({
   description,
   actions,
   icon,
+  crumbs,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | null;
+  /** The breadcrumb trail after "Dashboard", when the URL-derived one is wrong (see `useCrumbs`). */
+  crumbs?: Crumb[];
 }) {
   const navIcon = useNavIcon();
+  useBreadcrumbTrail(crumbs);
   const shown = icon === undefined ? navIcon : icon ? { icon } : undefined;
   return (
     <div className="my-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

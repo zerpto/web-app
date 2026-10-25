@@ -133,15 +133,12 @@ export function PartyInfoBand({ party }: { party: BusinessPartner }) {
 }
 
 /**
- * Where a row of a party's tab opens. Customers keep their documents under their own page
- * (`/sales/customers/<id>/invoices/<id>`); vendors open the regular bill and payment pages.
+ * Where a row of a party's tab opens: the document under the party, so the trail and the way back
+ * stay with them (`/sales/customers/<id>/invoices/<id>`, `/purchases/vendors/<id>/bills/<id>`).
  */
 function documentHref(kind: DocKind, partyId: string, type: "invoices" | "payments", id: string) {
-  const base =
-    kind === "ar"
-      ? `${DOCS.ar.partiesHref}/${encodeURIComponent(partyId)}/${type}`
-      : DOCS.ap[type === "invoices" ? "invoicesHref" : "paymentsHref"];
-  return `${base}/${encodeURIComponent(id)}`;
+  const segment = type === "invoices" && kind === "ap" ? "bills" : type;
+  return `${DOCS[kind].partiesHref}/${encodeURIComponent(partyId)}/${segment}/${encodeURIComponent(id)}`;
 }
 
 const INVOICE_STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
@@ -193,7 +190,11 @@ export function InvoicesTab({
           body: tu("emptyInvoicesBody"),
           search: tu("searchInvoices"),
         };
-  const createHref = `${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`;
+  // A vendor's bills are created under the vendor (like its orders and receipts).
+  const createHref =
+    kind === "ap"
+      ? `${doc.partiesHref}/${encodeURIComponent(partyId)}/bills`
+      : `${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`;
   const create = archived ? undefined : (
     <Link href={createHref} className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
@@ -347,7 +348,11 @@ export function PaymentsTab({
         };
   const create = archived ? undefined : (
     <Link
-      href={`${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`}
+      href={
+        kind === "ap"
+          ? `${doc.partiesHref}/${encodeURIComponent(partyId)}/payments`
+          : `${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`
+      }
       className={buttonStyles("primary")}
     >
       <PlusIcon aria-hidden="true" className="size-5" />

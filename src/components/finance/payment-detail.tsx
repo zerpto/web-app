@@ -7,10 +7,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QueryError } from "@/components/ui/page";
-import { removeApPaymentAllocation } from "@/lib/api/finance-api";
+import {
+  cancelApPayment,
+  postApPayment,
+  removeApPaymentAllocation,
+  voidApPayment,
+} from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { ApplyPaymentDialog } from "./apply-payment-dialog";
@@ -18,12 +23,15 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { accountLabel, DOCS, type DocKind, dec, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useDocActions } from "@/lib/use-doc-actions";
 import { useInvoice, useParty } from "./lookups";
+import { PaymentStatusBadge } from "./status-badges";
 import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
 /** One payment with the documents it was applied to. */
 export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const t = useTranslations("payments");
+  const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const { byId: accounts } = useAccounts();
@@ -42,6 +50,9 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const query = kind === "ar" ? ar : ap;
   const payment = query.data;
   const [applying, setApplying] = useState(false);
+  const [confirming, setConfirming] = useState<"cancel" | "void" | null>(null);
+  const queryClient = useQueryClient();
+  const actions = useDocActions();
   const party = useParty(
     kind,
     payment ? ("customerId" in payment ? payment.customerId : payment.vendorId) : undefined,
@@ -72,16 +83,61 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const purchaseOrderId = "purchaseOrderId" in data ? data.purchaseOrderId : null;
   const vendorId = "vendorId" in data ? data.vendorId : null;
   const bank = accounts.get(data.bankAccountId ?? "");
+  // Only vendor payments have a lifecycle so far; customer payments are posted on creation.
+  const status = "status" in data ? data.status : undefined;
+
+  async function act(name: "post" | "cancel" | "void") {
+    const call = { post: postApPayment, cancel: cancelApPayment, void: voidApPayment }[name];
+    const result = await actions.run(name, (key) => call(id, key));
+    if (!result.ok) return false;
+    await invalidateResource(
+      queryClient,
+      "/v1/ap/payments",
+      "/v1/ap/invoices",
+      "/v1/gl/journal-entries",
+      "/v1/reports",
+    );
+    toast.success(t(`actionDone.${name}`));
+    return true;
+  }
 
   return (
     <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-          {t("detailTitle", { amount: formatMoney(data.amount, data.currency) })}
-        </h1>
-        <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-          {party.data?.name ?? "…"} · {formatDay(data.paymentDate)}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+            {t("detailTitle", { amount: formatMoney(data.amount, data.currency) })}
+          </h1>
+          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
+            {party.data?.name ?? "…"} · {formatDay(data.paymentDate)}
+          </p>
+        </div>
+        {status && (
+          <div className="flex flex-wrap items-center gap-3">
+            <PaymentStatusBadge status={status} />
+            {status === "draft" && (
+              <>
+                <Link
+                  href={`${DOCS[kind].paymentsHref}/${encodeURIComponent(id)}/edit`}
+                  className={buttonStyles("secondary")}
+                >
+                  {tc("edit")}
+                </Link>
+                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                  {t("cancelPayment")}
+                </Button>
+                <Button loading={actions.busy === "post"} onClick={() => act("post")}>
+                  {t("confirmPayment")}
+                </Button>
+              </>
+            )}
+            {status === "posted" && (
+              <Button variant="secondary" onClick={() => setConfirming("void")}>
+                {t("voidPayment")}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       <DetailSection>
@@ -153,6 +209,14 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           )}
         </div>
       </DetailSection>
+      <ConfirmDialog
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={t(confirming === "void" ? "voidTitle" : "cancelTitle")}
+        description={t(confirming === "void" ? "voidBody" : "cancelBody")}
+        confirmLabel={t(confirming === "void" ? "voidPayment" : "cancelPayment")}
+        onConfirm={() => act(confirming === "void" ? "void" : "cancel")}
+      />
       {applying && vendorId && (
         <ApplyPaymentDialog
           paymentId={id}

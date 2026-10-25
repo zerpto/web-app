@@ -24,7 +24,8 @@ import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavIcon } from "@/components/app/use-nav-icon";
-import { OrderNumber } from "@/components/orders/fulfilment";
+import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
+import { OrderNumbers } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowMenu } from "@/components/ui/row-menu";
@@ -56,7 +57,6 @@ import {
   PartyPageState,
   PartyTabs,
   PaymentsTab,
-  PickOrderDialog,
 } from "./party-page-parts";
 import { ActiveBadge } from "./status-badges";
 
@@ -70,9 +70,14 @@ const doc = DOCS.ap;
 export function VendorPage({ vendorId }: { vendorId: string }) {
   const tv = useTranslations("parties.vendorPage");
   const tc = useTranslations("common");
+  const t = useTranslations("shell");
   const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const [archiving, setArchiving] = useState(false);
+  useBreadcrumbTrail([
+    { label: t("nav.vendors"), href: doc.partiesHref },
+    { label: query.data?.name ?? vendorId },
+  ]);
 
   if (!query.data) return <PartyPageState query={query} />;
 
@@ -111,7 +116,7 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
                   {tv("newOrder")}
                 </Link>
                 <Link
-                  href={`${doc.invoicesHref}/new?${doc.partyParam}=${vendorId}`}
+                  href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/bills`}
                   className={buttonStyles("secondary")}
                 >
                   <DocumentPlusIcon aria-hidden="true" className="size-5" />
@@ -445,7 +450,6 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
   const tc = useTranslations("common");
   const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
   const [query, setQuery] = useState("");
-  const [receiving, setReceiving] = useState(false);
   const list = useCursorList("/v1/purchasing/receipts", {
     filters: { vendorId, ...(status !== "all" && { status }) } as never,
   });
@@ -460,14 +464,19 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
       id: "number",
       header: t("number.receipt"),
       cell: (receipt) => (
-        <span className="font-medium text-zinc-900 dark:text-white">{receipt.number}</span>
+        <Link
+          href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/receipts/${encodeURIComponent(receipt.id)}`}
+          className={linkClass}
+        >
+          {receipt.number}
+        </Link>
       ),
     },
     {
       id: "order",
       header: t("order.receipt"),
       hideBelow: "sm",
-      cell: (receipt) => <OrderNumber kind="receipt" id={receipt.purchaseOrderId} />,
+      cell: (receipt) => <OrderNumbers kind="receipt" ids={receipt.purchaseOrderIds} />,
     },
     {
       id: "date",
@@ -503,11 +512,9 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         ) : null,
     },
   ];
+  const newReceiptHref = `${doc.partiesHref}/${encodeURIComponent(vendorId)}/receipts`;
   return (
     <>
-      {receiving && (
-        <PickOrderDialog kind="ap" partyId={vendorId} onClose={() => setReceiving(false)} />
-      )}
       <DataTable
         list={shown}
         columns={columns}
@@ -523,10 +530,10 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         }
         actions={
           archived ? undefined : (
-            <Button onClick={() => setReceiving(true)}>
+            <Link href={newReceiptHref} className={buttonStyles("primary")}>
               <InboxArrowDownIcon aria-hidden="true" className="size-5" />
               {tv("receiveGoods")}
-            </Button>
+            </Link>
           )
         }
         filters={
@@ -547,6 +554,14 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
             icon={InboxArrowDownIcon}
             title={tv("emptyReceipts")}
             description={tv("emptyReceiptsBody")}
+            action={
+              archived ? undefined : (
+                <Link href={newReceiptHref} className={buttonStyles("primary")}>
+                  <InboxArrowDownIcon aria-hidden="true" className="size-5" />
+                  {tv("receiveGoods")}
+                </Link>
+              )
+            }
           />
         }
       />

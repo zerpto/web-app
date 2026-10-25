@@ -4,6 +4,7 @@
     "cancel": "Cancel",
     "save": "Save changes",
     "saving": "Saving…",
+    "saved": "Saved",
     "close": "Close",
     "details": "Details",
     "resizePanel": "Resize panel",
@@ -117,6 +118,7 @@
     "purchaseOrder": "Purchase order",
     "editPurchaseOrder": "Edit PO",
     "receipts": "Goods receipts",
+    "receipt": "Goods receipt",
     "newReceipt": "New goods receipt",
     "stock": "Stock on hand",
     "movements": "Stock movements",
@@ -161,7 +163,12 @@
     "assetRegister": "Asset register",
     "newRole": "New role",
     "editRole": "Role",
-    "userPermissions": "Member permissions"
+    "userPermissions": "Member permissions",
+    "editPayment": "Edit payment",
+    "expenses": "Expenses",
+    "newExpense": "New expense",
+    "expense": "Expense",
+    "editExpense": "Edit expense"
   },
   "theme": {
     "label": "Change theme",
@@ -284,7 +291,8 @@
     "fiscalMonthRequired": "Choose the month your fiscal year starts.",
     "addressPickLevel": "Select an option to complete the address.",
     "addressCountryRequired": "Select or enter a country for the address.",
-    "roleNameRequired": "Enter a role name"
+    "roleNameRequired": "Enter a role name",
+    "payeeRequired": "Add a vendor or a payee name"
   },
   "errors": {
     "network": "We couldn't reach the server. Check your connection and try again.",
@@ -607,7 +615,8 @@
       "depreciation": "Depreciation",
       "assetCategories": "Asset categories",
       "taxProfile": "Tax profile",
-      "apiUsage": "API usage"
+      "apiUsage": "API usage",
+      "expenses": "Expenses"
     },
     "toggleGroup": "Show or hide {name}",
     "navigation": "Main navigation",
@@ -1528,7 +1537,8 @@
       "showPreview": "Show invoice file",
       "download": "Download",
       "unsupported": "Upload a PDF, JPEG or PNG file.",
-      "tooLarge": "That file is larger than 10 MB."
+      "tooLarge": "That file is larger than 10 MB.",
+      "subtitle": "The supplier's invoice is the source of truth for this bill. Check the lines and totals against it."
     },
     "viewReceipts": "View receipts",
     "yes": "Yes",
@@ -1633,7 +1643,8 @@
     "terms": "Payment terms",
     "withholdPph": "Withhold PPh 23",
     "registerAsset": "Register as fixed asset",
-    "viewTaxInvoice": "View tax invoices"
+    "viewTaxInvoice": "View tax invoices",
+    "detailsTitle": "Details"
   },
   "payments": {
     "unallocated": "Unallocated",
@@ -1748,7 +1759,27 @@
     "filteringBy": {
       "ar": "Showing payments from {name}",
       "ap": "Showing payments to {name}"
-    }
+    },
+    "status": {
+      "draft": "Draft",
+      "posted": "Posted",
+      "cancelled": "Cancelled",
+      "void": "Void"
+    },
+    "confirmPayment": "Confirm payment",
+    "cancelPayment": "Cancel payment",
+    "voidPayment": "Void payment",
+    "cancelTitle": "Cancel this payment?",
+    "cancelBody": "The draft is discarded. Nothing was posted to the ledger.",
+    "voidTitle": "Void this payment?",
+    "voidBody": "The journal entry is reversed and the applied bills become payable again.",
+    "actionDone": {
+      "post": "Payment confirmed",
+      "cancel": "Payment cancelled",
+      "void": "Payment voided"
+    },
+    "editTitle": "Edit payment",
+    "updated": "Payment updated"
   },
   "reports": {
     "title": "Reports",
@@ -2193,7 +2224,48 @@
       "receipt": "Expected date",
       "delivery": "Delivery date"
     },
-    "orderTotal": "Total"
+    "orderTotal": "Total",
+    "pickOrders": "Purchase orders",
+    "pickOrdersHint": "Pick one or more approved orders of this vendor; lines from all of them are combined below.",
+    "files": {
+      "title": "Attachments",
+      "noteLabel": "Delivery note",
+      "noteHint": "Optional. PDF, JPEG or PNG, up to 10 MB.",
+      "choose": "Choose file",
+      "replace": "Replace",
+      "uploading": "Uploading…",
+      "download": "Download",
+      "unsupported": "Upload a PDF, JPEG or PNG file.",
+      "noteTooLarge": "That file is larger than 10 MB.",
+      "evidenceLabel": "Evidence",
+      "evidenceHint": "Photos, video or PDF, up to 50 MB each.",
+      "addEvidence": "Add evidence",
+      "evidenceTooLarge": "Each file must be 50 MB or smaller.",
+      "noteSubtitle": "The supplier’s document is the source of truth for what arrived. Check the quantities against it.",
+      "noteDrop": "Drop the delivery note here, or click to browse",
+      "evidenceDrop": "Drop photos, video or PDFs here, or click to browse",
+      "evidenceSubtitle": "Photos of the goods, packaging or damage. Optional."
+    },
+    "detailsTitle": "Receiving details",
+    "noOrdersPicked": "Pick a PO above to list its items here.",
+    "open": "Open",
+    "editTitle": {
+      "receipt": "Edit {number}"
+    },
+    "editDescription": {
+      "receipt": "Change the draft before you post it. Quantities, orders, warehouse and date can all change."
+    },
+    "saveChanges": "Save changes",
+    "updatedToast": "Receipt {number} updated.",
+    "notEditable": "Only a draft can be edited. This receipt is {status}.",
+    "cancelReceipt": {
+      "action": "Cancel receipt",
+      "title": "Cancel {number}?",
+      "body": "The draft is dropped: nothing moves in stock and no entry is booked. It stays in the list as cancelled and can't be posted.",
+      "submit": "Cancel receipt",
+      "toast": "Receipt {number} cancelled."
+    },
+    "edit": "Edit"
   },
   "approvals": {
     "approvedToast": "{number} approved.",
@@ -2536,7 +2608,8 @@
       "types": {
         "ar_payment": "Customer payment",
         "ap_payment": "Vendor payment",
-        "journal_entry": "Journal entry"
+        "journal_entry": "Journal entry",
+        "expense": "Expense"
       },
       "bestMatch": "Best match",
       "selected": "Selected",
@@ -2574,7 +2647,8 @@
       "types": {
         "ar_payment": "Customer payment",
         "ap_payment": "Vendor payment",
-        "journal_entry": "Journal entry"
+        "journal_entry": "Journal entry",
+        "expense": "Expense"
       },
       "bookItemsNote": "These records are in the ledger for the period but not matched to a statement line yet.",
       "completeTitle": "Complete this reconciliation?",
@@ -3220,5 +3294,82 @@
     "remove": "Remove {permission}",
     "unsaved": "Unsaved changes",
     "saved": "Permissions updated for {name}"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "description": "Money spent straight from a cash or bank account, with no vendor bill involved.",
+    "create": "Record expense",
+    "empty": "No expenses yet",
+    "emptyBody": "Record an expense when you pay for something directly, like fuel, parking or meals.",
+    "date": "Date",
+    "payee": "Payee",
+    "anyVendor": "Any vendor",
+    "method": "Method",
+    "methodLabel": "Method",
+    "methods": {
+      "bank_transfer": "Bank transfer",
+      "cash": "Cash",
+      "card": "Card",
+      "other": "Other"
+    },
+    "statusLabel": "Status",
+    "anyStatus": "Any status",
+    "status": {
+      "draft": "Draft",
+      "posted": "Posted",
+      "cancelled": "Cancelled",
+      "void": "Void"
+    },
+    "total": "Total",
+    "newTitle": "Record expense",
+    "newDescription": "Record money spent on a receipt, then post it once it's right.",
+    "editTitle": "Edit expense {number}",
+    "onlyDrafts": "Only a draft expense can be edited.",
+    "openDocument": "Open expense",
+    "payeeTitle": "Payee",
+    "vendor": "Vendor",
+    "noVendor": "No vendor",
+    "payeeName": "Payee name",
+    "payeeNameHint": "Used when there's no vendor, or alongside one (e.g. the cashier's name on a receipt).",
+    "noPayee": "No payee",
+    "detailsTitle": "Details",
+    "expenseDate": "Expense date",
+    "currency": "Currency",
+    "paidFrom": "Paid from",
+    "paidFromHint": "The cash or bank account the money came out of.",
+    "referenceLabel": "Reference",
+    "referencePlaceholder": "Receipt number…",
+    "lines": "Lines",
+    "lineDescription": "Description",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "tax": "Tax",
+    "lineTotal": "Line total",
+    "subtotal": "Subtotal",
+    "taxTotal": "Tax",
+    "notes": "Notes",
+    "notesPlaceholder": "Internal notes…",
+    "draftNote": "Saved as a draft; nothing posts to the ledger until it's confirmed.",
+    "saving": "Saving…",
+    "saveDraft": "Save draft",
+    "draftCreated": "Expense {number} saved as a draft",
+    "draftUpdated": "Expense {number} updated",
+    "confirmExpense": "Confirm expense",
+    "cancelExpense": "Cancel expense",
+    "voidExpense": "Void expense",
+    "cancelTitle": "Cancel this expense?",
+    "cancelBody": "The draft is discarded. Nothing was posted to the ledger.",
+    "voidTitle": "Void this expense?",
+    "voidBody": "The journal entry is reversed and the spending no longer counts against the account.",
+    "actionDone": {
+      "post": "Expense confirmed",
+      "cancel": "Expense cancelled",
+      "void": "Expense voided"
+    },
+    "viewJournal": "View journal entry",
+    "attachmentsTitle": "Receipts",
+    "attachmentsSubtitle": "Photos or PDFs of the receipt. PDF, JPEG or PNG, up to 10 MB each.",
+    "removeAttachmentTitle": "Remove this file?",
+    "removeAttachmentBody": "The file is deleted and no longer appears on this expense."
   }
 }
