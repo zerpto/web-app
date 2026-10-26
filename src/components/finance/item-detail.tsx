@@ -4,13 +4,15 @@ import { ArchiveBoxIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
+import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useItem, WarehouseName } from "@/components/inventory/lookups";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";
-import { ArchiveItemDialog } from "./items-page";
+import { ArchiveItemsDialog } from "./items-page";
 import { ActiveBadge } from "./status-badges";
 
 /**
@@ -20,12 +22,15 @@ import { ActiveBadge } from "./status-badges";
 export function ItemDetail({ itemId, embedded = false }: { itemId: string; embedded?: boolean }) {
   const t = useTranslations("items");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const format = useFormatter();
   const formatMoney = useFormatMoney();
   const query = useItem(itemId);
   const { byId: accounts } = useAccounts();
   const { byId: taxRates } = useTaxRates();
   const [archiving, setArchiving] = useState(false);
+
+  useBreadcrumbTrail([...c.nav("/catalog/items"), { label: query.data?.name ?? itemId }]);
 
   if (query.isPending) {
     return (
@@ -170,7 +175,7 @@ export function ItemDetail({ itemId, embedded = false }: { itemId: string; embed
         )}
       </Body>
 
-      <ArchiveItemDialog item={archiving ? item : null} onClose={() => setArchiving(false)} />
+      <ArchiveItemsDialog items={archiving ? [item] : null} onClose={() => setArchiving(false)} />
     </div>
   );
 }

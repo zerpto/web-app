@@ -19,8 +19,8 @@ export const detailStyles = {
   /** Facts laid out in columns inside a block. */
   grid: "grid gap-x-6 gap-y-3 pr-(--gutter) pl-(--row-start) py-3",
   /** Table cells inside a section: the first cell pads with `--row-start`, the last with the gutter. */
-  th: "px-3 py-2 text-xs font-medium first:pl-(--row-start) last:pr-(--gutter)",
-  td: "px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)",
+  th: "px-3 py-2 text-xs font-medium last:pr-(--gutter)",
+  td: "px-3 py-2 last:pr-(--gutter)",
   /** Rows of a list inside a section. */
   row: "pr-(--gutter) pl-(--row-start) py-2.5",
   /** Alert-like banners. */
@@ -69,7 +69,7 @@ export function Section({
       )}
     >
       {(title || subtitle) && (
-        <div className="pt-3 pr-(--gutter) pb-2 pl-(--row-start)">
+        <div className={clsx("pt-3 pr-(--gutter) pb-2 pl-(--row-start)")}>
           {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
           {subtitle && (
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
@@ -202,6 +202,8 @@ type SectionSideProps = {
   subtitle?: React.ReactNode;
   /** Set false for a panel that sits on the page background instead of a white block. */
   background?: boolean;
+  /** `SectionRight` only: bleed on both sides (e.g. when it isn't actually beside a left panel). */
+  fullBleed?: boolean;
 };
 
 function SectionLeft({
@@ -253,11 +255,12 @@ function SectionRight({
   title,
   subtitle,
   background = true,
+  fullBleed = false,
 }: SectionSideProps) {
   return (
     <div
       className={clsx(
-        "bleed-right",
+        fullBleed ? "bleed" : "bleed-right",
         background && "bg-white dark:bg-white/5",
         "border-t border-b border-l border-t-zinc-300 border-b-zinc-300 border-l-zinc-300",
         "[&+&]:-mt-px",
@@ -266,7 +269,12 @@ function SectionRight({
       )}
     >
       {(title || subtitle) && (
-        <div className="px-(--gutter) pt-3 pb-2">
+        <div
+          className={clsx(
+            fullBleed ? "pr-(--gutter) pl-(--row-start)" : "px-(--gutter)",
+            "pt-3 pb-2",
+          )}
+        >
           {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
           {subtitle && (
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
@@ -281,11 +289,22 @@ function SectionRight({
 function SectionRightContent({
   children,
   className,
+  fullBleed = false,
 }: {
   children?: React.ReactNode;
   className?: string;
+  fullBleed?: boolean;
 }) {
-  return <div className={clsx("px-(--gutter) py-3", className)}>{children}</div>;
+  return (
+    <div
+      className={clsx(
+        fullBleed ? "pr-(--gutter) pl-(--row-start)" : "px-(--gutter) py-3",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 SectionRight.Content = SectionRightContent;
 Section.Right = SectionRight;

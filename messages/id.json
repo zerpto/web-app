@@ -1303,6 +1303,9 @@
     "archiveBody": "Tidak lagi muncul di pilihan. Dokumen yang ada tetap menyimpannya.",
     "archiveSubmit": "Arsipkan",
     "archived": "{name} diarsipkan",
+    "archiveBatchTitle": "Arsipkan {count} item?",
+    "archiveBatchBody": "Tidak lagi muncul di pilihan. Dokumen yang ada tetap menyimpannya.",
+    "archivedBatch": "{count} item diarsipkan",
     "stocked": "Berstok",
     "notStocked": "Tidak dilacak stoknya",
     "isStocked": "Lacak stok",
@@ -3368,7 +3371,7 @@
     },
     "viewJournal": "Lihat jurnal",
     "attachmentsTitle": "Struk",
-    "attachmentsSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB per berkas.",
+    "attachmentsSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
     "removeAttachmentTitle": "Hapus berkas ini?",
     "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pengeluaran ini."
   }

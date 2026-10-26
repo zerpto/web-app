@@ -19,8 +19,9 @@ import { useDocActions } from "@/lib/use-doc-actions";
 import { useGoodsReceipt } from "@/lib/fulfilment";
 import { remaining } from "@/lib/orders";
 import { usePostFulfilment } from "./fulfilment";
-import { EvidenceGrid, ItemHeader, LineItem, NotePane, ReceiptSplit } from "./receipt-parts";
+import { EvidenceGrid, ItemHeader, LineItem, NotePane } from "./receipt-parts";
 import { BillingBadge, PostStatusBadge } from "./status-badges";
+import { PencilSquareIcon } from "@heroicons/react/24/solid";
 
 /**
  * One goods receipt as its own page, reached from a vendor or from the global receipts list. Laid
@@ -67,6 +68,7 @@ export function ReceiptDetail({
   // The delivery note gets its own pane beside the sections; without one the sections run the full
   // width of the page, under the left menu, like any other detail page.
   const note = receipt.deliveryNote;
+  console.log("note", note);
   const orders = receipt.purchaseOrders ?? [];
   // Each line only carries `poLineId`; map it back to its order line via the embedded orders.
   const orderLines = new Map(
@@ -81,18 +83,18 @@ export function ReceiptDetail({
 
   const sections = (
     <>
-      <Section title={receipt.vendor?.name ?? "…"}>
-        <Section.Content className="pt-0">
+      <Section.Right title={receipt.vendor?.name ?? "…"} fullBleed={note === null}>
+        <Section.Right.Content className="pt-0" fullBleed={note === null}>
           {receipt.vendor ? (
             <VendorInfo vendor={receipt.vendor} />
           ) : (
             <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
           )}
-        </Section.Content>
-      </Section>
+        </Section.Right.Content>
+      </Section.Right>
 
-      <Section title={t("detailsTitle")}>
-        <Section.Content className="pt-0">
+      <Section.Right title={t("detailsTitle")} fullBleed={note === null}>
+        <Section.Right.Content className="py-3" fullBleed={note === null}>
           <dl className="grid gap-3 sm:grid-cols-2">
             <DetailMeta label={t("warehouse")}>{receipt.warehouse?.name ?? "…"}</DetailMeta>
             <DetailMeta label={t("dateLabel.receipt")}>
@@ -114,11 +116,12 @@ export function ReceiptDetail({
               </DetailMeta>
             )}
           </dl>
-        </Section.Content>
-      </Section>
+        </Section.Right.Content>
+      </Section.Right>
 
       {orders.map((order) => (
-        <Section
+        <Section.Right
+          fullBleed={note === null}
           key={order.id}
           title={
             <Link
@@ -134,7 +137,10 @@ export function ReceiptDetail({
             <table className="min-w-full divide-y divide-zinc-200 text-[13px] dark:divide-white/10">
               <thead className="bg-zinc-50 text-left text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
                 <tr>
-                  <th scope="col" className={detailStyles.th}>
+                  <th
+                    scope="col"
+                    className={clsx(note === null ? "pl-(--row-start)" : "", detailStyles.th)}
+                  >
                     <ItemHeader>{t("item")}</ItemHeader>
                   </th>
                   <th scope="col" className={clsx(detailStyles.th, "text-right")}>
@@ -156,7 +162,9 @@ export function ReceiptDetail({
                     remaining(orderLine.quantity, orderLine.receivedQuantity) === 0;
                   return (
                     <tr key={line.id}>
-                      <td className={detailStyles.td}>
+                      <td
+                        className={clsx(note === null ? "pl-(--row-start)" : "", detailStyles.td)}
+                      >
                         <LineItem
                           itemId={line.itemId}
                           description={orderLine?.description}
@@ -193,37 +201,35 @@ export function ReceiptDetail({
               </tbody>
             </table>
           </div>
-        </Section>
+        </Section.Right>
       ))}
 
-      {(receipt.status === "draft" || receipt.journalEntryId) && (
-        <Section>
-          <Section.Content className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            {receipt.status === "draft" && (
-              <p className="text-zinc-600 dark:text-zinc-400">{t("draftNote.receipt")}</p>
-            )}
-            {receipt.journalEntryId && (
-              <Link
-                href={`/accounting/journal/${encodeURIComponent(receipt.journalEntryId)}`}
-                className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
-              >
-                {t("viewJournal")}
-              </Link>
-            )}
-          </Section.Content>
-        </Section>
+      {receipt.journalEntryId && (
+        <Section.Right fullBleed={note === null}>
+          <Section.Right.Content
+            fullBleed={note === null}
+            className="flex flex-wrap items-center justify-between gap-3 text-sm"
+          >
+            <Link
+              href={`/accounting/journal/${encodeURIComponent(receipt.journalEntryId)}`}
+              className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+            >
+              {t("viewJournal")}
+            </Link>
+          </Section.Right.Content>
+        </Section.Right>
       )}
 
       {receipt.evidences.length > 0 && (
-        <Section title={t("files.evidenceLabel")}>
+        <Section.Right title={t("files.evidenceLabel")} fullBleed={note === null}>
           <ReceiptEvidence evidences={receipt.evidences} />
-        </Section>
+        </Section.Right>
       )}
     </>
   );
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeader
         title={receipt.number}
         description={t("dialogBody.receipt", { date: formatDay(receipt.receivedDate) })}
@@ -247,8 +253,33 @@ export function ReceiptDetail({
         }
       />
 
+      {receipt.status === "draft" && (
+        <Section.Wrapper className="mb-3">
+          <div
+            role="status"
+            className="bleed flex gap-3 border-y border-amber-300 bg-amber-50 py-2.5 pr-(--gutter) pl-(--row-start) text-sm dark:border-amber-500/30 dark:bg-amber-500/10"
+          >
+            <PencilSquareIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
+            />
+            <div>
+              <p className="font-semibold text-amber-900 dark:text-amber-200">This is a draft</p>
+              <p className="mt-0.5 text-amber-800 dark:text-amber-300/80">
+                {t("draftNote.receipt")}
+              </p>
+            </div>
+          </div>
+        </Section.Wrapper>
+      )}
+
       {note ? (
-        <ReceiptSplit pane={<ReceiptNotePane note={note} />}>{sections}</ReceiptSplit>
+        <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
+          <Section.Left>
+            <ReceiptNotePane note={note} />
+          </Section.Left>
+          <Section.Wrapper>{sections}</Section.Wrapper>
+        </div>
       ) : (
         <Section.Wrapper>{sections}</Section.Wrapper>
       )}
@@ -267,7 +298,7 @@ export function ReceiptDetail({
           return true;
         }}
       />
-    </div>
+    </PageContainer>
   );
 }
 

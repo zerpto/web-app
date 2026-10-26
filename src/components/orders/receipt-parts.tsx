@@ -439,7 +439,7 @@ export function EvidenceGrid({
   return (
     <>
       {(onAdd || invalid) && (
-        <Section.Content className="pt-0">
+        <Section.Right.Content className="pt-0">
           {onAdd && (
             <label {...handlers} className={clsx(dropzoneClass(dragging, locked), "gap-3 py-5")}>
               {input}
@@ -459,7 +459,7 @@ export function EvidenceGrid({
               {invalid}
             </p>
           )}
-        </Section.Content>
+        </Section.Right.Content>
       )}
       {/* The thumbnails run the full width of the section, edge to edge, with no gutter. */}
       {items.length > 0 && (

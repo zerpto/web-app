@@ -1,7 +1,6 @@
 "use client";
 
 import type { FileAttachment } from "@zerpto/sdk";
-import { useCurrencies } from "@/lib/currencies";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -10,10 +9,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { NotePane } from "@/components/orders/receipt-parts";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
@@ -25,6 +27,8 @@ import {
 } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
+import { useCurrencies } from "@/lib/currencies";
 import { accountOptions, useAccounts, useBaseCurrency } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
@@ -40,13 +44,6 @@ import {
 import { useExpense } from "./expense-lookups";
 import { LineItemsEditor, type LinesFormValues } from "./line-items-editor";
 import { PayeeField } from "./payee-field";
-import { Section } from "@/components/ui/detail";
-import {
-  NotePane,
-  AttachmentsPane,
-  EvidenceGrid,
-  ReceiptSplit,
-} from "@/components/orders/receipt-parts";
 
 /** Create (no id) or edit (draft id) an expense: money spent without a vendor bill. */
 export function ExpenseForm({ expenseId }: { expenseId?: string }) {
@@ -65,21 +62,23 @@ export function ExpenseForm({ expenseId }: { expenseId?: string }) {
     }
     if (existing.isError) {
       return (
-        <div className="space-y-6">
+        <PageContainer>
           <Section>
             <QueryError error={existing.error} onRetry={() => existing.refetch()} />
           </Section>
-        </div>
+        </PageContainer>
       );
     }
     if (existing.data.status !== "draft") {
       return (
-        <div className="space-y-6">
-          <Alert tone="info">{t("onlyDrafts")}</Alert>
-          <Link href={`/purchases/expenses/${expenseId}`} className={buttonStyles("secondary")}>
-            {t("openDocument")} {existing.data.number}
-          </Link>
-        </div>
+        <PageContainer>
+          <div className="space-y-6">
+            <Alert tone="info">{t("onlyDrafts")}</Alert>
+            <Link href={`/purchases/expenses/${expenseId}`} className={buttonStyles("secondary")}>
+              {t("openDocument")} {existing.data.number}
+            </Link>
+          </div>
+        </PageContainer>
       );
     }
   }
@@ -120,9 +119,9 @@ function ExpenseFormBody({
   savedAttachments: FileAttachment[];
 }) {
   const t = useTranslations("expenses");
-  const td = useTranslations("documents");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
+  const c = useCrumbs();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -131,7 +130,9 @@ function ExpenseFormBody({
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [attachments, setAttachments] = useState(savedAttachments);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const savedReceipt = attachments[0] ?? null;
 
   const [uploadKey, setUploadKey] = useState(newIdempotencyKey);
   const schema = useMemo(() => createExpenseSchema(tv), [tv]);
@@ -143,10 +144,6 @@ function ExpenseFormBody({
     setError,
     formState: { errors, isSubmitting },
   } = form;
-
-  // const savedDocumentId = useWatch({ control, name: "documentId" });
-  const [expenseFile, setExpenseFile] = useState<File | null>(null);
-  // const savedFile = useExpenseDocument(expenseFile ? undefined : savedDocumentId);
 
   const vendorId = useWatch({ control, name: "vendorId" });
   const payeeName = useWatch({ control, name: "payeeName" });
@@ -160,7 +157,10 @@ function ExpenseFormBody({
   const bankOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
 
   async function removeExisting(attachmentId: string) {
-    if (!expenseId) return;
+    if (!expenseId) {
+      setAttachments((current) => current.filter((file) => file.id !== attachmentId));
+      return;
+    }
     const result = await deleteExpenseAttachment(expenseId, attachmentId);
     if (!result.ok) {
       toast.error(errorMessage(result));
@@ -188,12 +188,12 @@ function ExpenseFormBody({
       return;
     }
     const savedId = result.data.id;
-    if (newFiles.length > 0) {
-      const upload = await uploadExpenseAttachments(savedId, newFiles, uploadKey);
+    if (receiptFile) {
+      const upload = await uploadExpenseAttachments(savedId, [receiptFile], uploadKey);
       if (!upload.ok) {
         if (shouldRotateIdempotencyKey(upload)) setUploadKey(newIdempotencyKey());
         toast.error(errorMessage(upload));
-        // The expense itself saved fine; land on it so the receipts can be retried there.
+        // The expense itself saved fine; land on it so the attachments can be retried there.
         router.push(`/purchases/expenses/${encodeURIComponent(savedId)}`);
         return;
       }
@@ -206,180 +206,185 @@ function ExpenseFormBody({
   return (
     <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
       <PageContainer>
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <PageHeader
             title={expenseId && number ? t("editTitle", { number }) : t("newTitle")}
             description={t("newDescription")}
+            crumbs={
+              expenseId && number
+                ? [
+                    ...c.nav("/purchases/expenses"),
+                    { label: number, href: `/purchases/expenses/${encodeURIComponent(expenseId)}` },
+                    { label: tc("edit") },
+                  ]
+                : [...c.nav("/purchases/expenses"), { label: tc("new") }]
+            }
           />
           {formError && <Alert>{formError}</Alert>}
 
-          {/* <ReceiptSplit
-            pane={
+          <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
+            <Section.Left>
               <NotePane
-                                title={td("file.label")}
-                                subtitle={td("file.hint")}
-                                file={
-                                  expenseFile
-                                    ? {
-                                        name: expenseFile.name,
-                                        size: expenseFile.size,
-                                        type: expenseFile.type,
-                                        local: expenseFile,
-                                      }
-                                    : savedFile.data
-                                      ? {
-                                          name: savedFile.data.filename,
-                                          size: savedFile.data.size,
-                                          type: savedFile.data.contentType,
-                                          url: savedFile.data.downloadUrl,
-                                        }
-                                      : null
-                                }
-                                onPick={setExpenseFile}
-                                // A staged replacement can be dropped (back to the saved file); the saved one can't.
-                                onRemove={expenseFile ? () => setExpenseFile(null) : undefined}
-                                disabled={isSubmitting}
-                              />
-              // <AttachmentsPane
-              //   title={t("attachmentsTitle")}
-              //   subtitle={t("attachmentsSubtitle")}
-              // >
-              //   <EvidenceGrid
-              //     items={[
-              //       ...attachments.map((file) => ({
-              //         key: file.id,
-              //         name: file.filename,
-              //         size: file.size,
-              //         type: file.contentType,
-              //         url: file.downloadUrl,
-              //         onRemove: () => removeExisting(file.id),
-              //       })),
-              //       ...newFiles.map((file, index) => ({
-              //         key: `${file.name}-${file.size}-${index}`,
-              //         name: file.name,
-              //         size: file.size,
-              //         type: file.type,
-              //         local: file,
-              //         onRemove: () => setNewFiles((all) => all.filter((_, i) => i !== index)),
-              //       })),
-              //     ]}
-              //     onAdd={(picked) => setNewFiles((all) => [...all, ...picked])}
-              //     disabled={isSubmitting}
-              //     tall
-              //   />
-              // </AttachmentsPane>
-            }
-          >
-            <Section title={t("payeeTitle")}>
-              <Section.Content className="pt-0">
-                <PayeeField
-                  label={t("payee")}
-                  vendorId={vendorId}
-                  payeeName={payeeName}
-                  onChange={({ vendorId: nextVendorId, payeeName: nextPayeeName }) => {
-                    form.setValue("vendorId", nextVendorId, { shouldValidate: true });
-                    form.setValue("payeeName", nextPayeeName, { shouldValidate: true });
-                  }}
-                  error={errors.vendorId?.message ?? errors.payeeName?.message}
-                />
-              </Section.Content>
-            </Section>
-
-            <Section title={t("detailsTitle")}>
-              <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField
-                  label={t("expenseDate")}
-                  type="date"
-                  error={errors.expenseDate?.message}
-                  {...register("expenseDate")}
-                />
-                <Controller
-                  name="currency"
-                  control={control}
-                  render={({ field }) => (
-                    <SelectField
-                      label={t("currency")}
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={currencyOptions}
-                      error={errors.currency?.message}
-                    />
-                  )}
-                />
-                <Controller
-                  name="method"
-                  control={control}
-                  render={({ field }) => (
-                    <SelectField
-                      label={t("methodLabel")}
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={PAYMENT_METHODS.map((value) => ({
-                        value,
-                        label: t(`methods.${value}`),
-                      }))}
-                    />
-                  )}
-                />
-                <Controller
-                  name="bankAccountId"
-                  control={control}
-                  render={({ field }) => (
-                    <ComboboxField
-                      label={t("paidFrom")}
-                      hint={t("paidFromHint")}
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={bankOptions}
-                      emptyText={tc("noResults")}
-                      error={errors.bankAccountId?.message}
-                    />
-                  )}
-                />
-                <TextField
-                  label={t("referenceLabel")}
-                  placeholder={t("referencePlaceholder")}
-                  {...register("reference")}
-                />
-              </Section.Content>
-            </Section>
-
-            <Section title={t("lines")}>
-              <LineItemsEditor kind="ap" />
-            </Section>
-
-            <Section>
-              <Section.Content>
-                <TextAreaField
-                  label={t("notes")}
-                  placeholder={t("notesPlaceholder")}
-                  {...register("notes")}
-                />
-              </Section.Content>
-            </Section>
-          </ReceiptSplit> */}
-
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  router.push(
-                    expenseId ? `/purchases/expenses/${expenseId}` : "/purchases/expenses",
-                  )
+                title={t("attachmentsTitle")}
+                subtitle={t("attachmentsSubtitle")}
+                file={
+                  receiptFile
+                    ? {
+                        name: receiptFile.name,
+                        size: receiptFile.size,
+                        type: receiptFile.type,
+                        local: receiptFile,
+                      }
+                    : savedReceipt
+                      ? {
+                          name: savedReceipt.filename,
+                          size: savedReceipt.size,
+                          type: savedReceipt.contentType,
+                          url: savedReceipt.downloadUrl,
+                        }
+                      : null
+                }
+                onPick={setReceiptFile}
+                // A staged replacement can be dropped (back to the saved receipt); the saved one is
+                // removed from the server instead, with confirmation.
+                onRemove={
+                  receiptFile
+                    ? () => setReceiptFile(null)
+                    : savedReceipt
+                      ? () => setRemoving(savedReceipt.id)
+                      : undefined
                 }
                 disabled={isSubmitting}
-              >
-                {tc("cancel")}
-              </Button>
-              <Button type="submit" loading={isSubmitting}>
-                {isSubmitting ? t("saving") : t("saveDraft")}
-              </Button>
-            </div>
+              />
+            </Section.Left>
+
+            <Section.Wrapper className="min-w-0 *:border-b-zinc-300 lg:*:ml-0 lg:*:border-l lg:*:border-l-zinc-300 lg:*:[--row-start:var(--gutter)] dark:*:border-b-white/20 dark:lg:*:border-l-white/20">
+              <Section>
+                <Section.Content className="">
+                  <PayeeField
+                    label={t("payee")}
+                    vendorId={vendorId}
+                    payeeName={payeeName}
+                    onChange={({ vendorId: nextVendorId, payeeName: nextPayeeName }) => {
+                      form.setValue("vendorId", nextVendorId, { shouldValidate: true });
+                      form.setValue("payeeName", nextPayeeName, { shouldValidate: true });
+                    }}
+                    error={errors.vendorId?.message ?? errors.payeeName?.message}
+                  />
+                </Section.Content>
+              </Section>
+
+              <Section title={t("detailsTitle")}>
+                <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
+                  <TextField
+                    label={t("expenseDate")}
+                    type="date"
+                    error={errors.expenseDate?.message}
+                    {...register("expenseDate")}
+                  />
+                  <Controller
+                    name="currency"
+                    control={control}
+                    render={({ field }) => (
+                      <SelectField
+                        label={t("currency")}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={currencyOptions}
+                        error={errors.currency?.message}
+                      />
+                    )}
+                  />
+                  <Controller
+                    name="method"
+                    control={control}
+                    render={({ field }) => (
+                      <SelectField
+                        label={t("methodLabel")}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={PAYMENT_METHODS.map((value) => ({
+                          value,
+                          label: t(`methods.${value}`),
+                        }))}
+                      />
+                    )}
+                  />
+                  <Controller
+                    name="bankAccountId"
+                    control={control}
+                    render={({ field }) => (
+                      <ComboboxField
+                        label={t("paidFrom")}
+                        hint={t("paidFromHint")}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={bankOptions}
+                        emptyText={tc("noResults")}
+                        error={errors.bankAccountId?.message}
+                      />
+                    )}
+                  />
+                  <TextField
+                    label={t("referenceLabel")}
+                    placeholder={t("referencePlaceholder")}
+                    {...register("reference")}
+                  />
+                </Section.Content>
+              </Section>
+
+              <Section title={t("lines")}>
+                <LineItemsEditor kind="ap" />
+              </Section>
+
+              <Section>
+                <Section.Content>
+                  <TextAreaField
+                    label={t("notes")}
+                    placeholder={t("notesPlaceholder")}
+                    {...register("notes")}
+                  />
+                </Section.Content>
+              </Section>
+            </Section.Wrapper>
           </div>
+
+          <PageFooter>
+            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
+              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    router.push(
+                      expenseId ? `/purchases/expenses/${expenseId}` : "/purchases/expenses",
+                    )
+                  }
+                  disabled={isSubmitting}
+                >
+                  {tc("cancel")}
+                </Button>
+                <Button type="submit" loading={isSubmitting}>
+                  {isSubmitting ? t("saving") : t("saveDraft")}
+                </Button>
+              </div>
+            </div>
+          </PageFooter>
         </form>
       </PageContainer>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={t("removeAttachmentTitle")}
+        description={t("removeAttachmentBody")}
+        confirmLabel={tc("remove")}
+        onConfirm={async () => {
+          if (!removing) return false;
+          await removeExisting(removing);
+          return true;
+        }}
+      />
     </FormProvider>
   );
 }

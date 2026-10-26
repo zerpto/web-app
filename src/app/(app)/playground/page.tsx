@@ -337,7 +337,7 @@ export default function PlaygroundPage() {
               hiding them from view.
             </Section.Left.Content>
           </Section.Left>
-          <div className="space-y-3">
+          <Section.Wrapper>
             <Section.Right title="Right panel" subtitle="This is the right panel.">
               <Section.Right.Content>right</Section.Right.Content>
             </Section.Right>
@@ -349,7 +349,7 @@ export default function PlaygroundPage() {
             <Section.Right title="Right panel" subtitle="This is the right panel.">
               <Section.Right.Content>right</Section.Right.Content>
             </Section.Right>
-          </div>
+          </Section.Wrapper>
         </div>
       </Section.Wrapper>
     </PageContainer>

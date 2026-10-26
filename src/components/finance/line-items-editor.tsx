@@ -159,9 +159,9 @@ export function LineItemsEditor({
                 ? dec(line.quantity).times(dec(line.unitPrice))
                 : new Decimal(0);
               const lineErrors = errors.lines?.[index];
-              // The first cell starts after the sidebar the section runs under (`--rail-offset`).
+              // The first cell lines up with the header's first cell (`--row-start`).
               const cell =
-                "border-b border-zinc-200 p-0 align-top first:pl-(--rail-offset) dark:border-white/10";
+                "border-b border-zinc-200 p-0 align-top first:pl-(--row-start) dark:border-white/10";
               const border = "border-r border-zinc-200 dark:border-white/10";
               return (
                 <tr key={field.id} className="group">
@@ -265,7 +265,7 @@ export function LineItemsEditor({
           </tbody>
         </table>
       </div>
-      <div className="py-2 pr-3 pl-(--rail-offset)">
+      <div className="py-2 pr-3 pl-(--row-start)">
         <Button variant="ghost" size="sm" onClick={() => append({ ...blankInvoiceLine })}>
           <PlusIcon aria-hidden="true" className="size-4" />
           {t("addLine")}
@@ -274,7 +274,7 @@ export function LineItemsEditor({
       {typeof errors.lines?.message === "string" && (
         <p
           role="alert"
-          className="text-danger-700 dark:text-danger-400 pr-6 pb-2 pl-[calc(var(--rail-offset)+1.5rem)] text-sm"
+          className="text-danger-700 dark:text-danger-400 pr-6 pb-2 pl-[calc(var(--row-start)+1.5rem)] text-sm"
         >
           {errors.lines.message}
         </p>

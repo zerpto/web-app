@@ -1303,6 +1303,9 @@
     "archiveBody": "It stops appearing in pickers. Existing documents keep it.",
     "archiveSubmit": "Archive",
     "archived": "{name} archived",
+    "archiveBatchTitle": "Archive {count} items?",
+    "archiveBatchBody": "They stop appearing in pickers. Existing documents keep them.",
+    "archivedBatch": "{count} items archived",
     "stocked": "Stocked",
     "notStocked": "Not stocked",
     "isStocked": "Track stock",
@@ -3367,8 +3370,8 @@
       "void": "Expense voided"
     },
     "viewJournal": "View journal entry",
-    "attachmentsTitle": "Receipts",
-    "attachmentsSubtitle": "Photos or PDFs of the receipt. PDF, JPEG or PNG, up to 10 MB each.",
+    "attachmentsTitle": "Receipt",
+    "attachmentsSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
     "removeAttachmentTitle": "Remove this file?",
     "removeAttachmentBody": "The file is deleted and no longer appears on this expense."
   }

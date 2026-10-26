@@ -23,7 +23,7 @@ import { useItem } from "@/components/inventory/lookups";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { detailStyles, Section } from "@/components/ui/detail";
-import { PageHeader } from "@/components/ui/page";
+import { PageContainer, PageFooter, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -40,7 +40,7 @@ import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { FULFIL } from "@/lib/fulfilment";
 import { useWarehouses } from "@/lib/inventory";
 import { ORDERS, orderPartyId, type PurchaseOrder, remaining, useOrder } from "@/lib/orders";
-import { EvidenceGrid, ItemHeader, LineItem, NotePane, ReceiptSplit } from "./receipt-parts";
+import { EvidenceGrid, ItemHeader, LineItem, NotePane } from "./receipt-parts";
 
 const config = FULFIL.receipt;
 
@@ -228,7 +228,7 @@ export function ReceiptForm({
   );
 
   return (
-    <div className="">
+    <PageContainer>
       {receipt ? (
         <PageHeader
           title={t("editTitle.receipt", { number: receipt.number })}
@@ -239,8 +239,8 @@ export function ReceiptForm({
       )}
 
       {/* Files are only staged here; `submit` uploads them once the receipt exists. */}
-      <ReceiptSplit
-        pane={
+      <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
+        <Section.Left>
           <NotePane
             file={
               deliveryNote
@@ -264,116 +264,121 @@ export function ReceiptForm({
             onRemove={deliveryNote ? () => setDeliveryNote(null) : undefined}
             disabled={busy}
           />
-        }
-      >
-        <Section title={vendorFixed ? (vendor.data?.name ?? "…") : undefined}>
-          <Section.Content className={vendorFixed ? "pt-0" : undefined}>
-            {vendorFixed ? (
-              vendor.data ? (
-                <VendorInfo vendor={vendor.data} />
+        </Section.Left>
+
+        <Section.Wrapper>
+          <Section.Right title={vendorFixed ? (vendor.data?.name ?? "…") : undefined}>
+            <Section.Right.Content className={vendorFixed ? "pt-0" : undefined}>
+              {vendorFixed ? (
+                vendor.data ? (
+                  <VendorInfo vendor={vendor.data} />
+                ) : (
+                  <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
+                )
               ) : (
-                <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-white/5" />
-              )
-            ) : (
-              <PartyField
-                kind="ap"
-                label={t("party.receipt")}
-                value={vendorId}
-                onChange={(id) => {
-                  setManualVendorId(id);
-                  setOrderIds([]);
-                }}
-              />
-            )}
-          </Section.Content>
-        </Section>
-
-        {vendorId && (
-          <>
-            <Section title={t("detailsTitle")}>
-              <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2">
-                <SelectField
-                  label={t("warehouse")}
-                  value={warehouseId}
-                  onChange={setWarehouse}
-                  options={warehouseOptions}
-                  placeholder={warehousesPending ? tc("loading") : t("noWarehouses")}
-                  error={showErrors && !warehouseId ? t("warehouseRequired") : undefined}
+                <PartyField
+                  kind="ap"
+                  label={t("party.receipt")}
+                  value={vendorId}
+                  onChange={(id) => {
+                    setManualVendorId(id);
+                    setOrderIds([]);
+                  }}
                 />
-                <TextField
-                  label={t("dateLabel.receipt")}
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </Section.Content>
-            </Section>
+              )}
+            </Section.Right.Content>
+          </Section.Right>
 
-            <Section title={t("pickOrders")} subtitle={t("pickOrdersHint")}>
-              <Section.Content className="pt-0">
-                <OrderChips
-                  options={orderOptions}
-                  value={orderIds}
-                  onChange={setOrderIds}
-                  loading={ordersLoading}
-                  emptyText={t("noOpenOrders.receipt")}
-                  placeholder={t("pickOrder.receipt")}
-                />
-              </Section.Content>
-            </Section>
-
-            {selectedOrders.length === 0 ? (
-              <Section>
-                <Section.Content className="py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                  {t("noOrdersPicked")}
-                </Section.Content>
-              </Section>
-            ) : (
-              selectedOrders.map((order) => (
-                <Section
-                  key={order.id}
-                  title={order.number}
-                  subtitle={formatMoney(order.total, order.currency)}
-                >
-                  <OrderLines
-                    lines={order.lines.filter((line) => line.itemId)}
-                    quantityOf={quantityOf}
-                    onQuantity={(lineId, value) =>
-                      setQuantityOverrides((q) => ({ ...q, [lineId]: value }))
-                    }
-                    problems={showErrors ? problems : undefined}
-                    disabled={busy}
+          {vendorId && (
+            <>
+              <Section.Right title={t("detailsTitle")}>
+                <Section.Right.Content className="grid gap-3 pt-0 sm:grid-cols-2">
+                  <SelectField
+                    label={t("warehouse")}
+                    value={warehouseId}
+                    onChange={setWarehouse}
+                    options={warehouseOptions}
+                    placeholder={warehousesPending ? tc("loading") : t("noWarehouses")}
+                    error={showErrors && !warehouseId ? t("warehouseRequired") : undefined}
                   />
-                </Section>
-              ))
-            )}
+                  <TextField
+                    label={t("dateLabel.receipt")}
+                    type="date"
+                    value={date}
+                    onChange={(event) => setDate(event.target.value)}
+                  />
+                </Section.Right.Content>
+              </Section.Right>
 
-            <Section title={t("files.evidenceLabel")} subtitle={t("files.evidenceSubtitle")}>
-              <EvidenceGrid
-                items={[
-                  ...(receipt?.evidences ?? []).map((saved) => ({
-                    key: saved.id,
-                    name: saved.filename,
-                    size: saved.size,
-                    type: saved.contentType,
-                    url: saved.downloadUrl,
-                  })),
-                  ...evidenceFiles.map((file, index) => ({
-                    key: `${file.name}-${file.size}-${index}`,
-                    name: file.name,
-                    size: file.size,
-                    type: file.type,
-                    local: file,
-                    onRemove: () => setEvidenceFiles((all) => all.filter((_, i) => i !== index)),
-                  })),
-                ]}
-                onAdd={(picked) => setEvidenceFiles((all) => [...all, ...picked])}
-                disabled={busy}
-              />
-            </Section>
-          </>
-        )}
-      </ReceiptSplit>
+              <Section.Right title={t("pickOrders")} subtitle={t("pickOrdersHint")}>
+                <Section.Right.Content className="pt-0">
+                  <OrderChips
+                    options={orderOptions}
+                    value={orderIds}
+                    onChange={setOrderIds}
+                    loading={ordersLoading}
+                    emptyText={t("noOpenOrders.receipt")}
+                    placeholder={t("pickOrder.receipt")}
+                  />
+                </Section.Right.Content>
+              </Section.Right>
+
+              {selectedOrders.length === 0 ? (
+                <Section.Right>
+                  <Section.Right.Content className="py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                    {t("noOrdersPicked")}
+                  </Section.Right.Content>
+                </Section.Right>
+              ) : (
+                selectedOrders.map((order) => (
+                  <Section.Right
+                    key={order.id}
+                    title={order.number}
+                    subtitle={formatMoney(order.total, order.currency)}
+                  >
+                    <OrderLines
+                      lines={order.lines.filter((line) => line.itemId)}
+                      quantityOf={quantityOf}
+                      onQuantity={(lineId, value) =>
+                        setQuantityOverrides((q) => ({ ...q, [lineId]: value }))
+                      }
+                      problems={showErrors ? problems : undefined}
+                      disabled={busy}
+                    />
+                  </Section.Right>
+                ))
+              )}
+
+              <Section.Right
+                title={t("files.evidenceLabel")}
+                subtitle={t("files.evidenceSubtitle")}
+              >
+                <EvidenceGrid
+                  items={[
+                    ...(receipt?.evidences ?? []).map((saved) => ({
+                      key: saved.id,
+                      name: saved.filename,
+                      size: saved.size,
+                      type: saved.contentType,
+                      url: saved.downloadUrl,
+                    })),
+                    ...evidenceFiles.map((file, index) => ({
+                      key: `${file.name}-${file.size}-${index}`,
+                      name: file.name,
+                      size: file.size,
+                      type: file.type,
+                      local: file,
+                      onRemove: () => setEvidenceFiles((all) => all.filter((_, i) => i !== index)),
+                    })),
+                  ]}
+                  onAdd={(picked) => setEvidenceFiles((all) => [...all, ...picked])}
+                  disabled={busy}
+                />
+              </Section.Right>
+            </>
+          )}
+        </Section.Wrapper>
+      </div>
 
       {error && <Alert>{error}</Alert>}
       {showErrors && selectedOrders.length > 0 && entered.length === 0 && (
@@ -385,28 +390,30 @@ export function ReceiptForm({
         <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("serviceLinesNote")}</p>
       )}
 
-      {vendorId && (
-        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint.receipt")}</p>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Button variant="secondary" onClick={() => router.back()} disabled={busy}>
-              {tc("cancel")}
-            </Button>
-            <Button onClick={submit} loading={busy} disabled={saveState === "saved"}>
-              {saveState === "saving"
-                ? tc("saving")
-                : saveState === "uploading"
-                  ? t("files.uploading")
-                  : saveState === "saved"
-                    ? tc("saved")
-                    : receipt
-                      ? t("saveChanges")
-                      : t("save.receipt")}
-            </Button>
+      <PageFooter>
+        {vendorId && (
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint.receipt")}</p>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <Button variant="secondary" onClick={() => router.back()} disabled={busy}>
+                {tc("cancel")}
+              </Button>
+              <Button onClick={submit} loading={busy} disabled={saveState === "saved"}>
+                {saveState === "saving"
+                  ? tc("saving")
+                  : saveState === "uploading"
+                    ? t("files.uploading")
+                    : saveState === "saved"
+                      ? tc("saved")
+                      : receipt
+                        ? t("saveChanges")
+                        : t("save.receipt")}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+      </PageFooter>
+    </PageContainer>
   );
 }
 

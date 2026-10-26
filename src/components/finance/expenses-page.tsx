@@ -10,6 +10,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { Section } from "@/components/ui/detail";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { PartyField } from "./party-field";
@@ -24,6 +25,7 @@ const STATUSES = ["draft", "posted", "cancelled", "void"] as const;
 /** /v1/expenses: money spent straight from a cash or bank account, no vendor bill involved. */
 export function ExpensesPage({ initialVendor = "" }: { initialVendor?: string }) {
   const t = useTranslations("expenses");
+  const c = useCrumbs();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const [vendor, setVendor] = useState(initialVendor);
@@ -99,7 +101,12 @@ export function ExpensesPage({ initialVendor = "" }: { initialVendor?: string })
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={createButton}
+        crumbs={c.nav("/purchases/expenses")}
+      />
 
       <Section.Wrapper>
         <Section>
