@@ -17,9 +17,12 @@ import { useBaseCurrency } from "@/lib/finance";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { emptyItem, itemToBody } from "@/lib/validations/finance";
 
-/** A suggested SKU from the name: upper case letters and digits joined by dashes. */
-function skuFrom(name: string) {
-  return name
+/**
+ * A generated SKU: the name's upper case letters and digits joined by dashes, plus a short random
+ * suffix so two items with the same name don't clash (SKUs are unique). The user never types it.
+ */
+function generateSku(name: string) {
+  const base = name
     .normalize("NFKD")
     .replace(/[^\w\s-]/g, "")
     .trim()
@@ -27,11 +30,14 @@ function skuFrom(name: string) {
     .split(/[\s_-]+/)
     .filter(Boolean)
     .join("-")
-    .slice(0, 24);
+    .slice(0, 16);
+  const suffix = Math.random().toString(36).slice(2, 7).toUpperCase();
+  return `${base || "ITEM"}-${suffix}`;
 }
 
 /**
- * Adds an item without leaving the document being filled in: name, SKU, type, unit and one price.
+ * Adds an item without leaving the document being filled in: name, type, unit and one price. The
+ * SKU is generated.
  * Everything else (accounts, tax, stock tracking, other units) can be set later on the item.
  */
 export function QuickItemDialog({
@@ -53,8 +59,6 @@ export function QuickItemDialog({
   const queryClient = useQueryClient();
   const currency = useBaseCurrency();
   const [name, setName] = useState(initialName);
-  const [sku, setSku] = useState(skuFrom(initialName));
-  const [skuEdited, setSkuEdited] = useState(false);
   const [type, setType] = useState<"goods" | "service">("goods");
   const [unit, setUnit] = useState("");
   const [price, setPrice] = useState("");
@@ -64,7 +68,7 @@ export function QuickItemDialog({
   const [showErrors, setShowErrors] = useState(false);
 
   const priceInvalid = price.trim() !== "" && !/^\d+([.,]\d{1,2})?$/.test(price.trim());
-  const valid = name.trim() !== "" && sku.trim() !== "" && !priceInvalid;
+  const valid = name.trim() !== "" && !priceInvalid;
 
   async function submit() {
     setShowErrors(true);
@@ -75,7 +79,7 @@ export function QuickItemDialog({
       {
         ...emptyItem,
         name: name.trim(),
-        sku: sku.trim(),
+        sku: generateSku(name),
         type,
         unit: unit.trim(),
         [priceKind === "sales" ? "salesPrice" : "purchasePrice"]: price.trim().replace(",", "."),
@@ -117,21 +121,9 @@ export function QuickItemDialog({
           autoFocus
           value={name}
           error={showErrors && name.trim() === "" ? tv("nameRequiredShort") : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            if (!skuEdited) setSku(skuFrom(event.target.value));
-          }}
+          onChange={(event) => setName(event.target.value)}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label={ti("sku")}
-            value={sku}
-            error={showErrors && sku.trim() === "" ? tv("skuRequired") : undefined}
-            onChange={(event) => {
-              setSku(event.target.value);
-              setSkuEdited(true);
-            }}
-          />
           <SelectField
             label={ti("type")}
             value={type}
