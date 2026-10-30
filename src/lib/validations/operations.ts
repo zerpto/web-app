@@ -173,6 +173,10 @@ export function createCashTransferSchema(t: ValidationT) {
       transferDate: text.min(1, t("dateRequired")),
       reference: text,
       notes: text,
+      // Optional cost of the transfer; an empty or zero amount means none.
+      feeAmount: decimalText(t),
+      feeAccountId: z.string(),
+      feeBorneBy: z.enum(CASH_TRANSFER_FEE_BORNE_BY),
     })
     .superRefine((value, ctx) => {
       if (value.fromCashAccountId && value.fromCashAccountId === value.toCashAccountId) {
@@ -182,7 +186,29 @@ export function createCashTransferSchema(t: ValidationT) {
           message: t("cashAccountsDiffer"),
         });
       }
+      const fee = transferFee(value.feeAmount);
+      if (!fee) return;
+      if (!value.feeAccountId) {
+        ctx.addIssue({ code: "custom", path: ["feeAccountId"], message: t("accountRequired") });
+      }
+      // Taken out of what the destination receives, the fee has to leave something to receive.
+      if (
+        value.feeBorneBy === "destination" &&
+        /^\d+(\.\d+)?$/.test(value.amount.replace(",", ".")) &&
+        fee.gte(value.amount.replace(",", "."))
+      ) {
+        ctx.addIssue({ code: "custom", path: ["feeAmount"], message: t("feeExceedsAmount") });
+      }
     });
+}
+
+export const CASH_TRANSFER_FEE_BORNE_BY = ["source", "destination"] as const;
+
+/** The fee typed into a transfer form as a `Decimal`, or null when there is none (empty, zero or invalid). */
+export function transferFee(value: string) {
+  if (!/^\d+(\.\d+)?$/.test(value.replace(",", "."))) return null;
+  const fee = new Decimal(value.replace(",", "."));
+  return fee.isZero() ? null : fee;
 }
 export type CashTransferValues = z.infer<ReturnType<typeof createCashTransferSchema>>;
 

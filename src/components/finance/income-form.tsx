@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { NotePane } from "@/components/orders/receipt-parts";
+import { EvidenceGrid, NotePane } from "@/components/orders/receipt-parts";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
@@ -132,10 +132,10 @@ function IncomeFormBody({
   const [formError, setFormError] = useState<string | null>(null);
   const [attachments, setAttachments] = useState(savedAttachments);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
-  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofFiles, setProofFiles] = useState<File[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   const savedReceipt = attachments.find((file) => file.kind === "receipt") ?? null;
-  const savedProof = attachments.find((file) => file.kind === "payment_proof") ?? null;
+  const savedProofs = attachments.filter((file) => file.kind === "payment_proof");
 
   const [uploadReceiptKey, setUploadReceiptKey] = useState(newIdempotencyKey);
   const [uploadProofKey, setUploadProofKey] = useState(newIdempotencyKey);
@@ -213,11 +213,11 @@ function IncomeFormBody({
         return;
       }
     }
-    if (proofFile) {
+    if (proofFiles.length > 0) {
       const upload = await uploadIncomeAttachment(
         savedId,
         "payment_proof",
-        proofFile,
+        proofFiles,
         uploadProofKey,
       );
       if (!upload.ok) {
@@ -288,36 +288,28 @@ function IncomeFormBody({
                   disabled={isSubmitting}
                 />
               </Section.Left>
-              <Section.Left>
-                <NotePane
-                  compact
-                  title={t("paymentProofTitle")}
-                  subtitle={t("paymentProofSubtitle")}
-                  file={
-                    proofFile
-                      ? {
-                          name: proofFile.name,
-                          size: proofFile.size,
-                          type: proofFile.type,
-                          local: proofFile,
-                        }
-                      : savedProof
-                        ? {
-                            name: savedProof.filename,
-                            size: savedProof.size,
-                            type: savedProof.contentType,
-                            url: savedProof.downloadUrl,
-                          }
-                        : null
-                  }
-                  onPick={setProofFile}
-                  onRemove={
-                    proofFile
-                      ? () => setProofFile(null)
-                      : savedProof
-                        ? () => setRemoving(savedProof.id)
-                        : undefined
-                  }
+              <Section.Left title={t("paymentProofTitle")} subtitle={t("paymentProofSubtitle")}>
+                <EvidenceGrid
+                  fullBleed
+                  items={[
+                    ...savedProofs.map((saved) => ({
+                      key: saved.id,
+                      name: saved.filename,
+                      size: saved.size,
+                      type: saved.contentType,
+                      url: saved.downloadUrl,
+                      onRemove: () => setRemoving(saved.id),
+                    })),
+                    ...proofFiles.map((file, index) => ({
+                      key: `${file.name}-${file.size}-${index}`,
+                      name: file.name,
+                      size: file.size,
+                      type: file.type,
+                      local: file,
+                      onRemove: () => setProofFiles((all) => all.filter((_, i) => i !== index)),
+                    })),
+                  ]}
+                  onAdd={(picked) => setProofFiles((all) => [...all, ...picked])}
                   disabled={isSubmitting}
                 />
               </Section.Left>

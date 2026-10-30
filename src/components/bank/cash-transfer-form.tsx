@@ -9,8 +9,10 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ComboboxField } from "@/components/ui/combobox-field";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageFooter, PageHeader } from "@/components/ui/page";
+import { RadioCards } from "@/components/ui/radio-cards";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
@@ -19,11 +21,20 @@ import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
+import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
 import { today, toDate } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { createCashTransferSchema, type CashTransferValues } from "@/lib/validations/operations";
+import {
+  createCashTransferSchema,
+  transferFee,
+  type CashTransferValues,
+} from "@/lib/validations/operations";
+import { TransferFlow } from "./transfer-flow";
 
-/** New cash transfer: posts straight away, no draft state. */
+/**
+ * New cash transfer: posts straight away, no draft state. The fields sit on the left, the money flow
+ * on the right, updating as the user types: what leaves the source, the fee, what arrives.
+ */
 export function CashTransferForm() {
   const t = useTranslations("cashTransfers");
   const tc = useTranslations("common");
@@ -33,6 +44,7 @@ export function CashTransferForm() {
   const queryClient = useQueryClient();
   const router = useRouter();
   const { accounts: cashAccounts, byId } = useCashAccounts();
+  const { accounts: ledger, byId: ledgerById } = useAccounts();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createCashTransferSchema(tv), [tv]);
@@ -53,12 +65,29 @@ export function CashTransferForm() {
       transferDate: today(),
       reference: "",
       notes: "",
+      feeAmount: "",
+      feeAccountId: "",
+      feeBorneBy: "source",
     },
   });
   const fromId = useWatch({ control, name: "fromCashAccountId" });
+  const toId = useWatch({ control, name: "toCashAccountId" });
   const currency = useWatch({ control, name: "currency" });
+  const amount = useWatch({ control, name: "amount" });
+  const feeAmount = useWatch({ control, name: "feeAmount" });
+  const feeAccountId = useWatch({ control, name: "feeAccountId" });
+  const feeBorneBy = useWatch({ control, name: "feeBorneBy" });
+  const fee = transferFee(feeAmount);
+  const from = byId.get(fromId);
+  const to = byId.get(toId);
+  const feeAccount = ledgerById.get(feeAccountId);
+  const ledgerLabel = (id: string | undefined) => {
+    const account = id ? ledgerById.get(id) : undefined;
+    return account ? accountLabel(account) : undefined;
+  };
+  const feeAccountOptions = useMemo(() => accountOptions(ledger, { types: ["expense"] }), [ledger]);
 
-  const accountOptions = cashAccounts
+  const cashAccountOptions = cashAccounts
     .filter((account) => account.status === "active")
     .map((account) => ({ value: account.id, label: cashAccountLabel(account) }));
 
@@ -79,6 +108,12 @@ export function CashTransferForm() {
         transferDate: toDate(values.transferDate),
         reference: values.reference || null,
         notes: values.notes || null,
+        // All three or none: the API books the fee only with its account and who bears it.
+        ...(transferFee(values.feeAmount) && {
+          feeAmount: values.feeAmount.replace(",", "."),
+          feeAccountId: values.feeAccountId,
+          feeBorneBy: values.feeBorneBy,
+        }),
       },
       idempotencyKey,
     );
@@ -91,6 +126,9 @@ export function CashTransferForm() {
           amount: "amount",
           currency: "currency",
           transfer_date: "transferDate",
+          fee_amount: "feeAmount",
+          fee_account_id: "feeAccountId",
+          fee_borne_by: "feeBorneBy",
         }),
       );
       return;
@@ -116,67 +154,140 @@ export function CashTransferForm() {
         />
         {formError && <Alert>{formError}</Alert>}
 
-        <Section.Wrapper>
-          <Section>
-            <Section.Content className="grid gap-3 sm:grid-cols-2">
-              <Controller
-                name="fromCashAccountId"
-                control={control}
-                render={({ field }) => (
-                  <SelectField
-                    label={t("from")}
-                    value={field.value}
-                    onChange={pickFrom}
-                    options={accountOptions}
-                    error={errors.fromCashAccountId?.message}
-                  />
-                )}
-              />
-              <Controller
-                name="toCashAccountId"
-                control={control}
-                render={({ field }) => (
-                  <SelectField
-                    label={t("to")}
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={accountOptions.filter((o) => o.value !== fromId)}
-                    error={errors.toCashAccountId?.message}
-                  />
-                )}
-              />
-              <TextField
-                label={t("amount")}
-                hint={currency ? t("currency") + `: ${currency}` : undefined}
-                inputMode="decimal"
-                align="right"
-                error={errors.amount?.message}
-                {...register("amount")}
-              />
-              <TextField
-                label={t("date")}
-                type="date"
-                error={errors.transferDate?.message}
-                {...register("transferDate")}
-              />
-              <TextField
-                label={t("referenceLabel")}
-                placeholder={t("referencePlaceholder")}
-                {...register("reference")}
-              />
-            </Section.Content>
-          </Section>
+        <div className="grid gap-y-3 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-x-(--gutter)">
+          <Section.Wrapper className="min-w-0 lg:*:mr-0 lg:*:border-r lg:*:border-r-zinc-300 dark:lg:*:border-r-white/20">
+            <Section title={t("transferSection")}>
+              <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2">
+                <Controller
+                  name="fromCashAccountId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("from")}
+                      value={field.value}
+                      onChange={pickFrom}
+                      options={cashAccountOptions}
+                      error={errors.fromCashAccountId?.message}
+                    />
+                  )}
+                />
+                <Controller
+                  name="toCashAccountId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("to")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={cashAccountOptions.filter((o) => o.value !== fromId)}
+                      error={errors.toCashAccountId?.message}
+                    />
+                  )}
+                />
+                <TextField
+                  label={t("amount")}
+                  hint={currency ? t("currency") + `: ${currency}` : undefined}
+                  inputMode="decimal"
+                  align="right"
+                  error={errors.amount?.message}
+                  {...register("amount")}
+                />
+                <TextField
+                  label={t("date")}
+                  type="date"
+                  error={errors.transferDate?.message}
+                  {...register("transferDate")}
+                />
+              </Section.Content>
+            </Section>
 
-          <Section>
-            <Section.Content>
-              <TextAreaField
-                label={t("notes")}
-                placeholder={t("notesPlaceholder")}
-                {...register("notes")}
+            <Section title={t("feeSection")} subtitle={t("feeSubtitle")}>
+              <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2">
+                <TextField
+                  label={t("feeAmount")}
+                  hint={t("feeAmountHint")}
+                  inputMode="decimal"
+                  align="right"
+                  error={errors.feeAmount?.message}
+                  {...register("feeAmount")}
+                />
+                <Controller
+                  name="feeAccountId"
+                  control={control}
+                  render={({ field }) => (
+                    <ComboboxField
+                      label={t("feeAccount")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={feeAccountOptions}
+                      emptyText={tc("noResults")}
+                      error={errors.feeAccountId?.message}
+                    />
+                  )}
+                />
+                <div className="sm:col-span-2">
+                  <Controller
+                    name="feeBorneBy"
+                    control={control}
+                    render={({ field }) => (
+                      <RadioCards
+                        label={t("feeBorneBy")}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          {
+                            value: "source",
+                            label: t("borneBy.source"),
+                            description: t("borneBy.sourceBody"),
+                          },
+                          {
+                            value: "destination",
+                            label: t("borneBy.destination"),
+                            description: t("borneBy.destinationBody"),
+                          },
+                        ]}
+                      />
+                    )}
+                  />
+                </div>
+              </Section.Content>
+            </Section>
+
+            <Section title={t("referenceSection")}>
+              <Section.Content className="grid gap-3 pt-0">
+                <TextField
+                  label={t("referenceLabel")}
+                  placeholder={t("referencePlaceholder")}
+                  {...register("reference")}
+                />
+                <TextAreaField
+                  label={t("notes")}
+                  placeholder={t("notesPlaceholder")}
+                  {...register("notes")}
+                />
+              </Section.Content>
+            </Section>
+          </Section.Wrapper>
+
+          <div className="lg:sticky lg:top-0 lg:self-start">
+            <Section
+              title={t("flow.title")}
+              className="lg:ml-0 lg:border-l lg:border-l-zinc-300 lg:[--row-start:var(--gutter)] dark:lg:border-l-white/20"
+            >
+              <TransferFlow
+                from={from && cashAccountLabel(from)}
+                to={to && cashAccountLabel(to)}
+                amount={amount}
+                currency={currency}
+                fee={fee}
+                feeBorneBy={feeBorneBy}
+                feeAccount={feeAccount && accountLabel(feeAccount)}
+                fromLedger={ledgerLabel(from?.glAccountId)}
+                toLedger={ledgerLabel(to?.glAccountId)}
               />
-            </Section.Content>
-          </Section>
-        </Section.Wrapper>
+            </Section>
+          </div>
+        </div>
 
         <PageFooter>
           <Button

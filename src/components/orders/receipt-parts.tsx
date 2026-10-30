@@ -390,12 +390,15 @@ export function EvidenceGrid({
   onAdd,
   disabled,
   tall,
+  fullBleed,
 }: {
   items: EvidenceItem[];
   onAdd?: (files: File[]) => void;
   disabled?: boolean;
   /** Empty state fills the pane like `NotePane`'s dropzone, for when this is its only content. */
   tall?: boolean;
+  /** Inside a left pane: pad with the row start instead of the gutter. */
+  fullBleed?: boolean;
 }) {
   const t = useTranslations("fulfilment.files");
   const tc = useTranslations("common");
@@ -454,7 +457,7 @@ export function EvidenceGrid({
   return (
     <>
       {(onAdd || invalid) && (
-        <Section.Right.Content className="pt-0">
+        <Section.Right.Content className="pt-0" fullBleed={fullBleed}>
           {onAdd && (
             <label {...handlers} className={clsx(dropzoneClass(dragging, locked), "gap-3 py-5")}>
               {input}

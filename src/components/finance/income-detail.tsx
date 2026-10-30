@@ -20,7 +20,7 @@ import { useDocActions } from "@/lib/use-doc-actions";
 import { PartyName, useParty } from "./lookups";
 import { useIncome } from "./income-lookups";
 import { IncomeStatusBadge } from "./status-badges";
-import { NotePane } from "@/components/orders/receipt-parts";
+import { EvidenceGrid, NotePane } from "@/components/orders/receipt-parts";
 import { DetailMeta, detailStyles, Section } from "@/components/ui/detail";
 
 /** One income entry: payer, lines, totals, attachments, and the draft → posted / cancelled / void actions. */
@@ -72,8 +72,8 @@ export function IncomeDetail({ id }: { id: string }) {
   // The receipt and payment proof each get their own pane beside the sections; without either the
   // sections run the full width of the page, under the left menu, like any other detail page.
   const receipt = inc.attachments.find((file) => file.kind === "receipt") ?? null;
-  const proof = inc.attachments.find((file) => file.kind === "payment_proof") ?? null;
-  const fullBleed = receipt === null && proof === null;
+  const proofs = inc.attachments.filter((file) => file.kind === "payment_proof");
+  const fullBleed = receipt === null && proofs.length === 0;
 
   const sections = (
     <>
@@ -264,7 +264,7 @@ export function IncomeDetail({ id }: { id: string }) {
         }
       />
 
-      {receipt || proof ? (
+      {receipt || proofs.length > 0 ? (
         <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
           <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
             {receipt && (
@@ -282,18 +282,17 @@ export function IncomeDetail({ id }: { id: string }) {
                 />
               </Section.Left>
             )}
-            {proof && (
-              <Section.Left>
-                <NotePane
-                  compact
-                  title={t("paymentProofTitle")}
-                  subtitle={t("paymentProofSubtitle")}
-                  file={{
-                    name: proof.filename,
-                    size: proof.size,
-                    type: proof.contentType,
-                    url: proof.downloadUrl,
-                  }}
+            {proofs.length > 0 && (
+              <Section.Left title={t("paymentProofTitle")} subtitle={t("paymentProofSubtitle")}>
+                <EvidenceGrid
+                  fullBleed
+                  items={proofs.map((file) => ({
+                    key: file.id,
+                    name: file.filename,
+                    size: file.size,
+                    type: file.contentType,
+                    url: file.downloadUrl,
+                  }))}
                 />
               </Section.Left>
             )}

@@ -301,7 +301,8 @@
     "addressCountryRequired": "Select or enter a country for the address.",
     "roleNameRequired": "Enter a role name",
     "payeeRequired": "Add a vendor or a payee name",
-    "payerRequired": "Add a customer or a payer name"
+    "payerRequired": "Add a customer or a payer name",
+    "feeExceedsAmount": "The fee must be less than the amount when it is deducted on arrival"
   },
   "errors": {
     "network": "We couldn't reach the server. Check your connection and try again.",
@@ -3395,7 +3396,7 @@
     "receiptTitle": "Receipt",
     "receiptSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
     "paymentProofTitle": "Payment proof",
-    "paymentProofSubtitle": "Evidence the money left the account: a transfer slip or screenshot.",
+    "paymentProofSubtitle": "Evidence the money left the account: transfer slips or screenshots. Add as many as needed.",
     "removeAttachmentTitle": "Remove this file?",
     "removeAttachmentBody": "The file is deleted and no longer appears on this expense."
   },
@@ -3474,7 +3475,7 @@
     "receiptTitle": "Receipt",
     "receiptSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
     "paymentProofTitle": "Payment proof",
-    "paymentProofSubtitle": "Evidence the money arrived: a bank credit notification or screenshot.",
+    "paymentProofSubtitle": "Evidence the money arrived: bank credit notifications or screenshots. Add as many as needed.",
     "removeAttachmentTitle": "Remove this file?",
     "removeAttachmentBody": "The file is deleted and no longer appears on this income entry."
   },
@@ -3508,6 +3509,38 @@
     "voidTitle": "Void this transfer?",
     "voidBody": "The journal entry is reversed and the money moves back to the source account.",
     "voidedToast": "Transfer voided",
-    "viewJournal": "View journal entry"
+    "viewJournal": "View journal entry",
+    "transferSection": "Transfer",
+    "feeSection": "Fee",
+    "feeSubtitle": "Optional. A bank transfer fee or an e-wallet top-up cut; leave the amount empty when there is none.",
+    "referenceSection": "Reference & notes",
+    "feeAmount": "Fee",
+    "feeAmountHint": "Leave empty for no fee.",
+    "feeAccount": "Fee account",
+    "feeBorneBy": "Who bears the fee",
+    "borneBy": {
+      "source": "Sender pays",
+      "sourceBody": "The source pays the amount plus the fee; the destination receives the full amount.",
+      "destination": "Deducted on arrival",
+      "destinationBody": "The source pays exactly the amount; the destination receives the amount minus the fee."
+    },
+    "flow": {
+      "title": "Summary",
+      "source": "Source account",
+      "destination": "Destination account",
+      "sends": "{account} sends",
+      "sendsWithFee": "Amount plus the fee",
+      "fee": "Fee",
+      "noFee": "No fee on this transfer",
+      "feeFromSource": "Paid by the source, booked to {account}",
+      "feeFromDestination": "Deducted on arrival, booked to {account}",
+      "feeAccount": "Fee account",
+      "receives": "{account} receives",
+      "receivesLessFee": "Amount minus the fee",
+      "journal": "Journal entry",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit"
+    }
   }
 }

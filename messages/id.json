@@ -301,7 +301,8 @@
     "addressCountryRequired": "Pilih atau isi negara untuk alamat.",
     "roleNameRequired": "Masukkan nama peran",
     "payeeRequired": "Tambahkan vendor atau nama penerima",
-    "payerRequired": "Tambahkan pelanggan atau nama pembayar"
+    "payerRequired": "Tambahkan pelanggan atau nama pembayar",
+    "feeExceedsAmount": "Biaya harus lebih kecil dari jumlah bila dipotong saat diterima"
   },
   "errors": {
     "network": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
@@ -3395,7 +3396,7 @@
     "receiptTitle": "Struk",
     "receiptSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
     "paymentProofTitle": "Bukti pembayaran",
-    "paymentProofSubtitle": "Bukti uang keluar dari rekening: slip transfer atau tangkapan layar.",
+    "paymentProofSubtitle": "Bukti uang keluar dari rekening: slip transfer atau tangkapan layar. Boleh lebih dari satu.",
     "removeAttachmentTitle": "Hapus berkas ini?",
     "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pengeluaran ini."
   },
@@ -3474,7 +3475,7 @@
     "receiptTitle": "Struk",
     "receiptSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
     "paymentProofTitle": "Bukti pembayaran",
-    "paymentProofSubtitle": "Bukti uang masuk: notifikasi kredit bank atau tangkapan layar.",
+    "paymentProofSubtitle": "Bukti uang masuk: notifikasi kredit bank atau tangkapan layar. Boleh lebih dari satu.",
     "removeAttachmentTitle": "Hapus berkas ini?",
     "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pendapatan ini."
   },
@@ -3508,6 +3509,38 @@
     "voidTitle": "Void transfer ini?",
     "voidBody": "Jurnal dibalik dan uang kembali ke akun sumber.",
     "voidedToast": "Transfer di-void",
-    "viewJournal": "Lihat jurnal"
+    "viewJournal": "Lihat jurnal",
+    "transferSection": "Transfer",
+    "feeSection": "Biaya",
+    "feeSubtitle": "Opsional. Biaya transfer bank atau potongan top-up e-wallet; kosongkan jumlahnya bila tidak ada.",
+    "referenceSection": "Referensi & catatan",
+    "feeAmount": "Biaya",
+    "feeAmountHint": "Kosongkan bila tanpa biaya.",
+    "feeAccount": "Akun biaya",
+    "feeBorneBy": "Siapa yang menanggung biaya",
+    "borneBy": {
+      "source": "Ditanggung pengirim",
+      "sourceBody": "Akun sumber membayar jumlah ditambah biaya; akun tujuan menerima jumlah penuh.",
+      "destination": "Dipotong saat diterima",
+      "destinationBody": "Akun sumber membayar tepat sejumlah transfer; akun tujuan menerima jumlah dikurangi biaya."
+    },
+    "flow": {
+      "title": "Ringkasan",
+      "source": "Akun sumber",
+      "destination": "Akun tujuan",
+      "sends": "{account} mengirim",
+      "sendsWithFee": "Jumlah ditambah biaya",
+      "fee": "Biaya",
+      "noFee": "Tanpa biaya pada transfer ini",
+      "feeFromSource": "Dibayar akun sumber, dicatat ke {account}",
+      "feeFromDestination": "Dipotong saat diterima, dicatat ke {account}",
+      "feeAccount": "Akun biaya",
+      "receives": "{account} menerima",
+      "receivesLessFee": "Jumlah dikurangi biaya",
+      "journal": "Jurnal",
+      "account": "Akun",
+      "debit": "Debit",
+      "credit": "Kredit"
+    }
   }
 }

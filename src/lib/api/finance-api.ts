@@ -268,14 +268,14 @@ export function voidExpense(id: string, idempotencyKey: string) {
 export function uploadExpenseAttachment(
   id: string,
   kind: ReceiptAttachmentKind,
-  file: File,
+  file: File | File[],
   idempotencyKey: string,
 ) {
   return callApi(() =>
     sdk.expenses.uploadExpenseAttachments({
       id,
       kind: kind as never,
-      files: [file],
+      files: Array.isArray(file) ? file : [file],
       idempotencyKey: idempotencyKey,
     }),
   );
@@ -319,14 +319,14 @@ export function voidIncome(id: string, idempotencyKey: string) {
 export function uploadIncomeAttachment(
   id: string,
   kind: ReceiptAttachmentKind,
-  file: File,
+  file: File | File[],
   idempotencyKey: string,
 ) {
   return callApi(() =>
     sdk.income.uploadIncomeAttachments({
       id,
       kind: kind as never,
-      files: [file],
+      files: Array.isArray(file) ? file : [file],
       idempotencyKey: idempotencyKey,
     }),
   );
