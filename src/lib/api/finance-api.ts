@@ -14,6 +14,8 @@ import type {
   CustomerUpdate,
   ExpenseInput,
   ExpenseUpdate,
+  IncomeInput,
+  IncomeUpdate,
   ItemInput,
   ItemUpdate,
   JournalEntryInput,
@@ -268,6 +270,47 @@ export function uploadExpenseAttachments(id: string, files: File[], idempotencyK
 /** DELETE /v1/expenses/{id}/attachments/{attachment_id}. Drafts only. */
 export function deleteExpenseAttachment(id: string, attachmentId: string) {
   return callApi(() => sdk.expenses.deleteExpenseAttachment({ id, attachmentId }));
+}
+
+// ---- Income ----
+
+/** POST /v1/income. Creates a draft; nothing hits the ledger until it's confirmed. */
+export function createIncome(body: IncomeInput, idempotencyKey: string) {
+  return callApi(() =>
+    sdk.income.createIncome({ idempotencyKey: idempotencyKey, incomeInput: body }),
+  );
+}
+
+/** PATCH /v1/income/{id}. Drafts only (posted income answers 409). */
+export function updateIncome(id: string, body: IncomeUpdate) {
+  return callApi(() => sdk.income.updateIncome({ id, incomeUpdate: body }));
+}
+
+/** POST /v1/income/{id}/confirm. Writes the journal entry and locks the entry. */
+export function postIncome(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.income.postIncome({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/income/{id}/cancel. Discards a draft that is no longer wanted. */
+export function cancelIncome(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.income.cancelIncome({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/income/{id}/void. Reverses a posted income entry's journal entry. */
+export function voidIncome(id: string, idempotencyKey: string) {
+  return callApi(() => sdk.income.voidIncome({ id, idempotencyKey: idempotencyKey }));
+}
+
+/** POST /v1/income/{id}/attachments. PDF, JPEG or PNG, up to 10 MB each. */
+export function uploadIncomeAttachments(id: string, files: File[], idempotencyKey: string) {
+  return callApi(() =>
+    sdk.income.uploadIncomeAttachments({ id, files, idempotencyKey: idempotencyKey }),
+  );
+}
+
+/** DELETE /v1/income/{id}/attachments/{attachment_id}. Drafts only. */
+export function deleteIncomeAttachment(id: string, attachmentId: string) {
+  return callApi(() => sdk.income.deleteIncomeAttachment({ id, attachmentId }));
 }
 
 // ---- Notifications ----

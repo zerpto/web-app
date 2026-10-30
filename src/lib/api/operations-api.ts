@@ -2,12 +2,13 @@ import { sdk } from "@/lib/api/sdk";
 import type {
   ApprovalRuleInput,
   ApprovalRuleUpdate,
-  BankAccountInput,
-  BankAccountUpdate,
   BankMatchInput,
   BankReconciliationInput,
   BillFromPurchaseOrderInput,
   BillFromReceiptsInput,
+  CashAccountInput,
+  CashAccountUpdate,
+  CashTransferInput,
   DeliveryInput,
   GoodsReceiptInput,
   GoodsReceiptUpdate,
@@ -228,21 +229,35 @@ export function postStockTransfer(id: string, key: string) {
   return callApi(() => sdk.transfers.postStockTransfer({ id, idempotencyKey: key }));
 }
 
-// ---- Bank reconciliation ----
+// ---- Cash accounts & transfers ----
 
-/** POST /v1/bank/accounts */
-export function createBankAccount(body: BankAccountInput, key: string) {
+/** POST /v1/cash/accounts */
+export function createCashAccount(body: CashAccountInput, key: string) {
   return callApi(() =>
-    sdk.bankAccounts.createBankAccount({ idempotencyKey: key, bankAccountInput: body }),
+    sdk.cashAccounts.createCashAccount({ idempotencyKey: key, cashAccountInput: body }),
   );
 }
 
-/** PATCH /v1/bank/accounts/{id} */
-export function updateBankAccount(id: string, body: BankAccountUpdate) {
-  return callApi(() => sdk.bankAccounts.updateBankAccount({ id, bankAccountUpdate: body }));
+/** PATCH /v1/cash/accounts/{id} */
+export function updateCashAccount(id: string, body: CashAccountUpdate) {
+  return callApi(() => sdk.cashAccounts.updateCashAccount({ id, cashAccountUpdate: body }));
 }
 
-/** POST /v1/bank/accounts/{id}/statements (multipart). */
+/** POST /v1/cash/transfers. Posts straight away: debits the destination, credits the source. */
+export function createCashTransfer(body: CashTransferInput, key: string) {
+  return callApi(() =>
+    sdk.cashTransfers.createCashTransfer({ idempotencyKey: key, cashTransferInput: body }),
+  );
+}
+
+/** POST /v1/cash/transfers/{id}/void. Reverses a transfer posted by mistake. */
+export function voidCashTransfer(id: string, key: string) {
+  return callApi(() => sdk.cashTransfers.voidCashTransfer({ id, idempotencyKey: key }));
+}
+
+// ---- Bank reconciliation ----
+
+/** POST /v1/cash/accounts/{id}/statements (multipart). */
 export function uploadBankStatement(id: string, file: File, format: "csv" | "mt940", key: string) {
   return callApi(() =>
     sdk.statements.uploadBankStatement({ id, idempotencyKey: key, file, format }),

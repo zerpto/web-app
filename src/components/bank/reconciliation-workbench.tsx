@@ -27,7 +27,7 @@ import {
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
-import { type StatementLine, matchHref, useBankAccount } from "@/lib/bank";
+import { type StatementLine, matchHref, useCashAccount } from "@/lib/cash";
 import { dec } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
@@ -54,10 +54,10 @@ export function ReconciliationWorkbench({
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
-  const account = useBankAccount(accountId);
+  const account = useCashAccount(accountId);
   const recs = useCursorList("/v1/bank/reconciliations", {
     limit: 100,
-    filters: { bankAccountId: accountId },
+    filters: { cashAccountId: accountId },
   });
   const reconciliation = recs.rows.find((row) => row.id === reconciliationId);
   const report = useApiQuery(

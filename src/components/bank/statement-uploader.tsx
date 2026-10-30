@@ -19,7 +19,7 @@ import { uploadBankStatement } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import type { BankAccount, BankStatement } from "@/lib/bank";
+import type { BankStatement, CashAccount } from "@/lib/cash";
 
 type Format = "csv" | "mt940";
 
@@ -36,7 +36,7 @@ export function StatementUploader({
   account,
   onImported,
 }: {
-  account: BankAccount;
+  account: CashAccount;
   onImported: (statement: BankStatement) => void;
 }) {
   const t = useTranslations("bank.upload");

@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { Card, EmptyState, PageHeader } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
@@ -19,17 +20,20 @@ import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { JournalBadge } from "./status-badges";
 
 type Entry = JournalEntry;
-type Source = Entry["source"];
+type Source = Entry["source"] | "income" | "expense";
 const SOURCES: Source[] = [
   "manual",
   "ar_invoice",
   "ar_payment",
   "ap_invoice",
   "ap_payment",
+  "income",
+  "expense",
   "goods_receipt",
   "delivery",
   "stock_adjustment",
   "bank_adjustment",
+  "cash_transfer",
   "asset_depreciation",
   "asset_disposal",
   "tax_withholding",
@@ -65,7 +69,7 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
   );
 
   const filters = {
-    ...(source && { source }),
+    ...(source && { source: source as never }),
     ...(dateFrom && { dateFrom: toDate(dateFrom) }),
     ...(dateTo && { dateTo: toDate(dateTo) }),
     ...(account && { accountId: account }),
@@ -128,80 +132,93 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
   );
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} actions={newButton} />
 
-      <Card className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SelectField
-          label={t("source")}
-          value={source}
-          onChange={setSource}
-          options={[
-            { value: "", label: t("allSources") },
-            ...SOURCES.map((value) => ({ value, label: t(`sources.${value}`) })),
-          ]}
-        />
-        <TextField
-          label={t("dateFrom")}
-          type="date"
-          value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-        />
-        <TextField
-          label={t("dateTo")}
-          type="date"
-          value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-        />
-        <ComboboxField
-          label={t("account")}
-          value={account}
-          onChange={setAccount}
-          options={accountChoices}
-          emptyText={tc("noResults")}
-        />
-        <SelectField
-          label={t("period")}
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { value: "", label: t("allPeriods") },
-            ...periods.rows.map((row) => ({ value: row.id, label: row.name })),
-          ]}
-        />
-        {filtered && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setSource("");
-                setDateFrom("");
-                setDateTo("");
-                setAccount("");
-                setPeriod("");
-              }}
-            >
-              {tc("clearFilters")}
-            </Button>
-          </div>
-        )}
-      </Card>
-
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(entry) => entry.id}
-        filtered={filtered}
-        empty={
-          <EmptyState
-            icon={QueueListIcon}
-            title={t("empty")}
-            description={t("emptyBody")}
-            action={newButton}
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(entry) => entry.id}
+            filtered={filtered}
+            filters={
+              <>
+                <div className="w-full sm:w-44">
+                  <SelectField
+                    label={t("source")}
+                    value={source}
+                    onChange={setSource}
+                    options={[
+                      { value: "", label: t("allSources") },
+                      ...SOURCES.map((value) => ({ value, label: t(`sources.${value}`) })),
+                    ]}
+                  />
+                </div>
+                <div className="w-full sm:w-36">
+                  <TextField
+                    label={t("dateFrom")}
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                  />
+                </div>
+                <div className="w-full sm:w-36">
+                  <TextField
+                    label={t("dateTo")}
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                  />
+                </div>
+                <div className="w-full sm:w-56">
+                  <ComboboxField
+                    label={t("account")}
+                    value={account}
+                    onChange={setAccount}
+                    options={accountChoices}
+                    emptyText={tc("noResults")}
+                  />
+                </div>
+                <div className="w-full sm:w-44">
+                  <SelectField
+                    label={t("period")}
+                    value={period}
+                    onChange={setPeriod}
+                    options={[
+                      { value: "", label: t("allPeriods") },
+                      ...periods.rows.map((row) => ({ value: row.id, label: row.name })),
+                    ]}
+                  />
+                </div>
+                {filtered && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSource("");
+                      setDateFrom("");
+                      setDateTo("");
+                      setAccount("");
+                      setPeriod("");
+                    }}
+                  >
+                    {tc("clearFilters")}
+                  </Button>
+                )}
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={QueueListIcon}
+                title={t("empty")}
+                description={t("emptyBody")}
+                action={newButton}
+              />
+            }
           />
-        }
-      />
-    </div>
+        </Section>
+      </Section.Wrapper>
+    </PageContainer>
   );
 }

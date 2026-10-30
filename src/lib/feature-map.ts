@@ -307,7 +307,7 @@ export const FEATURE_NODES: FeatureNodeDef[] = [
     href: "/accounting/bank",
     label: "featureMap.names.bank",
     icon: "bank",
-    status: list("setup", "/v1/bank/accounts"),
+    status: list("setup", "/v1/cash/accounts"),
   },
   {
     id: "journal",

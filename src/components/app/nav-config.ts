@@ -1,4 +1,6 @@
 import {
+  ArrowDownTrayIcon,
+  ArrowsUpDownIcon,
   BanknotesIcon,
   BookOpenIcon,
   BuildingStorefrontIcon,
@@ -57,6 +59,7 @@ export const groups: NavGroup[] = [
       { href: "/sales/deliveries", label: "nav.deliveries", icon: TruckIcon },
       { href: "/sales/invoices", label: "nav.invoices", icon: DocumentTextIcon },
       { href: "/sales/payments", label: "nav.customerPayments", icon: BanknotesIcon },
+      { href: "/sales/income", label: "nav.income", icon: ArrowDownTrayIcon },
       { href: "/sales/customers", label: "nav.customers", icon: UsersIcon },
     ],
   },
@@ -88,6 +91,7 @@ export const groups: NavGroup[] = [
     daily: true,
     items: [
       { href: "/accounting/bank", label: "nav.bank", icon: BuildingLibraryIcon },
+      { href: "/accounting/transfers", label: "nav.cashTransfers", icon: ArrowsUpDownIcon },
       { href: "/accounting/journal", label: "nav.journal", icon: QueueListIcon },
       { href: "/accounting/accounts", label: "nav.accounts", icon: BookOpenIcon },
       { href: "/accounting/periods", label: "nav.periods", icon: CalendarDaysIcon },

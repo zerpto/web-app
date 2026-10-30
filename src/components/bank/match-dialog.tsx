@@ -20,7 +20,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountOptions, dec, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import type { BankMatchTarget, StatementLine } from "@/lib/bank";
+import type { BankMatchTarget, StatementLine } from "@/lib/cash";
 
 export type BookItem = BankReconciliationReport["unreconciledBookItems"][number];
 const itemKey = (item: BookItem) => `${item.type}:${item.id}`;

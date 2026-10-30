@@ -55,3 +55,8 @@ export function ExpenseStatusBadge({ status }: { status: keyof typeof expenseTon
   const t = useTranslations("expenses.status");
   return <Badge tone={expenseTones[status]}>{t(status)}</Badge>;
 }
+
+export function IncomeStatusBadge({ status }: { status: keyof typeof expenseTones }) {
+  const t = useTranslations("income.status");
+  return <Badge tone={expenseTones[status]}>{t(status)}</Badge>;
+}

@@ -132,17 +132,59 @@ export function transferToBody(v: TransferValues): StockTransferInput {
   };
 }
 
-// ---- Bank accounts ----
+// ---- Cash accounts ----
 
-export function createBankAccountSchema(t: ValidationT) {
-  return z.object({
-    name: text.min(1, t("nameRequiredShort")),
-    bankName: text.min(1, t("bankNameRequired")),
-    accountNumber: text.min(1, t("accountNumberRequired")),
-    glAccountId: z.string().min(1, t("accountRequired")),
-  });
+export const CASH_ACCOUNT_KIND_VALUES = ["bank", "e_wallet", "cash"] as const;
+
+export function createCashAccountSchema(t: ValidationT) {
+  return z
+    .object({
+      kind: z.enum(CASH_ACCOUNT_KIND_VALUES),
+      name: text.min(1, t("nameRequiredShort")),
+      bankName: text,
+      accountNumber: text,
+      glAccountId: z.string().min(1, t("accountRequired")),
+    })
+    .superRefine((value, ctx) => {
+      if (value.kind !== "bank") return;
+      if (!value.bankName) {
+        ctx.addIssue({ code: "custom", path: ["bankName"], message: t("bankNameRequired") });
+      }
+      if (!value.accountNumber) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["accountNumber"],
+          message: t("accountNumberRequired"),
+        });
+      }
+    });
 }
-export type BankAccountValues = z.infer<ReturnType<typeof createBankAccountSchema>>;
+export type CashAccountValues = z.infer<ReturnType<typeof createCashAccountSchema>>;
+
+// ---- Cash transfers ----
+
+export function createCashTransferSchema(t: ValidationT) {
+  return z
+    .object({
+      fromCashAccountId: z.string().min(1, t("cashAccountRequired")),
+      toCashAccountId: z.string().min(1, t("cashAccountRequired")),
+      amount: decimalText(t, { required: true }).refine((v) => v !== "", t("amountInvalid")),
+      currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
+      transferDate: text.min(1, t("dateRequired")),
+      reference: text,
+      notes: text,
+    })
+    .superRefine((value, ctx) => {
+      if (value.fromCashAccountId && value.fromCashAccountId === value.toCashAccountId) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["toCashAccountId"],
+          message: t("cashAccountsDiffer"),
+        });
+      }
+    });
+}
+export type CashTransferValues = z.infer<ReturnType<typeof createCashTransferSchema>>;
 
 // ---- Approval rules ----
 

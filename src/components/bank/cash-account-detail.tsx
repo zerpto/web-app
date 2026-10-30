@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { DetailSection } from "@/components/ui/detail";
-import { EmptyState, QueryError } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createReconciliation } from "@/lib/api/operations-api";
@@ -27,27 +27,30 @@ import {
   type BankReconciliation,
   type BankStatement,
   maskAccountNumber,
-  useBankAccount,
-} from "@/lib/bank";
-import { BankAccountDialog } from "./bank-accounts-page";
+  useCashAccount,
+} from "@/lib/cash";
+import { CashAccountDialog } from "./cash-accounts-page";
 import { ImportedStatement, StatementUploader } from "./statement-uploader";
 
-/** One bank account: import statements, start a reconciliation, and see past ones. */
-export function BankAccountDetail({ id }: { id: string }) {
+/** One cash account: for a bank-kind account, import statements, start a reconciliation, and see past ones. */
+export function CashAccountDetail({ id }: { id: string }) {
   const t = useTranslations("bank");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const account = useBankAccount(id);
+  const account = useCashAccount(id);
   const { byId: ledger } = useAccounts();
   const [editing, setEditing] = useState(false);
   const [imported, setImported] = useState<BankStatement | null>(null);
   const [starting, setStarting] = useState(false);
   const [startKey, setStartKey] = useState(newIdempotencyKey);
   const [manual, setManual] = useState(false);
-  const list = useCursorList("/v1/bank/reconciliations", { filters: { bankAccountId: id } });
+  const list = useCursorList("/v1/bank/reconciliations", {
+    filters: { cashAccountId: id },
+    enabled: account.data?.kind === "bank",
+  });
   const inProgress = list.rows.find((row) => row.status === "in_progress");
 
   if (account.isPending) {
@@ -60,11 +63,11 @@ export function BankAccountDetail({ id }: { id: string }) {
   }
   if (account.isError) {
     return (
-      <div className="space-y-3">
-        <DetailSection>
+      <PageContainer>
+        <Section>
           <QueryError error={account.error} onRetry={() => account.refetch()} />
-        </DetailSection>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
   const a = account.data;
@@ -74,7 +77,7 @@ export function BankAccountDetail({ id }: { id: string }) {
     setStarting(true);
     const result = await createReconciliation(
       {
-        bankAccountId: id,
+        cashAccountId: id,
         periodStart: statement.periodStart,
         periodEnd: statement.periodEnd,
         statementId: statement.id,
@@ -154,93 +157,94 @@ export function BankAccountDetail({ id }: { id: string }) {
     },
   ];
 
+  const uploaderNode = imported ? (
+    <ImportedStatement
+      statement={imported}
+      currency={a.currency}
+      starting={starting}
+      onStart={() => startFromStatement(imported)}
+      onDismiss={() => setImported(null)}
+    />
+  ) : a.status === "active" ? (
+    <StatementUploader account={a} onImported={setImported} />
+  ) : null;
+
+  const newReconciliationButton = !inProgress && a.status === "active" && (
+    <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
+      <PlusIcon aria-hidden="true" className="size-4" />
+      {t("newReconciliation")}
+    </Button>
+  );
+
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <PageContainer>
+      <PageHeader
+        title={a.name}
+        description={`${t(`kinds.${a.kind}`)}${a.kind === "bank" && a.bankName ? ` · ${a.bankName} · ${maskAccountNumber(a.accountNumber ?? "")}` : ""} · ${a.currency}${gl ? ` · ${accountLabel(gl)}` : ""}`}
+        actions={
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-              {a.name}
-            </h1>
             {a.status === "archived" && <Badge>{t("archived")}</Badge>}
-          </div>
-          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-            {a.bankName} · {maskAccountNumber(a.accountNumber)} · {a.currency}
-            {gl ? ` · ${accountLabel(gl)}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            <PencilSquareIcon aria-hidden="true" className="size-5" />
-            {t("edit")}
-          </Button>
-        </div>
-      </div>
-
-      {inProgress && (
-        <div
-          role="status"
-          className="bleed border-danger-200 bg-danger-50/60 dark:bg-danger-500/10 dark:border-danger-500/20 flex flex-col gap-3 border-y py-2.5 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center"
-        >
-          <div className="flex-1 text-sm">
-            <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
-            <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
-              {t("inProgressBody", {
-                start: formatDay(inProgress.periodStart),
-                end: formatDay(inProgress.periodEnd),
-              })}
-            </p>
-          </div>
-          <Link
-            href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(inProgress.id)}`}
-            className="bg-brand-600 hover:bg-brand-700 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
-          >
-            {t("continue")}
-          </Link>
-        </div>
-      )}
-
-      {imported ? (
-        <ImportedStatement
-          statement={imported}
-          currency={a.currency}
-          starting={starting}
-          onStart={() => startFromStatement(imported)}
-          onDismiss={() => setImported(null)}
-        />
-      ) : (
-        a.status === "active" && <StatementUploader account={a} onImported={setImported} />
-      )}
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-            {t("reconciliations")}
-          </h2>
-          {!inProgress && a.status === "active" && (
-            <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
-              <PlusIcon aria-hidden="true" className="size-4" />
-              {t("newReconciliation")}
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              <PencilSquareIcon aria-hidden="true" className="size-5" />
+              {t("edit")}
             </Button>
-          )}
-        </div>
-        <DataTable
-          list={list}
-          columns={columns}
-          rowKey={(row) => row.id}
-          empty={
-            <EmptyState
-              icon={PlusIcon}
-              title={t("noReconciliations")}
-              description={t("noReconciliationsBody")}
-            />
-          }
-        />
-      </section>
+          </div>
+        }
+      />
 
-      {editing && <BankAccountDialog account={a} onClose={() => setEditing(false)} />}
+      {a.kind === "bank" && inProgress && (
+        <Section.Wrapper className="mb-3">
+          <div
+            role="status"
+            className="bleed border-danger-200 bg-danger-50/60 dark:bg-danger-500/10 dark:border-danger-500/20 flex flex-col gap-3 border-y py-2.5 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center"
+          >
+            <div className="flex-1 text-sm">
+              <p className="font-semibold text-zinc-900 dark:text-white">{t("inProgressTitle")}</p>
+              <p className="mt-0.5 text-zinc-600 dark:text-zinc-300">
+                {t("inProgressBody", {
+                  start: formatDay(inProgress.periodStart),
+                  end: formatDay(inProgress.periodEnd),
+                })}
+              </p>
+            </div>
+            <Link
+              href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(inProgress.id)}`}
+              className="bg-brand-600 hover:bg-brand-700 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm"
+            >
+              {t("continue")}
+            </Link>
+          </div>
+        </Section.Wrapper>
+      )}
+
+      {a.kind === "bank" && (
+        <>
+          {uploaderNode && <div className="mb-3">{uploaderNode}</div>}
+
+          <Section.Wrapper>
+            <Section title={t("reconciliations")}>
+              <DataTable
+                list={list}
+                columns={columns}
+                rowKey={(row) => row.id}
+                actions={newReconciliationButton}
+                empty={
+                  <EmptyState
+                    icon={PlusIcon}
+                    title={t("noReconciliations")}
+                    description={t("noReconciliationsBody")}
+                    action={newReconciliationButton}
+                  />
+                }
+              />
+            </Section>
+          </Section.Wrapper>
+        </>
+      )}
+
+      {editing && <CashAccountDialog account={a} onClose={() => setEditing(false)} />}
       {manual && <NewReconciliationDialog accountId={id} onClose={() => setManual(false)} />}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -268,7 +272,7 @@ function NewReconciliationDialog({
     setPending(true);
     setError(null);
     const result = await createReconciliation(
-      { bankAccountId: accountId, periodStart: toDate(start), periodEnd: toDate(end) },
+      { cashAccountId: accountId, periodStart: toDate(start), periodEnd: toDate(end) },
       key,
     );
     setPending(false);

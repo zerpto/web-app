@@ -501,7 +501,7 @@ export function createPaymentSchema(t: ValidationT) {
     currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
     method: z.enum(PAYMENT_METHODS),
     reference: text,
-    bankAccountId: z.string().min(1, t("bankRequired")),
+    cashAccountId: z.string().min(1, t("cashAccountRequired")),
   });
 }
 export type PaymentValues = z.infer<ReturnType<typeof createPaymentSchema>>;

@@ -21,7 +21,8 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { ApplyPaymentDialog } from "./apply-payment-dialog";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
-import { accountLabel, DOCS, type DocKind, dec, useAccounts } from "@/lib/finance";
+import { DOCS, type DocKind, dec } from "@/lib/finance";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { useInvoice, useParty } from "./lookups";
@@ -34,7 +35,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const { byId: accounts } = useAccounts();
+  const { byId: cashAccounts } = useCashAccounts();
   const ar = useApiQuery(
     "/v1/ar/payments/{id}",
     { id },
@@ -82,7 +83,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
       : dec(data.amount).minus(applied);
   const purchaseOrderId = "purchaseOrderId" in data ? data.purchaseOrderId : null;
   const vendorId = "vendorId" in data ? data.vendorId : null;
-  const bank = accounts.get(data.bankAccountId ?? "");
+  const bank = cashAccounts.get(data.cashAccountId ?? "");
   // Only vendor payments have a lifecycle so far; customer payments are posted on creation.
   const status = "status" in data ? data.status : undefined;
 
@@ -147,7 +148,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           </DetailMeta>
           <DetailMeta label={t("reference")}>{data.reference ?? "—"}</DetailMeta>
           <DetailMeta label={t(`depositAccount.${kind}`)}>
-            {bank ? accountLabel(bank) : "—"}
+            {bank ? cashAccountLabel(bank) : "—"}
           </DetailMeta>
           {purchaseOrderId && (
             <DetailMeta label={t("downPaymentFor")}>

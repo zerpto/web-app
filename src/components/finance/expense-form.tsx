@@ -28,8 +28,9 @@ import {
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useCurrencies } from "@/lib/currencies";
-import { accountOptions, useAccounts, useBaseCurrency } from "@/lib/finance";
+import { useBaseCurrency } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { PAYMENT_METHODS } from "@/lib/validations/finance";
@@ -90,7 +91,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: string }) {
         payeeName: "",
         expenseDate: today(),
         currency: baseCurrency,
-        bankAccountId: "",
+        cashAccountId: "",
         method: "bank_transfer",
         reference: "",
         notes: "",
@@ -126,7 +127,7 @@ function ExpenseFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const currencies = useCurrencies();
-  const { accounts } = useAccounts();
+  const { accounts: cashAccounts } = useCashAccounts();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [attachments, setAttachments] = useState(savedAttachments);
@@ -154,7 +155,13 @@ function ExpenseFormBody({
         : [{ value: initial.currency, label: initial.currency }],
     [currencies.rows, initial.currency],
   );
-  const bankOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
+  const cashAccountOptions = useMemo(
+    () =>
+      cashAccounts
+        .filter((account) => account.status === "active")
+        .map((account) => ({ value: account.id, label: cashAccountLabel(account) })),
+    [cashAccounts],
+  );
 
   async function removeExisting(attachmentId: string) {
     if (!expenseId) {
@@ -182,7 +189,7 @@ function ExpenseFormBody({
           payee_name: "payeeName",
           expense_date: "expenseDate",
           currency: "currency",
-          bank_account_id: "bankAccountId",
+          cash_account_id: "cashAccountId",
         }),
       );
       return;
@@ -311,7 +318,7 @@ function ExpenseFormBody({
                     )}
                   />
                   <Controller
-                    name="bankAccountId"
+                    name="cashAccountId"
                     control={control}
                     render={({ field }) => (
                       <ComboboxField
@@ -319,9 +326,9 @@ function ExpenseFormBody({
                         hint={t("paidFromHint")}
                         value={field.value}
                         onChange={field.onChange}
-                        options={bankOptions}
+                        options={cashAccountOptions}
                         emptyText={tc("noResults")}
-                        error={errors.bankAccountId?.message}
+                        error={errors.cashAccountId?.message}
                       />
                     )}
                   />

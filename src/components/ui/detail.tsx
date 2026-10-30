@@ -298,7 +298,8 @@ function SectionRightContent({
   return (
     <div
       className={clsx(
-        fullBleed ? "pr-(--gutter) pl-(--row-start)" : "px-(--gutter) py-3",
+        "py-3",
+        fullBleed ? "pr-(--gutter) pl-(--row-start)" : "px-(--gutter)",
         className,
       )}
     >

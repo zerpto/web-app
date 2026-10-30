@@ -14,6 +14,7 @@ import { cancelExpense, postExpense, voidExpense } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { PartyName, useParty } from "./lookups";
@@ -34,6 +35,7 @@ export function ExpenseDetail({ id }: { id: string }) {
   const actions = useDocActions();
   const expense = useExpense(id);
   const { byId: accounts } = useAccounts();
+  const { byId: cashAccounts } = useCashAccounts();
   const { byId: taxRates } = useTaxRates();
   const party = useParty("ap", expense.data?.vendorId ?? undefined);
   const [confirming, setConfirming] = useState<"cancel" | "void" | null>(null);
@@ -56,7 +58,7 @@ export function ExpenseDetail({ id }: { id: string }) {
     );
   }
   const exp = expense.data!;
-  const bank = accounts.get(exp.bankAccountId);
+  const bank = cashAccounts.get(exp.cashAccountId);
 
   async function act(name: "post" | "cancel" | "void") {
     const call = { post: postExpense, cancel: cancelExpense, void: voidExpense }[name];
@@ -85,7 +87,7 @@ export function ExpenseDetail({ id }: { id: string }) {
             <DetailMeta label={t("methodLabel")}>
               {exp.method ? <Badge>{t(`methods.${exp.method}`)}</Badge> : "—"}
             </DetailMeta>
-            <DetailMeta label={t("paidFrom")}>{bank ? accountLabel(bank) : "—"}</DetailMeta>
+            <DetailMeta label={t("paidFrom")}>{bank ? cashAccountLabel(bank) : "—"}</DetailMeta>
             {exp.reference && <DetailMeta label={t("referenceLabel")}>{exp.reference}</DetailMeta>}
             {exp.vendorId && (
               <DetailMeta label={t("vendor")}>

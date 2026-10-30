@@ -21,10 +21,10 @@ import { TextField } from "@/components/ui/text-field";
 import { createApPayment, createArPayment, updateApPayment } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useAllRows } from "@/lib/api/use-cursor-list";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useCurrencies } from "@/lib/currencies";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import {
-  accountOptions,
   type AnyInvoice,
   DOCS,
   type DocKind,
@@ -32,7 +32,6 @@ import {
   isOverdue,
   partyIdOf,
   toApiDecimal,
-  useAccounts,
   useBaseCurrency,
 } from "@/lib/finance";
 import { dayKey, today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
@@ -111,7 +110,7 @@ export function PaymentForm({
           paymentDate: dayKey(payment.paymentDate),
           method: payment.method ?? "bank_transfer",
           reference: payment.reference ?? "",
-          bankAccountId: payment.bankAccountId ?? "",
+          cashAccountId: payment.cashAccountId ?? "",
         }}
         initialAmount={payment.amount}
         initialPurchaseOrderId={payment.purchaseOrderId ?? ""}
@@ -188,7 +187,7 @@ function PaymentFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const doc = DOCS[kind];
-  const { accounts } = useAccounts();
+  const { accounts: cashAccounts } = useCashAccounts();
   const currencies = useCurrencies();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
@@ -212,7 +211,7 @@ function PaymentFormBody({
       currency: initialCurrency,
       method: "bank_transfer",
       reference: "",
-      bankAccountId: "",
+      cashAccountId: "",
       ...initialValues,
     },
   });
@@ -261,7 +260,13 @@ function PaymentFormBody({
   const amount = dec(amountText);
   const unapplied = amount.minus(totalApplied);
 
-  const bankOptions = useMemo(() => accountOptions(accounts, { types: ["asset"] }), [accounts]);
+  const cashAccountOptions = useMemo(
+    () =>
+      cashAccounts
+        .filter((account) => account.status === "active")
+        .map((account) => ({ value: account.id, label: cashAccountLabel(account) })),
+    [cashAccounts],
+  );
   const currencyOptions = useMemo(
     () =>
       currencies.rows.length > 0
@@ -317,7 +322,7 @@ function PaymentFormBody({
       amount: toApiDecimal(amount),
       method: values.method,
       reference: values.reference || null,
-      bankAccountId: values.bankAccountId,
+      cashAccountId: values.cashAccountId,
       allocations: applied.map(({ invoice, value }) => ({
         invoiceId: invoice.id,
         amount: toApiDecimal(value),
@@ -341,7 +346,7 @@ function PaymentFormBody({
           customer_id: "partyId",
           vendor_id: "partyId",
           payment_date: "paymentDate",
-          bank_account_id: "bankAccountId",
+          cash_account_id: "cashAccountId",
         }),
       );
       return;
@@ -423,7 +428,7 @@ function PaymentFormBody({
           )}
         />
         <Controller
-          name="bankAccountId"
+          name="cashAccountId"
           control={control}
           render={({ field }) => (
             <ComboboxField
@@ -431,9 +436,9 @@ function PaymentFormBody({
               hint={t("depositHint")}
               value={field.value}
               onChange={field.onChange}
-              options={bankOptions}
+              options={cashAccountOptions}
               emptyText={tc("noResults")}
-              error={errors.bankAccountId?.message}
+              error={errors.cashAccountId?.message}
             />
           )}
         />
