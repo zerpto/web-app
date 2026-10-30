@@ -3541,6 +3541,12 @@
       "account": "Akun",
       "debit": "Debit",
       "credit": "Kredit"
+    },
+    "proof": {
+      "label": "Bukti transfer",
+      "hint": "Bukti transfer bank atau tangkapan layar e-wallet. PDF, JPEG atau PNG, maksimal 10 MB.",
+      "uploadedToast": "Bukti transfer diunggah",
+      "replacedToast": "Bukti transfer diganti"
     }
   }
 }

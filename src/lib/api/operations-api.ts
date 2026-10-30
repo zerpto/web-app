@@ -250,6 +250,16 @@ export function createCashTransfer(body: CashTransferInput, key: string) {
   );
 }
 
+/**
+ * POST /v1/cash/transfers/{id}/attachment (multipart). The transfer proof: one file, PDF, JPEG or
+ * PNG up to 10 MB; uploading again replaces it. Allowed on posted and void transfers.
+ */
+export function uploadCashTransferAttachment(id: string, file: File, key: string) {
+  return callApi(() =>
+    sdk.cashTransfers.uploadCashTransferAttachment({ id, file, idempotencyKey: key }),
+  );
+}
+
 /** POST /v1/cash/transfers/{id}/void. Reverses a transfer posted by mistake. */
 export function voidCashTransfer(id: string, key: string) {
   return callApi(() => sdk.cashTransfers.voidCashTransfer({ id, idempotencyKey: key }));
