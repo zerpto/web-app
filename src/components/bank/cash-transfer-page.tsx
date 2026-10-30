@@ -4,7 +4,6 @@ import { ArrowsUpDownIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
@@ -13,6 +12,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import type { ListRow } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
+import { CashTransferStatusBadge } from "./cash-transfer-status";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 
@@ -95,11 +95,7 @@ export function CashTransferPage() {
     {
       id: "status",
       header: tc("status"),
-      cell: (transfer) => (
-        <Badge tone={transfer.status === "posted" ? "success" : "neutral"}>
-          {t(`status.${transfer.status}`)}
-        </Badge>
-      ),
+      cell: (transfer) => <CashTransferStatusBadge status={transfer.status} />,
     },
   ];
 

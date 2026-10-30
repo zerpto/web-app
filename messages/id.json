@@ -175,7 +175,8 @@
     "income": "Pendapatan lain",
     "newIncome": "Pendapatan lain baru",
     "incomeEntry": "Pendapatan lain",
-    "editIncome": "Ubah pendapatan lain"
+    "editIncome": "Ubah pendapatan lain",
+    "editCashTransfer": "Ubah transfer"
   },
   "theme": {
     "label": "Ganti tema",
@@ -3485,7 +3486,7 @@
     "empty": "Belum ada transfer",
     "emptyBody": "Catat transfer saat Anda memindahkan uang antar akun kas Anda.",
     "newTitle": "Transfer baru",
-    "newDescription": "Langsung diposting: mendebit akun tujuan dan mengkredit akun sumber.",
+    "newDescription": "Disimpan sebagai draf: belum diposting sampai Anda memostingnya. Posting mendebit akun tujuan dan mengkredit akun sumber.",
     "detailTitle": "Transfer · {date}",
     "from": "Dari",
     "to": "Ke",
@@ -3499,15 +3500,13 @@
     "notesPlaceholder": "Catatan internal…",
     "status": {
       "posted": "Diposting",
-      "void": "Dibatalkan (void)"
+      "void": "Dibatalkan (void)",
+      "draft": "Draf",
+      "cancelled": "Dibatalkan"
     },
-    "submit": "Catat transfer",
-    "submitting": "Menyimpan…",
-    "createdToast": "Transfer dicatat",
     "voidTransfer": "Void transfer",
     "voidTitle": "Void transfer ini?",
     "voidBody": "Jurnal dibalik dan uang kembali ke akun sumber.",
-    "voidedToast": "Transfer di-void",
     "viewJournal": "Lihat jurnal",
     "transferSection": "Transfer",
     "feeSection": "Biaya",
@@ -3545,6 +3544,23 @@
       "label": "Bukti transfer",
       "hint": "Bukti transfer bank atau tangkapan layar e-wallet. PDF, JPEG atau PNG, maksimal 10 MB.",
       "viewHint": "Bukti transfer bank atau tangkapan layar e-wallet."
+    },
+    "editTitle": "Ubah transfer",
+    "onlyDrafts": "Hanya transfer draf yang bisa diubah.",
+    "openTransfer": "Buka transfer",
+    "saveDraft": "Simpan draf",
+    "saving": "Menyimpan…",
+    "draftCreated": "Transfer disimpan sebagai draf",
+    "draftUpdated": "Transfer diperbarui",
+    "draftJournalNote": "Belum ada jurnal sampai transfer diposting.",
+    "postTransfer": "Posting transfer",
+    "cancelTransfer": "Batalkan transfer",
+    "cancelTitle": "Batalkan transfer ini?",
+    "cancelBody": "Draf dibuang. Belum ada yang diposting ke buku besar.",
+    "actionDone": {
+      "post": "Transfer diposting",
+      "cancel": "Transfer dibatalkan",
+      "void": "Transfer di-void"
     }
   }
 }

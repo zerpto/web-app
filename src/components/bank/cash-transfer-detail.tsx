@@ -6,13 +6,12 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { NotePane, ReceiptSplit } from "@/components/orders/receipt-parts";
-import { voidCashTransfer } from "@/lib/api/operations-api";
+import { cancelCashTransfer, postCashTransfer, voidCashTransfer } from "@/lib/api/operations-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts, useCashTransfer } from "@/lib/cash";
@@ -20,6 +19,7 @@ import { accountLabel, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { transferFee } from "@/lib/validations/operations";
+import { CashTransferStatusBadge } from "./cash-transfer-status";
 import { TransferFlow, type FeeBorneBy } from "./transfer-flow";
 
 /**
@@ -29,6 +29,7 @@ import { TransferFlow, type FeeBorneBy } from "./transfer-flow";
  */
 export function CashTransferDetail({ id }: { id: string }) {
   const t = useTranslations("cashTransfers");
+  const tc = useTranslations("common");
   const c = useCrumbs();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
@@ -37,7 +38,7 @@ export function CashTransferDetail({ id }: { id: string }) {
   const transfer = useCashTransfer(id);
   const { byId: cashAccounts } = useCashAccounts();
   const { byId: ledger } = useAccounts();
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"cancel" | "void" | null>(null);
 
   if (transfer.isPending) {
     return (
@@ -66,8 +67,11 @@ export function CashTransferDetail({ id }: { id: string }) {
     return account ? accountLabel(account) : undefined;
   };
 
-  async function onVoid() {
-    const result = await actions.run("void", (key) => voidCashTransfer(id, key));
+  async function act(name: "post" | "cancel" | "void") {
+    const call = { post: postCashTransfer, cancel: cancelCashTransfer, void: voidCashTransfer }[
+      name
+    ];
+    const result = await actions.run(name, (key) => call(id, key));
     if (!result.ok) return false;
     await invalidateResource(
       queryClient,
@@ -76,7 +80,7 @@ export function CashTransferDetail({ id }: { id: string }) {
       "/v1/gl/journal-entries",
       "/v1/reports",
     );
-    toast.success(t("voidedToast"));
+    toast.success(t(`actionDone.${name}`));
     return true;
   }
 
@@ -133,12 +137,16 @@ export function CashTransferDetail({ id }: { id: string }) {
           fromLedger={ledgerLabel(from?.glAccountId)}
           toLedger={ledgerLabel(to?.glAccountId)}
           footer={
-            <Link
-              href={`/accounting/journal/${encodeURIComponent(tr.journalEntryId)}`}
-              className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-            >
-              {t("viewJournal")}
-            </Link>
+            tr.journalEntryId ? (
+              <Link
+                href={`/accounting/journal/${encodeURIComponent(tr.journalEntryId)}`}
+                className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+              >
+                {t("viewJournal")}
+              </Link>
+            ) : tr.status === "draft" ? (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftJournalNote")}</p>
+            ) : undefined
           }
         />
       </Section>
@@ -153,11 +161,25 @@ export function CashTransferDetail({ id }: { id: string }) {
         crumbs={[...c.nav("/accounting/transfers"), { label: formatDay(tr.transferDate) }]}
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <Badge tone={tr.status === "posted" ? "success" : "neutral"}>
-              {t(`status.${tr.status}`)}
-            </Badge>
+            <CashTransferStatusBadge status={tr.status} />
+            {tr.status === "draft" && (
+              <>
+                <Link
+                  href={`/accounting/transfers/${encodeURIComponent(id)}/edit`}
+                  className={buttonStyles("secondary")}
+                >
+                  {tc("edit")}
+                </Link>
+                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                  {t("cancelTransfer")}
+                </Button>
+                <Button loading={actions.busy === "post"} onClick={() => act("post")}>
+                  {t("postTransfer")}
+                </Button>
+              </>
+            )}
             {tr.status === "posted" && (
-              <Button variant="secondary" onClick={() => setConfirming(true)}>
+              <Button variant="secondary" onClick={() => setConfirming("void")}>
                 {t("voidTransfer")}
               </Button>
             )}
@@ -172,12 +194,12 @@ export function CashTransferDetail({ id }: { id: string }) {
       )}
 
       <ConfirmDialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title={t("voidTitle")}
-        description={t("voidBody")}
-        confirmLabel={t("voidTransfer")}
-        onConfirm={onVoid}
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={t(confirming === "void" ? "voidTitle" : "cancelTitle")}
+        description={t(confirming === "void" ? "voidBody" : "cancelBody")}
+        confirmLabel={t(confirming === "void" ? "voidTransfer" : "cancelTransfer")}
+        onConfirm={() => act(confirming === "void" ? "void" : "cancel")}
       />
     </PageContainer>
   );

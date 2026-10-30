@@ -175,7 +175,8 @@
     "income": "Income",
     "newIncome": "New income",
     "incomeEntry": "Income",
-    "editIncome": "Edit income"
+    "editIncome": "Edit income",
+    "editCashTransfer": "Edit transfer"
   },
   "theme": {
     "label": "Change theme",
@@ -3485,7 +3486,7 @@
     "empty": "No transfers yet",
     "emptyBody": "Record a transfer when you move money between your cash accounts.",
     "newTitle": "New transfer",
-    "newDescription": "Posts straight away: debits the destination account and credits the source.",
+    "newDescription": "Saved as a draft: nothing posts until you post it. Posting debits the destination account and credits the source.",
     "detailTitle": "Transfer · {date}",
     "from": "From",
     "to": "To",
@@ -3499,15 +3500,13 @@
     "notesPlaceholder": "Internal notes…",
     "status": {
       "posted": "Posted",
-      "void": "Void"
+      "void": "Void",
+      "draft": "Draft",
+      "cancelled": "Cancelled"
     },
-    "submit": "Record transfer",
-    "submitting": "Recording…",
-    "createdToast": "Transfer recorded",
     "voidTransfer": "Void transfer",
     "voidTitle": "Void this transfer?",
     "voidBody": "The journal entry is reversed and the money moves back to the source account.",
-    "voidedToast": "Transfer voided",
     "viewJournal": "View journal entry",
     "transferSection": "Transfer",
     "feeSection": "Fee",
@@ -3545,6 +3544,23 @@
       "label": "Transfer proof",
       "hint": "The bank transfer receipt or e-wallet screenshot. PDF, JPEG or PNG, up to 10 MB.",
       "viewHint": "The bank transfer receipt or e-wallet screenshot."
+    },
+    "editTitle": "Edit transfer",
+    "onlyDrafts": "Only a draft transfer can be edited.",
+    "openTransfer": "Open transfer",
+    "saveDraft": "Save draft",
+    "saving": "Saving…",
+    "draftCreated": "Transfer saved as a draft",
+    "draftUpdated": "Transfer updated",
+    "draftJournalNote": "Nothing posts to the ledger until the transfer is posted.",
+    "postTransfer": "Post transfer",
+    "cancelTransfer": "Cancel transfer",
+    "cancelTitle": "Cancel this transfer?",
+    "cancelBody": "The draft is discarded. Nothing was posted to the ledger.",
+    "actionDone": {
+      "post": "Transfer posted",
+      "cancel": "Transfer cancelled",
+      "void": "Transfer voided"
     }
   }
 }

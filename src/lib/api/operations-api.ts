@@ -9,6 +9,7 @@ import type {
   CashAccountInput,
   CashAccountUpdate,
   CashTransferInput,
+  CashTransferUpdate,
   DeliveryInput,
   GoodsReceiptInput,
   GoodsReceiptUpdate,
@@ -243,11 +244,26 @@ export function updateCashAccount(id: string, body: CashAccountUpdate) {
   return callApi(() => sdk.cashAccounts.updateCashAccount({ id, cashAccountUpdate: body }));
 }
 
-/** POST /v1/cash/transfers. Posts straight away: debits the destination, credits the source. */
+/** POST /v1/cash/transfers. Records a draft; nothing posts to the GL until it is confirmed. */
 export function createCashTransfer(body: CashTransferInput, key: string) {
   return callApi(() =>
     sdk.cashTransfers.createCashTransfer({ idempotencyKey: key, cashTransferInput: body }),
   );
+}
+
+/** PATCH /v1/cash/transfers/{id}. Drafts only (anything else answers 409). */
+export function updateCashTransfer(id: string, body: CashTransferUpdate) {
+  return callApi(() => sdk.cashTransfers.updateCashTransfer({ id, cashTransferUpdate: body }));
+}
+
+/** POST /v1/cash/transfers/{id}/confirm. Posts the draft: debits the destination, credits the source. */
+export function postCashTransfer(id: string, key: string) {
+  return callApi(() => sdk.cashTransfers.postCashTransfer({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/cash/transfers/{id}/cancel. Drops a draft; nothing was posted. */
+export function cancelCashTransfer(id: string, key: string) {
+  return callApi(() => sdk.cashTransfers.cancelCashTransfer({ id, idempotencyKey: key }));
 }
 
 /**

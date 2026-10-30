@@ -3,27 +3,33 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import type { CashTransfer } from "@zerpto/sdk";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { Section } from "@/components/ui/detail";
-import { PageContainer, PageFooter, PageHeader } from "@/components/ui/page";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
 import { NotePane, ReceiptSplit } from "@/components/orders/receipt-parts";
-import { createCashTransfer, uploadCashTransferAttachment } from "@/lib/api/operations-api";
+import {
+  createCashTransfer,
+  updateCashTransfer,
+  uploadCashTransferAttachment,
+} from "@/lib/api/operations-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
-import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
+import { cashAccountLabel, useCashAccounts, useCashTransfer } from "@/lib/cash";
 import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
-import { today, toDate } from "@/lib/format";
+import { dayKey, today, toDate, useFormatDay } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
   createCashTransferSchema,
@@ -33,10 +39,53 @@ import {
 import { TransferFlow } from "./transfer-flow";
 
 /**
- * New cash transfer: posts straight away, no draft state. Laid out like a bill: the transfer proof
- * on the left, the fields beside it, ending with the money flow that updates as the user types.
+ * New or edited cash transfer. Saving records a draft; nothing posts to the GL until the draft is
+ * confirmed on its page. Laid out like a bill: the transfer proof on the left, the fields beside it,
+ * ending with the money flow that updates as the user types.
  */
-export function CashTransferForm() {
+export function CashTransferForm({ transferId }: { transferId?: string }) {
+  const t = useTranslations("cashTransfers");
+  const existing = useCashTransfer(transferId);
+
+  if (transferId) {
+    if (existing.isPending) {
+      return (
+        <div
+          aria-busy="true"
+          className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+        />
+      );
+    }
+    if (existing.isError) {
+      return (
+        <PageContainer>
+          <Section>
+            <QueryError error={existing.error} onRetry={() => existing.refetch()} />
+          </Section>
+        </PageContainer>
+      );
+    }
+    if (existing.data.status !== "draft") {
+      return (
+        <PageContainer>
+          <div className="space-y-6">
+            <Alert tone="info">{t("onlyDrafts")}</Alert>
+            <Link
+              href={`/accounting/transfers/${encodeURIComponent(transferId)}`}
+              className={buttonStyles("secondary")}
+            >
+              {t("openTransfer")}
+            </Link>
+          </div>
+        </PageContainer>
+      );
+    }
+  }
+
+  return <CashTransferFormBody transfer={existing.data} />;
+}
+
+function CashTransferFormBody({ transfer }: { transfer?: CashTransfer }) {
   const t = useTranslations("cashTransfers");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
@@ -44,11 +93,14 @@ export function CashTransferForm() {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const formatDay = useFormatDay();
+  const transferId = transfer?.id;
+  const savedProof = transfer?.attachment ?? null;
   const { accounts: cashAccounts, byId } = useCashAccounts();
   const { accounts: ledger, byId: ledgerById } = useAccounts();
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
-  // The proof is only staged here; it is uploaded once the transfer has posted.
+  // The proof is only staged here; it is uploaded once the draft has been saved.
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [uploadKey, setUploadKey] = useState(newIdempotencyKey);
   const schema = useMemo(() => createCashTransferSchema(tv), [tv]);
@@ -61,18 +113,31 @@ export function CashTransferForm() {
     formState: { errors, isSubmitting },
   } = useForm<CashTransferValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      fromCashAccountId: "",
-      toCashAccountId: "",
-      amount: "",
-      currency: "",
-      transferDate: today(),
-      reference: "",
-      notes: "",
-      feeAmount: "",
-      feeAccountId: "",
-      feeBorneBy: "source",
-    },
+    defaultValues: transfer
+      ? {
+          fromCashAccountId: transfer.fromCashAccountId,
+          toCashAccountId: transfer.toCashAccountId,
+          amount: transfer.amount,
+          currency: transfer.currency,
+          transferDate: dayKey(transfer.transferDate),
+          reference: transfer.reference ?? "",
+          notes: transfer.notes ?? "",
+          feeAmount: transfer.feeAmount ?? "",
+          feeAccountId: transfer.feeAccountId ?? "",
+          feeBorneBy: (transfer.feeBorneBy ?? "source") as "source" | "destination",
+        }
+      : {
+          fromCashAccountId: "",
+          toCashAccountId: "",
+          amount: "",
+          currency: "",
+          transferDate: today(),
+          reference: "",
+          notes: "",
+          feeAmount: "",
+          feeAccountId: "",
+          feeBorneBy: "source",
+        },
   });
   const fromId = useWatch({ control, name: "fromCashAccountId" });
   const toId = useWatch({ control, name: "toCashAccountId" });
@@ -103,24 +168,24 @@ export function CashTransferForm() {
 
   async function onSubmit(values: CashTransferValues) {
     setFormError(null);
-    const result = await createCashTransfer(
-      {
-        fromCashAccountId: values.fromCashAccountId,
-        toCashAccountId: values.toCashAccountId,
-        amount: values.amount,
-        currency: values.currency,
-        transferDate: toDate(values.transferDate),
-        reference: values.reference || null,
-        notes: values.notes || null,
-        // All three or none: the API books the fee only with its account and who bears it.
-        ...(transferFee(values.feeAmount) && {
-          feeAmount: values.feeAmount.replace(",", "."),
-          feeAccountId: values.feeAccountId,
-          feeBorneBy: values.feeBorneBy,
-        }),
-      },
-      idempotencyKey,
-    );
+    const fee = transferFee(values.feeAmount);
+    const body = {
+      fromCashAccountId: values.fromCashAccountId,
+      toCashAccountId: values.toCashAccountId,
+      amount: values.amount,
+      currency: values.currency,
+      transferDate: toDate(values.transferDate),
+      reference: values.reference || null,
+      notes: values.notes || null,
+      // All three or none: the API books the fee only with its account and who bears it. An edit
+      // that drops the fee has to clear them explicitly.
+      feeAmount: fee ? values.feeAmount.replace(",", ".") : null,
+      feeAccountId: fee ? values.feeAccountId : null,
+      feeBorneBy: fee ? values.feeBorneBy : null,
+    };
+    const result = transferId
+      ? await updateCashTransfer(transferId, body)
+      : await createCashTransfer(body, idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
@@ -138,24 +203,18 @@ export function CashTransferForm() {
       return;
     }
     const href = `/accounting/transfers/${encodeURIComponent(result.data.id)}`;
-    await invalidateResource(
-      queryClient,
-      "/v1/cash/transfers",
-      "/v1/cash/accounts",
-      "/v1/gl/journal-entries",
-      "/v1/reports",
-    );
+    await invalidateResource(queryClient, "/v1/cash/transfers");
     if (proofFile) {
       const upload = await uploadCashTransferAttachment(result.data.id, proofFile, uploadKey);
       if (!upload.ok) {
         if (shouldRotateIdempotencyKey(upload)) setUploadKey(newIdempotencyKey());
-        // The transfer itself posted; land on it so the proof can be retried there.
+        // The draft itself saved; land on it so the proof can be retried there.
         toast.error(errorMessage(upload));
         router.push(href);
         return;
       }
     }
-    toast.success(t("createdToast"));
+    toast.success(t(transferId ? "draftUpdated" : "draftCreated"));
     router.push(href);
   }
 
@@ -163,9 +222,20 @@ export function CashTransferForm() {
     <PageContainer>
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <PageHeader
-          title={t("newTitle")}
+          title={transfer ? t("editTitle") : t("newTitle")}
           description={t("newDescription")}
-          crumbs={[...c.nav("/accounting/transfers"), { label: tc("new") }]}
+          crumbs={
+            transfer
+              ? [
+                  ...c.nav("/accounting/transfers"),
+                  {
+                    label: formatDay(transfer.transferDate),
+                    href: `/accounting/transfers/${encodeURIComponent(transfer.id)}`,
+                  },
+                  { label: tc("edit") },
+                ]
+              : [...c.nav("/accounting/transfers"), { label: tc("new") }]
+          }
         />
         {formError && <Alert>{formError}</Alert>}
 
@@ -182,7 +252,14 @@ export function CashTransferForm() {
                       type: proofFile.type,
                       local: proofFile,
                     }
-                  : null
+                  : savedProof
+                    ? {
+                        name: savedProof.filename,
+                        size: savedProof.size,
+                        type: savedProof.contentType,
+                        url: savedProof.downloadUrl,
+                      }
+                    : null
               }
               onPick={setProofFile}
               onRemove={proofFile ? () => setProofFile(null) : undefined}
@@ -319,13 +396,19 @@ export function CashTransferForm() {
         <PageFooter>
           <Button
             variant="secondary"
-            onClick={() => router.push("/accounting/transfers")}
+            onClick={() =>
+              router.push(
+                transferId
+                  ? `/accounting/transfers/${encodeURIComponent(transferId)}`
+                  : "/accounting/transfers",
+              )
+            }
             disabled={isSubmitting}
           >
             {tc("cancel")}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {isSubmitting ? t("submitting") : t("submit")}
+            {isSubmitting ? t("saving") : t("saveDraft")}
           </Button>
         </PageFooter>
       </form>
