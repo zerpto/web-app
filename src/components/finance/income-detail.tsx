@@ -69,10 +69,11 @@ export function IncomeDetail({ id }: { id: string }) {
     return true;
   }
 
-  // The receipt gets its own pane beside the sections; without one the sections run the full width
-  // of the page, under the left menu, like any other detail page.
-  const receipt = inc.attachments[0] ?? null;
-  const fullBleed = receipt === null;
+  // The receipt and payment proof each get their own pane beside the sections; without either the
+  // sections run the full width of the page, under the left menu, like any other detail page.
+  const receipt = inc.attachments.find((file) => file.kind === "receipt") ?? null;
+  const proof = inc.attachments.find((file) => file.kind === "payment_proof") ?? null;
+  const fullBleed = receipt === null && proof === null;
 
   const sections = (
     <>
@@ -263,20 +264,40 @@ export function IncomeDetail({ id }: { id: string }) {
         }
       />
 
-      {receipt ? (
+      {receipt || proof ? (
         <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
-          <Section.Left>
-            <NotePane
-              title={t("attachmentsTitle")}
-              subtitle={t("attachmentsSubtitle")}
-              file={{
-                name: receipt.filename,
-                size: receipt.size,
-                type: receipt.contentType,
-                url: receipt.downloadUrl,
-              }}
-            />
-          </Section.Left>
+          <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
+            {receipt && (
+              <Section.Left>
+                <NotePane
+                  compact
+                  title={t("receiptTitle")}
+                  subtitle={t("receiptSubtitle")}
+                  file={{
+                    name: receipt.filename,
+                    size: receipt.size,
+                    type: receipt.contentType,
+                    url: receipt.downloadUrl,
+                  }}
+                />
+              </Section.Left>
+            )}
+            {proof && (
+              <Section.Left>
+                <NotePane
+                  compact
+                  title={t("paymentProofTitle")}
+                  subtitle={t("paymentProofSubtitle")}
+                  file={{
+                    name: proof.filename,
+                    size: proof.size,
+                    type: proof.contentType,
+                    url: proof.downloadUrl,
+                  }}
+                />
+              </Section.Left>
+            )}
+          </div>
           <Section.Wrapper>{sections}</Section.Wrapper>
         </div>
       ) : (

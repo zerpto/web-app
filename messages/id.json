@@ -3392,8 +3392,10 @@
       "void": "Pengeluaran di-void"
     },
     "viewJournal": "Lihat jurnal",
-    "attachmentsTitle": "Struk",
-    "attachmentsSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
+    "receiptTitle": "Struk",
+    "receiptSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
+    "paymentProofTitle": "Bukti pembayaran",
+    "paymentProofSubtitle": "Bukti uang keluar dari rekening: slip transfer atau tangkapan layar.",
     "removeAttachmentTitle": "Hapus berkas ini?",
     "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pengeluaran ini."
   },
@@ -3469,8 +3471,10 @@
       "void": "Pendapatan di-void"
     },
     "viewJournal": "Lihat jurnal",
-    "attachmentsTitle": "Struk",
-    "attachmentsSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
+    "receiptTitle": "Struk",
+    "receiptSubtitle": "Foto atau PDF struk. PDF, JPEG, atau PNG, maksimal 10 MB.",
+    "paymentProofTitle": "Bukti pembayaran",
+    "paymentProofSubtitle": "Bukti uang masuk: notifikasi kredit bank atau tangkapan layar.",
     "removeAttachmentTitle": "Hapus berkas ini?",
     "removeAttachmentBody": "Berkas akan dihapus dan tidak lagi muncul di pendapatan ini."
   },

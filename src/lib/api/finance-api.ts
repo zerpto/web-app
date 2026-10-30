@@ -27,6 +27,10 @@ import type {
 } from "@zerpto/sdk";
 import { callApi } from "./result";
 
+/** A receipt-style attachment's kind: the `receipt` proving the purchase/sale, or the `payment_proof`
+ * that money moved. Shared by Expense and Income uploads. */
+export type ReceiptAttachmentKind = "receipt" | "payment_proof" | "other";
+
 // ---- Master data ----
 
 /** POST /v1/customers */
@@ -260,10 +264,20 @@ export function voidExpense(id: string, idempotencyKey: string) {
   return callApi(() => sdk.expenses.voidExpense({ id, idempotencyKey: idempotencyKey }));
 }
 
-/** POST /v1/expenses/{id}/attachments. PDF, JPEG or PNG, up to 10 MB each. */
-export function uploadExpenseAttachments(id: string, files: File[], idempotencyKey: string) {
+/** POST /v1/expenses/{id}/attachments. One `kind` per call; PDF, JPEG or PNG, up to 10 MB. */
+export function uploadExpenseAttachment(
+  id: string,
+  kind: ReceiptAttachmentKind,
+  file: File,
+  idempotencyKey: string,
+) {
   return callApi(() =>
-    sdk.expenses.uploadExpenseAttachments({ id, files, idempotencyKey: idempotencyKey }),
+    sdk.expenses.uploadExpenseAttachments({
+      id,
+      kind: kind as never,
+      files: [file],
+      idempotencyKey: idempotencyKey,
+    }),
   );
 }
 
@@ -301,10 +315,20 @@ export function voidIncome(id: string, idempotencyKey: string) {
   return callApi(() => sdk.income.voidIncome({ id, idempotencyKey: idempotencyKey }));
 }
 
-/** POST /v1/income/{id}/attachments. PDF, JPEG or PNG, up to 10 MB each. */
-export function uploadIncomeAttachments(id: string, files: File[], idempotencyKey: string) {
+/** POST /v1/income/{id}/attachments. One `kind` per call; PDF, JPEG or PNG, up to 10 MB. */
+export function uploadIncomeAttachment(
+  id: string,
+  kind: ReceiptAttachmentKind,
+  file: File,
+  idempotencyKey: string,
+) {
   return callApi(() =>
-    sdk.income.uploadIncomeAttachments({ id, files, idempotencyKey: idempotencyKey }),
+    sdk.income.uploadIncomeAttachments({
+      id,
+      kind: kind as never,
+      files: [file],
+      idempotencyKey: idempotencyKey,
+    }),
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { FileAttachment } from "@zerpto/sdk";
+import type { ReceiptAttachment } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -23,7 +23,7 @@ import {
   createIncome,
   deleteIncomeAttachment,
   updateIncome,
-  uploadIncomeAttachments,
+  uploadIncomeAttachment,
 } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
@@ -117,7 +117,7 @@ function IncomeFormBody({
   incomeId?: string;
   number?: string;
   initial: IncomeValues;
-  savedAttachments: FileAttachment[];
+  savedAttachments: ReceiptAttachment[];
 }) {
   const t = useTranslations("income");
   const tc = useTranslations("common");
@@ -132,10 +132,13 @@ function IncomeFormBody({
   const [formError, setFormError] = useState<string | null>(null);
   const [attachments, setAttachments] = useState(savedAttachments);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const savedReceipt = attachments[0] ?? null;
+  const savedReceipt = attachments.find((file) => file.kind === "receipt") ?? null;
+  const savedProof = attachments.find((file) => file.kind === "payment_proof") ?? null;
 
-  const [uploadKey, setUploadKey] = useState(newIdempotencyKey);
+  const [uploadReceiptKey, setUploadReceiptKey] = useState(newIdempotencyKey);
+  const [uploadProofKey, setUploadProofKey] = useState(newIdempotencyKey);
   const schema = useMemo(() => createIncomeSchema(tv), [tv]);
   const form = useForm<IncomeValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const {
@@ -196,11 +199,30 @@ function IncomeFormBody({
     }
     const savedId = result.data.id;
     if (receiptFile) {
-      const upload = await uploadIncomeAttachments(savedId, [receiptFile], uploadKey);
+      const upload = await uploadIncomeAttachment(
+        savedId,
+        "receipt",
+        receiptFile,
+        uploadReceiptKey,
+      );
       if (!upload.ok) {
-        if (shouldRotateIdempotencyKey(upload)) setUploadKey(newIdempotencyKey());
+        if (shouldRotateIdempotencyKey(upload)) setUploadReceiptKey(newIdempotencyKey());
         toast.error(errorMessage(upload));
         // The income entry itself saved fine; land on it so the attachments can be retried there.
+        router.push(`/sales/income/${encodeURIComponent(savedId)}`);
+        return;
+      }
+    }
+    if (proofFile) {
+      const upload = await uploadIncomeAttachment(
+        savedId,
+        "payment_proof",
+        proofFile,
+        uploadProofKey,
+      );
+      if (!upload.ok) {
+        if (shouldRotateIdempotencyKey(upload)) setUploadProofKey(newIdempotencyKey());
+        toast.error(errorMessage(upload));
         router.push(`/sales/income/${encodeURIComponent(savedId)}`);
         return;
       }
@@ -230,40 +252,76 @@ function IncomeFormBody({
           {formError && <Alert>{formError}</Alert>}
 
           <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
-            <Section.Left>
-              <NotePane
-                title={t("attachmentsTitle")}
-                subtitle={t("attachmentsSubtitle")}
-                file={
-                  receiptFile
-                    ? {
-                        name: receiptFile.name,
-                        size: receiptFile.size,
-                        type: receiptFile.type,
-                        local: receiptFile,
-                      }
-                    : savedReceipt
+            <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
+              <Section.Left>
+                <NotePane
+                  compact
+                  title={t("receiptTitle")}
+                  subtitle={t("receiptSubtitle")}
+                  file={
+                    receiptFile
                       ? {
-                          name: savedReceipt.filename,
-                          size: savedReceipt.size,
-                          type: savedReceipt.contentType,
-                          url: savedReceipt.downloadUrl,
+                          name: receiptFile.name,
+                          size: receiptFile.size,
+                          type: receiptFile.type,
+                          local: receiptFile,
                         }
-                      : null
-                }
-                onPick={setReceiptFile}
-                // A staged replacement can be dropped (back to the saved receipt); the saved one is
-                // removed from the server instead, with confirmation.
-                onRemove={
-                  receiptFile
-                    ? () => setReceiptFile(null)
-                    : savedReceipt
-                      ? () => setRemoving(savedReceipt.id)
-                      : undefined
-                }
-                disabled={isSubmitting}
-              />
-            </Section.Left>
+                      : savedReceipt
+                        ? {
+                            name: savedReceipt.filename,
+                            size: savedReceipt.size,
+                            type: savedReceipt.contentType,
+                            url: savedReceipt.downloadUrl,
+                          }
+                        : null
+                  }
+                  onPick={setReceiptFile}
+                  // A staged replacement can be dropped (back to the saved file); the saved one is
+                  // removed from the server instead, with confirmation.
+                  onRemove={
+                    receiptFile
+                      ? () => setReceiptFile(null)
+                      : savedReceipt
+                        ? () => setRemoving(savedReceipt.id)
+                        : undefined
+                  }
+                  disabled={isSubmitting}
+                />
+              </Section.Left>
+              <Section.Left>
+                <NotePane
+                  compact
+                  title={t("paymentProofTitle")}
+                  subtitle={t("paymentProofSubtitle")}
+                  file={
+                    proofFile
+                      ? {
+                          name: proofFile.name,
+                          size: proofFile.size,
+                          type: proofFile.type,
+                          local: proofFile,
+                        }
+                      : savedProof
+                        ? {
+                            name: savedProof.filename,
+                            size: savedProof.size,
+                            type: savedProof.contentType,
+                            url: savedProof.downloadUrl,
+                          }
+                        : null
+                  }
+                  onPick={setProofFile}
+                  onRemove={
+                    proofFile
+                      ? () => setProofFile(null)
+                      : savedProof
+                        ? () => setRemoving(savedProof.id)
+                        : undefined
+                  }
+                  disabled={isSubmitting}
+                />
+              </Section.Left>
+            </div>
 
             <Section.Wrapper className="min-w-0 *:border-b-zinc-300 lg:*:ml-0 lg:*:border-l lg:*:border-l-zinc-300 lg:*:[--row-start:var(--gutter)] dark:*:border-b-white/20 dark:lg:*:border-l-white/20">
               <Section>

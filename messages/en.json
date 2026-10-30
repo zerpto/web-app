@@ -3392,8 +3392,10 @@
       "void": "Expense voided"
     },
     "viewJournal": "View journal entry",
-    "attachmentsTitle": "Receipt",
-    "attachmentsSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
+    "receiptTitle": "Receipt",
+    "receiptSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
+    "paymentProofTitle": "Payment proof",
+    "paymentProofSubtitle": "Evidence the money left the account: a transfer slip or screenshot.",
     "removeAttachmentTitle": "Remove this file?",
     "removeAttachmentBody": "The file is deleted and no longer appears on this expense."
   },
@@ -3469,8 +3471,10 @@
       "void": "Income voided"
     },
     "viewJournal": "View journal entry",
-    "attachmentsTitle": "Receipt",
-    "attachmentsSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
+    "receiptTitle": "Receipt",
+    "receiptSubtitle": "A photo or PDF of the receipt. PDF, JPEG or PNG, up to 10 MB.",
+    "paymentProofTitle": "Payment proof",
+    "paymentProofSubtitle": "Evidence the money arrived: a bank credit notification or screenshot.",
     "removeAttachmentTitle": "Remove this file?",
     "removeAttachmentBody": "The file is deleted and no longer appears on this income entry."
   },

@@ -186,6 +186,7 @@ export function NotePane({
   disabled,
   title,
   subtitle,
+  compact = false,
 }: {
   /** Heading and hint; the delivery note's by default. */
   title?: string;
@@ -194,6 +195,8 @@ export function NotePane({
   onPick?: (file: File) => void;
   onRemove?: () => void;
   disabled?: boolean;
+  /** For two or more panes stacked in the same column: shorter, not sticky/full-height. */
+  compact?: boolean;
 }) {
   const t = useTranslations("fulfilment.files");
   const tf = useTranslations("documents.file");
@@ -229,7 +232,12 @@ export function NotePane({
   return (
     <div
       {...(editable ? handlers : {})}
-      className="flex flex-col lg:sticky lg:top-0 lg:h-dvh lg:max-h-[56rem] lg:min-h-[32rem]"
+      className={clsx(
+        "flex flex-col",
+        compact
+          ? "lg:min-h-[16rem]"
+          : "lg:sticky lg:top-0 lg:h-dvh lg:max-h-[56rem] lg:min-h-[32rem]",
+      )}
     >
       <div className="shrink-0 pt-3 pr-(--gutter) pb-2 pl-(--row-start)">
         <p className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -296,7 +304,8 @@ export function NotePane({
           {/* The pane runs under the sidebar; the document itself starts beside it, fully visible. */}
           <div
             className={clsx(
-              "ml-(--shell-rail) min-h-96 flex-1 overflow-auto bg-zinc-100 dark:bg-black/30",
+              "ml-(--shell-rail) flex-1 overflow-auto bg-zinc-100 dark:bg-black/30",
+              compact ? "min-h-48" : "min-h-96",
               dragging && "ring-brand-500 ring-2 ring-inset",
             )}
           >
@@ -304,7 +313,9 @@ export function NotePane({
               <FileView
                 file={file}
                 className={
-                  file.type.startsWith("image/") ? "mx-auto h-auto w-full" : "size-full min-h-96"
+                  file.type.startsWith("image/")
+                    ? "mx-auto h-auto w-full"
+                    : clsx("size-full", compact ? "min-h-48" : "min-h-96")
                 }
               />
             ) : (
@@ -315,7 +326,11 @@ export function NotePane({
       ) : editable ? (
         <div className="flex min-h-0 flex-1 flex-col pr-(--gutter) pb-3 pl-(--row-start)">
           <label
-            className={clsx(dropzoneClass(dragging, locked), "min-h-64 flex-1 flex-col gap-2 py-8")}
+            className={clsx(
+              dropzoneClass(dragging, locked),
+              "flex-1 flex-col gap-2",
+              compact ? "min-h-40 py-6" : "min-h-64 py-8",
+            )}
           >
             {input}
             <DocumentArrowUpIcon aria-hidden="true" className="size-10 text-zinc-400" />
