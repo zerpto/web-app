@@ -3545,8 +3545,7 @@
     "proof": {
       "label": "Transfer proof",
       "hint": "The bank transfer receipt or e-wallet screenshot. PDF, JPEG or PNG, up to 10 MB.",
-      "uploadedToast": "Transfer proof uploaded",
-      "replacedToast": "Transfer proof replaced"
+      "viewHint": "The bank transfer receipt or e-wallet screenshot."
     }
   }
 }

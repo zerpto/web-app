@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import type { CashTransfer } from "@zerpto/sdk";
+import type { FileAttachment } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,21 +12,20 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { NotePane, ReceiptSplit } from "@/components/orders/receipt-parts";
-import { uploadCashTransferAttachment, voidCashTransfer } from "@/lib/api/operations-api";
+import { voidCashTransfer } from "@/lib/api/operations-api";
 import { invalidateResource } from "@/lib/api/invalidate";
-import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts, useCashTransfer } from "@/lib/cash";
 import { accountLabel, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
-import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { transferFee } from "@/lib/validations/operations";
 import { TransferFlow, type FeeBorneBy } from "./transfer-flow";
 
 /**
  * One cash transfer: immutable once posted, reversed with a void. Laid out like a bill: the transfer
- * proof on the left (which can still be added or replaced), the facts and the money flow beside it.
+ * proof on the left, read-only, the facts and the money flow beside it; without a proof the sections
+ * run the full width.
  */
 export function CashTransferDetail({ id }: { id: string }) {
   const t = useTranslations("cashTransfers");
@@ -81,6 +80,71 @@ export function CashTransferDetail({ id }: { id: string }) {
     return true;
   }
 
+  const sections = (
+    <>
+      <Section title={t("transferSection")}>
+        <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
+          <DetailMeta label={t("from")}>{from ? cashAccountLabel(from) : "…"}</DetailMeta>
+          <DetailMeta label={t("to")}>{to ? cashAccountLabel(to) : "…"}</DetailMeta>
+          <DetailMeta label={t("amount")}>{formatMoney(tr.amount, tr.currency)}</DetailMeta>
+          <DetailMeta label={t("date")}>{formatDay(tr.transferDate)}</DetailMeta>
+        </Section.Content>
+      </Section>
+
+      <Section title={t("feeSection")}>
+        {fee ? (
+          <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
+            <DetailMeta label={t("feeAmount")}>
+              {formatMoney(tr.feeAmount!, tr.currency)}
+            </DetailMeta>
+            <DetailMeta label={t("feeAccount")}>{ledgerLabel(tr.feeAccountId) ?? "…"}</DetailMeta>
+            <DetailMeta label={t("feeBorneBy")} className="col-span-2">
+              {t(`borneBy.${feeBorneBy}`)}
+            </DetailMeta>
+          </Section.Content>
+        ) : (
+          <Section.Content className="pt-0 text-sm text-zinc-500 dark:text-zinc-400">
+            {t("flow.noFee")}
+          </Section.Content>
+        )}
+      </Section>
+
+      {(tr.reference || tr.notes) && (
+        <Section title={t("referenceSection")}>
+          <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
+            {tr.reference && <DetailMeta label={t("referenceLabel")}>{tr.reference}</DetailMeta>}
+            {tr.notes && (
+              <DetailMeta label={t("notes")} className="col-span-2 sm:col-span-3">
+                <span className="whitespace-pre-line">{tr.notes}</span>
+              </DetailMeta>
+            )}
+          </Section.Content>
+        </Section>
+      )}
+      <Section title={t("flow.title")}>
+        <TransferFlow
+          from={from && cashAccountLabel(from)}
+          to={to && cashAccountLabel(to)}
+          amount={tr.amount}
+          currency={tr.currency}
+          fee={fee}
+          feeBorneBy={feeBorneBy}
+          feeAccount={ledgerLabel(tr.feeAccountId)}
+          fromLedger={ledgerLabel(from?.glAccountId)}
+          toLedger={ledgerLabel(to?.glAccountId)}
+          footer={
+            <Link
+              href={`/accounting/journal/${encodeURIComponent(tr.journalEntryId)}`}
+              className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+            >
+              {t("viewJournal")}
+            </Link>
+          }
+        />
+      </Section>
+    </>
+  );
+
   return (
     <PageContainer>
       <PageHeader
@@ -101,68 +165,11 @@ export function CashTransferDetail({ id }: { id: string }) {
         }
       />
 
-      <ReceiptSplit pane={<TransferProofPane transfer={tr} />}>
-        <Section title={t("transferSection")}>
-          <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
-            <DetailMeta label={t("from")}>{from ? cashAccountLabel(from) : "…"}</DetailMeta>
-            <DetailMeta label={t("to")}>{to ? cashAccountLabel(to) : "…"}</DetailMeta>
-            <DetailMeta label={t("amount")}>{formatMoney(tr.amount, tr.currency)}</DetailMeta>
-            <DetailMeta label={t("date")}>{formatDay(tr.transferDate)}</DetailMeta>
-          </Section.Content>
-        </Section>
-
-        <Section title={t("feeSection")}>
-          {fee ? (
-            <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
-              <DetailMeta label={t("feeAmount")}>
-                {formatMoney(tr.feeAmount!, tr.currency)}
-              </DetailMeta>
-              <DetailMeta label={t("feeAccount")}>{ledgerLabel(tr.feeAccountId) ?? "…"}</DetailMeta>
-              <DetailMeta label={t("feeBorneBy")} className="col-span-2">
-                {t(`borneBy.${feeBorneBy}`)}
-              </DetailMeta>
-            </Section.Content>
-          ) : (
-            <Section.Content className="pt-0 text-sm text-zinc-500 dark:text-zinc-400">
-              {t("flow.noFee")}
-            </Section.Content>
-          )}
-        </Section>
-
-        {(tr.reference || tr.notes) && (
-          <Section title={t("referenceSection")}>
-            <Section.Content className="grid grid-cols-2 gap-x-6 gap-y-3 pt-0 sm:grid-cols-4">
-              {tr.reference && <DetailMeta label={t("referenceLabel")}>{tr.reference}</DetailMeta>}
-              {tr.notes && (
-                <DetailMeta label={t("notes")} className="col-span-2 sm:col-span-3">
-                  <span className="whitespace-pre-line">{tr.notes}</span>
-                </DetailMeta>
-              )}
-            </Section.Content>
-          </Section>
-        )}
-        <Section title={t("flow.title")}>
-          <TransferFlow
-            from={from && cashAccountLabel(from)}
-            to={to && cashAccountLabel(to)}
-            amount={tr.amount}
-            currency={tr.currency}
-            fee={fee}
-            feeBorneBy={feeBorneBy}
-            feeAccount={ledgerLabel(tr.feeAccountId)}
-            fromLedger={ledgerLabel(from?.glAccountId)}
-            toLedger={ledgerLabel(to?.glAccountId)}
-            footer={
-              <Link
-                href={`/accounting/journal/${encodeURIComponent(tr.journalEntryId)}`}
-                className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-              >
-                {t("viewJournal")}
-              </Link>
-            }
-          />
-        </Section>
-      </ReceiptSplit>
+      {tr.attachment ? (
+        <ReceiptSplit pane={<TransferProofPane proof={tr.attachment} />}>{sections}</ReceiptSplit>
+      ) : (
+        <Section.Wrapper>{sections}</Section.Wrapper>
+      )}
 
       <ConfirmDialog
         open={confirming}
@@ -176,49 +183,19 @@ export function CashTransferDetail({ id }: { id: string }) {
   );
 }
 
-/**
- * The transfer proof beside the transfer. Unlike the transfer itself it stays editable: picking a
- * file uploads it straight away, replacing the previous one (the API keeps one file and has no delete).
- */
-function TransferProofPane({ transfer }: { transfer: CashTransfer }) {
+/** The transfer proof in the left pane, read-only: images and PDFs shown in place. */
+function TransferProofPane({ proof }: { proof: FileAttachment }) {
   const t = useTranslations("cashTransfers");
-  const errorMessage = useApiErrorMessage();
-  const queryClient = useQueryClient();
-  const [key, setKey] = useState(newIdempotencyKey);
-  const [uploading, setUploading] = useState(false);
-  const proof = transfer.attachment;
-
-  async function upload(file: File) {
-    setUploading(true);
-    const result = await uploadCashTransferAttachment(transfer.id, file, key);
-    setUploading(false);
-    if (!result.ok) {
-      if (shouldRotateIdempotencyKey(result)) setKey(newIdempotencyKey());
-      toast.error(errorMessage(result));
-      return;
-    }
-    // Each upload is a new file, so the next one needs a fresh key.
-    setKey(newIdempotencyKey());
-    await invalidateResource(queryClient, "/v1/cash/transfers");
-    toast.success(t(proof ? "proof.replacedToast" : "proof.uploadedToast"));
-  }
-
   return (
     <NotePane
       title={t("proof.label")}
-      subtitle={t("proof.hint")}
-      file={
-        proof
-          ? {
-              name: proof.filename,
-              size: proof.size,
-              type: proof.contentType,
-              url: proof.downloadUrl,
-            }
-          : null
-      }
-      onPick={upload}
-      disabled={uploading}
+      subtitle={t("proof.viewHint")}
+      file={{
+        name: proof.filename,
+        size: proof.size,
+        type: proof.contentType,
+        url: proof.downloadUrl,
+      }}
     />
   );
 }
