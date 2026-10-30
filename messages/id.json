@@ -1266,8 +1266,7 @@
   "items": {
     "quick": {
       "title": "Tambah item baru",
-      "body": "Cukup data dasar agar Anda bisa lanjut. Akun, pajak, dan pelacakan stok bisa diatur nanti pada item.",
-      "unitPlaceholder": "mis. pcs (opsional)",
+      "body": "Cukup data dasar agar Anda bisa lanjut. Akun, pajak, dan satuan bisa diatur nanti pada item.",
       "submit": "Tambah item"
     },
     "title": "Barang & jasa",

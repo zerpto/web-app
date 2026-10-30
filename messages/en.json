@@ -1266,8 +1266,7 @@
   "items": {
     "quick": {
       "title": "Add new item",
-      "body": "Just the basics so you can keep going. Accounts, tax and stock tracking can be set later on the item.",
-      "unitPlaceholder": "e.g. pcs (optional)",
+      "body": "Just the basics so you can keep going. Accounts, tax and units can be set later on the item.",
       "submit": "Add item"
     },
     "title": "Items",

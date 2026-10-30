@@ -9,12 +9,14 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { SelectField } from "@/components/ui/select-field";
+import { SwitchField } from "@/components/ui/switch-field";
 import { TextField } from "@/components/ui/text-field";
 import { createItem } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useBaseCurrency } from "@/lib/finance";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { useWarehouses } from "@/lib/inventory";
 import { emptyItem, itemToBody } from "@/lib/validations/finance";
 
 /**
@@ -36,8 +38,8 @@ function generateSku(name: string) {
 }
 
 /**
- * Adds an item without leaving the document being filled in: name, type, unit and one price. The
- * SKU is generated.
+ * Adds an item without leaving the document being filled in: name, type, stock tracking and one
+ * price. The SKU is generated; the unit can be set later on the item.
  * Everything else (accounts, tax, stock tracking, other units) can be set later on the item.
  */
 export function QuickItemDialog({
@@ -58,9 +60,11 @@ export function QuickItemDialog({
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const currency = useBaseCurrency();
+  const { options: warehouseOptions } = useWarehouses();
   const [name, setName] = useState(initialName);
   const [type, setType] = useState<"goods" | "service">("goods");
-  const [unit, setUnit] = useState("");
+  const [isStocked, setIsStocked] = useState(false);
+  const [warehouseId, setWarehouseId] = useState("");
   const [price, setPrice] = useState("");
   const [key, setKey] = useState(newIdempotencyKey);
   const [pending, setPending] = useState(false);
@@ -68,7 +72,10 @@ export function QuickItemDialog({
   const [showErrors, setShowErrors] = useState(false);
 
   const priceInvalid = price.trim() !== "" && !/^\d+([.,]\d{1,2})?$/.test(price.trim());
-  const valid = name.trim() !== "" && !priceInvalid;
+  const tracked = type === "goods" && isStocked;
+  // A tracked item keeps its stock somewhere: with a single warehouse there is nothing to choose.
+  const warehouse = warehouseId || (warehouseOptions.length === 1 ? warehouseOptions[0].value : "");
+  const valid = name.trim() !== "" && !priceInvalid && (!tracked || warehouse !== "");
 
   async function submit() {
     setShowErrors(true);
@@ -81,7 +88,8 @@ export function QuickItemDialog({
         name: name.trim(),
         sku: generateSku(name),
         type,
-        unit: unit.trim(),
+        isStocked: tracked,
+        defaultWarehouseId: tracked ? warehouse : "",
         [priceKind === "sales" ? "salesPrice" : "purchasePrice"]: price.trim().replace(",", "."),
       },
       currency,
@@ -134,12 +142,6 @@ export function QuickItemDialog({
             ]}
           />
           <TextField
-            label={ti("unit")}
-            placeholder={t("unitPlaceholder")}
-            value={unit}
-            onChange={(event) => setUnit(event.target.value)}
-          />
-          <TextField
             label={priceKind === "sales" ? ti("salesPrice") : ti("purchasePrice")}
             hint={currency}
             inputMode="decimal"
@@ -149,6 +151,24 @@ export function QuickItemDialog({
             onChange={(event) => setPrice(event.target.value)}
           />
         </div>
+        {type === "goods" && (
+          <SwitchField
+            label={ti("isStocked")}
+            description={ti("isStockedBody")}
+            checked={isStocked}
+            onChange={setIsStocked}
+          />
+        )}
+        {tracked && warehouseOptions.length !== 1 && (
+          <SelectField
+            label={ti("defaultWarehouse")}
+            value={warehouse}
+            onChange={setWarehouseId}
+            options={warehouseOptions}
+            placeholder={ti("defaultWarehousePlaceholder")}
+            error={showErrors && warehouse === "" ? tv("warehouseRequired") : undefined}
+          />
+        )}
         <DialogActions>
           <Button variant="secondary" onClick={onClose} disabled={pending}>
             {tc("cancel")}
