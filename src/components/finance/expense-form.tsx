@@ -391,7 +391,7 @@ function ExpenseFormBody({
               </Section>
 
               <Section title={t("lines")}>
-                <LineItemsEditor kind="ap" />
+                <LineItemsEditor kind="ap" lockStockedAccount />
               </Section>
 
               <Section>

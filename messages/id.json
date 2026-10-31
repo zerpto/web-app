@@ -1385,6 +1385,7 @@
     },
     "code": "Kode",
     "name": "Nama",
+    "description": "Deskripsi",
     "type": "Jenis",
     "typeLocked": "Jenis tidak bisa diubah setelah dibuat.",
     "parent": "Akun induk",
@@ -1608,6 +1609,7 @@
       "ap": "Akun beban"
     },
     "accountDefault": "Bawaan dari item",
+    "accountInventory": "Akun persediaan",
     "lineTotal": "Total baris",
     "addLine": "Tambah baris",
     "removeLine": "Hapus baris",

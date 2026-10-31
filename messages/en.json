@@ -1385,6 +1385,7 @@
     },
     "code": "Code",
     "name": "Name",
+    "description": "Description",
     "type": "Type",
     "typeLocked": "The type can't be changed after creation.",
     "parent": "Parent account",
@@ -1608,6 +1609,7 @@
       "ap": "Expense account"
     },
     "accountDefault": "Default from item",
+    "accountInventory": "Inventory account",
     "lineTotal": "Line total",
     "addLine": "Add line",
     "removeLine": "Remove line",

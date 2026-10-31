@@ -82,7 +82,11 @@ export function accountOptions(
         (!types || types.includes(account.type)),
     )
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
-    .map((account) => ({ value: account.id, label: accountLabel(account) }));
+    .map((account) => ({
+      value: account.id,
+      label: accountLabel(account),
+      description: account.description ?? undefined,
+    }));
 }
 
 export type LineDraft = {

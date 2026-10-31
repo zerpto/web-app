@@ -5,7 +5,7 @@ import { PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
@@ -20,6 +20,8 @@ import {
   useAccounts,
   useTaxRates,
 } from "@/lib/finance";
+import { useApiQuery } from "@/lib/api/query";
+import { sdk } from "@/lib/api/sdk";
 import { useFormatMoney } from "@/lib/format";
 import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance";
 import { ItemField } from "./item-field";
@@ -35,8 +37,11 @@ export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] 
 export function LineItemsEditor({
   kind,
   error,
+  lockStockedAccount = false,
 }: {
   kind: DocKind;
+  /** Lines of a stock-tracked item post to the inventory account, so their account can't be picked (expenses). */
+  lockStockedAccount?: boolean;
   /** A server error about the lines as a whole; the API doesn't say which line, so the whole table is highlighted. */
   error?: boolean;
 }) {
@@ -226,19 +231,12 @@ export function LineItemsEditor({
                     />
                   </td>
                   <td className={clsx(cell, border)}>
-                    <Controller
-                      name={`lines.${index}.accountId`}
-                      control={control}
-                      render={({ field: f }) => (
-                        <ComboboxField
-                          seamless
-                          label={t(`lineAccount.${kind}`)}
-                          value={f.value}
-                          onChange={f.onChange}
-                          options={accountChoices}
-                          emptyText={tc("noResults")}
-                        />
-                      )}
+                    <LineAccount
+                      index={index}
+                      label={t(`lineAccount.${kind}`)}
+                      options={accountChoices}
+                      lockStocked={lockStockedAccount}
+                      emptyText={tc("noResults")}
                     />
                   </td>
                   <td
@@ -298,5 +296,55 @@ export function LineItemsEditor({
         </dl>
       </div>
     </>
+  );
+}
+
+/** The account cell of one line; disabled while the line's item tracks stock and posts to the inventory account. */
+function LineAccount({
+  index,
+  label,
+  options,
+  lockStocked,
+  emptyText,
+}: {
+  index: number;
+  label: string;
+  options: { value: string; label: string }[];
+  lockStocked: boolean;
+  emptyText: string;
+}) {
+  const t = useTranslations("documents");
+  const { control, setValue } = useFormContext<LinesFormValues>();
+  const itemId = useWatch({ control, name: `lines.${index}.itemId` });
+  const accountId = useWatch({ control, name: `lines.${index}.accountId` });
+  const item = useApiQuery(
+    "/v1/items/{id}",
+    { id: itemId },
+    (request) => sdk.items.getItem(request),
+    { enabled: lockStocked && Boolean(itemId), staleTime: 5 * 60_000 },
+  );
+  const locked = lockStocked && Boolean(itemId) && item.data?.isStocked === true;
+
+  // The API fills in the inventory account itself, so drop any account left from before.
+  useEffect(() => {
+    if (locked && accountId) setValue(`lines.${index}.accountId`, "");
+  }, [locked, accountId, index, setValue]);
+
+  return (
+    <Controller
+      name={`lines.${index}.accountId`}
+      control={control}
+      render={({ field: f }) => (
+        <ComboboxField
+          seamless
+          label={label}
+          value={locked ? "" : f.value}
+          onChange={f.onChange}
+          options={locked ? [{ value: "", label: t("accountInventory") }] : options}
+          disabled={locked}
+          emptyText={emptyText}
+        />
+      )}
+    />
   );
 }

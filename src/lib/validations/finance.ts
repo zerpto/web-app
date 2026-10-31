@@ -312,6 +312,7 @@ export function createAccountSchema(t: ValidationT) {
   return z.object({
     code: text.min(1, t("codeRequired")),
     name: text.min(1, t("nameRequiredShort")),
+    description: text,
     type: z.enum(["asset", "liability", "equity", "revenue", "expense"]),
     parentId: z.string(),
     isPostable: z.boolean(),

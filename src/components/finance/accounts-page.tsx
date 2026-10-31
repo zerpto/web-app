@@ -35,6 +35,7 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { SwitchField } from "@/components/ui/switch-field";
+import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
 import { archiveAccount, createAccount, updateAccount } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
@@ -188,6 +189,14 @@ export function AccountsPage() {
                                 {!account.isPostable && <Badge tone="brand">{t("header")}</Badge>}
                                 <ActiveBadge status={account.status} />
                               </div>
+                              {account.description && (
+                                <p
+                                  className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400"
+                                  style={{ paddingLeft: `${depth * 1.25}rem` }}
+                                >
+                                  {account.description}
+                                </p>
+                              )}
                             </td>
                             <td
                               className={clsx(
@@ -274,6 +283,7 @@ function AccountDialog({
     defaultValues: {
       code: account?.code ?? "",
       name: account?.name ?? "",
+      description: account?.description ?? "",
       type: account?.type ?? "asset",
       parentId: account?.parentId ?? "",
       isPostable: account?.isPostable ?? true,
@@ -302,6 +312,7 @@ function AccountDialog({
       ? await updateAccount(account.id, {
           // Only what changed: code and type are fixed, and an unchanged field can't trip a rule.
           ...(dirtyFields.name && { name: values.name }),
+          ...(dirtyFields.description && { description: values.description || null }),
           ...(dirtyFields.parentId && { parentId: values.parentId || null }),
           ...(dirtyFields.isPostable && { isPostable: values.isPostable }),
         })
@@ -309,6 +320,7 @@ function AccountDialog({
           {
             code: values.code,
             name: values.name,
+            description: values.description || null,
             type: values.type,
             parentId: values.parentId || null,
             isPostable: values.isPostable,
@@ -321,6 +333,7 @@ function AccountDialog({
         applyActionError(result, errorMessage(result), setError, {
           code: "code",
           name: "name",
+          description: "description",
           type: "type",
           parent_id: "parentId",
           is_postable: "isPostable",
@@ -354,6 +367,12 @@ function AccountDialog({
             <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
           </div>
         </div>
+        <TextAreaField
+          label={t("description")}
+          rows={2}
+          error={errors.description?.message}
+          {...register("description")}
+        />
         <Controller
           name="type"
           control={control}
