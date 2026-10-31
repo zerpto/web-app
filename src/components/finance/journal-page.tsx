@@ -20,7 +20,7 @@ import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { JournalBadge } from "./status-badges";
 
 type Entry = JournalEntry;
-type Source = Entry["source"] | "income" | "expense";
+type Source = Entry["source"];
 const SOURCES: Source[] = [
   "manual",
   "ar_invoice",
@@ -34,6 +34,7 @@ const SOURCES: Source[] = [
   "stock_adjustment",
   "bank_adjustment",
   "cash_transfer",
+  "credit_card_payment",
   "asset_depreciation",
   "asset_disposal",
   "tax_withholding",

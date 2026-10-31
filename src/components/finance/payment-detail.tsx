@@ -83,7 +83,9 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
       : dec(data.amount).minus(applied);
   const purchaseOrderId = "purchaseOrderId" in data ? data.purchaseOrderId : null;
   const vendorId = "vendorId" in data ? data.vendorId : null;
-  const bank = cashAccounts.get(data.cashAccountId ?? "");
+  const bank = cashAccounts.get(
+    ("paidVia" in data ? data.paidVia.cashAccountId : data.cashAccountId) ?? "",
+  );
   // Only vendor payments have a lifecycle so far; customer payments are posted on creation.
   const status = "status" in data ? data.status : undefined;
 

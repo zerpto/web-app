@@ -34,6 +34,8 @@ export const MOVEMENT_SOURCE_HREF = {
   delivery: "/sales/deliveries",
   stock_adjustment: "/inventory/adjustments",
   stock_transfer: "/inventory/transfers",
+  expense: "/purchases/expenses",
+  income: "/sales/income",
 } as const;
 
 /** /v1/inventory/movements: the append-only stock ledger. */

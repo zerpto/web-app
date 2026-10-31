@@ -492,7 +492,7 @@ export function apInvoiceBody(v: InvoiceValues): ApInvoiceInput {
 
 // ---- Payments ----
 
-export const PAYMENT_METHODS = ["bank_transfer", "cash", "card", "other"] as const;
+export const PAYMENT_METHODS = ["bank_transfer", "cash", "other"] as const;
 
 export function createPaymentSchema(t: ValidationT) {
   return z.object({

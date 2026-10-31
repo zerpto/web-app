@@ -110,7 +110,7 @@ export function PaymentForm({
           paymentDate: dayKey(payment.paymentDate),
           method: payment.method ?? "bank_transfer",
           reference: payment.reference ?? "",
-          cashAccountId: payment.cashAccountId ?? "",
+          cashAccountId: payment.paidVia.cashAccountId ?? "",
         }}
         initialAmount={payment.amount}
         initialPurchaseOrderId={payment.purchaseOrderId ?? ""}
@@ -322,7 +322,6 @@ function PaymentFormBody({
       amount: toApiDecimal(amount),
       method: values.method,
       reference: values.reference || null,
-      cashAccountId: values.cashAccountId,
       allocations: applied.map(({ invoice, value }) => ({
         invoiceId: invoice.id,
         amount: toApiDecimal(value),
@@ -330,12 +329,16 @@ function PaymentFormBody({
     };
     const apBody = {
       ...common,
+      paidVia: { cashAccountId: values.cashAccountId },
       ...(applied.length === 0 && purchaseOrderId && { purchaseOrderId }),
     };
     const result = paymentId
       ? await updateApPayment(paymentId, { vendorId: values.partyId, ...apBody })
       : kind === "ar"
-        ? await createArPayment({ customerId: values.partyId, ...common }, idempotencyKey)
+        ? await createArPayment(
+            { customerId: values.partyId, ...common, cashAccountId: values.cashAccountId },
+            idempotencyKey,
+          )
         : await createApPayment({ vendorId: values.partyId, ...apBody }, idempotencyKey);
     setPending(false);
 

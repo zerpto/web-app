@@ -46,7 +46,7 @@ export function incomeToValues(income: Income): IncomeValues {
     incomeDate: toDateInput(income.incomeDate),
     currency: income.currency,
     cashAccountId: income.cashAccountId,
-    method: income.method ?? "bank_transfer",
+    method: income.method === "card" ? "other" : (income.method ?? "bank_transfer"),
     reference: income.reference ?? "",
     notes: income.notes ?? "",
     lines: income.lines.map((line) => ({

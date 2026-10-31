@@ -37,6 +37,7 @@ const sourceHref = {
   stock_adjustment: { href: "/inventory/adjustments", list: true },
   bank_adjustment: { href: "/accounting/bank", list: true },
   cash_transfer: { href: "/accounting/transfers", list: true },
+  credit_card_payment: { href: "/accounting/bank", list: true },
   asset_depreciation: { href: "/accounting/depreciation", list: true },
   asset_disposal: { href: "/accounting/assets" },
   tax_withholding: { href: "/accounting/withholdings", list: true },

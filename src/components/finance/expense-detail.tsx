@@ -58,7 +58,7 @@ export function ExpenseDetail({ id }: { id: string }) {
     );
   }
   const exp = expense.data!;
-  const bank = cashAccounts.get(exp.cashAccountId);
+  const bank = cashAccounts.get(exp.paidVia.cashAccountId ?? "");
 
   async function act(name: "post" | "cancel" | "void") {
     const call = { post: postExpense, cancel: cancelExpense, void: voidExpense }[name];

@@ -1444,6 +1444,7 @@
       "stock_adjustment": "Stock adjustment",
       "bank_adjustment": "Bank adjustment",
       "cash_transfer": "Cash transfer",
+      "credit_card_payment": "Credit card payment",
       "asset_depreciation": "Asset depreciation",
       "asset_disposal": "Asset disposal",
       "tax_withholding": "PPh 23 withholding",
@@ -2408,7 +2409,9 @@
       "goods_receipt": "Goods receipt",
       "delivery": "Delivery",
       "stock_adjustment": "Adjustment",
-      "stock_transfer": "Transfer"
+      "stock_transfer": "Transfer",
+      "expense": "Expense",
+      "income": "Income"
     },
     "empty": "No movements yet",
     "emptyBody": "Post a goods receipt, delivery, adjustment or transfer to see movements here."

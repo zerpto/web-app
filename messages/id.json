@@ -1444,6 +1444,7 @@
       "stock_adjustment": "Penyesuaian stok",
       "bank_adjustment": "Penyesuaian bank",
       "cash_transfer": "Transfer kas",
+      "credit_card_payment": "Pembayaran kartu kredit",
       "asset_depreciation": "Penyusutan aset",
       "asset_disposal": "Pelepasan aset",
       "tax_withholding": "Pemotongan PPh 23",
@@ -2408,7 +2409,9 @@
       "goods_receipt": "Penerimaan barang",
       "delivery": "Pengiriman",
       "stock_adjustment": "Penyesuaian",
-      "stock_transfer": "Transfer"
+      "stock_transfer": "Transfer",
+      "expense": "Pengeluaran",
+      "income": "Pemasukan"
     },
     "empty": "Belum ada mutasi",
     "emptyBody": "Posting penerimaan barang, pengiriman, penyesuaian, atau transfer untuk melihat mutasi di sini."
