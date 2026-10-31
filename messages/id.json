@@ -209,6 +209,7 @@
     "quoteRole": "Kepala Operasional, Example Co."
   },
   "social": {
+    "continueWithGoogle": "Lanjutkan dengan Google",
     "notConnected": "Masuk dengan {provider} belum tersedia.",
     "googleFailed": "Masuk dengan Google tidak selesai. Coba lagi.",
     "orEmail": "atau lanjutkan dengan email",

@@ -209,6 +209,7 @@
     "quoteRole": "Head of Operations, Example Co."
   },
   "social": {
+    "continueWithGoogle": "Continue with Google",
     "notConnected": "{provider} sign-in isn't connected yet.",
     "googleFailed": "Google sign-in didn't complete. Try again.",
     "orEmail": "or continue with email",
