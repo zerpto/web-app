@@ -72,7 +72,6 @@ export function AcceptInviteForm({ token }: { token: string }) {
 
       <TextField
         label={t("fields.fullName")}
-        autoComplete="name"
         placeholder={t("fields.fullNamePlaceholder")}
         icon={UserIcon}
         autoFocus

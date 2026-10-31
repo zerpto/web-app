@@ -39,6 +39,7 @@ export function StepperField({
           <MinusIcon aria-hidden="true" className="size-4" />
         </button>
         <Input
+          autoComplete="off"
           type="number"
           inputMode="numeric"
           min={min}

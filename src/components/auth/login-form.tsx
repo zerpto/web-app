@@ -62,7 +62,6 @@ export function LoginForm({ next }: { next: string }) {
       <TextField
         label={t("fields.email")}
         type="email"
-        autoComplete="email"
         placeholder={t("fields.emailPlaceholder")}
         icon={EnvelopeIcon}
         error={errors.email?.message}

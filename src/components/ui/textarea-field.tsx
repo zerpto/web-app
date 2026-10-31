@@ -16,6 +16,7 @@ export function TextAreaField({ label, error, hint, rows = 3, ...props }: TextAr
         </Label>
       )}
       <Textarea
+        autoComplete="off"
         {...props}
         rows={rows}
         invalid={Boolean(error)}

@@ -20,6 +20,7 @@ export function SearchField({
       />
       <input
         type="search"
+        autoComplete="off"
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}

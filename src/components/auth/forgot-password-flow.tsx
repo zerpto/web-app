@@ -93,7 +93,6 @@ function RequestStep({ onSent }: { onSent: (email: string) => void }) {
         <TextField
           label={t("fields.email")}
           type="email"
-          autoComplete="email"
           placeholder={t("fields.emailPlaceholder")}
           icon={EnvelopeIcon}
           autoFocus

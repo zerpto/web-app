@@ -52,6 +52,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
       >
         <div className="relative">
           <ComboboxInput
+            autoComplete="off"
             aria-invalid={Boolean(error) || undefined}
             placeholder={placeholder}
             displayValue={(zone: string) => zone?.replaceAll("_", " ") ?? ""}

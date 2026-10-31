@@ -111,6 +111,7 @@ export function ComboboxField({
       >
         <div className="relative">
           <ComboboxInput
+            autoComplete="off"
             aria-invalid={Boolean(error) || undefined}
             placeholder={placeholder}
             displayValue={(option: ComboOption | null) => option?.label ?? ""}

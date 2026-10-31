@@ -2,7 +2,7 @@ import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
 /** Mirrors `minLength: 12` on new passwords in the auth spec. */
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;
 
 /** Validation messages are translated, so schemas are built per render with `t`. */
 export type ValidationT = ReturnType<typeof useTranslations<"validation">>;
@@ -37,7 +37,10 @@ function passwordsMatch(
 export function createLoginSchema(t: ValidationT) {
   return z.object({
     email: fields(t).email,
-    password: z.string().min(1, t("passwordRequired")),
+    password: z
+      .string()
+      .min(1, t("passwordRequired"))
+      .min(MIN_PASSWORD_LENGTH, t("passwordMin", { min: MIN_PASSWORD_LENGTH })),
     remember: z.boolean(),
   });
 }

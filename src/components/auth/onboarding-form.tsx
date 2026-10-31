@@ -82,7 +82,6 @@ export function OnboardingForm() {
         label={t("name")}
         placeholder={t("namePlaceholder")}
         hint={t("nameHint")}
-        autoComplete="organization"
         icon={BuildingOffice2Icon}
         autoFocus
         error={errors.name?.message}

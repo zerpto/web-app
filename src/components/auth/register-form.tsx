@@ -68,7 +68,6 @@ export function RegisterForm({ onRegistered }: { onRegistered: (email: string) =
 
       <TextField
         label={t("fields.fullName")}
-        autoComplete="name"
         placeholder={t("fields.fullNamePlaceholder")}
         icon={UserIcon}
         error={errors.name?.message}
@@ -78,7 +77,6 @@ export function RegisterForm({ onRegistered }: { onRegistered: (email: string) =
       <TextField
         label={t("fields.workEmail")}
         type="email"
-        autoComplete="email"
         placeholder={t("fields.emailPlaceholder")}
         icon={EnvelopeIcon}
         error={errors.email?.message}

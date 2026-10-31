@@ -112,7 +112,6 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
             placeholder={t("typePlaceholder", { label: t(`levels.${level}`).toLowerCase() })}
             maxLength={level === "country" ? 2 : undefined}
             hint={level === "country" ? t("countryHint") : undefined}
-            autoComplete={level === "country" ? "country" : undefined}
             error={
               errors[level] ??
               (value.incompleteLevel === level
@@ -144,7 +143,6 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
 
       <TextField
         label={t("postalCode")}
-        autoComplete="postal-code"
         inputMode="numeric"
         hint={postalFromRegion ? t("postalFromRegion") : undefined}
         disabled={postalFromRegion}
@@ -154,14 +152,12 @@ export function AddressFields({ value, onChange, errors = {} }: Props) {
       />
       <TextField
         label={t("line1")}
-        autoComplete="address-line1"
         error={errors.line1}
         value={value.line1}
         onChange={(event) => set({ line1: event.target.value })}
       />
       <TextField
         label={t("line2")}
-        autoComplete="address-line2"
         value={value.line2}
         onChange={(event) => set({ line2: event.target.value })}
       />
