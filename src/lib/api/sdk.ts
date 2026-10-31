@@ -70,6 +70,7 @@ const PUBLIC_PATHS = new Set<string>([
   "/v1/auth/sign-up",
   "/v1/auth/verify-email",
   "/v1/auth/sign-in",
+  "/v1/auth/google",
   "/v1/auth/refresh",
   "/v1/auth/reset-password",
   "/v1/auth/accept-invite",

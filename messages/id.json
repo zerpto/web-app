@@ -210,6 +210,7 @@
   },
   "social": {
     "notConnected": "Masuk dengan {provider} belum tersedia.",
+    "googleFailed": "Masuk dengan Google tidak selesai. Coba lagi.",
     "orEmail": "atau lanjutkan dengan email",
     "orSignUpEmail": "atau daftar dengan email"
   },

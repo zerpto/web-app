@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       )}
 
       <div className="mt-8 space-y-6">
-        <SocialButtons />
+        <SocialButtons next={safeNextPath(next)} />
         <AuthDivider>{t("social.orEmail")}</AuthDivider>
         <LoginForm next={safeNextPath(next)} />
       </div>

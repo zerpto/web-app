@@ -14,6 +14,7 @@
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "@hookform/resolvers": "^5.9.2",
+    "@react-oauth/google": "^0.13.5",
     "@tanstack/react-query": "^5.104.5",
     "@xyflow/react": "^12.12.0",
     "@zerpto/sdk": "github:zerpto/sdk-ts#93c80df1bb81cb39a5cf1a26cd0df2b649098b39",

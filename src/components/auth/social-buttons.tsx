@@ -1,8 +1,16 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { googleSignIn } from "@/lib/auth/auth-api";
+import { DEFAULT_REDIRECT, ONBOARDING_PATH } from "@/lib/auth/constants";
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -39,26 +47,89 @@ function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-const providers = [
-  { name: "Google", icon: GoogleIcon },
-  { name: "GitHub", icon: GitHubIcon },
-];
+/**
+ * Google's own button (Google Identity Services) when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set; it
+ * returns an ID token that the API exchanges for a session. Without a client id it is a placeholder.
+ */
+function GoogleButton({ next }: { next: string }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const router = useRouter();
+  const errorMessage = useApiErrorMessage();
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
 
-export function SocialButtons() {
+  // Google's button is an iframe sized in pixels: fit it to the column.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const update = () => setWidth(Math.min(400, Math.floor(el.clientWidth)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!GOOGLE_CLIENT_ID) {
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        onClick={() => toast.info(t("social.notConnected", { provider: "Google" }))}
+      >
+        <GoogleIcon className="size-5" />
+        Google
+      </Button>
+    );
+  }
+
+  async function onCredential(idToken: string | undefined) {
+    if (!idToken) {
+      toast.error(t("social.googleFailed"));
+      return;
+    }
+    const result = await googleSignIn(idToken);
+    if (!result.ok) {
+      toast.error(errorMessage(result));
+      return;
+    }
+    toast.success(t("login.welcome", { name: result.data.name }));
+    router.replace(result.data.hasTenant ? next : ONBOARDING_PATH);
+  }
+
+  return (
+    <div ref={box} className="flex min-h-10 justify-center">
+      {width > 0 && (
+        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale={locale}>
+          <GoogleLogin
+            width={width}
+            size="large"
+            text="continue_with"
+            shape="rectangular"
+            onSuccess={(response) => onCredential(response.credential)}
+            onError={() => toast.error(t("social.googleFailed"))}
+          />
+        </GoogleOAuthProvider>
+      )}
+    </div>
+  );
+}
+
+export function SocialButtons({ next = DEFAULT_REDIRECT }: { next?: string }) {
   const t = useTranslations("social");
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {providers.map(({ name, icon: Icon }) => (
-        <Button
-          key={name}
-          type="button"
-          variant="secondary"
-          onClick={() => toast.info(t("notConnected", { provider: name }))}
-        >
-          <Icon className="size-5" />
-          {name}
-        </Button>
-      ))}
+    <div className="space-y-3">
+      <GoogleButton next={next} />
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        onClick={() => toast.info(t("notConnected", { provider: "GitHub" }))}
+      >
+        <GitHubIcon className="size-5" />
+        GitHub
+      </Button>
     </div>
   );
 }

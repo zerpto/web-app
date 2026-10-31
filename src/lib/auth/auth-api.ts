@@ -29,6 +29,25 @@ export async function login({
 }
 
 /**
+ * POST /v1/auth/google. Exchanges the ID token from Google Identity Services for a session; the
+ * account is created on first use. Tokens are kept across browser restarts, like "remember me".
+ */
+export async function googleSignIn(
+  idToken: string,
+): Promise<ActionResult<{ name: string; hasTenant: boolean }>> {
+  const result = await callApi(() =>
+    sdk.authentication.googleSignIn({ googleSignInInput: { idToken } }),
+  );
+  if (!result.ok) return result;
+
+  saveTokens(result.data, true);
+  return {
+    ok: true,
+    data: { name: result.data.user.name, hasTenant: Boolean(result.data.tenant) },
+  };
+}
+
+/**
  * POST /v1/auth/sign-up. Creates the account as `pending_verification`: no tokens yet. The user
  * confirms the email address (`verifyEmail`), then signs in.
  */
