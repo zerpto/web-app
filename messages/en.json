@@ -2555,6 +2555,7 @@
     "createdToast": "Rule for {type} created."
   },
   "bank": {
+    "balance": "Balance",
     "title": "Cash accounts",
     "description": "Bank accounts, e-wallets and cash on hand, each linked to a ledger account. Import statements and match them to your books so a bank account and the ledger agree.",
     "create": "Add account",

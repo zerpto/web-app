@@ -12,6 +12,8 @@ import {
 } from "@heroicons/react/24/outline";
 import type { CashAccount } from "@zerpto/sdk";
 import { useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
+import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -35,6 +37,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { CASH_ACCOUNT_KINDS, maskAccountNumber } from "@/lib/cash";
+import { useFormatMoney } from "@/lib/format";
 import { type CashAccountValues, createCashAccountSchema } from "@/lib/validations/operations";
 
 type KindFilter = CashAccount["kind"] | "all";
@@ -51,6 +54,7 @@ export function CashAccountsPage() {
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
+  const formatMoney = useFormatMoney();
   const { byId: ledger } = useAccounts();
   const [status, setStatus] = useState<"active" | "archived">("active");
   const [kind, setKind] = useState<KindFilter>("all");
@@ -188,6 +192,19 @@ export function CashAccountsPage() {
                         ? `${account.bankName} · ${maskAccountNumber(account.accountNumber ?? "")}`
                         : account.currency}
                     </p>
+                    <div className="mt-4">
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("balance")}</p>
+                      <p
+                        className={clsx(
+                          "mt-0.5 text-2xl font-semibold tracking-tight tabular-nums",
+                          new Decimal(account.balance).isNegative()
+                            ? "text-danger-700 dark:text-danger-400"
+                            : "text-zinc-900 dark:text-white",
+                        )}
+                      >
+                        {formatMoney(account.balance, account.currency)}
+                      </p>
+                    </div>
                     <dl className="mt-4 flex-1 space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
                       <div className="flex justify-between gap-3">
                         <dt>{t("ledgerAccount")}</dt>
