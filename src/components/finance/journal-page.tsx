@@ -5,7 +5,8 @@ import { PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
@@ -48,17 +49,35 @@ export function entryTotal(entry: Pick<Entry, "lines">) {
 }
 
 /** /v1/gl/journal-entries: every ledger entry, filterable. */
-export function JournalPage({ initialAccount = "" }: { initialAccount?: string }) {
+export function JournalPage() {
   const t = useTranslations("journal");
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const { accounts } = useAccounts();
-  const [source, setSource] = useState<Source | "">("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [account, setAccount] = useState(initialAccount);
-  const [period, setPeriod] = useState("");
+  // The filters live in the URL (?source=&date_from=&date_to=&account=&period=) so a filtered
+  // list can be linked to from other pages.
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const source = (SOURCES.includes(params.get("source") as Source) ? params.get("source") : "") as
+    Source | "";
+  const dateFrom = params.get("date_from") ?? "";
+  const dateTo = params.get("date_to") ?? "";
+  const account = params.get("account") ?? "";
+  const period = params.get("period") ?? "";
+  function setFilter(key: string, value: string) {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set(key, value);
+    else next.delete(key);
+    const query = next.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }
+  const setSource = (value: string) => setFilter("source", value);
+  const setDateFrom = (value: string) => setFilter("date_from", value);
+  const setDateTo = (value: string) => setFilter("date_to", value);
+  const setAccount = (value: string) => setFilter("account", value);
+  const setPeriod = (value: string) => setFilter("period", value);
   const periods = useAllRows("/v1/gl/periods");
 
   const accountChoices = useMemo(
@@ -196,13 +215,7 @@ export function JournalPage({ initialAccount = "" }: { initialAccount?: string }
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      setSource("");
-                      setDateFrom("");
-                      setDateTo("");
-                      setAccount("");
-                      setPeriod("");
-                    }}
+                    onClick={() => router.replace(pathname, { scroll: false })}
                   >
                     {tc("clearFilters")}
                   </Button>
