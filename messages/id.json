@@ -2556,6 +2556,7 @@
   },
   "bank": {
     "balance": "Saldo",
+    "viewJournal": "Jurnal",
     "title": "Akun kas",
     "description": "Rekening bank, e-wallet, dan kas tunai, masing-masing terhubung ke akun buku besar. Impor mutasi rekening dan cocokkan dengan pembukuan agar rekening bank dan buku besar sama.",
     "create": "Tambah akun",

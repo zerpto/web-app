@@ -9,6 +9,7 @@ import {
   CreditCardIcon,
   PencilSquareIcon,
   PlusIcon,
+  QueueListIcon,
 } from "@heroicons/react/24/outline";
 import type { CashAccount } from "@zerpto/sdk";
 import { useQueryClient } from "@tanstack/react-query";
@@ -235,12 +236,21 @@ export function CashAccountsPage() {
                       ) : (
                         <span />
                       )}
-                      <Link
-                        href={`/accounting/bank/${encodeURIComponent(account.id)}`}
-                        className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
-                      >
-                        {t("open")}
-                      </Link>
+                      <div className="flex items-center gap-4">
+                        <Link
+                          href={`/accounting/journal?account=${encodeURIComponent(account.glAccountId)}`}
+                          className="hover:text-brand-700 dark:hover:text-brand-400 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                        >
+                          <QueueListIcon aria-hidden="true" className="size-4" />
+                          {t("viewJournal")}
+                        </Link>
+                        <Link
+                          href={`/accounting/bank/${encodeURIComponent(account.id)}`}
+                          className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                        >
+                          {t("open")}
+                        </Link>
+                      </div>
                     </div>
                   </Card>
                 );
