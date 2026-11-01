@@ -47,6 +47,22 @@ export function useCashTransfer(id: string | undefined) {
   );
 }
 
+/** All credit cards (a short list), for pickers and labels. */
+export function useCreditCards() {
+  const list = useAllRows("/v1/credit-cards");
+  const byId = useMemo(() => new Map(list.rows.map((card) => [card.id, card])), [list.rows]);
+  return { ...list, cards: list.rows, byId };
+}
+
+export function useCreditCardPayment(id: string | undefined) {
+  return useApiQuery(
+    "/v1/credit-cards/payments/{id}",
+    { id: id ?? "" },
+    (request) => sdk.creditCardPayments.getCreditCardPayment(request),
+    { enabled: Boolean(id) },
+  );
+}
+
 /** Where the record behind a match or an unreconciled book item lives. */
 export function matchHref(
   type: "ar_payment" | "ap_payment" | "journal_entry" | "expense",

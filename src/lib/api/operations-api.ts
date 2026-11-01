@@ -7,6 +7,10 @@ import type {
   BillFromPurchaseOrderInput,
   BillFromReceiptsInput,
   CashAccountInput,
+  CreditCardInput,
+  CreditCardPaymentInput,
+  CreditCardPaymentUpdate,
+  CreditCardUpdate,
   CashAccountUpdate,
   CashTransferInput,
   CashTransferUpdate,
@@ -242,6 +246,52 @@ export function createCashAccount(body: CashAccountInput, key: string) {
 /** PATCH /v1/cash/accounts/{id} */
 export function updateCashAccount(id: string, body: CashAccountUpdate) {
   return callApi(() => sdk.cashAccounts.updateCashAccount({ id, cashAccountUpdate: body }));
+}
+
+/** POST /v1/credit-cards */
+export function createCreditCard(body: CreditCardInput, key: string) {
+  return callApi(() =>
+    sdk.creditCards.createCreditCard({ idempotencyKey: key, creditCardInput: body }),
+  );
+}
+
+/** PATCH /v1/credit-cards/{id} */
+export function updateCreditCard(id: string, body: CreditCardUpdate) {
+  return callApi(() => sdk.creditCards.updateCreditCard({ id, creditCardUpdate: body }));
+}
+
+// ---- Credit card payments ----
+
+/** POST /v1/credit-cards/payments. Records a draft; nothing posts to the GL until it is confirmed. */
+export function createCreditCardPayment(body: CreditCardPaymentInput, key: string) {
+  return callApi(() =>
+    sdk.creditCardPayments.createCreditCardPayment({
+      idempotencyKey: key,
+      creditCardPaymentInput: body,
+    }),
+  );
+}
+
+/** PATCH /v1/credit-cards/payments/{id}. Drafts only. */
+export function updateCreditCardPayment(id: string, body: CreditCardPaymentUpdate) {
+  return callApi(() =>
+    sdk.creditCardPayments.updateCreditCardPayment({ id, creditCardPaymentUpdate: body }),
+  );
+}
+
+/** POST /v1/credit-cards/payments/{id}/confirm. Posts the journal entry and locks the payment. */
+export function postCreditCardPayment(id: string, key: string) {
+  return callApi(() => sdk.creditCardPayments.postCreditCardPayment({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/credit-cards/payments/{id}/cancel. Drops a draft; nothing was posted. */
+export function cancelCreditCardPayment(id: string, key: string) {
+  return callApi(() => sdk.creditCardPayments.cancelCreditCardPayment({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/credit-cards/payments/{id}/void. Reverses a posted payment. */
+export function voidCreditCardPayment(id: string, key: string) {
+  return callApi(() => sdk.creditCardPayments.voidCreditCardPayment({ id, idempotencyKey: key }));
 }
 
 /** POST /v1/cash/transfers. Records a draft; nothing posts to the GL until it is confirmed. */

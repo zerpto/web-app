@@ -26,6 +26,10 @@ export const LISTS = {
   "/v1/expenses": sdk.expenses.listExpenses.bind(sdk.expenses),
   "/v1/income": sdk.income.listIncomes.bind(sdk.income),
   "/v1/cash/accounts": sdk.cashAccounts.listCashAccounts.bind(sdk.cashAccounts),
+  "/v1/credit-cards/payments": sdk.creditCardPayments.listCreditCardPayments.bind(
+    sdk.creditCardPayments,
+  ),
+  "/v1/credit-cards": sdk.creditCards.listCreditCards.bind(sdk.creditCards),
   "/v1/cash/transfers": sdk.cashTransfers.listCashTransfers.bind(sdk.cashTransfers),
   "/v1/bank/statements/{id}/lines": sdk.statements.listBankStatementLines.bind(sdk.statements),
   "/v1/bank/reconciliations": sdk.bank.listBankReconciliations.bind(sdk.bank),

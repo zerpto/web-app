@@ -161,6 +161,38 @@ export function createCashAccountSchema(t: ValidationT) {
 }
 export type CashAccountValues = z.infer<ReturnType<typeof createCashAccountSchema>>;
 
+// ---- Credit cards ----
+
+export function createCreditCardSchema(t: ValidationT, { editing = false } = {}) {
+  return z.object({
+    name: text.min(1, t("nameRequiredShort")),
+    bankName: text.min(1, t("bankNameRequired")),
+    // The API only ever returns the masked number, so when editing, empty means "keep it".
+    cardNumber: text.refine(
+      (value) => (editing && value === "") || /^[\d\s-]{4,}$/.test(value),
+      t("cardNumberInvalid"),
+    ),
+    creditLimit: decimalText(t),
+    glAccountId: z.string().min(1, t("accountRequired")),
+  });
+}
+export type CreditCardValues = z.infer<ReturnType<typeof createCreditCardSchema>>;
+
+// ---- Credit card payments ----
+
+export function createCreditCardPaymentSchema(t: ValidationT) {
+  return z.object({
+    creditCardId: z.string().min(1, t("creditCardRequired")),
+    cashAccountId: z.string().min(1, t("cashAccountRequired")),
+    amount: decimalText(t, { required: true }).refine((v) => v !== "", t("amountInvalid")),
+    currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
+    paymentDate: text.min(1, t("dateRequired")),
+    reference: text,
+    notes: text,
+  });
+}
+export type CreditCardPaymentValues = z.infer<ReturnType<typeof createCreditCardPaymentSchema>>;
+
 // ---- Cash transfers ----
 
 export function createCashTransferSchema(t: ValidationT) {

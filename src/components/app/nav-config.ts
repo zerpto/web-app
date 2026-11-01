@@ -91,6 +91,12 @@ export const groups: NavGroup[] = [
     daily: true,
     items: [
       { href: "/accounting/bank", label: "nav.bank", icon: BuildingLibraryIcon },
+      { href: "/accounting/credit-cards", label: "nav.creditCards", icon: CreditCardIcon },
+      {
+        href: "/accounting/credit-card-payments",
+        label: "nav.creditCardPayments",
+        icon: BanknotesIcon,
+      },
       { href: "/accounting/transfers", label: "nav.cashTransfers", icon: ArrowsUpDownIcon },
       { href: "/accounting/journal", label: "nav.journal", icon: QueueListIcon },
       { href: "/accounting/accounts", label: "nav.accounts", icon: BookOpenIcon },
