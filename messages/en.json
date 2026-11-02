@@ -1428,7 +1428,7 @@
     "name": "Period",
     "range": "Dates",
     "status": "Status",
-    "closedOn": "Closed {date}",
+    "closedAtColumn": "Closed on",
     "close": "Close period",
     "closeTitle": "Close {name}?",
     "closeBody": "Nothing can be posted with a date inside {start} to {end} afterwards. Check your reports first: this is meant to be final.",

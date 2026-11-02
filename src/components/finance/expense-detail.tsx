@@ -260,7 +260,7 @@ export function ExpenseDetail({ id }: { id: string }) {
               </>
             )}
             {exp.status === "posted" && (
-              <Button variant="secondary" onClick={() => setConfirming("void")}>
+              <Button variant="danger" onClick={() => setConfirming("void")}>
                 {t("voidExpense")}
               </Button>
             )}

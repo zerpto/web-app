@@ -50,7 +50,7 @@ export function RowMenu({
               className={clsx(
                 "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
                 tone === "danger"
-                  ? "text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10"
+                  ? "text-danger-700 data-focus:bg-danger-50 dark:text-danger-400 dark:data-focus:bg-danger-500/10"
                   : "text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5",
               )}
             >

@@ -106,7 +106,7 @@ export function CreditCardPaymentDetail({ id }: { id: string }) {
               </>
             )}
             {p.status === "posted" && (
-              <Button variant="secondary" onClick={() => setConfirming("void")}>
+              <Button variant="danger" onClick={() => setConfirming("void")}>
                 {t("voidPayment")}
               </Button>
             )}

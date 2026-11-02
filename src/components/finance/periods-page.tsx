@@ -10,11 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
-import { EmptyState, PageHeader } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { closePeriod } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
+import { useTenantTimezone } from "@/lib/finance";
 import { today, useFormatDay, dayKey } from "@/lib/format";
 import { PeriodBadge } from "./status-badges";
 
@@ -22,7 +25,9 @@ import { PeriodBadge } from "./status-badges";
 export function PeriodsPage() {
   const t = useTranslations("periods");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const format = useFormatter();
+  const { timeZone } = useTenantTimezone();
   const formatDay = useFormatDay();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
@@ -35,12 +40,7 @@ export function PeriodsPage() {
       id: "name",
       header: t("name"),
       cell: (period) => (
-        <div className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
-          {period.name}
-          {dayKey(period.startDate) <= now && now <= dayKey(period.endDate) && (
-            <Badge tone="brand">{t("current")}</Badge>
-          )}
-        </div>
+        <span className="font-medium text-zinc-900 dark:text-white">{period.name}</span>
       ),
     },
     {
@@ -54,20 +54,29 @@ export function PeriodsPage() {
       ),
     },
     {
+      id: "current",
+      header: t("current"),
+      hideBelow: "md",
+      cell: (period) =>
+        dayKey(period.startDate) <= now && now <= dayKey(period.endDate) ? (
+          <Badge tone="brand">{t("current")}</Badge>
+        ) : null,
+    },
+    {
       id: "status",
       header: t("status"),
-      cell: (period) => (
-        <div>
-          <PeriodBadge status={period.status} />
-          {period.closedAt && (
-            <p className="mt-1 hidden text-xs text-zinc-500 md:block dark:text-zinc-400">
-              {t("closedOn", {
-                date: format.dateTime(new Date(period.closedAt), { dateStyle: "medium" }),
-              })}
-            </p>
-          )}
-        </div>
-      ),
+      cell: (period) => <PeriodBadge status={period.status} />,
+    },
+    {
+      id: "closed-at",
+      header: t("closedAtColumn"),
+      hideBelow: "lg",
+      cell: (period) =>
+        period.closedAt ? (
+          <span className="text-zinc-600 dark:text-zinc-300">
+            {format.dateTime(period.closedAt, { dateStyle: "medium", timeZone })}
+          </span>
+        ) : null,
     },
     {
       id: "actions",
@@ -85,16 +94,24 @@ export function PeriodsPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(period) => period.id}
-        empty={
-          <EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />
-        }
+    <PageContainer>
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        crumbs={c.nav("/accounting/periods")}
       />
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(period) => period.id}
+            empty={
+              <EmptyState icon={CalendarDaysIcon} title={t("empty")} description={t("emptyBody")} />
+            }
+          />
+        </Section>
+      </Section.Wrapper>
       <ConfirmDialog
         open={closing !== null}
         onClose={() => setClosing(null)}
@@ -120,6 +137,6 @@ export function PeriodsPage() {
           return true;
         }}
       />
-    </div>
+    </PageContainer>
   );
 }

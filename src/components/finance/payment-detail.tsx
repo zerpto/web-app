@@ -135,7 +135,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
               </>
             )}
             {status === "posted" && (
-              <Button variant="secondary" onClick={() => setConfirming("void")}>
+              <Button variant="danger" onClick={() => setConfirming("void")}>
                 {t("voidPayment")}
               </Button>
             )}

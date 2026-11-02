@@ -257,7 +257,7 @@ export function IncomeDetail({ id }: { id: string }) {
               </>
             )}
             {inc.status === "posted" && (
-              <Button variant="secondary" onClick={() => setConfirming("void")}>
+              <Button variant="danger" onClick={() => setConfirming("void")}>
                 {t("voidIncome")}
               </Button>
             )}

@@ -1428,7 +1428,7 @@
     "name": "Periode",
     "range": "Tanggal",
     "status": "Status",
-    "closedOn": "Ditutup {date}",
+    "closedAtColumn": "Ditutup pada",
     "close": "Tutup periode",
     "closeTitle": "Tutup {name}?",
     "closeBody": "Setelah ini tidak ada yang bisa diposting dengan tanggal {start} sampai {end}. Periksa laporan Anda dahulu: penutupan ini dimaksudkan final.",

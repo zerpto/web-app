@@ -21,9 +21,9 @@ const variants: Record<Variant, string> = {
     "bg-white text-zinc-900 shadow-xs ring-1 ring-inset ring-zinc-300 hover:bg-zinc-50 data-hover:bg-zinc-50 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:hover:bg-white/10 dark:data-hover:bg-white/10",
   ghost:
     "text-zinc-700 hover:bg-zinc-100 data-hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5 dark:data-hover:bg-white/5",
-  // Destructive confirmations: a deeper red than the primary action.
+  // Destructive actions and confirmations: red, distinct from the purple brand.
   danger:
-    "bg-brand-800 text-white shadow-sm hover:bg-brand-900 data-hover:bg-brand-900 data-active:bg-brand-950",
+    "bg-danger-600 text-white shadow-sm hover:bg-danger-700 data-hover:bg-danger-700 data-active:bg-danger-800",
 };
 
 /** Shared classes so links (e.g. Next.js `<Link>`) can look like buttons. */
