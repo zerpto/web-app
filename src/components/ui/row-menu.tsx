@@ -33,7 +33,7 @@ export function RowMenu({
     <Menu>
       <MenuButton
         aria-label={label ?? t("actions")}
-        className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        className="data-focus:outline-brand-600 rounded-lg px-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
       >
         <DotsIcon aria-hidden="true" className="size-5" />
       </MenuButton>
