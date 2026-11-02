@@ -252,7 +252,7 @@ function ExpenseFormBody({
           {formError && <Alert>{formError}</Alert>}
 
           <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
-            <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
+            <div className="grid content-start gap-y-3 lg:sticky lg:top-0">
               <Section.Left>
                 <NotePane
                   compact
@@ -404,10 +404,31 @@ function ExpenseFormBody({
                   />
                 </Section.Content>
               </Section>
+
+              <Section className="!border-none !bg-transparent">
+                <Section.Content>
+                  <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        router.push(
+                          expenseId ? `/purchases/expenses/${expenseId}` : "/purchases/expenses",
+                        )
+                      }
+                      disabled={isSubmitting}
+                    >
+                      {tc("cancel")}
+                    </Button>
+                    <Button type="submit" loading={isSubmitting}>
+                      {isSubmitting ? t("saving") : t("saveDraft")}
+                    </Button>
+                  </div>
+                </Section.Content>
+              </Section>
             </Section.Wrapper>
           </div>
 
-          <PageFooter>
+          {/* <PageFooter>
             <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
               <div className="flex flex-col-reverse gap-3 sm:flex-row">
@@ -427,7 +448,7 @@ function ExpenseFormBody({
                 </Button>
               </div>
             </div>
-          </PageFooter>
+          </PageFooter> */}
         </form>
       </PageContainer>
 

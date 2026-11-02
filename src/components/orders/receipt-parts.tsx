@@ -481,7 +481,12 @@ export function EvidenceGrid({
       )}
       {/* The thumbnails run the full width of the section, edge to edge, with no gutter. */}
       {items.length > 0 && (
-        <ul className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 xl:grid-cols-6">
+        <ul
+          className={clsx(
+            fullBleed ? "ml-(--shell-rail)" : "px-(--gutter)",
+            "grid grid-cols-3 gap-0.5 sm:grid-cols-2 xl:grid-cols-2",
+          )}
+        >
           {items.map((item) => {
             const thumb = (
               <div className="relative aspect-square overflow-hidden bg-zinc-100 dark:bg-white/5">
