@@ -83,7 +83,9 @@ export function IncomeDetail({ id }: { id: string }) {
       >
         <Section.Right.Content className="pt-0" fullBleed={fullBleed}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-4">
-            <DetailMeta label={t("incomeDate")}>{formatDay(inc.incomeDate)}</DetailMeta>
+            <DetailMeta label={t("incomeDate")}>
+              {format.dateTime(inc.incomedAt, { dateStyle: "medium", timeStyle: "short" })}
+            </DetailMeta>
             <DetailMeta label={t("currency")}>{inc.currency}</DetailMeta>
             <DetailMeta label={t("methodLabel")}>
               {inc.method ? <Badge>{t(`methods.${inc.method}`)}</Badge> : "—"}

@@ -62,6 +62,22 @@ export function today() {
   return toDateInput(new Date());
 }
 
+/** Now as `YYYY-MM-DDTHH:mm` in the browser's timezone (default for a date-time input). */
+export function nowInput() {
+  return toDateTimeInput(new Date());
+}
+
+/** A date as `YYYY-MM-DDTHH:mm` in local time, the value of `<input type="datetime-local">`. */
+export function toDateTimeInput(date: Date) {
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+/** A date-time input value as the `Date` the SDK sends for date-time fields (an exact instant). */
+export function toDateTime(value: string) {
+  return new Date(value);
+}
+
 export function toDateInput(date: Date) {
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 10);

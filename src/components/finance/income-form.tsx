@@ -31,7 +31,7 @@ import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useCurrencies } from "@/lib/currencies";
 import { useBaseCurrency } from "@/lib/finance";
-import { today } from "@/lib/format";
+import { nowInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { PAYMENT_METHODS } from "@/lib/validations/finance";
 import {
@@ -89,7 +89,7 @@ export function IncomeForm({ incomeId }: { incomeId?: string }) {
     : {
         customerId: "",
         payerName: "",
-        incomeDate: today(),
+        incomedAt: nowInput(),
         currency: baseCurrency,
         cashAccountId: "",
         method: "bank_transfer",
@@ -190,7 +190,8 @@ function IncomeFormBody({
         applyActionError(result, errorMessage(result), setError, {
           customer_id: "customerId",
           payer_name: "payerName",
-          income_date: "incomeDate",
+          income_at: "incomedAt",
+          incomed_at: "incomedAt",
           currency: "currency",
           cash_account_id: "cashAccountId",
         }),
@@ -336,9 +337,9 @@ function IncomeFormBody({
                 <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
                   <TextField
                     label={t("incomeDate")}
-                    type="date"
-                    error={errors.incomeDate?.message}
-                    {...register("incomeDate")}
+                    type="datetime-local"
+                    error={errors.incomedAt?.message}
+                    {...register("incomedAt")}
                   />
                   <Controller
                     name="currency"

@@ -31,7 +31,7 @@ import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useCurrencies } from "@/lib/currencies";
 import { useBaseCurrency } from "@/lib/finance";
-import { today } from "@/lib/format";
+import { nowInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { PAYMENT_METHODS } from "@/lib/validations/finance";
 import {
@@ -89,7 +89,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: string }) {
     : {
         vendorId: "",
         payeeName: "",
-        expenseDate: today(),
+        expensedAt: nowInput(),
         currency: baseCurrency,
         cashAccountId: "",
         method: "bank_transfer",
@@ -190,7 +190,7 @@ function ExpenseFormBody({
         applyActionError(result, errorMessage(result), setError, {
           vendor_id: "vendorId",
           payee_name: "payeeName",
-          expense_date: "expenseDate",
+          expensed_at: "expensedAt",
           currency: "currency",
           cash_account_id: "cashAccountId",
         }),
@@ -336,9 +336,9 @@ function ExpenseFormBody({
                 <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
                   <TextField
                     label={t("expenseDate")}
-                    type="date"
-                    error={errors.expenseDate?.message}
-                    {...register("expenseDate")}
+                    type="datetime-local"
+                    error={errors.expensedAt?.message}
+                    {...register("expensedAt")}
                   />
                   <Controller
                     name="currency"

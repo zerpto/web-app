@@ -2,7 +2,7 @@ import type { Expense, ExpenseInput, ExpenseUpdate } from "@zerpto/sdk";
 import { z } from "zod";
 import type { ValidationT } from "./auth";
 import { blankInvoiceLine, createLinesSchema, invoiceLinesBody, PAYMENT_METHODS } from "./finance";
-import { toDate, toDateInput } from "@/lib/format";
+import { toDateTime, toDateTimeInput } from "@/lib/format";
 
 const text = z.string().trim();
 
@@ -11,7 +11,7 @@ export function createExpenseSchema(t: ValidationT) {
     .object({
       vendorId: z.string(),
       payeeName: text,
-      expenseDate: z.string().min(1, t("dateRequired")),
+      expensedAt: z.string().min(1, t("dateRequired")),
       currency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
       cashAccountId: z.string().min(1, t("cashAccountRequired")),
       method: z.enum(PAYMENT_METHODS),
@@ -29,7 +29,7 @@ export type ExpenseValues = z.infer<ReturnType<typeof createExpenseSchema>>;
 
 export const blankExpenseLine = blankInvoiceLine;
 
-export const emptyExpense: Omit<ExpenseValues, "expenseDate" | "currency"> = {
+export const emptyExpense: Omit<ExpenseValues, "expensedAt" | "currency"> = {
   vendorId: "",
   payeeName: "",
   cashAccountId: "",
@@ -43,7 +43,7 @@ export function expenseToValues(expense: Expense): ExpenseValues {
   return {
     vendorId: expense.vendorId ?? "",
     payeeName: expense.payeeName ?? "",
-    expenseDate: toDateInput(expense.expenseDate),
+    expensedAt: toDateTimeInput(expense.expensedAt),
     currency: expense.currency,
     cashAccountId: expense.paidVia.cashAccountId ?? "",
     method: expense.method ?? "bank_transfer",
@@ -65,7 +65,7 @@ export function expenseToBody(v: ExpenseValues): ExpenseInput {
   return {
     vendorId: v.vendorId || null,
     payeeName: v.payeeName || null,
-    expenseDate: toDate(v.expenseDate),
+    expensedAt: toDateTime(v.expensedAt),
     currency: v.currency,
     paidVia: { cashAccountId: v.cashAccountId },
     method: v.method,
