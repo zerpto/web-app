@@ -18,6 +18,7 @@ export function PayerField({
   label,
   error,
   disabled,
+  autoFocus,
 }: {
   customerId: string;
   payerName: string;
@@ -25,6 +26,7 @@ export function PayerField({
   label: string;
   error?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   const t = useTranslations("documents");
   const [query, setQuery] = useState("");
@@ -69,6 +71,7 @@ export function PayerField({
       emptyText={t("noParty.ar")}
       error={error}
       disabled={disabled}
+      autoFocus={autoFocus}
     />
   );
 }

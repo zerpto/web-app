@@ -15,7 +15,7 @@ import { Button, buttonStyles } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Section } from "@/components/ui/detail";
-import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";
@@ -252,7 +252,7 @@ function IncomeFormBody({
           {formError && <Alert>{formError}</Alert>}
 
           <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
-            <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
+            <div className="grid content-start gap-y-3 lg:sticky lg:top-0">
               <Section.Left>
                 <NotePane
                   compact
@@ -317,9 +317,10 @@ function IncomeFormBody({
 
             <Section.Wrapper className="min-w-0 *:border-b-zinc-300 lg:*:ml-0 lg:*:border-l lg:*:border-l-zinc-300 lg:*:[--row-start:var(--gutter)] dark:*:border-b-white/20 dark:lg:*:border-l-white/20">
               <Section>
-                <Section.Content>
+                <Section.Content className="">
                   <PayerField
                     label={t("payer")}
+                    autoFocus={!incomeId}
                     customerId={customerId}
                     payerName={payerName}
                     onChange={({ customerId: nextCustomerId, payerName: nextPayerName }) => {
@@ -403,28 +404,27 @@ function IncomeFormBody({
                   />
                 </Section.Content>
               </Section>
+
+              <Section className="!border-none !bg-transparent">
+                <Section.Content>
+                  <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        router.push(incomeId ? `/sales/income/${incomeId}` : "/sales/income")
+                      }
+                      disabled={isSubmitting}
+                    >
+                      {tc("cancel")}
+                    </Button>
+                    <Button type="submit" loading={isSubmitting}>
+                      {isSubmitting ? t("saving") : t("saveDraft")}
+                    </Button>
+                  </div>
+                </Section.Content>
+              </Section>
             </Section.Wrapper>
           </div>
-
-          <PageFooter>
-            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    router.push(incomeId ? `/sales/income/${incomeId}` : "/sales/income")
-                  }
-                  disabled={isSubmitting}
-                >
-                  {tc("cancel")}
-                </Button>
-                <Button type="submit" loading={isSubmitting}>
-                  {isSubmitting ? t("saving") : t("saveDraft")}
-                </Button>
-              </div>
-            </div>
-          </PageFooter>
         </form>
       </PageContainer>
 
