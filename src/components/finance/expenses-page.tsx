@@ -48,8 +48,8 @@ export function ExpensesPage() {
 
   const columns: Column<Expense>[] = [
     {
-      id: "date",
-      header: t("date"),
+      id: "number",
+      header: t("number"),
       cell: (expense) => (
         <div className="min-w-0">
           <TextLink
@@ -58,11 +58,17 @@ export function ExpensesPage() {
           >
             {expense.number}
           </TextLink>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
             {formatDay(expense.expenseDate)}
           </p>
         </div>
       ),
+    },
+    {
+      id: "date",
+      header: t("date"),
+      hideBelow: "lg",
+      cell: (expense) => formatDay(expense.expenseDate),
     },
     {
       id: "payee",

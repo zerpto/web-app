@@ -109,10 +109,15 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 - `useCrumbs()` (`src/lib/breadcrumbs.ts`) is generic and only knows the left menu: `c.nav(href)` is one crumb for a menu entry, `c.menu(href)` the entry under its group. Anything specific to a page (a vendor, a tab, a document number) is a plain `{ label, href? }` written in that page, never added to the helper. A crumb's `href` may carry a query string (`?tab=bills`); the last crumb is the current page and never links.
 - Lists and `/new` pages keep the automatic trail.
 
-14. **Links: one component, purple, no underline.**
+14. **Links: one component, plain text that turns purple on hover, no underline.**
 
 - Every link that navigates (in text, tables, detail pages, lists) uses `TextLink` (`components/ui/text-link.tsx`). Don't hand-write link class strings or use a bare `Link` with `hover:underline`.
-- A link is recognised by its colour: brand purple at rest (`brand-600`, `brand-400` in dark), a shade different on hover. It is never underlined, not even on hover, and never relies on zinc text that only turns purple on hover.
-- Size and weight follow the surrounding text (the link inherits them); keep a visible focus outline.
+- At rest a link looks like the text around it: same colour, size and weight. On hover it turns brand purple (`brand-700`, `brand-400` in dark). It is never underlined, not even on hover, and keeps a visible focus outline.
+- A link in muted text (a description) passes its muted colour as `className`; the hover purple still wins. Don't wrap the link's text in an element with its own colour, or the hover colour won't reach it.
 - A link that has to look like a button (a "New …" or "Edit" action) is the same component with its button variant (`TextLink` takes the `buttonStyles` variants), not a separate styled `Link`. `buttonStyles` stays for real `<button>`s.
-- Muted helper text beside a link (a date, a number under a name) stays plain text; it is not part of the link.
+
+15. **DataTable: one line per row, one column per piece of information, at `lg` and up.**
+
+- From the `lg` breakpoint up, every piece of information has its own column, and every cell is a single line. Nothing is stacked under another value (a date, party, description or code under a number or name) and nothing is packed beside it in the same cell (a badge or status next to a name, an "overdue" tag next to a date); each gets a dedicated column, with `hideBelow` where space is short.
+- Below `lg` (medium and smaller), a cell may stack several lines. The values of the hidden columns move under the first column's text, written once as a block shown only below `lg` (`lg:hidden`) next to the column shown from `lg` (`hideBelow: "lg"`), as the journal list does for the description.
+- Long text is cut with `truncate` and a max width instead of wrapping, so the row height stays the same. Badges and avatars shrink to fit rather than adding padding (see rule 8).

@@ -155,7 +155,10 @@ export function JournalPage() {
       cell: (entry) => {
         const href = journalSourceHref(entry);
         return href ? (
-          <TextLink href={href} className="block max-w-sm truncate">
+          <TextLink
+            href={href}
+            className="block max-w-sm truncate text-zinc-600 dark:text-zinc-300"
+          >
             {entry.description}
           </TextLink>
         ) : (

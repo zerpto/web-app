@@ -56,7 +56,7 @@ export const tableStyles = {
   tbody: "divide-y-0 [&>tr:nth-child(odd)]:bg-zinc-50 dark:[&>tr:nth-child(odd)]:bg-white/[0.02]",
   row: "hover:!bg-zinc-100 dark:hover:!bg-white/[0.06]",
   th: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
-  td: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
+  td: "px-3 py-1 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
 };
 
 /**

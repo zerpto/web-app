@@ -111,7 +111,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <MenuButton
         aria-label={t("accountMenu")}
         title={compact ? user?.name : undefined}
-        className={`flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 p-2"} data-focus:outline-brand-600 focus:outline-none data-focus:outline-2 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
+        className={`flex items-center rounded-xl text-left transition-colors hover:bg-zinc-200/60 ${compact ? "mx-auto w-fit p-1" : "w-full gap-3 px-2 py-1"} data-focus:outline-brand-600 focus:outline-none data-focus:outline-2 data-open:bg-zinc-200/60 dark:hover:bg-white/5 dark:data-open:bg-white/5`}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-white dark:text-zinc-900">
           {user ? initials(user.name) : ""}

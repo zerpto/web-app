@@ -44,16 +44,24 @@ export function IncomePage() {
 
   const columns: Column<Income>[] = [
     {
-      id: "date",
-      header: t("date"),
+      id: "number",
+      header: t("number"),
       cell: (income) => (
         <div className="min-w-0">
           <TextLink href={`/sales/income/${encodeURIComponent(income.id)}`} className="font-medium">
             {income.number}
           </TextLink>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(income.incomeDate)}</p>
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            {formatDay(income.incomeDate)}
+          </p>
         </div>
       ),
+    },
+    {
+      id: "date",
+      header: t("date"),
+      hideBelow: "lg",
+      cell: (income) => formatDay(income.incomeDate),
     },
     {
       id: "payer",

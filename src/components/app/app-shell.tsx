@@ -346,7 +346,7 @@ function SidebarContent({
         )}
       </div>
       <div className="pointer-events-none flex-1" />
-      <div className={clsx(glass, "border-t border-zinc-200/70 pt-3 pb-4 dark:border-white/10")}>
+      <div className={clsx(glass, "border-t border-zinc-200/70 pt-1 pb-1 dark:border-white/10")}>
         <AccountMenu compact={collapsed} />
       </div>
     </div>
