@@ -162,14 +162,13 @@ export function ExpensesPage() {
       cell: (expense) => formatDateTime(expense.expensedAt),
     },
     {
-      id: "items",
-      header: t("items"),
+      id: "paid-from",
+      header: t("paidFrom"),
       hideBelow: "lg",
-      cell: (expense) => (
-        <span className="block max-w-xs truncate text-zinc-600 dark:text-zinc-300">
-          {itemsSummary(expense) || "—"}
-        </span>
-      ),
+      cell: (expense) => {
+        const account = cashAccounts.get(expense.paidVia.cashAccountId ?? "");
+        return account ? cashAccountLabel(account) : "—";
+      },
     },
     {
       id: "payee",
@@ -188,20 +187,6 @@ export function ExpensesPage() {
       cell: (expense) => (expense.method ? t(`methods.${expense.method}`) : "—"),
     },
     {
-      id: "paid-from",
-      header: t("paidFrom"),
-      hideBelow: "lg",
-      cell: (expense) => {
-        const account = cashAccounts.get(expense.paidVia.cashAccountId ?? "");
-        return account ? cashAccountLabel(account) : "—";
-      },
-    },
-    {
-      id: "status",
-      header: t("statusLabel"),
-      cell: (expense) => <ExpenseStatusBadge status={expense.status} />,
-    },
-    {
       id: "total",
       header: t("total"),
       sortable: true,
@@ -209,6 +194,16 @@ export function ExpensesPage() {
       cell: (expense) => (
         <span className="font-medium text-zinc-900 dark:text-white">
           {formatMoney(expense.total, expense.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "items",
+      header: t("items"),
+      hideBelow: "lg",
+      cell: (expense) => (
+        <span className="block max-w-xs truncate text-zinc-600 dark:text-zinc-300">
+          {itemsSummary(expense) || "—"}
         </span>
       ),
     },
@@ -229,6 +224,11 @@ export function ExpensesPage() {
           </span>
         );
       },
+    },
+    {
+      id: "status",
+      header: t("statusLabel"),
+      cell: (expense) => <ExpenseStatusBadge status={expense.status} />,
     },
     {
       id: "actions",
