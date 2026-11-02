@@ -586,6 +586,10 @@
     "accountMenu": "Menu akun",
     "searchMenu": "Cari menu",
     "searchPlaceholder": "Cari menu…",
+    "shortcuts": {
+      "none": "Tidak ada pintasan di halaman ini",
+      "cancel": "batal"
+    },
     "noMenuMatch": "Tidak ada halaman yang cocok",
     "theme": "Tema",
     "language": "Bahasa",

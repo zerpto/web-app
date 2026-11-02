@@ -3,7 +3,6 @@
 import { ClipboardDocumentListIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { PartyName } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
 import { buttonStyles } from "@/components/ui/button";
@@ -23,25 +22,23 @@ import {
   orderSecondDate,
 } from "@/lib/orders";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { OrderStatusBadge } from "./status-badges";
 
 /** Quotations, sales orders and purchase orders share one list screen. */
-export function OrdersPage({
-  kind,
-  initialParty = "",
-}: {
-  kind: OrderKind;
-  initialParty?: string;
-}) {
+export function OrdersPage({ kind }: { kind: OrderKind }) {
   const t = useTranslations("orders");
   const tc = useTranslations("common");
   const ts = useTranslations("orders.status");
   const config = ORDERS[kind];
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [status, setStatus] = useState<OrderStatus | "all">("all");
-  const [party, setParty] = useState(initialParty);
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<OrderStatus | "all">("status", "all", [
+    "all",
+    ...config.statuses,
+  ]);
+  const [party, setParty] = useUrlParam(config.party === "ar" ? "customer" : "vendor", "");
+  const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
   const partyFilter = config.party === "ar" ? "customerId" : "vendorId";
 

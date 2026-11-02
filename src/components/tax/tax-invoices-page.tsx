@@ -22,6 +22,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
+import { useUrlParam } from "@/lib/use-url-state";
 import {
   TAX_INVOICE_STATUSES,
   type TaxInvoice,
@@ -42,10 +43,13 @@ export function TaxInvoicesPage() {
   const formatMoney = useFormatMoney();
   const router = useRouter();
   const settings = useTaxSettings();
-  const [status, setStatus] = useState<TaxInvoiceStatus | "all">("all");
-  const [customer, setCustomer] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [status, setStatus] = useUrlParam<TaxInvoiceStatus | "all">("status", "all", [
+    "all",
+    ...TAX_INVOICE_STATUSES,
+  ]);
+  const [customer, setCustomer] = useUrlParam("customer", "");
+  const [from, setFrom] = useUrlParam("date_from", "");
+  const [to, setTo] = useUrlParam("date_to", "");
   const [exporting, setExporting] = useState(false);
   const [numbering, setNumbering] = useState<TaxInvoice | null>(null);
   const filtered = status !== "all" || Boolean(customer) || Boolean(from) || Boolean(to);

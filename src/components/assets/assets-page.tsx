@@ -8,7 +8,6 @@ import {
 } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -27,6 +26,7 @@ import {
   useAssetCategories,
 } from "@/lib/assets";
 import { today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
+import { useUrlParam } from "@/lib/use-url-state";
 import { AssetStatusBadge, DepreciationBar } from "./status-badges";
 
 /** /v1/assets: the fixed-asset register with its totals. */
@@ -37,8 +37,11 @@ export function AssetsPage() {
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const categories = useAssetCategories();
-  const [status, setStatus] = useState<AssetStatus | "all">("all");
-  const [category, setCategory] = useState("");
+  const [status, setStatus] = useUrlParam<AssetStatus | "all">("status", "all", [
+    "all",
+    ...ASSET_STATUSES,
+  ]);
+  const [category, setCategory] = useUrlParam("category", "");
   const noCategories = categories.isComplete && categories.categories.length === 0;
 
   const list = useCursorList("/v1/assets", {

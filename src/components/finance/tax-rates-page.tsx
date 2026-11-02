@@ -34,6 +34,7 @@ import { accountLabel, accountOptions, useAccounts } from "@/lib/finance";
 import { ratePercent } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import {
   createTaxRateSchema,
   emptyTaxRate,
@@ -42,7 +43,8 @@ import {
 } from "@/lib/validations/finance";
 import { ActiveBadge } from "./status-badges";
 
-type StatusFilter = "active" | "archived" | "all";
+const STATUS_FILTERS = ["active", "archived", "all"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 /** /v1/tax-rates: list, search, create, edit, archive. */
 export function TaxRatesPage() {
@@ -50,8 +52,8 @@ export function TaxRatesPage() {
   const tc = useTranslations("common");
   const tf = useTranslations("finance.statusFilter");
   const { byId: accounts } = useAccounts();
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("active");
+  const [search, setSearch] = useUrlSearch();
+  const [status, setStatus] = useUrlParam<StatusFilter>("status", "active", STATUS_FILTERS);
   const q = useDebouncedValue(search.trim());
   const [editing, setEditing] = useState<TaxRate | "new" | null>(null);
   const [archiving, setArchiving] = useState<TaxRate | null>(null);

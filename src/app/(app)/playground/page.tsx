@@ -21,6 +21,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlFlag, useUrlParam, useUrlSearch, useUrlSort } from "@/lib/use-url-state";
 
 const columns: Column<BusinessPartner>[] = [
   {
@@ -75,7 +76,7 @@ const tabClass =
 function SectionTabs({ list }: { list: TableList<BusinessPartner> }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [sort, setSort] = useState<SortItem[]>([]);
+  const [sort, setSort] = useUrlSort("payments_sort");
   const sortedList = useSortedList(list, sort);
 
   const tabs = [
@@ -186,12 +187,21 @@ const filterChip = (active: boolean) =>
   );
 
 export default function PlaygroundPage() {
-  const [sort, setSort] = useState<SortItem[]>([]);
-  const [query, setQuery] = useState("");
-  const [hasEmail, setHasEmail] = useState(false);
-  const [hasPhone, setHasPhone] = useState(false);
-  const [contact, setContact] = useState<"all" | "email" | "phone" | "both">("all");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const [sort, setSort] = useUrlSort();
+  const [query, setQuery] = useUrlSearch();
+  const [hasEmail, setHasEmail] = useUrlFlag("has_email");
+  const [hasPhone, setHasPhone] = useUrlFlag("has_phone");
+  const [contact, setContact] = useUrlParam<"all" | "email" | "phone" | "both">("contact", "all", [
+    "all",
+    "email",
+    "phone",
+    "both",
+  ]);
+  const [status, setStatus] = useUrlParam<"all" | "active" | "inactive">("status", "all", [
+    "all",
+    "active",
+    "inactive",
+  ]);
   const q = useDebouncedValue(query.trim());
 
   const list = useCursorList("/v1/vendors", { limit: 25, filters: { ...(q && { q }) } });

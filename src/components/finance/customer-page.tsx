@@ -28,6 +28,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { PartyInsights } from "./party-insights";
@@ -165,8 +166,11 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
   const ts = useTranslations("orders.status");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [status, setStatus] = useState<OrderStatus | "all">("all");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<OrderStatus | "all">("orders_status", "all", [
+    "all",
+    ...ORDERS.sales_order.statuses,
+  ]);
+  const [query, setQuery] = useUrlSearch("orders_q");
   const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const list = useCursorList("/v1/sales/orders", {
     filters: { customerId, ...(status !== "all" && { status }) } as never,
@@ -279,8 +283,12 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const format = useFormatter();
-  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("deliveries_status", "all", [
+    "all",
+    "draft",
+    "posted",
+  ]);
+  const [query, setQuery] = useUrlSearch("deliveries_q");
   const [delivering, setDelivering] = useState(false);
   const customerHref = `${doc.partiesHref}/${encodeURIComponent(customerId)}`;
   const orders = useAllRows("/v1/sales/orders", { filters: { customerId } as never });

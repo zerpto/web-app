@@ -586,6 +586,10 @@
     "accountMenu": "Account menu",
     "searchMenu": "Search menu",
     "searchPlaceholder": "Search menu…",
+    "shortcuts": {
+      "none": "No shortcuts on this page",
+      "cancel": "cancel"
+    },
     "noMenuMatch": "No matching pages",
     "theme": "Theme",
     "language": "Language",

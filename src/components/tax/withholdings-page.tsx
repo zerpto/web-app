@@ -14,6 +14,7 @@ import { TextField } from "@/components/ui/text-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { taxLabel, useTaxRates } from "@/lib/finance";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
+import { useUrlParam } from "@/lib/use-url-state";
 import { WithholdingDialog } from "./withholding-dialog";
 
 type Withholding = TaxWithholding;
@@ -36,9 +37,9 @@ export function WithholdingsPage() {
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const { byId: taxRates } = useTaxRates();
-  const [vendor, setVendor] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [vendor, setVendor] = useUrlParam("vendor", "");
+  const [from, setFrom] = useUrlParam("date_from", "");
+  const [to, setTo] = useUrlParam("date_to", "");
   const [creating, setCreating] = useState(false);
 
   const list = useCursorList("/v1/tax/withholdings", {

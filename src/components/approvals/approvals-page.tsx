@@ -21,6 +21,7 @@ import {
   useUserNames,
 } from "@/lib/approvals";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useUrlParam } from "@/lib/use-url-state";
 import { ApproveDialog, RejectDialog } from "./approval-dialogs";
 
 type Tab = "mine" | "pending" | "approved" | "rejected";
@@ -37,8 +38,8 @@ export function ApprovalsPage() {
   const roles = useRoleNames();
   const users = useUserNames();
   const mine = useMyPendingApprovals();
-  const [tab, setTab] = useState<Tab>("mine");
-  const [docType, setDocType] = useState<ApprovalDocType | "">("");
+  const [tab, setTab] = useUrlParam<Tab>("tab", "mine", TABS);
+  const [docType, setDocType] = useUrlParam<ApprovalDocType | "">("type", "", APPROVAL_DOC_TYPES);
   const [deciding, setDeciding] = useState<{
     approval: Approval;
     action: "approve" | "reject";

@@ -25,6 +25,7 @@ import { postStockAdjustment, postStockTransfer } from "@/lib/api/operations-api
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatDay } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
+import { useUrlParam } from "@/lib/use-url-state";
 import { ItemName, WarehouseName } from "./lookups";
 
 type Adjustment = StockAdjustment;
@@ -56,10 +57,14 @@ export function AdjustmentsPage() {
   const t = useTranslations("adjustments");
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
-  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("status", "all", [
+    "all",
+    "draft",
+    "posted",
+  ]);
   const [open, setOpen] = useState<Adjustment | null>(null);
   const { post, busy } = usePostStock();
-  const [warehouse, setWarehouse] = useState("");
+  const [warehouse, setWarehouse] = useUrlParam("warehouse", "");
   const { options: warehouseOptions } = useWarehouses();
   const list = useCursorList("/v1/inventory/adjustments", {
     filters: { ...(status !== "all" && { status }), ...(warehouse && { warehouseId: warehouse }) },
@@ -298,7 +303,11 @@ export function TransfersPage() {
   const t = useTranslations("transfers");
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
-  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("status", "all", [
+    "all",
+    "draft",
+    "posted",
+  ]);
   const [open, setOpen] = useState<Transfer | null>(null);
   const { post, busy } = usePostStock();
   const list = useCursorList("/v1/inventory/transfers", {

@@ -46,6 +46,7 @@ import { newIdempotencyKey } from "@/lib/forms";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
@@ -211,8 +212,11 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
   const formatMoney = useFormatMoney();
   const tc = useTranslations("common");
   const ts = useTranslations("orders.status");
-  const [status, setStatus] = useState<OrderStatus | "all">("all");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<OrderStatus | "all">("orders_status", "all", [
+    "all",
+    ...ORDERS.purchase_order.statuses,
+  ]);
+  const [query, setQuery] = useUrlSearch("orders_q");
   const [confirming, setConfirming] = useState<{
     action: OrderAction;
     orders: PurchaseOrder[];
@@ -448,8 +452,12 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
   const tv = useTranslations("parties.vendorPage");
   const formatDay = useFormatDay();
   const tc = useTranslations("common");
-  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("receipts_status", "all", [
+    "all",
+    "draft",
+    "posted",
+  ]);
+  const [query, setQuery] = useUrlSearch("receipts_q");
   const list = useCursorList("/v1/purchasing/receipts", {
     filters: { vendorId, ...(status !== "all" && { status }) } as never,
   });

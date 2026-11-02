@@ -42,6 +42,8 @@ type ComboboxFieldProps = {
   hint?: React.ReactNode;
   error?: string;
   disabled?: boolean;
+  /** Focus the input when the page opens (a form's first field). */
+  autoFocus?: boolean;
   /** Dense variant for table cells: the label becomes screen-reader only. */
   compact?: boolean;
   /** Borderless cell that fills a table cell edge to edge (implies `compact`). */
@@ -69,6 +71,7 @@ export function ComboboxField({
   hint,
   error,
   disabled,
+  autoFocus,
   compact: compactProp,
   seamless,
   maxResults = MAX_LOCAL_RESULTS,
@@ -112,6 +115,7 @@ export function ComboboxField({
         <div className="relative">
           <ComboboxInput
             autoComplete="off"
+            autoFocus={autoFocus}
             aria-invalid={Boolean(error) || undefined}
             placeholder={placeholder}
             displayValue={(option: ComboOption | null) => option?.label ?? ""}

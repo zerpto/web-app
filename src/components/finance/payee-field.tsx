@@ -18,6 +18,7 @@ export function PayeeField({
   label,
   error,
   disabled,
+  autoFocus,
 }: {
   vendorId: string;
   payeeName: string;
@@ -25,6 +26,7 @@ export function PayeeField({
   label: string;
   error?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
   const t = useTranslations("documents");
   const [query, setQuery] = useState("");
@@ -65,6 +67,7 @@ export function PayeeField({
       emptyText={t("noParty.ap")}
       error={error}
       disabled={disabled}
+      autoFocus={autoFocus}
     />
   );
 }

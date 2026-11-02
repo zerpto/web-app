@@ -3,7 +3,6 @@
 import { DocumentTextIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -21,6 +20,7 @@ import {
 } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
 import { DocStatusBadge } from "./status-badges";
@@ -28,22 +28,19 @@ import { DocStatusBadge } from "./status-badges";
 const STATUSES: InvoiceStatus[] = ["draft", "posted", "partially_paid", "paid", "void"];
 
 /** /v1/ar/invoices and /v1/ap/invoices: the document list. */
-export function InvoicesPage({
-  kind,
-  initialParty = "",
-}: {
-  kind: DocKind;
-  initialParty?: string;
-}) {
+export function InvoicesPage({ kind }: { kind: DocKind }) {
   const t = useTranslations("documents");
   const tc = useTranslations("common");
   const tf = useTranslations("finance.docStatus");
   const doc = DOCS[kind];
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
-  const [party, setParty] = useState(initialParty);
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<InvoiceStatus | "all">("status", "all", [
+    "all",
+    ...STATUSES,
+  ]);
+  const [party, setParty] = useUrlParam(doc.partyParam, "");
+  const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
   const now = today();
 

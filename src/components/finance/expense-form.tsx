@@ -320,6 +320,7 @@ function ExpenseFormBody({
                 <Section.Content className="">
                   <PayeeField
                     label={t("payee")}
+                    autoFocus={!expenseId}
                     vendorId={vendorId}
                     payeeName={payeeName}
                     onChange={({ vendorId: nextVendorId, payeeName: nextPayeeName }) => {

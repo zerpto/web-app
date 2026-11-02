@@ -28,8 +28,10 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import type { AssetCategory } from "@/lib/assets";
 import { accountLabel, useAccounts } from "@/lib/finance";
 import { ratePercent } from "@/lib/format";
+import { useUrlParam } from "@/lib/use-url-state";
 
-type StatusFilter = "active" | "archived" | "all";
+const STATUS_FILTERS = ["active", "archived", "all"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 /** /v1/assets/categories: depreciation defaults and GL accounts per kind of asset. */
 export function AssetCategoriesPage() {
@@ -40,7 +42,7 @@ export function AssetCategoriesPage() {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const { byId: accounts } = useAccounts();
-  const [status, setStatus] = useState<StatusFilter>("active");
+  const [status, setStatus] = useUrlParam<StatusFilter>("status", "active", STATUS_FILTERS);
   const [archiving, setArchiving] = useState<AssetCategory | null>(null);
 
   const list = useCursorList("/v1/assets/categories", {

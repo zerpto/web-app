@@ -3,7 +3,8 @@
 import { CreditCardIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ShortcutBadge, useShortcut } from "@/components/app/shortcuts";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SelectField } from "@/components/ui/select-field";
@@ -13,6 +14,7 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { PartyField } from "./party-field";
 import { PartyName } from "./lookups";
 import { ExpenseStatusBadge } from "./status-badges";
@@ -23,14 +25,16 @@ type Expense = ListRow<"/v1/expenses">;
 const STATUSES = ["draft", "posted", "cancelled", "void"] as const;
 
 /** /v1/expenses: money spent straight from a cash or bank account, no vendor bill involved. */
-export function ExpensesPage({ initialVendor = "" }: { initialVendor?: string }) {
+export function ExpensesPage() {
   const t = useTranslations("expenses");
   const c = useCrumbs();
+  const router = useRouter();
+  useShortcut("n", t("create"), () => router.push("/purchases/expenses/new"));
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [vendor, setVendor] = useState(initialVendor);
-  const [status, setStatus] = useState<string>("");
-  const [query, setQuery] = useState("");
+  const [vendor, setVendor] = useUrlParam("vendor", "");
+  const [status, setStatus] = useUrlParam<string>("status", "", STATUSES);
+  const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
 
   const list = useCursorList("/v1/expenses", {
@@ -96,6 +100,7 @@ export function ExpensesPage({ initialVendor = "" }: { initialVendor?: string })
     <Link href="/purchases/expenses/new" className={buttonStyles("primary")}>
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
+      <ShortcutBadge shortcut="n" />
     </Link>
   );
 

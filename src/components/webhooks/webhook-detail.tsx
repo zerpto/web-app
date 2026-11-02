@@ -35,6 +35,7 @@ import { sdk } from "@/lib/api/sdk";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useDocActions } from "@/lib/use-doc-actions";
+import { useUrlParam } from "@/lib/use-url-state";
 import { EventChips } from "./webhooks-page";
 import { ALL_EVENTS, SignatureGuide, WebhookDialog, WebhookSecretDialog } from "./webhook-dialogs";
 
@@ -264,8 +265,13 @@ function Deliveries({ id }: { id: string }) {
   const t = useTranslations("webhooks");
   const format = useFormatter();
   const types = useAllRows("/v1/webhook-event-types");
-  const [status, setStatus] = useState<Delivery["status"] | "all">("all");
-  const [eventType, setEventType] = useState("");
+  const [status, setStatus] = useUrlParam<Delivery["status"] | "all">("delivery_status", "all", [
+    "all",
+    "succeeded",
+    "failed",
+    "pending",
+  ]);
+  const [eventType, setEventType] = useUrlParam("delivery_event", "");
   const list = useCursorList("/v1/webhooks/{id}/deliveries", {
     limit: 25,
     pathParams: { id },

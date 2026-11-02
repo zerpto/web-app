@@ -26,6 +26,7 @@ import { SwitchField } from "@/components/ui/switch-field";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
 import { DOCS, type DocKind, type InvoiceStatus, isOverdue } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
+import { useUrlFlag, useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { DocStatusBadge } from "./status-badges";
 import { clsx } from "clsx";
 
@@ -162,8 +163,11 @@ export function InvoicesTab({
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const now = today();
-  const [status, setStatus] = useState<InvoiceStatus | "all">("all");
-  const [query, setQuery] = useState("");
+  const [status, setStatus] = useUrlParam<InvoiceStatus | "all">("invoices_status", "all", [
+    "all",
+    ...INVOICE_STATUSES,
+  ]);
+  const [query, setQuery] = useUrlSearch("invoices_q");
   const list = useCursorList(doc.invoicesPath as "/v1/ap/invoices", {
     filters: {
       [kind === "ap" ? "vendorId" : "customerId"]: partyId,
@@ -318,8 +322,8 @@ export function PaymentsTab({
   const tu = useTranslations("parties.customerPage");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [unallocatedOnly, setUnallocatedOnly] = useState(false);
-  const [query, setQuery] = useState("");
+  const [unallocatedOnly, setUnallocatedOnly] = useUrlFlag("payments_unallocated");
+  const [query, setQuery] = useUrlSearch("payments_q");
   const list = useCursorList(doc.paymentsPath as "/v1/ap/payments", {
     filters: {
       [kind === "ap" ? "vendorId" : "customerId"]: partyId,

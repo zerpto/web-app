@@ -9,7 +9,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActiveBadge } from "@/components/finance/status-badges";
@@ -31,6 +31,9 @@ export function WarehousesPage() {
   const tc = useTranslations("common");
   const router = useRouter();
   const pathname = usePathname();
+  // Opening a record keeps the list's search and filters in the URL.
+  const params = useSearchParams().toString();
+  const search = params ? `?${params}` : "";
   const [status, setStatus] = useState<"active" | "archived">("active");
   const [archiving, setArchiving] = useState<Warehouse | null>(null);
   const list = useCursorList("/v1/inventory/warehouses", { filters: { status } });
@@ -42,7 +45,7 @@ export function WarehousesPage() {
       cell: (warehouse) => (
         <div className="min-w-0">
           <Link
-            href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}`}
+            href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}${search}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
               if (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`)

@@ -5,7 +5,7 @@ import { ArchiveBoxIcon, CubeIcon, PencilSquareIcon, PlusIcon } from "@heroicons
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +38,9 @@ export function ItemsPage() {
   const formatMoney = useFormatMoney();
   const router = useRouter();
   const pathname = usePathname();
+  // Opening a record keeps the list's search and filters in the URL.
+  const params = useSearchParams().toString();
+  const listQuery = params ? `?${params}` : "";
   const { byId: taxRates } = useTaxRates();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
@@ -62,7 +65,7 @@ export function ItemsPage() {
       cell: (item) => (
         <div className="min-w-0">
           <Link
-            href={`/catalog/items/${encodeURIComponent(item.id)}`}
+            href={`/catalog/items/${encodeURIComponent(item.id)}${listQuery}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
               if (pathname === `/catalog/items/${encodeURIComponent(item.id)}`)

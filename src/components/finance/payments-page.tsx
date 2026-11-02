@@ -3,7 +3,6 @@
 import { BanknotesIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -13,25 +12,20 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { type AnyPayment, DOCS, type DocKind, partyIdOf } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlFlag, useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { PartyName } from "./lookups";
 import { PartyField } from "./party-field";
 import { Section } from "@/components/ui/detail";
 
 /** /v1/ar/payments and /v1/ap/payments. */
-export function PaymentsPage({
-  kind,
-  initialParty = "",
-}: {
-  kind: DocKind;
-  initialParty?: string;
-}) {
+export function PaymentsPage({ kind }: { kind: DocKind }) {
   const t = useTranslations("payments");
   const doc = DOCS[kind];
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [party, setParty] = useState(initialParty);
-  const [unallocatedOnly, setUnallocatedOnly] = useState(false);
-  const [query, setQuery] = useState("");
+  const [party, setParty] = useUrlParam(doc.partyParam, "");
+  const [unallocatedOnly, setUnallocatedOnly] = useUrlFlag("unallocated");
+  const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
   const td = useTranslations("documents");
 

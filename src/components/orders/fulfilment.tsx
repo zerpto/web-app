@@ -27,6 +27,7 @@ import {
 } from "@/lib/fulfilment";
 import { ORDERS, useOrder } from "@/lib/orders";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { BillFromReceiptsDialog } from "./bill-from-receipts-dialog";
 import { BillingBadge, PostStatusBadge } from "./status-badges";
@@ -294,23 +295,22 @@ export function FulfilmentSection({ kind, orderId }: { kind: FulfilmentKind; ord
 }
 
 /** /purchases/receipts and /sales/deliveries: the list across all orders. */
-export function FulfilmentPage({
-  kind,
-  initialOrder = "",
-}: {
-  kind: FulfilmentKind;
-  initialOrder?: string;
-}) {
+export function FulfilmentPage({ kind }: { kind: FulfilmentKind }) {
   const t = useTranslations("fulfilment");
   const tc = useTranslations("common");
   const config = FULFIL[kind];
   const formatDay = useFormatDay();
   const format = useFormatter();
-  const [status, setStatus] = useState<"all" | "draft" | "posted">("all");
+  const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("status", "all", [
+    "all",
+    "draft",
+    "posted",
+  ]);
+  const [initialOrder] = useUrlParam("order", "");
   const [open, setOpen] = useState<FulfilmentDoc | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [billing, setBilling] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
   const { post, busy } = usePostFulfilment(kind);
   const list = useCursorList(config.path, {

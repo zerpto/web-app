@@ -30,10 +30,12 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { DOCS, type DocKind } from "@/lib/finance";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { ActiveBadge } from "./status-badges";
 
 type Party = BusinessPartner;
-type StatusFilter = "active" | "archived" | "all";
+const STATUS_FILTERS = ["active", "archived", "all"] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 const PAGE_SIZE = 25;
 
@@ -46,8 +48,8 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   const tf = useTranslations("finance.statusFilter");
   const router = useRouter();
   const doc = DOCS[kind];
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<StatusFilter>("active");
+  const [search, setSearch] = useUrlSearch();
+  const [status, setStatus] = useUrlParam<StatusFilter>("status", "active", STATUS_FILTERS);
   const q = useDebouncedValue(search.trim());
   const [archiving, setArchiving] = useState<Party | null>(null);
 

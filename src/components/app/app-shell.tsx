@@ -29,6 +29,7 @@ import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
 import { groups, type NavGroup, type NavItem, reportsNav, topNav } from "./nav-config";
 import { settingsNav } from "./settings-nav";
+import { ShortcutBadge, ShortcutProvider, useShortcut } from "./shortcuts";
 import { WorkspaceBrand, WorkspaceSwitcher } from "./workspace-switcher";
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
@@ -36,24 +37,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("shell");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useSidebarCollapsed();
-
-  // Ctrl/Cmd+B toggles the desktop sidebar.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey &&
-        event.key.toLowerCase() === "b"
-      ) {
-        if (event.target instanceof HTMLElement && event.target.isContentEditable) return;
-        event.preventDefault();
-        setCollapsed(!collapsed);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [collapsed, setCollapsed]);
 
   return (
     <RequireSession
@@ -63,68 +46,70 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
-      <RequireTenant />
-      {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
+      <ShortcutProvider>
+        <RequireTenant />
+        {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
           The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands. */}
-      <div
-        className={clsx(
-          // "app-shell-bg",
-          "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
-          collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
-        )}
-      >
-        {/* Mobile drawer */}
-        <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
-          <DialogBackdrop
-            transition
-            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 data-closed:opacity-0"
-          />
-          <div className="fixed inset-0 flex">
-            <DialogPanel
+        <div
+          className={clsx(
+            // "app-shell-bg",
+            "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+            collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
+          )}
+        >
+          {/* Mobile drawer */}
+          <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
+            <DialogBackdrop
               transition
-              className="relative flex w-full max-w-72 flex-1 transition duration-200 ease-out data-closed:-translate-x-full"
-            >
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                aria-label={t("closeSidebar")}
-                className="absolute top-4 -right-12 grid size-9 place-items-center rounded-lg text-white"
+              className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 data-closed:opacity-0"
+            />
+            <div className="fixed inset-0 flex">
+              <DialogPanel
+                transition
+                className="relative flex w-full max-w-72 flex-1 transition duration-200 ease-out data-closed:-translate-x-full"
               >
-                <XMarkIcon aria-hidden="true" className="size-6" />
-              </button>
-              <SidebarContent onNavigate={() => setSidebarOpen(false)} />
-            </DialogPanel>
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(false)}
+                  aria-label={t("closeSidebar")}
+                  className="absolute top-4 -right-12 grid size-9 place-items-center rounded-lg text-white"
+                >
+                  <XMarkIcon aria-hidden="true" className="size-6" />
+                </button>
+                <SidebarContent onNavigate={() => setSidebarOpen(false)} />
+              </DialogPanel>
+            </div>
+          </Dialog>
+
+          {/* Desktop sidebar */}
+          <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
+            <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+          </aside>
+
+          {/* Mobile top bar */}
+          <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-zinc-950/90">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label={t("openSidebar")}
+              className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
+            >
+              <Bars3Icon aria-hidden="true" className="size-6" />
+            </button>
+            <WorkspaceBrand />
           </div>
-        </Dialog>
 
-        {/* Desktop sidebar */}
-        <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
-          <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-        </aside>
-
-        {/* Mobile top bar */}
-        <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-zinc-950/90">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label={t("openSidebar")}
-            className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
-          >
-            <Bars3Icon aria-hidden="true" className="size-6" />
-          </button>
-          <WorkspaceBrand />
+          <main className="lg:pl-(--shell-rail)">
+            <PastDueBanner />
+            <div className="mx-auto px-(--gutter) lg:py-3">
+              <BreadcrumbsOverrideProvider>
+                <Breadcrumbs />
+                {children}
+              </BreadcrumbsOverrideProvider>
+            </div>
+          </main>
         </div>
-
-        <main className="lg:pl-(--shell-rail)">
-          <PastDueBanner />
-          <div className="mx-auto px-(--gutter) lg:py-3">
-            <BreadcrumbsOverrideProvider>
-              <Breadcrumbs />
-              {children}
-            </BreadcrumbsOverrideProvider>
-          </div>
-        </main>
-      </div>
+      </ShortcutProvider>
     </RequireSession>
   );
 }
@@ -159,23 +144,14 @@ function SidebarContent({
   const t = useTranslations("shell");
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
   const glass = clsx(
     "relative z-10 bg-zinc-50/70 backdrop-blur-md dark:bg-zinc-900/60",
     collapsed ? "px-2" : "px-4",
   );
 
-  // Ctrl/Cmd+K jumps to the search box.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        focusSearch();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  useShortcut("k", t("searchMenu"), focusSearch);
 
   // The search box only exists in the full sidebar: expand first, then focus it once it is there.
   function focusSearch() {
@@ -215,6 +191,7 @@ function SidebarContent({
 
   function open(href: string) {
     setQuery("");
+    setActive(0);
     onNavigate?.();
     router.push(href);
   }
@@ -233,16 +210,24 @@ function SidebarContent({
       >
         {needle ? (
           results.length ? (
-            <ul>
-              {results.map((entry) => (
+            <ul id="menu-results">
+              {results.map((entry, index) => (
                 <li key={entry.href}>
                   <Link
                     href={entry.href}
+                    id={`menu-result-${index}`}
+                    aria-current={index === active ? "true" : undefined}
+                    onMouseMove={() => setActive(index)}
                     onClick={() => {
                       setQuery("");
+                      setActive(0);
                       onNavigate?.();
                     }}
-                    className="group focus-visible:outline-brand-600 flex items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+                    className={clsx(
+                      index === active &&
+                        "bg-zinc-200/60 text-zinc-900 dark:bg-white/5 dark:text-white",
+                      "group focus-visible:outline-brand-600 flex items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
+                    )}
                   >
                     <entry.icon aria-hidden="true" className="size-4 shrink-0 text-zinc-400" />
                     <span className="flex-1 truncate">{entry.text}</span>
@@ -296,9 +281,14 @@ function SidebarContent({
               onClick={focusSearch}
               aria-label={t("searchMenu")}
               title={t("searchMenu")}
-              className="focus-visible:outline-brand-600 grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+              className="focus-visible:outline-brand-600 relative grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
             >
               <MagnifyingGlassIcon aria-hidden="true" className="size-4" />
+              <ShortcutBadge
+                shortcut="k"
+                tone="neutral"
+                className="absolute -right-0.5 -bottom-0.5"
+              />
             </button>
           </div>
         ) : (
@@ -320,12 +310,35 @@ function SidebarContent({
                 value={query}
                 aria-label={t("searchMenu")}
                 placeholder={t("searchPlaceholder")}
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setActive(0);
+                }}
+                aria-controls={needle ? "menu-results" : undefined}
+                aria-activedescendant={
+                  needle && results.length ? `menu-result-${active}` : undefined
+                }
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setQuery("");
-                  if (event.key === "Enter" && results[0]) open(results[0].href);
+                  if (!results.length) return;
+                  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                    event.preventDefault();
+                    const step = event.key === "ArrowDown" ? 1 : -1;
+                    const next = (active + step + results.length) % results.length;
+                    setActive(next);
+                    document
+                      .getElementById(`menu-result-${next}`)
+                      ?.scrollIntoView({ block: "nearest" });
+                  }
+                  if (event.key === "Enter")
+                    open(results[Math.min(active, results.length - 1)].href);
                 }}
                 className="focus:ring-brand-600 dark:focus:ring-brand-400 block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10"
+              />
+              <ShortcutBadge
+                shortcut="k"
+                tone="neutral"
+                className="absolute top-1/2 right-2 -translate-y-1/2"
               />
             </div>
           </>
@@ -339,11 +352,13 @@ function SidebarContent({
   );
 }
 
-/** Collapses the desktop sidebar to an icon rail and back (also Ctrl/Cmd+B). */
+/** Collapses the desktop sidebar to an icon rail and back (also Cmd/Ctrl+. then B). */
 function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
   const t = useTranslations("shell");
+  const name = t(collapsed ? "expandSidebar" : "collapseSidebar");
+  useShortcut("b", name, onToggle);
   if (!onToggle) return null;
-  const label = `${t(collapsed ? "expandSidebar" : "collapseSidebar")} (Ctrl/⌘ B)`;
+  const label = `${name} (Ctrl/⌘ . B)`;
   const Icon = collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
     <button
@@ -352,9 +367,10 @@ function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: 
       aria-label={label}
       aria-expanded={!collapsed}
       title={label}
-      className="focus-visible:outline-brand-600 grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+      className="focus-visible:outline-brand-600 relative grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
     >
       <Icon aria-hidden="true" className="size-4" />
+      <ShortcutBadge shortcut="b" tone="neutral" className="absolute -right-0.5 -bottom-0.5" />
     </button>
   );
 }

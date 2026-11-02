@@ -4,7 +4,6 @@ import type { StockLevel } from "@zerpto/sdk";
 import { ArrowTrendingUpIcon, CubeIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { ItemField } from "@/components/finance/item-field";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -15,20 +14,15 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useBaseCurrency } from "@/lib/finance";
 import { today, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
+import { useUrlParam } from "@/lib/use-url-state";
 
 /** /v1/inventory/stock: quantity per item and warehouse, with the valuation total on top. */
-export function StockPage({
-  initialItem = "",
-  initialWarehouse = "",
-}: {
-  initialItem?: string;
-  initialWarehouse?: string;
-}) {
+export function StockPage() {
   const t = useTranslations("stock");
   const formatMoney = useFormatMoney();
   const baseCurrency = useBaseCurrency();
-  const [item, setItem] = useState(initialItem);
-  const [warehouse, setWarehouse] = useState(initialWarehouse);
+  const [item, setItem] = useUrlParam("item", "");
+  const [warehouse, setWarehouse] = useUrlParam("warehouse", "");
   const { options } = useWarehouses();
   const list = useCursorList("/v1/inventory/stock", {
     limit: 50,

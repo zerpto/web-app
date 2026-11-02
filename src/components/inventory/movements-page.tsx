@@ -5,7 +5,6 @@ import { ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 import { ItemField } from "@/components/finance/item-field";
 import { Badge } from "@/components/ui/badge";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -17,6 +16,7 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
+import { useUrlParam } from "@/lib/use-url-state";
 import { ItemName, WarehouseName } from "./lookups";
 
 type Movement = StockMovement;
@@ -46,11 +46,11 @@ export function MovementsPage() {
   const formatMoney = useFormatMoney();
   const format = useFormatter();
   const baseCurrency = useBaseCurrency();
-  const [type, setType] = useState<Movement["type"] | "all">("all");
-  const [item, setItem] = useState("");
-  const [warehouse, setWarehouse] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [type, setType] = useUrlParam<Movement["type"] | "all">("type", "all", ["all", ...TYPES]);
+  const [item, setItem] = useUrlParam("item", "");
+  const [warehouse, setWarehouse] = useUrlParam("warehouse", "");
+  const [from, setFrom] = useUrlParam("date_from", "");
+  const [to, setTo] = useUrlParam("date_to", "");
   const { options } = useWarehouses();
   const list = useCursorList("/v1/inventory/movements", {
     limit: 50,

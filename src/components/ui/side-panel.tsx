@@ -3,7 +3,7 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 /** Panels currently mounted in this tab; see `slideIn` in `SidePanel`. */
@@ -92,6 +92,8 @@ export function SidePanel({
 }) {
   const t = useTranslations("common");
   const router = useRouter();
+  // The list keeps its search and filters (?q=&status=) while a record is open, and after closing.
+  const search = useSearchParams().toString();
   const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
@@ -113,7 +115,10 @@ export function SidePanel({
     if (closing) return;
     setClosing(true);
     // Let the slide-out finish before the route (and the panel) goes away.
-    window.setTimeout(() => router.push(closeHref, { scroll: false }), 160);
+    window.setTimeout(
+      () => router.push(search ? `${closeHref}?${search}` : closeHref, { scroll: false }),
+      160,
+    );
   }
 
   // The handle announces the panel's current width, read from the element itself.
