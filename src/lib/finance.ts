@@ -6,6 +6,7 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
 import { dayKey, ratePercent } from "@/lib/format";
+import { DEFAULT_TIMEZONE } from "@/lib/use-intl-options";
 
 export type InvoiceStatus = ArInvoice["status"];
 export type AnyInvoice = ArInvoice | ApInvoice;
@@ -47,6 +48,17 @@ export function useBaseCurrency() {
     staleTime: 5 * 60_000,
   });
   return data?.baseCurrency ?? "IDR";
+}
+
+/**
+ * The tenant's timezone, where date-time inputs are typed and shown. `loaded` is false until the
+ * tenant arrives (forms wait for it, so a default "now" never uses the fallback zone).
+ */
+export function useTenantTimezone() {
+  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), {
+    staleTime: 5 * 60_000,
+  });
+  return { timeZone: data?.timezone ?? DEFAULT_TIMEZONE, loaded: Boolean(data) };
 }
 
 /** The whole chart of accounts (small, so loaded in full and cached). */

@@ -39,11 +39,11 @@ export const emptyExpense: Omit<ExpenseValues, "expensedAt" | "currency"> = {
   lines: [{ ...blankExpenseLine }],
 };
 
-export function expenseToValues(expense: Expense): ExpenseValues {
+export function expenseToValues(expense: Expense, timeZone: string): ExpenseValues {
   return {
     vendorId: expense.vendorId ?? "",
     payeeName: expense.payeeName ?? "",
-    expensedAt: toDateTimeInput(expense.expensedAt),
+    expensedAt: toDateTimeInput(expense.expensedAt, timeZone),
     currency: expense.currency,
     cashAccountId: expense.paidVia.cashAccountId ?? "",
     method: expense.method ?? "bank_transfer",
@@ -61,11 +61,11 @@ export function expenseToValues(expense: Expense): ExpenseValues {
   };
 }
 
-export function expenseToBody(v: ExpenseValues): ExpenseInput {
+export function expenseToBody(v: ExpenseValues, timeZone: string): ExpenseInput {
   return {
     vendorId: v.vendorId || null,
     payeeName: v.payeeName || null,
-    expensedAt: toDateTime(v.expensedAt),
+    expensedAt: toDateTime(v.expensedAt, timeZone),
     currency: v.currency,
     paidVia: { cashAccountId: v.cashAccountId },
     method: v.method,
@@ -75,6 +75,6 @@ export function expenseToBody(v: ExpenseValues): ExpenseInput {
   };
 }
 
-export function expenseToUpdateBody(v: ExpenseValues): ExpenseUpdate {
-  return expenseToBody(v);
+export function expenseToUpdateBody(v: ExpenseValues, timeZone: string): ExpenseUpdate {
+  return expenseToBody(v, timeZone);
 }

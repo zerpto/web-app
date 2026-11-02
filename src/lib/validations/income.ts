@@ -39,11 +39,11 @@ export const emptyIncome: Omit<IncomeValues, "incomedAt" | "currency"> = {
   lines: [{ ...blankIncomeLine }],
 };
 
-export function incomeToValues(income: Income): IncomeValues {
+export function incomeToValues(income: Income, timeZone: string): IncomeValues {
   return {
     customerId: income.customerId ?? "",
     payerName: income.payerName ?? "",
-    incomedAt: toDateTimeInput(income.incomedAt),
+    incomedAt: toDateTimeInput(income.incomedAt, timeZone),
     currency: income.currency,
     cashAccountId: income.cashAccountId,
     method: income.method === "card" ? "other" : (income.method ?? "bank_transfer"),
@@ -61,11 +61,11 @@ export function incomeToValues(income: Income): IncomeValues {
   };
 }
 
-export function incomeToBody(v: IncomeValues): IncomeInput {
+export function incomeToBody(v: IncomeValues, timeZone: string): IncomeInput {
   return {
     customerId: v.customerId || null,
     payerName: v.payerName || null,
-    incomedAt: toDateTime(v.incomedAt),
+    incomedAt: toDateTime(v.incomedAt, timeZone),
     currency: v.currency,
     cashAccountId: v.cashAccountId,
     method: v.method,
@@ -75,6 +75,6 @@ export function incomeToBody(v: IncomeValues): IncomeInput {
   };
 }
 
-export function incomeToUpdateBody(v: IncomeValues): IncomeUpdate {
-  return incomeToBody(v);
+export function incomeToUpdateBody(v: IncomeValues, timeZone: string): IncomeUpdate {
+  return incomeToBody(v, timeZone);
 }

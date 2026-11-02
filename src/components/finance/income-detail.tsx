@@ -13,7 +13,7 @@ import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { cancelIncome, postIncome, voidIncome } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCrumbs } from "@/lib/breadcrumbs";
-import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
+import { accountLabel, taxLabel, useAccounts, useTaxRates, useTenantTimezone } from "@/lib/finance";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
@@ -29,6 +29,7 @@ export function IncomeDetail({ id }: { id: string }) {
   const tc = useTranslations("common");
   const c = useCrumbs();
   const format = useFormatter();
+  const { timeZone } = useTenantTimezone();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
@@ -84,7 +85,11 @@ export function IncomeDetail({ id }: { id: string }) {
         <Section.Right.Content className="pt-0" fullBleed={fullBleed}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm lg:grid-cols-4">
             <DetailMeta label={t("incomeDate")}>
-              {format.dateTime(inc.incomedAt, { dateStyle: "medium", timeStyle: "short" })}
+              {format.dateTime(inc.incomedAt, {
+                dateStyle: "medium",
+                timeStyle: "medium",
+                timeZone,
+              })}
             </DetailMeta>
             <DetailMeta label={t("currency")}>{inc.currency}</DetailMeta>
             <DetailMeta label={t("methodLabel")}>

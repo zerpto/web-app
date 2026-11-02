@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Zerpto",
+    "timeZoneDiffers": "Times use the workspace timezone ({timeZone}), not your browser's ({browserTimeZone}).",
     "cancel": "Cancel",
     "save": "Save changes",
     "saving": "Saving…",

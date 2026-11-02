@@ -1,3 +1,4 @@
+import { fromDate, parseDateTime, toCalendarDateTime, toZoned } from "@internationalized/date";
 import { parseDate } from "@zerpto/sdk";
 import Decimal from "decimal.js";
 import { useFormatter } from "next-intl";
@@ -62,20 +63,22 @@ export function today() {
   return toDateInput(new Date());
 }
 
-/** Now as `YYYY-MM-DDTHH:mm` in the browser's timezone (default for a date-time input). */
-export function nowInput() {
-  return toDateTimeInput(new Date());
+/** Now as `YYYY-MM-DDTHH:mm:ss` in the given (tenant) timezone: default for a date-time input. */
+export function nowInput(timeZone: string) {
+  return toDateTimeInput(new Date(), timeZone);
 }
 
-/** A date as `YYYY-MM-DDTHH:mm` in local time, the value of `<input type="datetime-local">`. */
-export function toDateTimeInput(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+/** An instant as `YYYY-MM-DDTHH:mm:ss` on the wall clock of `timeZone` (the tenant's). */
+export function toDateTimeInput(date: Date, timeZone: string) {
+  return toCalendarDateTime(fromDate(date, timeZone)).toString().slice(0, 19);
 }
 
-/** A date-time input value as the `Date` the SDK sends for date-time fields (an exact instant). */
-export function toDateTime(value: string) {
-  return new Date(value);
+/**
+ * A date-time input value, read as wall-clock time in `timeZone` (the tenant's), as the instant
+ * the SDK sends (serialized to UTC).
+ */
+export function toDateTime(value: string, timeZone: string) {
+  return toZoned(parseDateTime(value), timeZone).toDate();
 }
 
 export function toDateInput(date: Date) {

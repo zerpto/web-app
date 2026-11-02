@@ -12,6 +12,7 @@ import { EvidenceGrid, NotePane } from "@/components/orders/receipt-parts";
 import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Section } from "@/components/ui/detail";
@@ -30,7 +31,7 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useCurrencies } from "@/lib/currencies";
-import { useBaseCurrency } from "@/lib/finance";
+import { useBaseCurrency, useTenantTimezone } from "@/lib/finance";
 import { nowInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { PAYMENT_METHODS } from "@/lib/validations/finance";
@@ -50,7 +51,17 @@ import { PayeeField } from "./payee-field";
 export function ExpenseForm({ expenseId }: { expenseId?: string }) {
   const t = useTranslations("expenses");
   const baseCurrency = useBaseCurrency();
+  const { timeZone, loaded: timeZoneLoaded } = useTenantTimezone();
   const existing = useExpense(expenseId);
+
+  if (!timeZoneLoaded || (expenseId && existing.isPending)) {
+    return (
+      <div
+        aria-busy="true"
+        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+      />
+    );
+  }
 
   if (expenseId) {
     if (existing.isPending) {
@@ -85,11 +96,11 @@ export function ExpenseForm({ expenseId }: { expenseId?: string }) {
   }
 
   const initial: ExpenseValues = existing.data
-    ? expenseToValues(existing.data)
+    ? expenseToValues(existing.data, timeZone)
     : {
         vendorId: "",
         payeeName: "",
-        expensedAt: nowInput(),
+        expensedAt: nowInput(timeZone),
         currency: baseCurrency,
         cashAccountId: "",
         method: "bank_transfer",
@@ -123,6 +134,7 @@ function ExpenseFormBody({
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
   const c = useCrumbs();
+  const { timeZone } = useTenantTimezone();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -182,8 +194,8 @@ function ExpenseFormBody({
   async function onSubmit(values: ExpenseValues) {
     setFormError(null);
     const result = expenseId
-      ? await updateExpense(expenseId, expenseToUpdateBody(values))
-      : await createExpense(expenseToBody(values), idempotencyKey);
+      ? await updateExpense(expenseId, expenseToUpdateBody(values, timeZone))
+      : await createExpense(expenseToBody(values, timeZone), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       setFormError(
@@ -334,11 +346,18 @@ function ExpenseFormBody({
 
               <Section title={t("detailsTitle")}>
                 <Section.Content className="grid gap-3 pt-0 sm:grid-cols-2 lg:grid-cols-3">
-                  <TextField
-                    label={t("expenseDate")}
-                    type="datetime-local"
-                    error={errors.expensedAt?.message}
-                    {...register("expensedAt")}
+                  <Controller
+                    name="expensedAt"
+                    control={control}
+                    render={({ field }) => (
+                      <DateTimeField
+                        label={t("expenseDate")}
+                        timeZone={timeZone}
+                        value={field.value}
+                        onChange={field.onChange}
+                        error={errors.expensedAt?.message}
+                      />
+                    )}
                   />
                   <Controller
                     name="currency"
