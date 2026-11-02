@@ -175,3 +175,26 @@ export function ShortcutBadge({
     </kbd>
   );
 }
+
+/**
+ * A direct shortcut, Cmd/Ctrl + `key`, kept beside the two-step one for the keys people already
+ * know. Pass `undefined` for `run` to leave it off.
+ */
+export function useHotkey(key: string, run: (() => void) | undefined) {
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  });
+  const enabled = Boolean(run);
+  useEffect(() => {
+    if (!enabled) return;
+    function onKey(event: KeyboardEvent) {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== key.toLowerCase()) return;
+      event.preventDefault();
+      runRef.current?.();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [key, enabled]);
+}

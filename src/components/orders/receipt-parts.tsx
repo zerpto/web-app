@@ -305,7 +305,9 @@ export function NotePane({
           <div
             className={clsx(
               "ml-(--shell-rail) flex-1 overflow-auto bg-zinc-100 dark:bg-black/30",
-              compact ? "min-h-48" : "min-h-96",
+              // Compact (a left pane beside a form): a tall receipt scrolls inside the pane instead
+              // of stretching the whole column.
+              compact ? "max-h-[32rem] min-h-48" : "min-h-96",
               dragging && "ring-brand-500 ring-2 ring-inset",
             )}
           >
@@ -315,7 +317,7 @@ export function NotePane({
                 className={
                   file.type.startsWith("image/")
                     ? "mx-auto h-auto w-full"
-                    : clsx("size-full", compact ? "min-h-48" : "min-h-96")
+                    : clsx("size-full", compact ? "h-[28rem]" : "min-h-96")
                 }
               />
             ) : (

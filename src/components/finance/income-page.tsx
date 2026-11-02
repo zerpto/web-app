@@ -10,6 +10,7 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { Section } from "@/components/ui/detail";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
@@ -28,6 +29,7 @@ export function IncomePage() {
   const c = useCrumbs();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
+  const { byId: cashAccounts } = useCashAccounts();
   const [customer, setCustomer] = useUrlParam("customer", "");
   const [status, setStatus] = useUrlParam<string>("status", "", STATUSES);
   const [query, setQuery] = useUrlSearch();
@@ -72,6 +74,15 @@ export function IncomePage() {
       header: t("method"),
       hideBelow: "md",
       cell: (income) => (income.method ? t(`methods.${income.method}`) : "—"),
+    },
+    {
+      id: "paid-into",
+      header: t("paidInto"),
+      hideBelow: "lg",
+      cell: (income) => {
+        const account = cashAccounts.get(income.cashAccountId);
+        return account ? cashAccountLabel(account) : "—";
+      },
     },
     {
       id: "status",

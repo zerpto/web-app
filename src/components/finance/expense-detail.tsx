@@ -266,7 +266,7 @@ export function ExpenseDetail({ id }: { id: string }) {
 
       {receipt || proofs.length > 0 ? (
         <div className="grid gap-y-3 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:gap-x-(--gutter)">
-          <div className="lg:sticky lg:top-0 lg:max-h-[56rem] lg:overflow-y-auto">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-y-3 lg:sticky lg:top-0">
             {receipt && (
               <Section.Left>
                 <NotePane

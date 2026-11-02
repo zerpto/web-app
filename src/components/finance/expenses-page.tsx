@@ -12,6 +12,7 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { Section } from "@/components/ui/detail";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
+import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
@@ -32,6 +33,7 @@ export function ExpensesPage() {
   useShortcut("n", t("create"), () => router.push("/purchases/expenses/new"));
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
+  const { byId: cashAccounts } = useCashAccounts();
   const [vendor, setVendor] = useUrlParam("vendor", "");
   const [status, setStatus] = useUrlParam<string>("status", "", STATUSES);
   const [query, setQuery] = useUrlSearch();
@@ -78,6 +80,15 @@ export function ExpensesPage() {
       header: t("method"),
       hideBelow: "md",
       cell: (expense) => (expense.method ? t(`methods.${expense.method}`) : "—"),
+    },
+    {
+      id: "paid-from",
+      header: t("paidFrom"),
+      hideBelow: "lg",
+      cell: (expense) => {
+        const account = cashAccounts.get(expense.paidVia.cashAccountId ?? "");
+        return account ? cashAccountLabel(account) : "—";
+      },
     },
     {
       id: "status",

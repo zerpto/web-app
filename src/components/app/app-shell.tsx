@@ -29,7 +29,7 @@ import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
 import { groups, type NavGroup, type NavItem, reportsNav, topNav } from "./nav-config";
 import { settingsNav } from "./settings-nav";
-import { ShortcutBadge, ShortcutProvider, useShortcut } from "./shortcuts";
+import { ShortcutBadge, ShortcutProvider, useHotkey, useShortcut } from "./shortcuts";
 import { WorkspaceBrand, WorkspaceSwitcher } from "./workspace-switcher";
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
@@ -152,6 +152,7 @@ function SidebarContent({
   );
 
   useShortcut("k", t("searchMenu"), focusSearch);
+  useHotkey("k", focusSearch);
 
   // The search box only exists in the full sidebar: expand first, then focus it once it is there.
   function focusSearch() {
@@ -352,13 +353,14 @@ function SidebarContent({
   );
 }
 
-/** Collapses the desktop sidebar to an icon rail and back (also Cmd/Ctrl+. then B). */
+/** Collapses the desktop sidebar to an icon rail and back (also Cmd/Ctrl+B, or Cmd/Ctrl+. then B). */
 function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
   const t = useTranslations("shell");
   const name = t(collapsed ? "expandSidebar" : "collapseSidebar");
   useShortcut("b", name, onToggle);
+  useHotkey("b", onToggle);
   if (!onToggle) return null;
-  const label = `${name} (Ctrl/⌘ . B)`;
+  const label = `${name} (Ctrl/⌘ B)`;
   const Icon = collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
     <button
