@@ -143,26 +143,6 @@ export function ExpensesPage() {
       ),
     },
     {
-      id: "receipt",
-      header: t("receiptColumn"),
-      hideBelow: "lg",
-      cell: (expense) =>
-        expense.attachments.some((file) => file.kind === "receipt") ? (
-          <AttachmentIcon icon={DocumentTextIcon} label={t("receiptColumn")} />
-        ) : null,
-    },
-    {
-      id: "payment-proof",
-      header: t("proofColumn"),
-      hideBelow: "lg",
-      cell: (expense) => {
-        const count = expense.attachments.filter((file) => file.kind === "payment_proof").length;
-        return count > 0 ? (
-          <AttachmentIcon icon={PaperClipIcon} label={t("proofColumn")} count={count} />
-        ) : null;
-      },
-    },
-    {
       id: "payee",
       header: t("payee"),
       cell: (expense) =>
@@ -202,6 +182,24 @@ export function ExpensesPage() {
           {formatMoney(expense.total, expense.currency)}
         </span>
       ),
+    },
+    {
+      id: "attachments",
+      header: t("attachmentsColumn"),
+      hideBelow: "lg",
+      cell: (expense) => {
+        const receipt = expense.attachments.some((file) => file.kind === "receipt");
+        const proofs = expense.attachments.filter((file) => file.kind === "payment_proof").length;
+        if (!receipt && proofs === 0) return null;
+        return (
+          <span className="flex items-center gap-3">
+            {receipt && <AttachmentIcon icon={DocumentTextIcon} label={t("receiptColumn")} />}
+            {proofs > 0 && (
+              <AttachmentIcon icon={PaperClipIcon} label={t("proofColumn")} count={proofs} />
+            )}
+          </span>
+        );
+      },
     },
   ];
 

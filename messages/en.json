@@ -3435,6 +3435,7 @@
     "create": "Record expense",
     "empty": "No expenses yet",
     "emptyBody": "Record an expense when you pay for something directly, like fuel, parking or meals.",
+    "attachmentsColumn": "Attachments",
     "receiptColumn": "Receipt",
     "proofColumn": "Proof",
     "items": "Items",

@@ -3440,6 +3440,7 @@
     "create": "Catat pengeluaran",
     "empty": "Belum ada pengeluaran",
     "emptyBody": "Catat pengeluaran saat Anda membayar sesuatu secara langsung, seperti bensin, parkir, atau makan.",
+    "attachmentsColumn": "Lampiran",
     "receiptColumn": "Struk",
     "proofColumn": "Bukti bayar",
     "items": "Barang",
