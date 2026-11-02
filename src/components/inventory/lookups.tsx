@@ -35,6 +35,14 @@ export function ItemName({ id, showSku = false }: { id: string; showSku?: boolea
   return placeholder;
 }
 
+/** Resolves an item id to its SKU. */
+export function ItemSku({ id }: { id: string }) {
+  const query = useItem(id);
+  if (query.data) return <>{query.data.sku}</>;
+  if (query.isError) return <>—</>;
+  return placeholder;
+}
+
 /** Resolves a warehouse id to its name. */
 export function WarehouseName({ id }: { id: string }) {
   const t = useTranslations("common");

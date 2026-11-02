@@ -8,16 +8,18 @@ import { ItemField } from "@/components/finance/item-field";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { type Column, DataTable } from "@/components/ui/data-table";
+import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatDay, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
 import { useUrlParam } from "@/lib/use-url-state";
-import { ItemName, WarehouseName } from "./lookups";
+import { ItemName, ItemSku, WarehouseName } from "./lookups";
 
 type Movement = StockMovement;
 const TYPES: Movement["type"][] = [
@@ -41,6 +43,7 @@ export const MOVEMENT_SOURCE_HREF = {
 /** /v1/inventory/movements: the append-only stock ledger. */
 export function MovementsPage() {
   const t = useTranslations("movements");
+  const c = useCrumbs();
   const tc = useTranslations("common");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
@@ -68,9 +71,24 @@ export function MovementsPage() {
       id: "item",
       header: t("item"),
       cell: (row) => (
-        <div className="min-w-0 font-medium text-zinc-900 dark:text-white">
-          <ItemName id={row.itemId} showSku />
+        <div className="min-w-0">
+          <p className="max-w-xs truncate font-medium text-zinc-900 dark:text-white">
+            <ItemName id={row.itemId} />
+          </p>
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            <ItemSku id={row.itemId} />
+          </p>
         </div>
+      ),
+    },
+    {
+      id: "sku",
+      header: t("sku"),
+      hideBelow: "lg",
+      cell: (row) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          <ItemSku id={row.itemId} />
+        </span>
       ),
     },
     { id: "date", header: t("date"), hideBelow: "sm", cell: (row) => formatDay(row.date) },
@@ -140,48 +158,74 @@ export function MovementsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} />
-      <SegmentedControl
-        label={t("type")}
-        value={type}
-        onChange={setType}
-        options={[
-          { value: "all", label: tc("all") },
-          ...TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
-        ]}
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        crumbs={c.nav("/inventory/movements")}
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <ItemField compact={false} label={t("item")} value={item} onChange={setItem} />
-        <SelectField
-          label={t("warehouse")}
-          value={warehouse}
-          onChange={setWarehouse}
-          options={[{ value: "", label: t("allWarehouses") }, ...options]}
-        />
-        <TextField
-          label={tc("from")}
-          type="date"
-          value={from}
-          max={to || undefined}
-          onChange={(e) => setFrom(e.target.value)}
-        />
-        <TextField
-          label={tc("to")}
-          type="date"
-          value={to}
-          min={from || undefined}
-          onChange={(e) => setTo(e.target.value)}
-        />
-      </div>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(row) => row.id}
-        filtered={filtered}
-        empty={
-          <EmptyState icon={ArrowsRightLeftIcon} title={t("empty")} description={t("emptyBody")} />
-        }
-      />
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(row) => row.id}
+            filtered={filtered}
+            filters={
+              <>
+                <SegmentedControl
+                  label={t("type")}
+                  size="sm"
+                  value={type}
+                  onChange={setType}
+                  options={[
+                    { value: "all", label: tc("all") },
+                    ...TYPES.map((value) => ({ value, label: t(`types.${value}`) })),
+                  ]}
+                />
+                <div className="w-full sm:w-56">
+                  <ItemField label={t("item")} value={item} onChange={setItem} />
+                </div>
+                <div className="w-full sm:w-48">
+                  <SelectField
+                    compact
+                    label={t("warehouse")}
+                    value={warehouse}
+                    onChange={setWarehouse}
+                    options={[{ value: "", label: t("allWarehouses") }, ...options]}
+                  />
+                </div>
+                <div className="w-full sm:w-40">
+                  <TextField
+                    compact
+                    label={tc("from")}
+                    type="date"
+                    value={from}
+                    max={to || undefined}
+                    onChange={(e) => setFrom(e.target.value)}
+                  />
+                </div>
+                <div className="w-full sm:w-40">
+                  <TextField
+                    compact
+                    label={tc("to")}
+                    type="date"
+                    value={to}
+                    min={from || undefined}
+                    onChange={(e) => setTo(e.target.value)}
+                  />
+                </div>
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={ArrowsRightLeftIcon}
+                title={t("empty")}
+                description={t("emptyBody")}
+              />
+            }
+          />
+        </Section>
+      </Section.Wrapper>
     </PageContainer>
   );
 }

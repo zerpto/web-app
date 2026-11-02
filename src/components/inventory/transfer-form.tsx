@@ -11,12 +11,14 @@ import { toast } from "sonner";
 import { ItemField } from "@/components/finance/item-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageFooter, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { createStockTransfer } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { useWarehouses } from "@/lib/inventory";
@@ -26,13 +28,13 @@ import {
   type TransferValues,
 } from "@/lib/validations/operations";
 import { useStockQuantity } from "./lookups";
-import { DetailSection } from "@/components/ui/detail";
 
 /** New stock transfer between two warehouses. */
 export function TransferForm() {
   const t = useTranslations("transfers");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
+  const c = useCrumbs();
   const format = useFormatter();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
@@ -80,95 +82,110 @@ export function TransferForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <PageHeader title={t("newTitle")} description={t("newDescription")} />
-      {formError && <Alert>{formError}</Alert>}
-
-      <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-3">
-        <Controller
-          name="fromWarehouseId"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              label={t("from")}
-              value={field.value}
-              onChange={field.onChange}
-              options={warehouseOptions}
-              placeholder={t("chooseWarehouse")}
-              error={errors.fromWarehouseId?.message}
-            />
-          )}
+    <PageContainer>
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <PageHeader
+          title={t("newTitle")}
+          description={t("newDescription")}
+          crumbs={[...c.nav("/inventory/transfers"), { label: tc("new") }]}
         />
-        <Controller
-          name="toWarehouseId"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              label={t("to")}
-              value={field.value}
-              onChange={field.onChange}
-              options={warehouseOptions}
-              placeholder={t("chooseWarehouse")}
-              error={errors.toWarehouseId?.message}
-            />
-          )}
-        />
-        <TextField
-          label={t("date")}
-          type="date"
-          error={errors.date?.message}
-          {...register("date")}
-        />
-      </DetailSection>
+        {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("items")}</h2>
-        <div className="mt-4 space-y-3">
-          {fields.map((field, index) => (
-            <TransferLine
-              key={field.id}
-              index={index}
-              warehouseId={from}
-              itemId={watchedLines?.[index]?.itemId ?? ""}
-              quantity={watchedLines?.[index]?.quantity ?? ""}
-              control={control}
-              register={register}
-              error={errors.lines?.[index]}
-              canRemove={fields.length > 1}
-              onRemove={() => remove(index)}
-              format={format}
-            />
-          ))}
-        </div>
-        <div className="mt-4">
-          <Button variant="ghost" size="sm" onClick={() => append({ itemId: "", quantity: "" })}>
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {t("addLine")}
-          </Button>
-        </div>
-        {typeof errors.lines?.message === "string" && (
-          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
-            {errors.lines.message}
-          </p>
-        )}
-      </DetailSection>
+        <Section.Wrapper>
+          <Section>
+            <Section.Content className="grid gap-3 sm:grid-cols-3">
+              <Controller
+                name="fromWarehouseId"
+                control={control}
+                render={({ field }) => (
+                  <SelectField
+                    label={t("from")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={warehouseOptions}
+                    placeholder={t("chooseWarehouse")}
+                    error={errors.fromWarehouseId?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="toWarehouseId"
+                control={control}
+                render={({ field }) => (
+                  <SelectField
+                    label={t("to")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={warehouseOptions}
+                    placeholder={t("chooseWarehouse")}
+                    error={errors.toWarehouseId?.message}
+                  />
+                )}
+              />
+              <TextField
+                label={t("date")}
+                type="date"
+                error={errors.date?.message}
+                {...register("date")}
+              />
+            </Section.Content>
+          </Section>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button
-            variant="secondary"
-            onClick={() => router.push("/inventory/transfers")}
-            disabled={isSubmitting}
-          >
-            {tc("cancel")}
-          </Button>
-          <Button type="submit" loading={isSubmitting}>
-            {t("save")}
-          </Button>
-        </div>
-      </div>
-    </form>
+          <Section title={t("items")}>
+            <Section.Content className="pt-0">
+              <div className="space-y-3">
+                {fields.map((field, index) => (
+                  <TransferLine
+                    key={field.id}
+                    index={index}
+                    warehouseId={from}
+                    itemId={watchedLines?.[index]?.itemId ?? ""}
+                    quantity={watchedLines?.[index]?.quantity ?? ""}
+                    control={control}
+                    register={register}
+                    error={errors.lines?.[index]}
+                    canRemove={fields.length > 1}
+                    onRemove={() => remove(index)}
+                    format={format}
+                  />
+                ))}
+              </div>
+              <div className="mt-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => append({ itemId: "", quantity: "" })}
+                >
+                  <PlusIcon aria-hidden="true" className="size-4" />
+                  {t("addLine")}
+                </Button>
+              </div>
+              {typeof errors.lines?.message === "string" && (
+                <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+                  {errors.lines.message}
+                </p>
+              )}
+            </Section.Content>
+          </Section>
+        </Section.Wrapper>
+
+        <PageFooter className="justify-between">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => router.push("/inventory/transfers")}
+              disabled={isSubmitting}
+            >
+              {tc("cancel")}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {t("save")}
+            </Button>
+          </div>
+        </PageFooter>
+      </form>
+    </PageContainer>
   );
 }
 
@@ -206,7 +223,7 @@ function TransferLine({
     available.quantity !== undefined && Number.isFinite(wanted) && wanted > available.quantity;
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset md:grid-cols-12 dark:bg-white/[0.03] dark:ring-white/10">
+    <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 pb-3 last:border-b-0 last:pb-0 md:grid-cols-12 dark:border-white/10">
       <div className="col-span-2 md:col-span-6">
         <Controller
           name={`lines.${index}.itemId`}

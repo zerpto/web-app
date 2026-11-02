@@ -9,13 +9,21 @@ import { toast } from "sonner";
 import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import {
+  PageContainer,
+  PageFooter,
+  PageHeader,
+  QueryError,
+  SettingsSection,
+} from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createWarehouse, updateWarehouse } from "@/lib/api/operations-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useBackTarget } from "@/lib/use-back-target";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
@@ -46,11 +54,11 @@ export function WarehouseForm({ warehouseId }: { warehouseId?: string }) {
   }
   if (warehouseId && existing.isError) {
     return (
-      <div className="space-y-6">
-        <Card>
+      <PageContainer>
+        <Section>
           <QueryError error={existing.error} onRetry={() => existing.refetch()} />
-        </Card>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
   return (
@@ -71,6 +79,7 @@ function WarehouseFormBody({
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
+  const c = useCrumbs();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const back = useBackTarget(
@@ -106,54 +115,78 @@ function WarehouseFormBody({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <PageHeader title={t(warehouseId ? "editTitle" : "createTitle")} />
-      {formError && <Alert>{formError}</Alert>}
+    <PageContainer>
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <PageHeader
+          title={t(warehouseId ? "editTitle" : "createTitle")}
+          crumbs={
+            warehouseId
+              ? [
+                  ...c.nav("/inventory/warehouses"),
+                  {
+                    label: initial.name,
+                    href: `/inventory/warehouses/${encodeURIComponent(warehouseId)}`,
+                  },
+                  { label: tc("edit") },
+                ]
+              : [...c.nav("/inventory/warehouses"), { label: tc("new") }]
+          }
+        />
+        {formError && <Alert>{formError}</Alert>}
 
-      <div className="space-y-4">
-        <SettingsSection title={t("details")} description={t("detailsBody")}>
-          <div className="grid gap-3.5 sm:grid-cols-2">
-            <TextField
-              label={t("code")}
-              hint={warehouseId ? t("codeLocked") : t("codeHint")}
-              autoFocus={!warehouseId}
-              disabled={Boolean(warehouseId)}
-              error={errors.code?.message}
-              {...register("code")}
-            />
-            <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-          </div>
-        </SettingsSection>
+        <Section.Wrapper>
+          <Section>
+            <Section.Content>
+              <SettingsSection title={t("details")} description={t("detailsBody")}>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <TextField
+                    label={t("code")}
+                    hint={warehouseId ? t("codeLocked") : t("codeHint")}
+                    autoFocus={!warehouseId}
+                    disabled={Boolean(warehouseId)}
+                    error={errors.code?.message}
+                    {...register("code")}
+                  />
+                  <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+                </div>
+              </SettingsSection>
+            </Section.Content>
+          </Section>
 
-        <SettingsSection title={t("address")} description={t("addressBody")}>
-          <Controller
-            name="address"
-            control={control}
-            render={({ field }) => (
-              <AddressFields
-                value={field.value}
-                onChange={field.onChange}
-                errors={{
-                  country: errors.address?.country?.message,
-                  province: errors.address?.province?.message,
-                  district: errors.address?.district?.message,
-                  subDistrict: errors.address?.subDistrict?.message,
-                  village: errors.address?.village?.message,
-                }}
-              />
-            )}
-          />
-        </SettingsSection>
-      </div>
+          <Section>
+            <Section.Content>
+              <SettingsSection title={t("address")} description={t("addressBody")}>
+                <Controller
+                  name="address"
+                  control={control}
+                  render={({ field }) => (
+                    <AddressFields
+                      value={field.value}
+                      onChange={field.onChange}
+                      errors={{
+                        country: errors.address?.country?.message,
+                        province: errors.address?.province?.message,
+                        district: errors.address?.district?.message,
+                        subDistrict: errors.address?.subDistrict?.message,
+                        village: errors.address?.village?.message,
+                      }}
+                    />
+                  )}
+                />
+              </SettingsSection>
+            </Section.Content>
+          </Section>
+        </Section.Wrapper>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
-          {tc("cancel")}
-        </Button>
-        <Button type="submit" loading={isSubmitting}>
-          {isSubmitting ? tc("saving") : tc("save")}
-        </Button>
-      </div>
-    </form>
+        <PageFooter>
+          <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
+            {tc("cancel")}
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isSubmitting ? tc("saving") : tc("save")}
+          </Button>
+        </PageFooter>
+      </form>
+    </PageContainer>
   );
 }

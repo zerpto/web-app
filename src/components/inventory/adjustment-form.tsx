@@ -12,12 +12,14 @@ import { ItemField } from "@/components/finance/item-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { PageHeader } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageFooter, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { createStockAdjustment } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { accountOptions, useAccounts } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
@@ -28,13 +30,13 @@ import {
   createAdjustmentSchema,
 } from "@/lib/validations/operations";
 import { useStockQuantity } from "./lookups";
-import { DetailSection } from "@/components/ui/detail";
 
 /** New stock adjustment: enter what you counted; the difference is computed when it is posted. */
 export function AdjustmentForm() {
   const t = useTranslations("adjustments");
   const tc = useTranslations("common");
   const tv = useTranslations("validation");
+  const c = useCrumbs();
   const format = useFormatter();
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
@@ -93,110 +95,124 @@ export function AdjustmentForm() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <PageHeader title={t("newTitle")} description={t("newDescription")} />
-      {formError && <Alert>{formError}</Alert>}
+    <PageContainer>
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <PageHeader
+          title={t("newTitle")}
+          description={t("newDescription")}
+          crumbs={[...c.nav("/inventory/adjustments"), { label: tc("new") }]}
+        />
+        {formError && <Alert>{formError}</Alert>}
 
-      <DetailSection className="grid gap-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-4">
-        <Controller
-          name="warehouseId"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              label={t("warehouse")}
-              value={field.value}
-              onChange={field.onChange}
-              options={warehouseOptions}
-              placeholder={t("chooseWarehouse")}
-              error={errors.warehouseId?.message}
-            />
-          )}
-        />
-        <TextField
-          label={t("date")}
-          type="date"
-          error={errors.date?.message}
-          {...register("date")}
-        />
-        <div className="sm:col-span-2">
-          <Controller
-            name="adjustmentAccountId"
-            control={control}
-            render={({ field }) => (
-              <ComboboxField
-                label={t("account")}
-                hint={t("accountHint")}
-                value={field.value}
-                onChange={field.onChange}
-                options={accountChoices}
-                emptyText={tc("noResults")}
+        <Section.Wrapper>
+          <Section>
+            <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Controller
+                name="warehouseId"
+                control={control}
+                render={({ field }) => (
+                  <SelectField
+                    label={t("warehouse")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={warehouseOptions}
+                    placeholder={t("chooseWarehouse")}
+                    error={errors.warehouseId?.message}
+                  />
+                )}
               />
-            )}
-          />
-        </div>
-        <div className="sm:col-span-2 lg:col-span-4">
-          <TextField
-            label={t("reason")}
-            placeholder={t("reasonPlaceholder")}
-            {...register("reason")}
-          />
-        </div>
-      </DetailSection>
+              <TextField
+                label={t("date")}
+                type="date"
+                error={errors.date?.message}
+                {...register("date")}
+              />
+              <div className="sm:col-span-2">
+                <Controller
+                  name="adjustmentAccountId"
+                  control={control}
+                  render={({ field }) => (
+                    <ComboboxField
+                      label={t("account")}
+                      hint={t("accountHint")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={accountChoices}
+                      emptyText={tc("noResults")}
+                    />
+                  )}
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-4">
+                <TextField
+                  label={t("reason")}
+                  placeholder={t("reasonPlaceholder")}
+                  {...register("reason")}
+                />
+              </div>
+            </Section.Content>
+          </Section>
 
-      <DetailSection className="py-3 pr-(--gutter) pl-(--row-start)">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("countSheet")}</h2>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("countSheetBody")}</p>
-        <div className="mt-4 space-y-3">
-          {fields.map((field, index) => (
-            <AdjustmentLine
-              key={field.id}
-              index={index}
-              warehouseId={warehouseId}
-              itemId={watchedLines?.[index]?.itemId ?? ""}
-              counted={watchedLines?.[index]?.counted ?? ""}
-              control={control}
-              register={register}
-              error={errors.lines?.[index]}
-              canRemove={fields.length > 1}
-              onRemove={() => remove(index)}
-              format={format}
-            />
-          ))}
-        </div>
-        <div className="mt-4">
-          <Button variant="ghost" size="sm" onClick={() => append({ itemId: "", counted: "" })}>
-            <PlusIcon aria-hidden="true" className="size-4" />
-            {t("addLine")}
-          </Button>
-        </div>
-        {typeof errors.lines?.message === "string" && (
-          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
-            {errors.lines.message}
-          </p>
-        )}
-        {typeof errors.lines?.root?.message === "string" && (
-          <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
-            {errors.lines.root.message}
-          </p>
-        )}
-      </DetailSection>
+          <Section title={t("countSheet")} subtitle={t("countSheetBody")}>
+            <Section.Content className="pt-0">
+              <div className="space-y-3">
+                {fields.map((field, index) => (
+                  <AdjustmentLine
+                    key={field.id}
+                    index={index}
+                    warehouseId={warehouseId}
+                    itemId={watchedLines?.[index]?.itemId ?? ""}
+                    counted={watchedLines?.[index]?.counted ?? ""}
+                    control={control}
+                    register={register}
+                    error={errors.lines?.[index]}
+                    canRemove={fields.length > 1}
+                    onRemove={() => remove(index)}
+                    format={format}
+                  />
+                ))}
+              </div>
+              <div className="mt-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => append({ itemId: "", counted: "" })}
+                >
+                  <PlusIcon aria-hidden="true" className="size-4" />
+                  {t("addLine")}
+                </Button>
+              </div>
+              {typeof errors.lines?.message === "string" && (
+                <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+                  {errors.lines.message}
+                </p>
+              )}
+              {typeof errors.lines?.root?.message === "string" && (
+                <p role="alert" className="text-danger-700 dark:text-danger-400 mt-3 text-sm">
+                  {errors.lines.root.message}
+                </p>
+              )}
+            </Section.Content>
+          </Section>
+        </Section.Wrapper>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button
-            variant="secondary"
-            onClick={() => router.push("/inventory/adjustments")}
-            disabled={isSubmitting}
-          >
-            {tc("cancel")}
-          </Button>
-          <Button type="submit" loading={isSubmitting}>
-            {t("save")}
-          </Button>
-        </div>
-      </div>
-    </form>
+        <PageFooter className="justify-between">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
+          <div className="flex gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => router.push("/inventory/adjustments")}
+              disabled={isSubmitting}
+            >
+              {tc("cancel")}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {t("save")}
+            </Button>
+          </div>
+        </PageFooter>
+      </form>
+    </PageContainer>
   );
 }
 
@@ -234,7 +250,7 @@ function AdjustmentLine({
   const diff = hasCount && system.quantity !== undefined ? countedNumber - system.quantity : null;
 
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200 ring-inset md:grid-cols-12 dark:bg-white/[0.03] dark:ring-white/10">
+    <div className="grid grid-cols-2 gap-3 border-b border-zinc-200 pb-3 last:border-b-0 last:pb-0 md:grid-cols-12 dark:border-white/10">
       <div className="col-span-2 md:col-span-5">
         <Controller
           name={`lines.${index}.itemId`}

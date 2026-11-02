@@ -4,6 +4,8 @@ import type { StockAdjustment, StockTransfer } from "@zerpto/sdk";
 import {
   AdjustmentsHorizontalIcon,
   ArrowsRightLeftIcon,
+  CheckCircleIcon,
+  EyeIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
@@ -16,13 +18,16 @@ import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { DetailMeta, Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { RowMenu } from "@/components/ui/row-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { useWarehouses } from "@/lib/inventory";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { postStockAdjustment, postStockTransfer } from "@/lib/api/operations-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useFormatDay } from "@/lib/format";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { useUrlParam } from "@/lib/use-url-state";
@@ -56,6 +61,7 @@ function usePostStock() {
 export function AdjustmentsPage() {
   const t = useTranslations("adjustments");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const formatDay = useFormatDay();
   const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("status", "all", [
     "all",
@@ -78,7 +84,7 @@ export function AdjustmentsPage() {
         <button
           type="button"
           onClick={() => setOpen(doc)}
-          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded text-left font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded text-left font-medium transition-colors focus-visible:outline-2"
         >
           {doc.number}
         </button>
@@ -110,17 +116,19 @@ export function AdjustmentsPage() {
       header: tc("actions"),
       srOnly: true,
       align: "right",
-      cell: (doc) =>
-        doc.status === "draft" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={busy === `post:${doc.id}`}
-            onClick={() => post("adjustment", doc, t("postedToast", { number: doc.number }))}
-          >
-            {t("post")}
-          </Button>
-        ) : null,
+      cell: (doc) => (
+        <RowMenu
+          items={[
+            { label: tc("view"), icon: EyeIcon, onClick: () => setOpen(doc) },
+            {
+              label: t("post"),
+              icon: CheckCircleIcon,
+              hidden: doc.status !== "draft" || busy === `post:${doc.id}`,
+              onClick: () => post("adjustment", doc, t("postedToast", { number: doc.number })),
+            },
+          ]}
+        />
+      ),
     },
   ];
 
@@ -133,41 +141,54 @@ export function AdjustmentsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
-      <div className="flex flex-wrap items-end gap-4">
-        <SegmentedControl
-          label={tc("status")}
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: tc("all") },
-            { value: "draft", label: t("draft") },
-            { value: "posted", label: t("posted") },
-          ]}
-        />
-        <div className="w-full sm:w-64">
-          <SelectField
-            label={t("warehouse")}
-            value={warehouse}
-            onChange={setWarehouse}
-            options={[{ value: "", label: t("allWarehouses") }, ...warehouseOptions]}
-          />
-        </div>
-      </div>
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(doc) => doc.id}
-        filtered={status !== "all" || Boolean(warehouse)}
-        empty={
-          <EmptyState
-            icon={AdjustmentsHorizontalIcon}
-            title={t("empty")}
-            description={t("emptyBody")}
-            action={createButton}
-          />
-        }
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={createButton}
+        crumbs={c.nav("/inventory/adjustments")}
       />
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(doc) => doc.id}
+            filtered={status !== "all" || Boolean(warehouse)}
+            filters={
+              <>
+                <SegmentedControl
+                  label={tc("status")}
+                  size="sm"
+                  value={status}
+                  onChange={setStatus}
+                  options={[
+                    { value: "all", label: tc("all") },
+                    { value: "draft", label: t("draft") },
+                    { value: "posted", label: t("posted") },
+                  ]}
+                />
+                <div className="w-full sm:w-56">
+                  <SelectField
+                    compact
+                    label={t("warehouse")}
+                    value={warehouse}
+                    onChange={setWarehouse}
+                    options={[{ value: "", label: t("allWarehouses") }, ...warehouseOptions]}
+                  />
+                </div>
+              </>
+            }
+            empty={
+              <EmptyState
+                icon={AdjustmentsHorizontalIcon}
+                title={t("empty")}
+                description={t("emptyBody")}
+                action={createButton}
+              />
+            }
+          />
+        </Section>
+      </Section.Wrapper>
       {open && <AdjustmentDialog doc={open} onClose={() => setOpen(null)} />}
     </PageContainer>
   );
@@ -190,24 +211,17 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
       size="lg"
     >
       <div className="space-y-5">
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("warehouse")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-              <WarehouseName id={doc.warehouseId} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
-            <dd className="mt-0.5">
-              <PostStatusBadge status={doc.status} />
-            </dd>
-          </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+          <DetailMeta label={t("warehouse")}>
+            <WarehouseName id={doc.warehouseId} />
+          </DetailMeta>
+          <DetailMeta label={tc("status")}>
+            <PostStatusBadge status={doc.status} />
+          </DetailMeta>
           {doc.reason && (
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("reason")}</dt>
-              <dd className="mt-0.5 text-zinc-900 dark:text-white">{doc.reason}</dd>
-            </div>
+            <DetailMeta label={t("reason")} className="col-span-2 sm:col-span-1">
+              {doc.reason}
+            </DetailMeta>
           )}
         </dl>
         <div className="overflow-hidden rounded-xl ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
@@ -302,6 +316,7 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
 export function TransfersPage() {
   const t = useTranslations("transfers");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const formatDay = useFormatDay();
   const [status, setStatus] = useUrlParam<"all" | "draft" | "posted">("status", "all", [
     "all",
@@ -322,7 +337,7 @@ export function TransfersPage() {
         <button
           type="button"
           onClick={() => setOpen(doc)}
-          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded text-left font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded text-left font-medium transition-colors focus-visible:outline-2"
         >
           {doc.number}
         </button>
@@ -352,17 +367,19 @@ export function TransfersPage() {
       header: tc("actions"),
       srOnly: true,
       align: "right",
-      cell: (doc) =>
-        doc.status === "draft" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={busy === `post:${doc.id}`}
-            onClick={() => post("transfer", doc, t("postedToast", { number: doc.number }))}
-          >
-            {t("post")}
-          </Button>
-        ) : null,
+      cell: (doc) => (
+        <RowMenu
+          items={[
+            { label: tc("view"), icon: EyeIcon, onClick: () => setOpen(doc) },
+            {
+              label: t("post"),
+              icon: CheckCircleIcon,
+              hidden: doc.status !== "draft" || busy === `post:${doc.id}`,
+              onClick: () => post("transfer", doc, t("postedToast", { number: doc.number })),
+            },
+          ]}
+        />
+      ),
     },
   ];
 
@@ -375,31 +392,43 @@ export function TransfersPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} actions={createButton} />
-      <SegmentedControl
-        label={tc("status")}
-        value={status}
-        onChange={setStatus}
-        options={[
-          { value: "all", label: tc("all") },
-          { value: "draft", label: t("draft") },
-          { value: "posted", label: t("posted") },
-        ]}
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={createButton}
+        crumbs={c.nav("/inventory/transfers")}
       />
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(doc) => doc.id}
-        filtered={status !== "all"}
-        empty={
-          <EmptyState
-            icon={ArrowsRightLeftIcon}
-            title={t("empty")}
-            description={t("emptyBody")}
-            action={createButton}
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(doc) => doc.id}
+            filtered={status !== "all"}
+            filters={
+              <SegmentedControl
+                label={tc("status")}
+                size="sm"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all", label: tc("all") },
+                  { value: "draft", label: t("draft") },
+                  { value: "posted", label: t("posted") },
+                ]}
+              />
+            }
+            empty={
+              <EmptyState
+                icon={ArrowsRightLeftIcon}
+                title={t("empty")}
+                description={t("emptyBody")}
+                action={createButton}
+              />
+            }
           />
-        }
-      />
+        </Section>
+      </Section.Wrapper>
       {open && <TransferDialog doc={open} onClose={() => setOpen(null)} />}
     </PageContainer>
   );
@@ -422,25 +451,16 @@ function TransferDialog({ doc, onClose }: { doc: Transfer; onClose: () => void }
       size="lg"
     >
       <div className="space-y-5">
-        <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("from")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-              <WarehouseName id={doc.fromWarehouseId} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("to")}</dt>
-            <dd className="mt-0.5 font-medium text-zinc-900 dark:text-white">
-              <WarehouseName id={doc.toWarehouseId} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-zinc-500 dark:text-zinc-400">{tc("status")}</dt>
-            <dd className="mt-0.5">
-              <PostStatusBadge status={doc.status} />
-            </dd>
-          </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+          <DetailMeta label={t("from")}>
+            <WarehouseName id={doc.fromWarehouseId} />
+          </DetailMeta>
+          <DetailMeta label={t("to")}>
+            <WarehouseName id={doc.toWarehouseId} />
+          </DetailMeta>
+          <DetailMeta label={tc("status")}>
+            <PostStatusBadge status={doc.status} />
+          </DetailMeta>
         </dl>
         <div className="overflow-hidden rounded-xl ring-1 ring-zinc-200 ring-inset dark:ring-white/10">
           <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-white/10">

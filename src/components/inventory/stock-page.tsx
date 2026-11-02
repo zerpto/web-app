@@ -6,11 +6,13 @@ import { useTranslations } from "next-intl";
 import { ItemField } from "@/components/finance/item-field";
 import { TextLink } from "@/components/ui/text-link";
 import { type Column, DataTable } from "@/components/ui/data-table";
-import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { DetailStats, Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useBaseCurrency } from "@/lib/finance";
 import { today, useFormatMoney, toDate } from "@/lib/format";
 import { useWarehouses } from "@/lib/inventory";
@@ -19,6 +21,7 @@ import { useUrlParam } from "@/lib/use-url-state";
 /** /v1/inventory/stock: quantity per item and warehouse, with the valuation total on top. */
 export function StockPage() {
   const t = useTranslations("stock");
+  const c = useCrumbs();
   const formatMoney = useFormatMoney();
   const baseCurrency = useBaseCurrency();
   const [item, setItem] = useUrlParam("item", "");
@@ -39,14 +42,20 @@ export function StockPage() {
       id: "item",
       header: t("item"),
       cell: (row) => (
-        <div className="min-w-0 font-medium text-zinc-900 dark:text-white">
-          {row.item.name}
-          {row.item.sku && (
-            <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
-              {row.item.sku}
-            </span>
-          )}
+        <div className="min-w-0">
+          <p className="max-w-xs truncate font-medium text-zinc-900 dark:text-white">
+            {row.item.name}
+          </p>
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">{row.item.sku}</p>
         </div>
+      ),
+    },
+    {
+      id: "sku",
+      header: t("sku"),
+      hideBelow: "lg",
+      cell: (row) => (
+        <span className="text-zinc-600 dark:text-zinc-300">{row.item.sku ?? "—"}</span>
       ),
     },
     { id: "warehouse", header: t("warehouse"), hideBelow: "sm", cell: (row) => row.warehouse.name },
@@ -91,57 +100,68 @@ export function StockPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t("title")} description={t("description")} />
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("totalValue")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-            {valuation.data ? (
-              formatMoney(valuation.data.total, valuation.data.currency)
-            ) : (
-              <span className="inline-block h-7 w-32 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
-            )}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("stockLines")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-            {valuation.data ? (
-              valuation.data.lines.length
-            ) : (
-              <span className="inline-block h-7 w-12 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
-            )}
-          </p>
-        </Card>
-        <Card className="p-5">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("valuationNote")}</p>
-          <TextLink
-            href="/reports/inventory-valuation"
-            className="mt-2 inline-block text-sm font-medium"
-          >
-            {t("openValuation")}
-          </TextLink>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:max-w-2xl">
-        <ItemField compact={false} stockedOnly label={t("item")} value={item} onChange={setItem} />
-        <SelectField
-          label={t("warehouse")}
-          value={warehouse}
-          onChange={setWarehouse}
-          options={[{ value: "", label: t("allWarehouses") }, ...options]}
-        />
-      </div>
-
-      <DataTable
-        list={list}
-        columns={columns}
-        rowKey={(row) => `${row.item.id}:${row.warehouse.id}`}
-        filtered={Boolean(item || warehouse)}
-        empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} />}
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        crumbs={c.nav("/inventory/stock")}
       />
+
+      <Section.Wrapper>
+        <DetailStats
+          items={[
+            {
+              label: t("totalValue"),
+              value: valuation.data ? (
+                formatMoney(valuation.data.total, valuation.data.currency)
+              ) : (
+                <span className="inline-block h-6 w-32 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
+              ),
+            },
+            {
+              label: t("stockLines"),
+              value: valuation.data ? (
+                valuation.data.lines.length
+              ) : (
+                <span className="inline-block h-6 w-12 animate-pulse rounded bg-zinc-200 dark:bg-white/10" />
+              ),
+            },
+            {
+              label: t("valuationNote"),
+              value: (
+                <TextLink href="/reports/inventory-valuation" className="text-sm font-medium">
+                  {t("openValuation")}
+                </TextLink>
+              ),
+            },
+          ]}
+        />
+
+        <Section>
+          <DataTable
+            list={list}
+            columns={columns}
+            rowKey={(row) => `${row.item.id}:${row.warehouse.id}`}
+            filtered={Boolean(item || warehouse)}
+            filters={
+              <>
+                <div className="w-full sm:w-64">
+                  <ItemField stockedOnly label={t("item")} value={item} onChange={setItem} />
+                </div>
+                <div className="w-full sm:w-48">
+                  <SelectField
+                    compact
+                    label={t("warehouse")}
+                    value={warehouse}
+                    onChange={setWarehouse}
+                    options={[{ value: "", label: t("allWarehouses") }, ...options]}
+                  />
+                </div>
+              </>
+            }
+            empty={<EmptyState icon={CubeIcon} title={t("empty")} description={t("emptyBody")} />}
+          />
+        </Section>
+      </Section.Wrapper>
     </PageContainer>
   );
 }

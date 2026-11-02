@@ -6,9 +6,11 @@ import { useState } from "react";
 import { ActiveBadge } from "@/components/finance/status-badges";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
-import { Card, QueryError } from "@/components/ui/page";
+import { DetailMeta, Section, detailStyles } from "@/components/ui/detail";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { ArchiveWarehouseDialog } from "./warehouses-page";
 
 /** One warehouse, read-only. Editing is a separate action. `embedded` is the side-panel version. */
@@ -21,6 +23,7 @@ export function WarehouseDetail({
 }) {
   const t = useTranslations("warehouses");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const query = useApiQuery("/v1/inventory/warehouses/{id}", { id: warehouseId }, (request) =>
     sdk.warehouses.getWarehouse(request),
   );
@@ -36,11 +39,11 @@ export function WarehouseDetail({
   }
   if (query.isError) {
     return (
-      <div className="space-y-6">
-        <Card>
+      <PageContainer>
+        <Section>
           <QueryError error={query.error} onRetry={() => query.refetch()} />
-        </Card>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
 
@@ -53,69 +56,74 @@ export function WarehouseDetail({
     address?.country,
   ].filter(Boolean);
 
-  return (
-    <div className={embedded ? "space-y-4" : "space-y-6"}>
-      <div
-        className={
-          embedded ? "space-y-3" : "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-        }
+  const actions = (
+    <div className="flex flex-wrap items-center gap-3">
+      <ActiveBadge status={warehouse.status} />
+      <TextLink
+        href={`/inventory/warehouses/${encodeURIComponent(warehouseId)}/edit?from=detail`}
+        variant="secondary"
       >
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1
-              className={
-                embedded
-                  ? "text-lg font-semibold tracking-tight text-zinc-900 dark:text-white"
-                  : "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white"
-              }
-            >
-              {warehouse.name}
-            </h1>
-            <ActiveBadge status={warehouse.status} />
-          </div>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{warehouse.code}</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <TextLink
-            href={`/inventory/warehouses/${encodeURIComponent(warehouseId)}/edit?from=detail`}
-            variant="secondary"
-          >
-            <PencilSquareIcon aria-hidden="true" className="size-5" />
-            {tc("edit")}
-          </TextLink>
-          {warehouse.status !== "archived" && (
-            <Button variant="secondary" onClick={() => setArchiving(true)}>
-              <ArchiveBoxIcon aria-hidden="true" className="size-5" />
-              {tc("archive")}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <Details embedded={embedded}>
-        <dl className="text-sm">
-          <dt className="text-xs text-zinc-500 dark:text-zinc-400">{t("address")}</dt>
-          <dd className="mt-0.5 space-y-0.5 font-medium text-zinc-900 dark:text-white">
-            {addressLines.length > 0
-              ? addressLines.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))
-              : "—"}
-          </dd>
-        </dl>
-      </Details>
-
-      <ArchiveWarehouseDialog
-        warehouse={archiving ? warehouse : null}
-        onClose={() => setArchiving(false)}
-      />
+        <PencilSquareIcon aria-hidden="true" className="size-5" />
+        {tc("edit")}
+      </TextLink>
+      {warehouse.status !== "archived" && (
+        <Button variant="secondary" onClick={() => setArchiving(true)}>
+          <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+          {tc("archive")}
+        </Button>
+      )}
     </div>
   );
-}
 
-/** The fields block: a card on a page, plain content in the side panel. */
-function Details({ embedded, children }: { embedded: boolean; children: React.ReactNode }) {
-  return embedded ? <div>{children}</div> : <Card className="p-6 sm:p-8">{children}</Card>;
+  const details = (
+    <Section>
+      <dl className={`${detailStyles.grid} ${embedded ? "grid-cols-1" : "sm:grid-cols-3"}`}>
+        <DetailMeta label={t("code")}>{warehouse.code}</DetailMeta>
+        <DetailMeta label={t("address")} className={embedded ? undefined : "sm:col-span-2"}>
+          {addressLines.length > 0
+            ? addressLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))
+            : "—"}
+        </DetailMeta>
+      </dl>
+    </Section>
+  );
+
+  const dialog = (
+    <ArchiveWarehouseDialog
+      warehouse={archiving ? warehouse : null}
+      onClose={() => setArchiving(false)}
+    />
+  );
+
+  if (embedded) {
+    return (
+      <div>
+        <div className={`${detailStyles.block} space-y-3`}>
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
+            {warehouse.name}
+          </h1>
+          {actions}
+        </div>
+        {details}
+        {dialog}
+      </div>
+    );
+  }
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title={warehouse.name}
+        description={warehouse.code}
+        actions={actions}
+        crumbs={[...c.nav("/inventory/warehouses"), { label: warehouse.name }]}
+      />
+      <Section.Wrapper>{details}</Section.Wrapper>
+      {dialog}
+    </PageContainer>
+  );
 }
