@@ -254,14 +254,13 @@ export function DataTable<T>({
     activeSelection.onChange(next);
   };
 
-  // Nothing to search, act on or filter yet: hide the bars rather than showing controls over
-  // an empty table. A "no results" state (filtered) keeps them, since the user needs them to adjust.
-  const isEmptyState = !list.isPending && !list.isError && rows.length === 0 && !filtered;
+  // The search and filter bars always stay: a list opened on a default filter (drafts only) can be
+  // empty while other filters have data, and the user needs the controls to change it.
   const hasBulkBar = Boolean(bulkAction && activeSelection && chosen > 0);
 
   return (
     <>
-      {(searchNode || actions) && !isEmptyState && (
+      {(searchNode || actions) && (
         <div
           className={clsx(
             "flex items-center gap-3 pr-(--gutter) pl-(--row-start)",
@@ -274,7 +273,7 @@ export function DataTable<T>({
           {actions && <div className="shrink-0">{actions}</div>}
         </div>
       )}
-      {filters && !isEmptyState && (
+      {filters && (
         <div
           className={clsx(
             "flex flex-wrap items-center gap-2 pr-(--gutter) pl-(--row-start)",
