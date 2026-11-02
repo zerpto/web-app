@@ -237,7 +237,6 @@ export function ExpensesPage() {
       align: "right",
       cell: (expense) => (
         <RowMenu
-          vertical
           items={[
             {
               label: t("confirmExpense"),

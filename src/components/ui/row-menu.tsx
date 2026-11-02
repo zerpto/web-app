@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { EllipsisHorizontalIcon, EllipsisVerticalIcon } from "@heroicons/react/20/solid";
+import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 
@@ -14,17 +14,7 @@ export type RowMenuItem = {
 };
 
 /** "…" actions menu for a table row or card header. Renders nothing when every item is hidden. */
-export function RowMenu({
-  items,
-  label,
-  vertical,
-}: {
-  items: RowMenuItem[];
-  label?: string;
-  /** Vertical dots (a table row's end) instead of horizontal ones. */
-  vertical?: boolean;
-}) {
-  const DotsIcon = vertical ? EllipsisVerticalIcon : EllipsisHorizontalIcon;
+export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string }) {
   const t = useTranslations("common");
   const visible = items.filter((item) => !item.hidden);
   if (visible.length === 0) return null;
@@ -35,7 +25,7 @@ export function RowMenu({
         aria-label={label ?? t("actions")}
         className="data-focus:outline-brand-600 rounded-lg px-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
       >
-        <DotsIcon aria-hidden="true" className="size-5" />
+        <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
       </MenuButton>
       <MenuItems
         anchor="bottom end"
