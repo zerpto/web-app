@@ -242,7 +242,7 @@ export function OrderDetail({
                   </Button>
                 )}
                 {(status === "draft" || status === "confirmed") && (
-                  <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
                     <NoSymbolIcon aria-hidden="true" className="size-5" />
                     {t("cancel")}
                   </Button>
@@ -288,7 +288,7 @@ export function OrderDetail({
                 )}
                 {/* Cancelling is only possible before any goods are received. */}
                 {(status === "draft" || status === "pending_approval" || status === "approved") && (
-                  <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
                     <NoSymbolIcon aria-hidden="true" className="size-5" />
                     {t("cancel")}
                   </Button>

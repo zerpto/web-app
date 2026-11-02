@@ -170,7 +170,7 @@ export function CashTransferDetail({ id }: { id: string }) {
                 >
                   {tc("edit")}
                 </TextLink>
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                <Button variant="danger" onClick={() => setConfirming("cancel")}>
                   {t("cancelTransfer")}
                 </Button>
                 <Button loading={actions.busy === "post"} onClick={() => act("post")}>

@@ -248,7 +248,7 @@ export function IncomeDetail({ id }: { id: string }) {
                 <TextLink href={`/sales/income/${encodeURIComponent(id)}/edit`} variant="secondary">
                   {tc("edit")}
                 </TextLink>
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                <Button variant="danger" onClick={() => setConfirming("cancel")}>
                   {t("cancelIncome")}
                 </Button>
                 <Button loading={actions.busy === "post"} onClick={() => act("post")}>

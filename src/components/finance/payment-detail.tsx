@@ -126,7 +126,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
                 >
                   {tc("edit")}
                 </TextLink>
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                <Button variant="danger" onClick={() => setConfirming("cancel")}>
                   {t("cancelPayment")}
                 </Button>
                 <Button loading={actions.busy === "post"} onClick={() => act("post")}>

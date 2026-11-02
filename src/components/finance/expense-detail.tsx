@@ -251,7 +251,7 @@ export function ExpenseDetail({ id }: { id: string }) {
                 >
                   {tc("edit")}
                 </TextLink>
-                <Button variant="secondary" onClick={() => setConfirming("cancel")}>
+                <Button variant="danger" onClick={() => setConfirming("cancel")}>
                   {t("cancelExpense")}
                 </Button>
                 <Button loading={actions.busy === "post"} onClick={() => act("post")}>
