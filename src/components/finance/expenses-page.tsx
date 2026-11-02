@@ -1,7 +1,12 @@
 "use client";
 
-import { CreditCardIcon, PlusIcon } from "@heroicons/react/24/outline";
-import { useTranslations } from "next-intl";
+import {
+  CreditCardIcon,
+  DocumentTextIcon,
+  PaperClipIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
+import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { ShortcutBadge, useShortcut } from "@/components/app/shortcuts";
 import { TextLink } from "@/components/ui/text-link";
@@ -12,9 +17,10 @@ import { Section } from "@/components/ui/detail";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
-import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useTenantTimezone } from "@/lib/finance";
+import { useFormatMoney } from "@/lib/format";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
-import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
+import { useUrlParam, useUrlSearch, useUrlSort } from "@/lib/use-url-state";
 import { PartyField } from "./party-field";
 import { PartyName } from "./lookups";
 import { ExpenseStatusBadge } from "./status-badges";
@@ -23,6 +29,49 @@ import type { ListRow } from "@/lib/api/use-cursor-list";
 type Expense = ListRow<"/v1/expenses">;
 
 const STATUSES = ["draft", "posted", "cancelled", "void"] as const;
+/** `?status=` value for "any status": the list opens on drafts, so an empty param can't mean all. */
+const ANY_STATUS = "all";
+const MAX_ITEMS = 3;
+
+/** The list's column ids that the API can sort by, with the field it expects. */
+const SORT_FIELDS: Record<string, string> = {
+  number: "number",
+  date: "expensed_at",
+  total: "total",
+};
+
+/** An attachment marker for a list cell: the icon, with a count badge when `count` is given. */
+function AttachmentIcon({
+  icon: Icon,
+  label,
+  count,
+}: {
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  label: string;
+  count?: number;
+}) {
+  return (
+    <span title={label} className="relative inline-flex text-zinc-500 dark:text-zinc-400">
+      <Icon aria-hidden="true" className="size-5" />
+      <span className="sr-only">{count === undefined ? label : `${label}: ${count}`}</span>
+      {count !== undefined && (
+        <span
+          aria-hidden="true"
+          className="bg-brand-600 absolute -top-1.5 -right-2 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-4 font-medium text-white"
+        >
+          {count}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The first three line descriptions, comma separated, then "..." when there are more. */
+function itemsSummary(expense: Expense) {
+  const names = expense.lines.map((line) => line.description).filter(Boolean);
+  const shown = names.slice(0, MAX_ITEMS).join(", ");
+  return names.length > MAX_ITEMS ? `${shown}...` : shown;
+}
 
 /** /v1/expenses: money spent straight from a cash or bank account, no vendor bill involved. */
 export function ExpensesPage() {
@@ -30,11 +79,15 @@ export function ExpensesPage() {
   const c = useCrumbs();
   const router = useRouter();
   useShortcut("n", t("create"), () => router.push("/purchases/expenses/new"));
-  const formatDay = useFormatDay();
+  const format = useFormatter();
+  const { timeZone } = useTenantTimezone();
+  const formatDateTime = (date: Date) =>
+    format.dateTime(date, { dateStyle: "medium", timeStyle: "medium", timeZone });
   const formatMoney = useFormatMoney();
   const { byId: cashAccounts } = useCashAccounts();
   const [vendor, setVendor] = useUrlParam("vendor", "");
-  const [status, setStatus] = useUrlParam<string>("status", "", STATUSES);
+  const [status, setStatus] = useUrlParam<string>("status", "draft", [...STATUSES, ANY_STATUS]);
+  const [sort, setSort] = useUrlSort();
   const [query, setQuery] = useUrlSearch();
   const q = useDebouncedValue(query.trim());
 
@@ -42,7 +95,11 @@ export function ExpensesPage() {
     filters: {
       ...(q && { q }),
       ...(vendor && { vendorId: vendor }),
-      ...(status && { status: status as never }),
+      ...(status !== ANY_STATUS && { status: status as never }),
+      ...(sort[0] &&
+        SORT_FIELDS[sort[0].id] && {
+          sort: `${sort[0].direction === "desc" ? "-" : ""}${SORT_FIELDS[sort[0].id]}`,
+        }),
     } as never,
   });
 
@@ -50,6 +107,7 @@ export function ExpensesPage() {
     {
       id: "number",
       header: t("number"),
+      sortable: true,
       cell: (expense) => (
         <div className="min-w-0">
           <TextLink
@@ -59,7 +117,10 @@ export function ExpensesPage() {
             {expense.number}
           </TextLink>
           <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
-            {formatDay(expense.expenseDate)}
+            {formatDateTime(expense.expensedAt)}
+          </p>
+          <p className="max-w-xs truncate text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            {itemsSummary(expense)}
           </p>
         </div>
       ),
@@ -67,8 +128,39 @@ export function ExpensesPage() {
     {
       id: "date",
       header: t("date"),
+      sortable: true,
       hideBelow: "lg",
-      cell: (expense) => formatDay(expense.expenseDate),
+      cell: (expense) => formatDateTime(expense.expensedAt),
+    },
+    {
+      id: "items",
+      header: t("items"),
+      hideBelow: "lg",
+      cell: (expense) => (
+        <span className="block max-w-xs truncate text-zinc-600 dark:text-zinc-300">
+          {itemsSummary(expense) || "—"}
+        </span>
+      ),
+    },
+    {
+      id: "receipt",
+      header: t("receiptColumn"),
+      hideBelow: "lg",
+      cell: (expense) =>
+        expense.attachments.some((file) => file.kind === "receipt") ? (
+          <AttachmentIcon icon={DocumentTextIcon} label={t("receiptColumn")} />
+        ) : null,
+    },
+    {
+      id: "payment-proof",
+      header: t("proofColumn"),
+      hideBelow: "lg",
+      cell: (expense) => {
+        const count = expense.attachments.filter((file) => file.kind === "payment_proof").length;
+        return count > 0 ? (
+          <AttachmentIcon icon={PaperClipIcon} label={t("proofColumn")} count={count} />
+        ) : null;
+      },
     },
     {
       id: "payee",
@@ -103,6 +195,7 @@ export function ExpensesPage() {
     {
       id: "total",
       header: t("total"),
+      sortable: true,
       align: "right",
       cell: (expense) => (
         <span className="font-medium text-zinc-900 dark:text-white">
@@ -135,7 +228,9 @@ export function ExpensesPage() {
             list={list}
             columns={columns}
             rowKey={(expense) => expense.id}
-            filtered={Boolean(vendor) || Boolean(status) || Boolean(q)}
+            filtered={Boolean(vendor) || status !== "draft" || Boolean(q)}
+            sort={sort}
+            onSortChange={(next) => setSort(next.slice(-1))}
             isSearchable
             searchValue={query}
             onSearchChange={setQuery}
@@ -158,7 +253,7 @@ export function ExpensesPage() {
                     value={status}
                     onChange={setStatus}
                     options={[
-                      { value: "", label: t("anyStatus") },
+                      { value: ANY_STATUS, label: t("anyStatus") },
                       ...STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
                     ]}
                   />
