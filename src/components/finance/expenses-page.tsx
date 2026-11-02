@@ -1,24 +1,36 @@
 "use client";
 
 import {
+  CheckCircleIcon,
   CreditCardIcon,
   DocumentTextIcon,
+  NoSymbolIcon,
   PaperClipIcon,
+  PencilSquareIcon,
   PlusIcon,
+  XCircleIcon,
 } from "@heroicons/react/24/outline";
+import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 import { ShortcutBadge, useShortcut } from "@/components/app/shortcuts";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { TextLink } from "@/components/ui/text-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SelectField } from "@/components/ui/select-field";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { Section } from "@/components/ui/detail";
+import { cancelExpense, postExpense, voidExpense } from "@/lib/api/finance-api";
+import { invalidateResource } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { cashAccountLabel, useCashAccounts } from "@/lib/cash";
 import { useTenantTimezone } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";
+import { useDocActions } from "@/lib/use-doc-actions";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useUrlParam, useUrlSearch, useUrlSort } from "@/lib/use-url-state";
 import { PartyField } from "./party-field";
@@ -76,7 +88,14 @@ function itemsSummary(expense: Expense) {
 /** /v1/expenses: money spent straight from a cash or bank account, no vendor bill involved. */
 export function ExpensesPage() {
   const t = useTranslations("expenses");
+  const tc = useTranslations("common");
   const c = useCrumbs();
+  const queryClient = useQueryClient();
+  const docActions = useDocActions();
+  const [confirming, setConfirming] = useState<{
+    expense: Expense;
+    action: "cancel" | "void";
+  } | null>(null);
   const router = useRouter();
   useShortcut("n", t("create"), () => router.push("/purchases/expenses/new"));
   const format = useFormatter();
@@ -102,6 +121,16 @@ export function ExpensesPage() {
         }),
     } as never,
   });
+
+  /** Runs a document action on a row, then refreshes the list and the ledger. */
+  async function act(expense: Expense, name: "post" | "cancel" | "void") {
+    const call = { post: postExpense, cancel: cancelExpense, void: voidExpense }[name];
+    const result = await docActions.run(name, (key) => call(expense.id, key));
+    if (!result.ok) return false;
+    await invalidateResource(queryClient, "/v1/expenses", "/v1/gl/journal-entries", "/v1/reports");
+    toast.success(t(`actionDone.${name}`));
+    return true;
+  }
 
   const columns: Column<Expense>[] = [
     {
@@ -201,6 +230,46 @@ export function ExpensesPage() {
         );
       },
     },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (expense) => (
+        <RowMenu
+          vertical
+          items={[
+            {
+              label: t("confirmExpense"),
+              icon: CheckCircleIcon,
+              hidden: expense.status !== "draft",
+              onClick: () => act(expense, "post"),
+            },
+            {
+              label: tc("edit"),
+              icon: PencilSquareIcon,
+              hidden: expense.status !== "draft",
+              onClick: () =>
+                router.push(`/purchases/expenses/${encodeURIComponent(expense.id)}/edit`),
+            },
+            {
+              label: t("cancelExpense"),
+              icon: XCircleIcon,
+              tone: "danger",
+              hidden: expense.status !== "draft",
+              onClick: () => setConfirming({ expense, action: "cancel" }),
+            },
+            {
+              label: t("voidExpense"),
+              icon: NoSymbolIcon,
+              tone: "danger",
+              hidden: expense.status !== "posted",
+              onClick: () => setConfirming({ expense, action: "void" }),
+            },
+          ]}
+        />
+      ),
+    },
   ];
 
   const createButton = (
@@ -269,6 +338,17 @@ export function ExpensesPage() {
           />
         </Section>
       </Section.Wrapper>
+
+      <ConfirmDialog
+        open={confirming !== null}
+        onClose={() => setConfirming(null)}
+        title={t(confirming?.action === "void" ? "voidTitle" : "cancelTitle")}
+        description={t(confirming?.action === "void" ? "voidBody" : "cancelBody")}
+        confirmLabel={t(confirming?.action === "void" ? "voidExpense" : "cancelExpense")}
+        onConfirm={async () =>
+          confirming ? await act(confirming.expense, confirming.action) : false
+        }
+      />
     </PageContainer>
   );
 }
