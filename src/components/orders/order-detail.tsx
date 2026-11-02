@@ -20,8 +20,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ApprovalBanner } from "@/components/approvals/approval-banner";
 import { useParty } from "@/components/finance/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -163,13 +164,13 @@ export function OrderDetail({
             <OrderStatusBadge status={o.status} />
 
             {status === "draft" && (
-              <Link
+              <TextLink
                 href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
-                className={buttonStyles("secondary")}
+                variant="secondary"
               >
                 <PencilSquareIcon aria-hidden="true" className="size-5" />
                 {t("edit")}
-              </Link>
+              </TextLink>
             )}
 
             {kind === "quotation" && (
@@ -225,13 +226,14 @@ export function OrderDetail({
                   </Button>
                 )}
                 {(status === "confirmed" || status === "partially_delivered") && (
-                  <Link
+                  <TextLink
                     href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
-                    className={buttonStyles(canBill ? "secondary" : "primary")}
+                    variant="secondary"
+                    className="primary"
                   >
                     <TruckIcon aria-hidden="true" className="size-5" />
                     {t("createDelivery")}
-                  </Link>
+                  </TextLink>
                 )}
                 {canBill && (status === "partially_delivered" || status === "delivered") && (
                   <Button onClick={() => setCreating(true)}>
@@ -262,13 +264,14 @@ export function OrderDetail({
                   </Button>
                 )}
                 {(status === "approved" || status === "partially_received") && (
-                  <Link
+                  <TextLink
                     href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
-                    className={buttonStyles(canBill ? "secondary" : "primary")}
+                    variant="secondary"
+                    className="primary"
                   >
                     <InboxArrowDownIcon aria-hidden="true" className="size-5" />
                     {t("receiveGoods")}
-                  </Link>
+                  </TextLink>
                 )}
                 {canBill && (
                   <Button onClick={() => setCreating(true)}>
@@ -334,12 +337,12 @@ export function OrderDetail({
         {kind === "sales_order" && "quotationId" in o && o.quotationId && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {t("fromQuotation")}{" "}
-            <Link
+            <TextLink
               href={`/sales/quotations/${encodeURIComponent(o.quotationId)}`}
-              className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+              className="font-medium"
             >
               {t("openQuotation")}
-            </Link>
+            </TextLink>
           </p>
         )}
 
@@ -380,12 +383,12 @@ export function OrderDetail({
               </p>
               {party.data ? (
                 <div className="mt-2 space-y-0.5 text-sm text-zinc-700 dark:text-zinc-300">
-                  <Link
+                  <TextLink
                     href={config.party === "ar" ? "/sales/customers" : "/purchases/vendors"}
-                    className="hover:text-brand-700 dark:hover:text-brand-400 font-semibold text-zinc-900 hover:underline dark:text-white"
+                    className="font-semibold"
                   >
                     {party.data.name}
-                  </Link>
+                  </TextLink>
                   {party.data.email && <p>{party.data.email}</p>}
                   {party.data.address?.line1 && <p>{party.data.address.line1}</p>}
                 </div>

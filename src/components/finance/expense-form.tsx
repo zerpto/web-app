@@ -4,14 +4,14 @@ import type { ReceiptAttachment } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { EvidenceGrid, NotePane } from "@/components/orders/receipt-parts";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Section } from "@/components/ui/detail";
@@ -75,9 +75,9 @@ export function ExpenseForm({ expenseId }: { expenseId?: string }) {
         <PageContainer>
           <div className="space-y-6">
             <Alert tone="info">{t("onlyDrafts")}</Alert>
-            <Link href={`/purchases/expenses/${expenseId}`} className={buttonStyles("secondary")}>
+            <TextLink href={`/purchases/expenses/${expenseId}`} variant="secondary">
               {t("openDocument")} {existing.data.number}
-            </Link>
+            </TextLink>
           </div>
         </PageContainer>
       );

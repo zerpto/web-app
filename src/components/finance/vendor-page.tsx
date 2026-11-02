@@ -18,7 +18,6 @@ import {
 } from "@heroicons/react/24/outline";
 import type { GoodsReceipt, PurchaseOrder } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
@@ -27,10 +26,11 @@ import { useNavIcon } from "@/components/app/use-nav-icon";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { OrderNumbers } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
+import { TextLink } from "@/components/ui/text-link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
-import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
+import { Button, ButtonGroup } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { detailStyles, Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -53,7 +53,6 @@ import { ArchiveDialog } from "./parties-page";
 import { PartyInsights } from "./party-insights";
 import {
   InvoicesTab,
-  linkClass,
   PartyInfoBand,
   PartyPageState,
   PartyTabs,
@@ -93,13 +92,13 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
         actions={
           <div className="flex flex-wrap gap-3">
             <ButtonGroup>
-              <Link
+              <TextLink
                 href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/edit?from=detail`}
-                className={buttonStyles("secondary")}
+                variant="secondary"
               >
                 <PencilSquareIcon aria-hidden="true" className="size-5" />
                 {tc("edit")}
-              </Link>
+              </TextLink>
               {!archived && (
                 <Button variant="secondary" onClick={() => setArchiving(true)}>
                   <ArchiveBoxIcon aria-hidden="true" className="size-5" />
@@ -109,20 +108,20 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
             </ButtonGroup>
             {!archived && (
               <ButtonGroup>
-                <Link
+                <TextLink
                   href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   <PlusIcon aria-hidden="true" className="size-5" />
                   {tv("newOrder")}
-                </Link>
-                <Link
+                </TextLink>
+                <TextLink
                   href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/bills`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   <DocumentPlusIcon aria-hidden="true" className="size-5" />
                   {tv("newBill")}
-                </Link>
+                </TextLink>
               </ButtonGroup>
             )}
           </div>
@@ -274,12 +273,11 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
       id: "number",
       header: t("number.purchase_order"),
       cell: (order) => (
-        <Link
+        <TextLink
           href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders/${encodeURIComponent(order.id)}`}
-          className={linkClass}
         >
           {order.number}
-        </Link>
+        </TextLink>
       ),
     },
     {
@@ -403,13 +401,13 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         }
         actions={
           archived ? undefined : (
-            <Link
+            <TextLink
               href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
-              className={buttonStyles("primary")}
+              variant="primary"
             >
               <PlusIcon aria-hidden="true" className="size-5" />
               {tv("newOrder")}
-            </Link>
+            </TextLink>
           )
         }
         filters={
@@ -431,13 +429,13 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
             description={tv("emptyOrdersBody")}
             action={
               archived ? undefined : (
-                <Link
+                <TextLink
                   href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
-                  className={buttonStyles("primary")}
+                  variant="primary"
                 >
                   <PlusIcon aria-hidden="true" className="size-5" />
                   {tv("newOrder")}
-                </Link>
+                </TextLink>
               )
             }
           />
@@ -472,12 +470,11 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
       id: "number",
       header: t("number.receipt"),
       cell: (receipt) => (
-        <Link
+        <TextLink
           href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/receipts/${encodeURIComponent(receipt.id)}`}
-          className={linkClass}
         >
           {receipt.number}
-        </Link>
+        </TextLink>
       ),
     },
     {
@@ -511,12 +508,9 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
       align: "right",
       cell: (receipt) =>
         receipt.billId ? (
-          <Link
-            href={`${doc.invoicesHref}/${encodeURIComponent(receipt.billId)}`}
-            className="text-brand-700 dark:text-brand-400 hover:underline"
-          >
+          <TextLink href={`${doc.invoicesHref}/${encodeURIComponent(receipt.billId)}`}>
             {t("viewBill")}
-          </Link>
+          </TextLink>
         ) : null,
     },
   ];
@@ -538,10 +532,10 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
         }
         actions={
           archived ? undefined : (
-            <Link href={newReceiptHref} className={buttonStyles("primary")}>
+            <TextLink href={newReceiptHref} variant="primary">
               <InboxArrowDownIcon aria-hidden="true" className="size-5" />
               {tv("receiveGoods")}
-            </Link>
+            </TextLink>
           )
         }
         filters={
@@ -564,10 +558,10 @@ function ReceiptsTab({ vendorId, archived }: { vendorId: string; archived: boole
             description={tv("emptyReceiptsBody")}
             action={
               archived ? undefined : (
-                <Link href={newReceiptHref} className={buttonStyles("primary")}>
+                <TextLink href={newReceiptHref} variant="primary">
                   <InboxArrowDownIcon aria-hidden="true" className="size-5" />
                   {tv("receiveGoods")}
-                </Link>
+                </TextLink>
               )
             }
           />

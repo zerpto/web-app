@@ -108,3 +108,11 @@ Do not substitute other frameworks, CSS libraries, component kits, icon sets, or
 - The trail is derived from the URL and the left menu (`useBreadcrumbs`). A page nested under a record (a document under a vendor or customer, an edit page) declares its own: `crumbs` on `PageHeader`, or `useBreadcrumbTrail(...)` when data loads before the header exists (use a `"…"` placeholder so a raw id never shows). Both take the trail after "Dashboard"; inline arrays are fine.
 - `useCrumbs()` (`src/lib/breadcrumbs.ts`) is generic and only knows the left menu: `c.nav(href)` is one crumb for a menu entry, `c.menu(href)` the entry under its group. Anything specific to a page (a vendor, a tab, a document number) is a plain `{ label, href? }` written in that page, never added to the helper. A crumb's `href` may carry a query string (`?tab=bills`); the last crumb is the current page and never links.
 - Lists and `/new` pages keep the automatic trail.
+
+14. **Links: one component, purple, no underline.**
+
+- Every link that navigates (in text, tables, detail pages, lists) uses `TextLink` (`components/ui/text-link.tsx`). Don't hand-write link class strings or use a bare `Link` with `hover:underline`.
+- A link is recognised by its colour: brand purple at rest (`brand-600`, `brand-400` in dark), a shade different on hover. It is never underlined, not even on hover, and never relies on zinc text that only turns purple on hover.
+- Size and weight follow the surrounding text (the link inherits them); keep a visible focus outline.
+- A link that has to look like a button (a "New …" or "Edit" action) is the same component with its button variant (`TextLink` takes the `buttonStyles` variants), not a separate styled `Link`. `buttonStyles` stays for real `<button>`s.
+- Muted helper text beside a link (a date, a number under a name) stays plain text; it is not part of the link.

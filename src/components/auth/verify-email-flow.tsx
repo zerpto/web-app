@@ -2,11 +2,10 @@
 
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { InvalidLink } from "@/components/auth/invalid-link";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { verifyEmail } from "@/lib/auth/auth-api";
@@ -51,9 +50,9 @@ export function VerifyEmailFlow({ token }: { token: string | null }) {
           title={t("doneTitle")}
           description={t("doneDescription")}
         />
-        <Link href="/login" className={buttonStyles("primary", "mt-8 w-full")}>
+        <TextLink href="/login" variant="primary" className="mt-8 w-full">
           {t("continue")}
-        </Link>
+        </TextLink>
       </div>
     );
   }

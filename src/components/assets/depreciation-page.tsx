@@ -6,13 +6,13 @@ import { CheckCircleIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { entryTotal } from "@/components/finance/journal-page";
 import { PeriodBadge } from "@/components/finance/status-badges";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Card, EmptyState, PageHeader } from "@/components/ui/page";
@@ -147,9 +147,9 @@ export function DepreciationPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Link href="/accounting/assets" className={buttonStyles("secondary")}>
+          <TextLink href="/accounting/assets" variant="secondary">
             {t("toAssets")}
-          </Link>
+          </TextLink>
         }
       />
       <Alert tone="info">{t("howItWorks")}</Alert>
@@ -270,12 +270,12 @@ function RunDetailsDialog({
         ) : (
           <Card className="p-4">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("noRunDetails")}</p>
-            <Link
+            <TextLink
               href={`/accounting/journal/${encodeURIComponent(entry.id)}`}
-              className="text-brand-700 dark:text-brand-400 mt-2 inline-block text-sm font-medium hover:underline"
+              className="mt-2 inline-block text-sm font-medium"
             >
               {t("viewJournal")}
-            </Link>
+            </TextLink>
           </Card>
         )}
         <DialogActions>
@@ -308,12 +308,12 @@ function RunResult({ run }: { run: Run }) {
                 key={line.assetId}
                 className="flex items-center justify-between gap-4 px-4 py-2.5"
               >
-                <Link
+                <TextLink
                   href={`/accounting/assets/${encodeURIComponent(line.assetId)}`}
-                  className="hover:text-brand-700 dark:hover:text-brand-400 min-w-0 truncate text-zinc-900 hover:underline dark:text-white"
+                  className="min-w-0 truncate"
                 >
                   <AssetName id={line.assetId} />
-                </Link>
+                </TextLink>
                 <span className="shrink-0 text-zinc-700 tabular-nums dark:text-zinc-300">
                   {formatMoney(new Decimal(line.depreciation), run.currency)}
                 </span>
@@ -323,12 +323,12 @@ function RunResult({ run }: { run: Run }) {
         </Card>
       )}
       {run.journalEntryId && (
-        <Link
+        <TextLink
           href={`/accounting/journal/${encodeURIComponent(run.journalEntryId)}`}
-          className="text-brand-700 dark:text-brand-400 inline-block text-sm font-medium hover:underline"
+          className="inline-block text-sm font-medium"
         >
           {t("viewJournal")}
-        </Link>
+        </TextLink>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { useBill } from "@/components/finance/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -132,12 +133,12 @@ export function AssetDetail({ id }: { id: string }) {
             <Row label={t("startDate")}>{formatDay(asset.depreciationStartDate)}</Row>
             {asset.apInvoiceId && (
               <Row label={t("source")}>
-                <Link
+                <TextLink
                   href={`/purchases/bills/${encodeURIComponent(asset.apInvoiceId)}`}
-                  className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+                  className="font-medium"
                 >
                   {bill.data?.number ?? t("viewBill")}
-                </Link>
+                </TextLink>
               </Row>
             )}
           </dl>
@@ -172,12 +173,12 @@ export function AssetDetail({ id }: { id: string }) {
                 </span>
               </Row>
               <Row label={t("journal")}>
-                <Link
+                <TextLink
                   href={`/accounting/journal/${encodeURIComponent(asset.disposal.journalEntryId)}`}
-                  className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+                  className="font-medium"
                 >
                   {t("viewJournal")}
-                </Link>
+                </TextLink>
               </Row>
             </dl>
           </div>

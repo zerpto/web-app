@@ -9,13 +9,12 @@ import {
 } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActiveBadge } from "@/components/finance/status-badges";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -66,13 +65,10 @@ export function AssetCategoriesPage() {
       id: "name",
       header: t("name"),
       cell: (category) => (
-        <Link
-          href={editHref(category)}
-          className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 font-medium text-zinc-900 hover:underline dark:text-white"
-        >
+        <TextLink href={editHref(category)} className="flex items-center gap-2 font-medium">
           {category.name}
           <ActiveBadge status={category.status} />
-        </Link>
+        </TextLink>
       ),
     },
     {
@@ -142,10 +138,10 @@ export function AssetCategoriesPage() {
   ];
 
   const createButton = (
-    <Link href="/catalog/asset-categories/new" className={buttonStyles("primary")}>
+    <TextLink href="/catalog/asset-categories/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

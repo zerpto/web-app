@@ -8,8 +8,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { buttonStyles } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -57,12 +57,12 @@ export function AssetsPage() {
       header: t("name"),
       cell: (asset) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`/accounting/assets/${encodeURIComponent(asset.id)}`}
-            className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+            className="font-medium"
           >
             {asset.name}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {asset.code}
             {asset.location && ` · ${asset.location}`}
@@ -118,14 +118,14 @@ export function AssetsPage() {
 
   const actions = (
     <>
-      <Link href="/accounting/depreciation" className={buttonStyles("secondary")}>
+      <TextLink href="/accounting/depreciation" variant="secondary">
         <CalendarDaysIcon aria-hidden="true" className="size-5" />
         {t("runDepreciation")}
-      </Link>
-      <Link href="/accounting/assets/new" className={buttonStyles("primary")}>
+      </TextLink>
+      <TextLink href="/accounting/assets/new" variant="primary">
         <PlusIcon aria-hidden="true" className="size-5" />
         {t("create")}
-      </Link>
+      </TextLink>
     </>
   );
 
@@ -186,14 +186,14 @@ export function AssetsPage() {
               options={[{ value: "", label: t("allCategories") }, ...categories.options]}
             />
           </div>
-          <Link
+          <TextLink
             href="/catalog/asset-categories"
-            className={buttonStyles("ghost")}
+            variant="ghost"
             aria-label={t("manageCategories")}
             title={t("manageCategories")}
           >
             <Squares2X2Icon aria-hidden="true" className="size-5" />
-          </Link>
+          </TextLink>
         </div>
       </div>
 
@@ -208,10 +208,10 @@ export function AssetsPage() {
             title={t("empty")}
             description={t("emptyBody")}
             action={
-              <Link href="/accounting/assets/new" className={buttonStyles("primary")}>
+              <TextLink href="/accounting/assets/new" variant="primary">
                 <PlusIcon aria-hidden="true" className="size-5" />
                 {t("create")}
-              </Link>
+              </TextLink>
             }
           />
         }

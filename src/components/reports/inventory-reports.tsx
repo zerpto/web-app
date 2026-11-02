@@ -4,11 +4,11 @@ import { CubeIcon } from "@heroicons/react/24/outline";
 import { keepPreviousData } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { ItemField } from "@/components/finance/item-field";
 import { ItemName, WarehouseName } from "@/components/inventory/lookups";
 import { MOVEMENT_SOURCE_HREF } from "@/components/inventory/movements-page";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
@@ -183,12 +183,12 @@ export function StockCardReport({
                             <span className="flex items-center gap-2">
                               <Badge>{tm(`types.${line.type}`)}</Badge>
                               {line.sourceType && (
-                                <Link
+                                <TextLink
                                   href={MOVEMENT_SOURCE_HREF[line.sourceType]}
-                                  className="text-brand-700 dark:text-brand-400 text-xs font-medium hover:underline"
+                                  className="text-xs font-medium"
                                 >
                                   {tm(`sources.${line.sourceType}`)}
-                                </Link>
+                                </TextLink>
                               )}
                             </span>
                           </td>

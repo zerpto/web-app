@@ -12,13 +12,13 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { PaymentMethod as SavedPaymentMethod } from "@zerpto/sdk";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
@@ -208,9 +208,9 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
 
       <div className="relative flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50/80 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-white/10 dark:bg-white/[0.02]">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href={`${BILLING_PATH}/plans`} className={buttonStyles("primary")}>
+          <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
             {t("changePlan")}
-          </Link>
+          </TextLink>
           <Button variant="secondary" onClick={() => setManaging(true)}>
             <AdjustmentsHorizontalIcon aria-hidden="true" className="size-5" />
             {t("manage.open")}
@@ -266,9 +266,9 @@ function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
               : t("none.body")
           }
           action={
-            <Link href={`${BILLING_PATH}/plans`} className={buttonStyles("primary")}>
+            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
               {t("none.cta")}
-            </Link>
+            </TextLink>
           }
         />
       </div>
@@ -349,12 +349,13 @@ function OpenInvoiceBanner({
         </p>
       </div>
       <div className="flex gap-3">
-        <Link
+        <TextLink
           href={`${BILLING_PATH}/invoices/${encodeURIComponent(open.id)}`}
-          className={buttonStyles("secondary", undefined, "sm")}
+          variant="secondary"
+          size="sm"
         >
           {t("view")}
-        </Link>
+        </TextLink>
         <Button size="sm" onClick={() => onPay(open)}>
           {t("pay")}
         </Button>
@@ -525,12 +526,12 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
               {rows.map((invoice) => (
                 <tr key={invoice.id} className={tableStyles.row}>
                   <td className={tableStyles.td}>
-                    <Link
+                    <TextLink
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(invoice.id)}`}
-                      className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium whitespace-nowrap text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+                      className="font-medium whitespace-nowrap"
                     >
                       {invoice.number}
-                    </Link>
+                    </TextLink>
                     <div className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
                       <span className="text-xs whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                         {format.dateTime(new Date(invoice.date), DAY)}
@@ -664,12 +665,12 @@ function PaymentsTable() {
                     <PaymentStatusBadge status={payment.status} />
                   </td>
                   <td className={clsx(tableStyles.td, "hidden text-right sm:table-cell")}>
-                    <Link
+                    <TextLink
                       href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
-                      className="text-brand-700 focus-visible:outline-brand-600 dark:text-brand-400 text-sm font-medium hover:underline focus-visible:outline-2"
+                      className="text-sm font-medium"
                     >
                       {t("history.viewInvoice")}
-                    </Link>
+                    </TextLink>
                   </td>
                 </tr>
               ))}

@@ -9,7 +9,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { PartyName } from "@/components/finance/lookups";
 import { ItemName, WarehouseName } from "@/components/inventory/lookups";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
@@ -43,12 +44,9 @@ export function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) 
       <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-zinc-200 align-middle dark:bg-white/10" />
     );
   return (
-    <Link
-      href={`${ORDERS[config.orderKind].href}/${encodeURIComponent(id)}`}
-      className="hover:text-brand-700 dark:hover:text-brand-400 hover:underline"
-    >
+    <TextLink href={`${ORDERS[config.orderKind].href}/${encodeURIComponent(id)}`}>
       {order.data.number}
-    </Link>
+    </TextLink>
   );
 }
 
@@ -140,12 +138,12 @@ export function FulfilmentDialog({
               <dd className="mt-0.5 flex items-center gap-2">
                 <BillingBadge status={doc.billingStatus} />
                 {doc.billId && (
-                  <Link
+                  <TextLink
                     href={`/purchases/bills/${encodeURIComponent(doc.billId)}`}
-                    className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+                    className="text-sm font-medium"
                   >
                     {t("viewBill")}
-                  </Link>
+                  </TextLink>
                 )}
               </dd>
             </div>
@@ -195,12 +193,12 @@ export function FulfilmentDialog({
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>
         )}
         {doc.journalEntryId && (
-          <Link
+          <TextLink
             href={`/accounting/journal/${encodeURIComponent(doc.journalEntryId)}`}
-            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+            className="text-sm font-medium"
           >
             {t("viewJournal")}
-          </Link>
+          </TextLink>
         )}
 
         <DialogActions>
@@ -421,13 +419,13 @@ export function FulfilmentPage({ kind }: { kind: FulfilmentKind }) {
   ];
 
   const createButton = (
-    <Link
+    <TextLink
       href={`${config.href}/new${initialOrder ? `?order=${encodeURIComponent(initialOrder)}` : ""}`}
-      className={buttonStyles("primary")}
+      variant="primary"
     >
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${kind}`)}
-    </Link>
+    </TextLink>
   );
 
   return (

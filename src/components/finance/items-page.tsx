@@ -4,12 +4,12 @@ import type { Item } from "@zerpto/sdk";
 import { ArchiveBoxIcon, CubeIcon, PencilSquareIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -64,18 +64,18 @@ export function ItemsPage() {
       header: t("name"),
       cell: (item) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`/catalog/items/${encodeURIComponent(item.id)}${listQuery}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
               if (pathname === `/catalog/items/${encodeURIComponent(item.id)}`)
                 event.preventDefault();
             }}
-            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
+            className="flex items-center gap-2 text-left font-medium"
           >
             {item.name}
             <ActiveBadge status={item.status} />
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.sku}</p>
         </div>
       ),
@@ -144,10 +144,10 @@ export function ItemsPage() {
   ];
 
   const createButton = (
-    <Link href="/catalog/items/new" className={buttonStyles("primary")}>
+    <TextLink href="/catalog/items/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

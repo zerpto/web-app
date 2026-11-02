@@ -6,9 +6,7 @@ import { useState } from "react";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { RegisterForm } from "@/components/auth/register-form";
 import { AuthDivider, SocialButtons } from "@/components/auth/social-buttons";
-import { buttonStyles } from "@/components/ui/button";
 import { TextLink } from "@/components/ui/text-link";
-import Link from "next/link";
 
 /** Sign-up, then a "check your email" step: the account can't sign in until it is verified. */
 export function RegisterFlow() {
@@ -28,9 +26,9 @@ export function RegisterFlow() {
             ),
           })}
         />
-        <Link href="/login" className={buttonStyles("primary", "mt-8 w-full")}>
+        <TextLink href="/login" variant="primary" className="mt-8 w-full">
           {t("register.continueToSignIn")}
-        </Link>
+        </TextLink>
       </div>
     );
   }

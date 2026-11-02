@@ -3,13 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircleIcon, LockClosedIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { InvalidLink } from "@/components/auth/invalid-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrengthMeter } from "@/components/ui/password-strength-meter";
 import { TextLink } from "@/components/ui/text-link";
@@ -138,9 +137,9 @@ function SuccessStep() {
         title={t("doneTitle")}
         description={t("doneDescription")}
       />
-      <Link href="/login" className={buttonStyles("primary", "mt-8 w-full")}>
+      <TextLink href="/login" variant="primary" className="mt-8 w-full">
         {t("continue")}
-      </Link>
+      </TextLink>
     </>
   );
 }

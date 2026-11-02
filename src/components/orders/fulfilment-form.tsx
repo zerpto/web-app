@@ -8,13 +8,13 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ItemName, useItem } from "@/components/inventory/lookups";
 import { PartyName } from "@/components/finance/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import Link from "next/link";
 import { OrderStatusBadge } from "@/components/orders/status-badges";
 import { invalidateOperations } from "@/lib/api/invalidate";
 import { createDelivery } from "@/lib/api/operations-api";
@@ -346,12 +346,12 @@ function OrderSummary({
       <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
         <Fact label={t(`order.${kind}`)}>
           {order ? (
-            <Link
+            <TextLink
               href={`${ORDERS[config.orderKind].href}/${encodeURIComponent(orderId)}`}
-              className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+              className="font-medium"
             >
               {order.number}
-            </Link>
+            </TextLink>
           ) : (
             "…"
           )}

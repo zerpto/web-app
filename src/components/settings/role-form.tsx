@@ -4,14 +4,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { DocumentDuplicateIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -138,13 +138,10 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
         description={readOnly ? t("systemNote") : undefined}
         actions={
           readOnly ? (
-            <Link
-              href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`}
-              className={buttonStyles("secondary")}
-            >
+            <TextLink href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`} variant="secondary">
               <DocumentDuplicateIcon aria-hidden="true" className="size-5" />
               {t("clone")}
-            </Link>
+            </TextLink>
           ) : undefined
         }
       />
@@ -226,9 +223,9 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
 
       {!readOnly && (
         <div className="flex justify-end gap-3">
-          <Link href={LIST} className={buttonStyles("secondary")}>
+          <TextLink href={LIST} variant="secondary">
             {tc("cancel")}
-          </Link>
+          </TextLink>
           <Button type="submit" loading={isSubmitting} disabled={Boolean(role) && !isDirty}>
             {isSubmitting ? tc("saving") : role ? tc("save") : t("createSubmit")}
           </Button>

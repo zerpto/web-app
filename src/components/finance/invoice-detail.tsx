@@ -9,13 +9,13 @@ import {
 } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { postApInvoice, postArInvoice, voidApInvoice, voidArInvoice } from "@/lib/api/finance-api";
@@ -173,12 +173,7 @@ export function InvoiceDetail({
             )}
             {"receiptIds" in inv && inv.receiptIds && inv.receiptIds.length > 0 && (
               <DetailMeta label={t("fromReceipts", { count: inv.receiptIds.length })}>
-                <Link
-                  href={`/purchases/receipts`}
-                  className="text-brand-700 dark:text-brand-400 hover:underline"
-                >
-                  {t("viewReceipts")}
-                </Link>
+                <TextLink href={`/purchases/receipts`}>{t("viewReceipts")}</TextLink>
               </DetailMeta>
             )}
             {"applyDownPayments" in inv && inv.applyDownPayments && (
@@ -230,12 +225,12 @@ export function InvoiceDetail({
                         inv.status !== "draft" &&
                         inv.status !== "void" &&
                         account?.type === "asset" && (
-                          <Link
+                          <TextLink
                             href={`/accounting/assets/new?bill=${encodeURIComponent(id)}&line=${encodeURIComponent(line.id)}`}
-                            className="text-brand-700 dark:text-brand-400 mt-0.5 inline-block text-xs font-medium hover:underline"
+                            className="mt-0.5 inline-block text-xs font-medium"
                           >
                             {t("registerAsset")}
-                          </Link>
+                          </TextLink>
                         )}
                     </td>
                     <td
@@ -319,20 +314,17 @@ export function InvoiceDetail({
           <Section>
             <Section.Content className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {inv.journalEntryId && (
-                <Link
+                <TextLink
                   href={`/accounting/journal/${encodeURIComponent(inv.journalEntryId)}`}
-                  className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+                  className="font-medium"
                 >
                   {t("viewJournal")}
-                </Link>
+                </TextLink>
               )}
               {kind === "ar" && inv.status !== "void" && dec(inv.taxTotal).gt(0) && (
-                <Link
-                  href="/accounting/tax-invoices"
-                  className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
-                >
+                <TextLink href="/accounting/tax-invoices" className="font-medium">
                   {t("viewTaxInvoice")}
-                </Link>
+                </TextLink>
               )}
             </Section.Content>
           </Section>
@@ -353,13 +345,13 @@ export function InvoiceDetail({
             {overdue && <Badge tone="warning">{t("overdueBy", { days: daysLate })}</Badge>}
             {inv.status === "draft" && (
               <>
-                <Link
+                <TextLink
                   href={`${doc.invoicesHref}/${encodeURIComponent(id)}/edit`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   <PencilSquareIcon aria-hidden="true" className="size-5" />
                   {t("edit")}
-                </Link>
+                </TextLink>
                 <Button onClick={() => setPosting(true)}>
                   <CheckCircleIcon aria-hidden="true" className="size-5" />
                   {t("post")}
@@ -383,13 +375,13 @@ export function InvoiceDetail({
                     {t("void")}
                   </Button>
                 )}
-                <Link
+                <TextLink
                   href={paymentHref ?? `${doc.paymentsHref}/new?invoice=${encodeURIComponent(id)}`}
-                  className={buttonStyles("primary")}
+                  variant="primary"
                 >
                   <BanknotesIcon aria-hidden="true" className="size-5" />
                   {t("recordPayment")}
-                </Link>
+                </TextLink>
               </>
             )}
           </div>
@@ -545,12 +537,12 @@ function AppliedPayments({
               <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
                 {formatMoney(allocation.amount, payment.currency)}
               </span>
-              <Link
+              <TextLink
                 href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`}
-                className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+                className="font-medium"
               >
                 {t("viewPayment")}
-              </Link>
+              </TextLink>
             </div>
           ))
         )}

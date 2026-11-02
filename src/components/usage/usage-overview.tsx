@@ -4,8 +4,8 @@ import type { UsagePeriod } from "@zerpto/sdk";
 import { ChartBarSquareIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -187,12 +187,12 @@ export function UsageOverview({ onChangePlan }: { onChangePlan: () => void }) {
                         <span className="min-w-0 truncate font-medium text-zinc-900 dark:text-white">
                           {row.name ?? row.sourceId}
                           {row.sourceType === "key" && (
-                            <Link
+                            <TextLink
                               href="/settings/api-keys"
-                              className="text-brand-700 dark:text-brand-400 ml-2 text-xs font-normal hover:underline"
+                              className="ml-2 text-xs font-normal"
                             >
                               {t("manageKeys")}
-                            </Link>
+                            </TextLink>
                           )}
                         </span>
                         <span className="shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
@@ -280,12 +280,12 @@ function History() {
       hideBelow: "lg",
       cell: (row) =>
         row.invoiceId ? (
-          <Link
+          <TextLink
             href={`/settings/billing/invoices/${encodeURIComponent(row.invoiceId)}`}
-            className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+            className="font-medium"
           >
             {t("viewInvoice")}
-          </Link>
+          </TextLink>
         ) : (
           "—"
         ),

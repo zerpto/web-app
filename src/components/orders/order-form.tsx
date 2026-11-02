@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm } from "react-hook-form";
@@ -11,8 +10,9 @@ import { toast } from "sonner";
 import { LineItemsEditor, type LinesFormValues } from "@/components/finance/line-items-editor";
 import { useParty } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
@@ -104,9 +104,9 @@ export function OrderForm({
       return (
         <div className="space-y-6">
           <Alert tone="info">{t("onlyDrafts")}</Alert>
-          <Link href={`${config.href}/${orderId}`} className={buttonStyles("secondary")}>
+          <TextLink href={`${config.href}/${orderId}`} variant="secondary">
             {t("openOrder")} {existing.data.number}
-          </Link>
+          </TextLink>
         </div>
       );
     }

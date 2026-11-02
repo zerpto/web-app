@@ -10,11 +10,11 @@ import {
 } from "@heroicons/react/24/outline";
 import type { ApInvoice, ApPayment, BusinessPartner } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
@@ -29,10 +29,6 @@ import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { useUrlFlag, useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { DocStatusBadge } from "./status-badges";
 import { clsx } from "clsx";
-
-/** Link style for a document number in a tab's table. */
-export const linkClass =
-  "font-medium text-zinc-900 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-white dark:hover:text-brand-400";
 
 /** Loading, error and not-found frames shared by the vendor and customer pages. */
 export function PartyPageState({
@@ -200,10 +196,10 @@ export function InvoicesTab({
       ? `${doc.partiesHref}/${encodeURIComponent(partyId)}/bills`
       : `${doc.invoicesHref}/new?${doc.partyParam}=${partyId}`;
   const create = archived ? undefined : (
-    <Link href={createHref} className={buttonStyles("primary")}>
+    <TextLink href={createHref} variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {text.create}
-    </Link>
+    </TextLink>
   );
 
   const columns: Column<ApInvoice>[] = [
@@ -212,9 +208,9 @@ export function InvoicesTab({
       header: t(`number.${kind}`),
       cell: (invoice) => (
         <div className="min-w-0">
-          <Link href={documentHref(kind, partyId, "invoices", invoice.id)} className={linkClass}>
+          <TextLink href={documentHref(kind, partyId, "invoices", invoice.id)}>
             {invoice.number}
-          </Link>
+          </TextLink>
           {invoice.vendorInvoiceNumber && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {invoice.vendorInvoiceNumber}
@@ -351,17 +347,17 @@ export function PaymentsTab({
           search: tu("searchPayments"),
         };
   const create = archived ? undefined : (
-    <Link
+    <TextLink
       href={
         kind === "ap"
           ? `${doc.partiesHref}/${encodeURIComponent(partyId)}/payments`
           : `${doc.paymentsHref}/new?${doc.partyParam}=${partyId}`
       }
-      className={buttonStyles("primary")}
+      variant="primary"
     >
       <PlusIcon aria-hidden="true" className="size-5" />
       {text.create}
-    </Link>
+    </TextLink>
   );
 
   const columns: Column<ApPayment>[] = [
@@ -369,9 +365,9 @@ export function PaymentsTab({
       id: "date",
       header: t("date"),
       cell: (payment) => (
-        <Link href={documentHref(kind, partyId, "payments", payment.id)} className={linkClass}>
+        <TextLink href={documentHref(kind, partyId, "payments", payment.id)}>
           {formatDay(payment.paymentDate)}
-        </Link>
+        </TextLink>
       ),
     },
     {

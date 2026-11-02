@@ -2,9 +2,8 @@
 
 import { ArrowsUpDownIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -37,12 +36,12 @@ export function CashTransferPage() {
       id: "date",
       header: t("date"),
       cell: (transfer) => (
-        <Link
+        <TextLink
           href={`/accounting/transfers/${encodeURIComponent(transfer.id)}`}
-          className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+          className="font-medium"
         >
           {formatDay(transfer.transferDate)}
-        </Link>
+        </TextLink>
       ),
     },
     {
@@ -100,10 +99,10 @@ export function CashTransferPage() {
   ];
 
   const createButton = (
-    <Link href="/accounting/transfers/new" className={buttonStyles("primary")}>
+    <TextLink href="/accounting/transfers/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

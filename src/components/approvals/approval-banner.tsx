@@ -2,8 +2,8 @@
 
 import { ClockIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import {
@@ -75,12 +75,9 @@ export function ApprovalBanner({
               <Button onClick={() => setDeciding("approve")}>{t("approve")}</Button>
             </>
           ) : (
-            <Link
-              href="/approvals"
-              className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-            >
+            <TextLink href="/approvals" className="text-sm font-medium">
               {t("openInbox")}
-            </Link>
+            </TextLink>
           )}
         </div>
         {deciding === "approve" && (

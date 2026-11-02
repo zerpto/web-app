@@ -4,8 +4,8 @@ import type { StockMovement } from "@zerpto/sdk";
 import { ArrowsRightLeftIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { ItemField } from "@/components/finance/item-field";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -127,12 +127,9 @@ export function MovementsPage() {
       hideBelow: "lg",
       cell: (row) =>
         row.sourceType ? (
-          <Link
-            href={MOVEMENT_SOURCE_HREF[row.sourceType]}
-            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-          >
+          <TextLink href={MOVEMENT_SOURCE_HREF[row.sourceType]} className="text-sm font-medium">
             {t(`sources.${row.sourceType}`)}
-          </Link>
+          </TextLink>
         ) : (
           "—"
         ),

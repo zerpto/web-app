@@ -2,12 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { cancelIncome, postIncome, voidIncome } from "@/lib/api/finance-api";
@@ -92,12 +92,9 @@ export function IncomeDetail({ id }: { id: string }) {
             {inc.reference && <DetailMeta label={t("referenceLabel")}>{inc.reference}</DetailMeta>}
             {inc.customerId && (
               <DetailMeta label={t("customer")}>
-                <Link
-                  href={`/sales/customers/${encodeURIComponent(inc.customerId)}`}
-                  className="text-brand-700 dark:text-brand-400 hover:underline"
-                >
+                <TextLink href={`/sales/customers/${encodeURIComponent(inc.customerId)}`}>
                   <PartyName kind="ar" id={inc.customerId} />
-                </Link>
+                </TextLink>
               </DetailMeta>
             )}
           </dl>
@@ -218,12 +215,12 @@ export function IncomeDetail({ id }: { id: string }) {
       {inc.journalEntryId && (
         <Section.Right fullBleed={fullBleed}>
           <Section.Right.Content fullBleed={fullBleed}>
-            <Link
+            <TextLink
               href={`/accounting/journal/${encodeURIComponent(inc.journalEntryId)}`}
-              className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+              className="text-sm font-medium"
             >
               {t("viewJournal")}
-            </Link>
+            </TextLink>
           </Section.Right.Content>
         </Section.Right>
       )}
@@ -241,12 +238,9 @@ export function IncomeDetail({ id }: { id: string }) {
             <IncomeStatusBadge status={inc.status} />
             {inc.status === "draft" && (
               <>
-                <Link
-                  href={`/sales/income/${encodeURIComponent(id)}/edit`}
-                  className={buttonStyles("secondary")}
-                >
+                <TextLink href={`/sales/income/${encodeURIComponent(id)}/edit`} variant="secondary">
                   {tc("edit")}
-                </Link>
+                </TextLink>
                 <Button variant="secondary" onClick={() => setConfirming("cancel")}>
                   {t("cancelIncome")}
                 </Button>

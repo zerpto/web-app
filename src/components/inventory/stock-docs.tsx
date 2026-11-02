@@ -9,11 +9,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PostStatusBadge } from "@/components/orders/status-badges";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -125,10 +125,10 @@ export function AdjustmentsPage() {
   ];
 
   const createButton = (
-    <Link href="/inventory/adjustments/new" className={buttonStyles("primary")}>
+    <TextLink href="/inventory/adjustments/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (
@@ -268,12 +268,12 @@ function AdjustmentDialog({ doc, onClose }: { doc: Adjustment; onClose: () => vo
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("draftNote")}</p>
         )}
         {doc.journalEntryId && (
-          <Link
+          <TextLink
             href={`/accounting/journal/${encodeURIComponent(doc.journalEntryId)}`}
-            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+            className="text-sm font-medium"
           >
             {t("viewJournal")}
-          </Link>
+          </TextLink>
         )}
         <DialogActions>
           <Button variant="secondary" onClick={onClose}>
@@ -367,10 +367,10 @@ export function TransfersPage() {
   ];
 
   const createButton = (
-    <Link href="/inventory/transfers/new" className={buttonStyles("primary")}>
+    <TextLink href="/inventory/transfers/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

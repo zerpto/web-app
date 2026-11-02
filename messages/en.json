@@ -1444,6 +1444,7 @@
     "empty": "No journal entries yet",
     "emptyBody": "Entries appear here as you post invoices and payments, or add your own.",
     "number": "Entry",
+    "descriptionColumn": "Description",
     "date": "Date",
     "source": "Source",
     "amount": "Amount",

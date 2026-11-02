@@ -3,9 +3,9 @@
 import { BoltIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -91,12 +91,12 @@ export function WebhooksPage() {
             <Card key={webhook.id} className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link
+                  <TextLink
                     href={`/settings/webhooks/${encodeURIComponent(webhook.id)}`}
-                    className="hover:text-brand-700 dark:hover:text-brand-400 min-w-0 truncate font-mono text-sm font-semibold text-zinc-900 hover:underline dark:text-white"
+                    className="min-w-0 truncate font-mono text-sm font-semibold"
                   >
                     {webhook.url}
-                  </Link>
+                  </TextLink>
                   <Badge tone={webhook.status === "enabled" ? "success" : "neutral"}>
                     {t(webhook.status)}
                   </Badge>
@@ -112,12 +112,12 @@ export function WebhooksPage() {
                   checked={webhook.status === "enabled"}
                   onChange={(on) => toggling === null && toggle(webhook, on)}
                 />
-                <Link
+                <TextLink
                   href={`/settings/webhooks/${encodeURIComponent(webhook.id)}`}
-                  className="text-brand-700 dark:text-brand-400 shrink-0 text-sm font-medium hover:underline"
+                  className="shrink-0 text-sm font-medium"
                 >
                   {t("manage")}
-                </Link>
+                </TextLink>
               </div>
             </Card>
           ))}

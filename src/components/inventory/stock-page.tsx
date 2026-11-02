@@ -3,8 +3,8 @@
 import type { StockLevel } from "@zerpto/sdk";
 import { ArrowTrendingUpIcon, CubeIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { ItemField } from "@/components/finance/item-field";
+import { TextLink } from "@/components/ui/text-link";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Card, EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -78,13 +78,13 @@ export function StockPage() {
       srOnly: true,
       align: "right",
       cell: (row) => (
-        <Link
+        <TextLink
           href={`/reports/stock-card?item=${encodeURIComponent(row.item.id)}&warehouse=${encodeURIComponent(row.warehouse.id)}`}
-          className="text-brand-700 dark:text-brand-400 inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-medium"
         >
           <ArrowTrendingUpIcon aria-hidden="true" className="size-4" />
           {t("stockCard")}
-        </Link>
+        </TextLink>
       ),
     },
   ];
@@ -116,12 +116,12 @@ export function StockPage() {
         </Card>
         <Card className="p-5">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("valuationNote")}</p>
-          <Link
+          <TextLink
             href="/reports/inventory-valuation"
-            className="text-brand-700 dark:text-brand-400 mt-2 inline-block text-sm font-medium hover:underline"
+            className="mt-2 inline-block text-sm font-medium"
           >
             {t("openValuation")}
-          </Link>
+          </TextLink>
         </Card>
       </div>
 

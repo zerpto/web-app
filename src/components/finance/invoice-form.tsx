@@ -4,13 +4,13 @@ import { useCurrencies } from "@/lib/currencies";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, type UseFormReturn, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
@@ -90,9 +90,9 @@ export function InvoiceForm({
       return (
         <div className="space-y-6">
           <Alert tone="info">{t("onlyDrafts")}</Alert>
-          <Link href={`${doc.invoicesHref}/${invoiceId}`} className={buttonStyles("secondary")}>
+          <TextLink href={`${doc.invoicesHref}/${invoiceId}`} variant="secondary">
             {t("openDocument")} {existing.data.number}
-          </Link>
+          </TextLink>
         </div>
       );
     }

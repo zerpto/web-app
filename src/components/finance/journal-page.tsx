@@ -4,11 +4,11 @@ import type { JournalEntry } from "@zerpto/sdk";
 import { PlusIcon, QueueListIcon } from "@heroicons/react/24/outline";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
@@ -46,6 +46,35 @@ const SOURCES: Source[] = [
 
 export function entryTotal(entry: Pick<Entry, "lines">) {
   return entry.lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0));
+}
+
+/** Where a journal entry's source document lives; `list` sources have no detail page by id. */
+const sourceHref = {
+  ar_invoice: { href: "/sales/invoices" },
+  ar_payment: { href: "/sales/payments" },
+  ap_invoice: { href: "/purchases/bills" },
+  ap_payment: { href: "/purchases/payments" },
+  income: { href: "/sales/income" },
+  expense: { href: "/purchases/expenses" },
+  goods_receipt: { href: "/purchases/receipts", list: true },
+  delivery: { href: "/sales/deliveries", list: true },
+  stock_adjustment: { href: "/inventory/adjustments", list: true },
+  bank_adjustment: { href: "/accounting/bank", list: true },
+  cash_transfer: { href: "/accounting/transfers", list: true },
+  credit_card_payment: { href: "/accounting/bank", list: true },
+  asset_depreciation: { href: "/accounting/depreciation", list: true },
+  asset_disposal: { href: "/accounting/assets" },
+  tax_withholding: { href: "/accounting/withholdings", list: true },
+  purchase_return: { href: "/purchases/bills", list: true },
+  ap_credit_note: { href: "/purchases/bills", list: true },
+  ap_credit_note_refund: { href: "/purchases/bills", list: true },
+} as const;
+
+/** Link to an entry's source document (its list when the source has no detail page by id), or null. */
+export function journalSourceHref(entry: Pick<Entry, "source" | "sourceId">) {
+  if (entry.source === "manual" || !entry.sourceId) return null;
+  const target: { href: string; list?: boolean } = sourceHref[entry.source];
+  return target.list ? target.href : `${target.href}/${encodeURIComponent(entry.sourceId)}`;
 }
 
 /** /v1/gl/journal-entries: every ledger entry, filterable. */
@@ -104,13 +133,13 @@ export function JournalPage() {
       header: t("number"),
       cell: (entry) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`/accounting/journal/${encodeURIComponent(entry.id)}`}
-            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+            className="font-medium"
           >
             {entry.number}
-          </Link>
-          <p className="max-w-xs truncate text-xs text-zinc-500 dark:text-zinc-400">
+          </TextLink>
+          <p className="max-w-xs truncate text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
             {entry.description}
           </p>
           <p className="text-xs text-zinc-500 sm:hidden dark:text-zinc-400">
@@ -118,6 +147,23 @@ export function JournalPage() {
           </p>
         </div>
       ),
+    },
+    {
+      id: "description",
+      header: t("descriptionColumn"),
+      hideBelow: "lg",
+      cell: (entry) => {
+        const href = journalSourceHref(entry);
+        return href ? (
+          <TextLink href={href} className="block max-w-sm truncate">
+            {entry.description}
+          </TextLink>
+        ) : (
+          <span className="block max-w-sm truncate text-zinc-600 dark:text-zinc-300">
+            {entry.description}
+          </span>
+        );
+      },
     },
     { id: "date", header: t("date"), hideBelow: "sm", cell: (entry) => formatDay(entry.date) },
     {
@@ -145,10 +191,10 @@ export function JournalPage() {
   ];
 
   const newButton = (
-    <Link href="/accounting/journal/new" className={buttonStyles("primary")}>
+    <TextLink href="/accounting/journal/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

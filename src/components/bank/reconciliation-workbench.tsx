@@ -9,9 +9,9 @@ import {
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -261,12 +261,9 @@ export function ReconciliationWorkbench({
                   className="flex items-center justify-between gap-4 px-5 py-3.5 text-sm"
                 >
                   <div className="min-w-0">
-                    <Link
-                      href={matchHref(item.type, item.id)}
-                      className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
-                    >
+                    <TextLink href={matchHref(item.type, item.id)} className="font-medium">
                       {t(`types.${item.type}`)}
-                    </Link>
+                    </TextLink>
                     <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                       {formatDay(item.date)}
                       {item.description ? ` · ${item.description}` : ""}
@@ -379,14 +376,14 @@ function StatementLines({
                   <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-300">
                     <LinkIcon aria-hidden="true" className="size-3.5 text-zinc-400" />
                     {line.matches.map((match) => (
-                      <Link
+                      <TextLink
                         key={`${match.type}:${match.id}`}
                         href={matchHref(match.type, match.id)}
-                        className="hover:text-brand-700 dark:hover:text-brand-400 font-medium hover:underline"
+                        className="font-medium"
                       >
                         {t(`types.${match.type}`)} ·{" "}
                         {formatMoney(dec(match.amount).abs(), currency)}
-                      </Link>
+                      </TextLink>
                     ))}
                   </p>
                 )}

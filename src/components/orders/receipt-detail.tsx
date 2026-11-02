@@ -2,13 +2,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import clsx from "clsx";
 import type { FileAttachment, GoodsReceiptEvidence } from "@zerpto/sdk";
 import { VendorInfo } from "@/components/finance/vendor-info";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, detailStyles, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -105,12 +105,12 @@ export function ReceiptDetail({
                 <div className="flex items-center gap-2">
                   <BillingBadge status={receipt.billingStatus} />
                   {receipt.billId && (
-                    <Link
+                    <TextLink
                       href={`/purchases/bills/${encodeURIComponent(receipt.billId)}`}
-                      className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+                      className="text-sm font-medium"
                     >
                       {t("viewBill")}
-                    </Link>
+                    </TextLink>
                   )}
                 </div>
               </DetailMeta>
@@ -124,12 +124,9 @@ export function ReceiptDetail({
           fullBleed={note === null}
           key={order.id}
           title={
-            <Link
-              href={`/purchases/orders/${encodeURIComponent(order.id)}`}
-              className="hover:text-brand-700 dark:hover:text-brand-400 hover:underline"
-            >
+            <TextLink href={`/purchases/orders/${encodeURIComponent(order.id)}`}>
               {order.number}
-            </Link>
+            </TextLink>
           }
           subtitle={formatMoney(order.total, order.currency)}
         >
@@ -210,12 +207,12 @@ export function ReceiptDetail({
             fullBleed={note === null}
             className="flex flex-wrap items-center justify-between gap-3 text-sm"
           >
-            <Link
+            <TextLink
               href={`/accounting/journal/${encodeURIComponent(receipt.journalEntryId)}`}
-              className="text-brand-700 dark:text-brand-400 font-medium hover:underline"
+              className="font-medium"
             >
               {t("viewJournal")}
-            </Link>
+            </TextLink>
           </Section.Right.Content>
         </Section.Right>
       )}
@@ -241,9 +238,9 @@ export function ReceiptDetail({
                 <Button variant="secondary" onClick={() => setCancelling(true)}>
                   {t("cancelReceipt.action")}
                 </Button>
-                <Link href={editHref} className={buttonStyles("secondary")}>
+                <TextLink href={editHref} variant="secondary">
                   {t("edit")}
-                </Link>
+                </TextLink>
                 <Button loading={busy === `post:${receipt.id}`} onClick={() => post(receipt)}>
                   {t("post.receipt")}
                 </Button>

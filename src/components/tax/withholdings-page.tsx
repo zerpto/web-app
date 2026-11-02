@@ -3,10 +3,10 @@
 import type { TaxWithholding } from "@zerpto/sdk";
 import { PlusIcon, ReceiptPercentIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { PartyName, useBill } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
+import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -22,12 +22,9 @@ type Withholding = TaxWithholding;
 function BillLink({ id }: { id: string }) {
   const bill = useBill(id);
   return (
-    <Link
-      href={`/purchases/bills/${encodeURIComponent(id)}`}
-      className="hover:text-brand-700 dark:hover:text-brand-400 text-zinc-900 hover:underline dark:text-white"
-    >
+    <TextLink href={`/purchases/bills/${encodeURIComponent(id)}`}>
       {bill.data?.number ?? "…"}
-    </Link>
+    </TextLink>
   );
 }
 
@@ -117,12 +114,12 @@ export function WithholdingsPage() {
       hideBelow: "sm",
       cell: (row) =>
         row.journalEntryId && (
-          <Link
+          <TextLink
             href={`/accounting/journal/${encodeURIComponent(row.journalEntryId)}`}
-            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+            className="text-sm font-medium"
           >
             {t("viewJournal")}
-          </Link>
+          </TextLink>
         ),
     },
   ];

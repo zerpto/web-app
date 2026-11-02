@@ -2,10 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -91,12 +91,12 @@ export function CreditCardPaymentDetail({ id }: { id: string }) {
             <CreditCardPaymentStatusBadge status={p.status} />
             {p.status === "draft" && (
               <>
-                <Link
+                <TextLink
                   href={`/accounting/credit-card-payments/${encodeURIComponent(id)}/edit`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   {tc("edit")}
-                </Link>
+                </TextLink>
                 <Button variant="secondary" onClick={() => setConfirming("cancel")}>
                   {t("cancelPayment")}
                 </Button>
@@ -140,21 +140,18 @@ export function CreditCardPaymentDetail({ id }: { id: string }) {
         <Section>
           <Section.Content className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {p.journalEntryId ? (
-              <Link
+              <TextLink
                 href={`/accounting/journal/${encodeURIComponent(p.journalEntryId)}`}
-                className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+                className="text-sm font-medium"
               >
                 {t("viewJournal")}
-              </Link>
+              </TextLink>
             ) : p.status === "draft" ? (
               <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
             ) : null}
-            <Link
-              href="/accounting/credit-cards"
-              className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
-            >
+            <TextLink href="/accounting/credit-cards" className="text-sm font-medium">
               {t("openCard")}
-            </Link>
+            </TextLink>
           </Section.Content>
         </Section>
       </Section.Wrapper>

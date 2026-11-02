@@ -5,13 +5,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { CreditCardPayment } from "@zerpto/sdk";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -66,12 +66,12 @@ export function CreditCardPaymentForm({ paymentId }: { paymentId?: string }) {
         <PageContainer>
           <div className="space-y-6">
             <Alert tone="info">{t("onlyDrafts")}</Alert>
-            <Link
+            <TextLink
               href={`/accounting/credit-card-payments/${encodeURIComponent(paymentId)}`}
-              className={buttonStyles("secondary")}
+              variant="secondary"
             >
               {t("openPayment")}
-            </Link>
+            </TextLink>
           </div>
         </PageContainer>
       );

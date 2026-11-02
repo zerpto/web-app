@@ -2,10 +2,10 @@
 
 import { ArchiveBoxIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { ActiveBadge } from "@/components/finance/status-badges";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
@@ -76,13 +76,13 @@ export function WarehouseDetail({
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{warehouse.code}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link
+          <TextLink
             href={`/inventory/warehouses/${encodeURIComponent(warehouseId)}/edit?from=detail`}
-            className={buttonStyles("secondary")}
+            variant="secondary"
           >
             <PencilSquareIcon aria-hidden="true" className="size-5" />
             {tc("edit")}
-          </Link>
+          </TextLink>
           {warehouse.status !== "archived" && (
             <Button variant="secondary" onClick={() => setArchiving(true)}>
               <ArchiveBoxIcon aria-hidden="true" className="size-5" />

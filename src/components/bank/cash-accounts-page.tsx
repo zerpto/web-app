@@ -16,10 +16,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -180,12 +180,12 @@ export function CashAccountsPage() {
                       />
                     </div>
                     <div className="mt-4 flex items-center gap-2">
-                      <Link
+                      <TextLink
                         href={`/accounting/bank/${encodeURIComponent(account.id)}`}
-                        className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 rounded font-semibold text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+                        className="rounded font-semibold"
                       >
                         {account.name}
-                      </Link>
+                      </TextLink>
                       <Badge>{t(`kinds.${account.kind}`)}</Badge>
                     </div>
                     <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -221,13 +221,13 @@ export function CashAccountsPage() {
                     <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-200 pt-4 dark:border-white/10">
                       {account.kind === "bank" ? (
                         open ? (
-                          <Link
+                          <TextLink
                             href={`/accounting/bank/${encodeURIComponent(account.id)}/reconcile/${encodeURIComponent(open.id)}`}
-                            className="text-brand-700 dark:text-brand-400 inline-flex items-center gap-2 text-sm font-medium hover:underline"
+                            className="inline-flex items-center gap-2 text-sm font-medium"
                           >
                             <Badge tone="warning">{t("inProgress")}</Badge>
                             {t("continue")}
-                          </Link>
+                          </TextLink>
                         ) : (
                           <span className="text-sm text-zinc-500 dark:text-zinc-400">
                             {t("noReconciliation")}
@@ -237,19 +237,19 @@ export function CashAccountsPage() {
                         <span />
                       )}
                       <div className="flex items-center gap-4">
-                        <Link
+                        <TextLink
                           href={`/accounting/journal?account=${encodeURIComponent(account.glAccountId)}`}
-                          className="hover:text-brand-700 dark:hover:text-brand-400 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                          className="inline-flex items-center gap-1.5 text-sm font-medium"
                         >
                           <QueueListIcon aria-hidden="true" className="size-4" />
                           {t("viewJournal")}
-                        </Link>
-                        <Link
+                        </TextLink>
+                        <TextLink
                           href={`/accounting/bank/${encodeURIComponent(account.id)}`}
-                          className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                          className="text-sm font-medium"
                         >
                           {t("open")}
-                        </Link>
+                        </TextLink>
                       </div>
                     </div>
                   </Card>

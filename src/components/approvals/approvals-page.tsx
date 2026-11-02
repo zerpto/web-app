@@ -2,8 +2,8 @@
 
 import { CheckBadgeIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -58,12 +58,12 @@ export function ApprovalsPage() {
       header: t("document"),
       cell: (approval) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`${APPROVAL_DOC_HREF[approval.documentType]}/${encodeURIComponent(approval.documentId)}`}
-            className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+            className="font-medium"
           >
             {approval.documentNumber ?? approval.documentId}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {t(`types.${approval.documentType}`)}
           </p>
@@ -152,12 +152,9 @@ export function ApprovalsPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Link
-            href="/settings/approvals"
-            className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-          >
+          <TextLink href="/settings/approvals" className="text-sm font-medium">
             {t("manageRules")}
-          </Link>
+          </TextLink>
         }
       />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

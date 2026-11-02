@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,12 +102,12 @@ export function CashAccountDetail({ id }: { id: string }) {
       id: "period",
       header: t("period"),
       cell: (row) => (
-        <Link
+        <TextLink
           href={`/accounting/bank/${encodeURIComponent(id)}/reconcile/${encodeURIComponent(row.id)}`}
-          className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+          className="font-medium"
         >
           {formatDay(row.periodStart, "short")} – {formatDay(row.periodEnd, "short")}
-        </Link>
+        </TextLink>
       ),
     },
     {

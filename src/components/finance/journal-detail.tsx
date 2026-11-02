@@ -4,12 +4,12 @@ import { ArrowUturnLeftIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QueryError } from "@/components/ui/page";
 import { reverseJournalEntry } from "@/lib/api/finance-api";
@@ -20,31 +20,9 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { accountLabel, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
-import { entryTotal } from "./journal-page";
+import { entryTotal, journalSourceHref } from "./journal-page";
 import { JournalBadge } from "./status-badges";
 import { DetailMeta, DetailSection } from "@/components/ui/detail";
-
-/** Where a journal entry's source document lives; `list` sources have no detail page by id. */
-const sourceHref = {
-  ar_invoice: { href: "/sales/invoices" },
-  ar_payment: { href: "/sales/payments" },
-  ap_invoice: { href: "/purchases/bills" },
-  ap_payment: { href: "/purchases/payments" },
-  income: { href: "/sales/income" },
-  expense: { href: "/purchases/expenses" },
-  goods_receipt: { href: "/purchases/receipts", list: true },
-  delivery: { href: "/sales/deliveries", list: true },
-  stock_adjustment: { href: "/inventory/adjustments", list: true },
-  bank_adjustment: { href: "/accounting/bank", list: true },
-  cash_transfer: { href: "/accounting/transfers", list: true },
-  credit_card_payment: { href: "/accounting/bank", list: true },
-  asset_depreciation: { href: "/accounting/depreciation", list: true },
-  asset_disposal: { href: "/accounting/assets" },
-  tax_withholding: { href: "/accounting/withholdings", list: true },
-  purchase_return: { href: "/purchases/bills", list: true },
-  ap_credit_note: { href: "/purchases/bills", list: true },
-  ap_credit_note_refund: { href: "/purchases/bills", list: true },
-} as const;
 
 /** GET /v1/gl/journal-entries/{id} with reverse. */
 export function JournalDetail({ id }: { id: string }) {
@@ -82,13 +60,7 @@ export function JournalDetail({ id }: { id: string }) {
 
   const data = entry.data;
   const total = entryTotal(data);
-  const target = data.source !== "manual" && data.sourceId ? sourceHref[data.source] : null;
-  const source =
-    target && data.sourceId
-      ? "list" in target
-        ? target.href
-        : `${target.href}/${encodeURIComponent(data.sourceId)}`
-      : null;
+  const source = journalSourceHref(data);
 
   return (
     <div className="space-y-3">
@@ -104,9 +76,9 @@ export function JournalDetail({ id }: { id: string }) {
         </div>
         <div className="flex shrink-0 gap-3">
           {source && (
-            <Link href={source} className={buttonStyles("secondary")}>
+            <TextLink href={source} variant="secondary">
               {t("openSource")}: {t(`sources.${data.source}`)}
-            </Link>
+            </TextLink>
           )}
           {/* Only manual entries can be reversed here; the rest are corrected through their document. */}
           {data.status === "posted" && data.source === "manual" && (
@@ -157,12 +129,12 @@ export function JournalDetail({ id }: { id: string }) {
                 return (
                   <tr key={index}>
                     <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
-                      <Link
+                      <TextLink
                         href={`/accounting/journal?account=${line.accountId}`}
-                        className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+                        className="font-medium"
                       >
                         {account ? accountLabel(account) : line.accountId}
-                      </Link>
+                      </TextLink>
                       {line.description && (
                         <p className="text-xs text-zinc-500 dark:text-zinc-400">
                           {line.description}

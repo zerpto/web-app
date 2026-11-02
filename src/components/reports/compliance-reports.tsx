@@ -5,10 +5,10 @@ import { keepPreviousData } from "@tanstack/react-query";
 import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { PartyField } from "@/components/finance/party-field";
 import { AssetStatusBadge } from "@/components/assets/status-badges";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
@@ -155,12 +155,12 @@ export function PpnReport() {
                           {lines.map((line) => (
                             <tr key={`${line.documentType}:${line.documentId}`}>
                               <td className={cell}>
-                                <Link
+                                <TextLink
                                   href={`${line.documentType === "ar_invoice" ? "/sales/invoices" : "/purchases/bills"}/${encodeURIComponent(line.documentId)}`}
-                                  className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+                                  className="font-medium"
                                 >
                                   {line.number ?? line.documentId}
-                                </Link>
+                                </TextLink>
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                   {formatDay(line.date)}
                                 </p>
@@ -492,12 +492,12 @@ export function AssetRegisterReport() {
                       {data.lines.map((line) => (
                         <tr key={line.assetId}>
                           <td className={cell}>
-                            <Link
+                            <TextLink
                               href={`/accounting/assets/${encodeURIComponent(line.assetId)}`}
-                              className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+                              className="font-medium"
                             >
                               {line.name}
-                            </Link>
+                            </TextLink>
                             <p className="text-xs text-zinc-500 dark:text-zinc-400">{line.code}</p>
                           </td>
                           <td className={clsx(cell, "hidden lg:table-cell")}>

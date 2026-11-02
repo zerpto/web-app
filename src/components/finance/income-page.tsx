@@ -2,8 +2,7 @@
 
 import { ArrowDownTrayIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SelectField } from "@/components/ui/select-field";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -49,12 +48,9 @@ export function IncomePage() {
       header: t("date"),
       cell: (income) => (
         <div className="min-w-0">
-          <Link
-            href={`/sales/income/${encodeURIComponent(income.id)}`}
-            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
-          >
+          <TextLink href={`/sales/income/${encodeURIComponent(income.id)}`} className="font-medium">
             {income.number}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{formatDay(income.incomeDate)}</p>
         </div>
       ),
@@ -102,10 +98,10 @@ export function IncomePage() {
   ];
 
   const createButton = (
-    <Link href="/sales/income/new" className={buttonStyles("primary")}>
+    <TextLink href="/sales/income/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

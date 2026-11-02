@@ -11,11 +11,10 @@ import {
 } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
@@ -67,13 +66,10 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
       header: t("name"),
       cell: (party) => (
         <div className="min-w-0">
-          <Link
-            href={rowHref(party)}
-            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
-          >
+          <TextLink href={rowHref(party)} className="flex items-center gap-2 text-left font-medium">
             {party.name}
             <ActiveBadge status={party.status} />
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{party.code}</p>
         </div>
       ),
@@ -137,10 +133,10 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
   ];
 
   const createButton = (
-    <Link href={`${doc.partiesHref}/new`} className={buttonStyles("primary")}>
+    <TextLink href={`${doc.partiesHref}/new`} variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${noun}`)}
-    </Link>
+    </TextLink>
   );
 
   return (

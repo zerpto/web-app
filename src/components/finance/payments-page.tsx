@@ -2,9 +2,8 @@
 
 import { BanknotesIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { SwitchField } from "@/components/ui/switch-field";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -43,12 +42,12 @@ export function PaymentsPage({ kind }: { kind: DocKind }) {
       header: t("date"),
       cell: (payment) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`${doc.paymentsHref}/${encodeURIComponent(payment.id)}`}
-            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+            className="font-medium"
           >
             {formatDay(payment.paymentDate)}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             <PartyName kind={kind} id={partyIdOf(payment)} />
           </p>
@@ -112,10 +111,10 @@ export function PaymentsPage({ kind }: { kind: DocKind }) {
   ];
 
   const createButton = (
-    <Link href={`${doc.paymentsHref}/new`} className={buttonStyles("primary")}>
+    <TextLink href={`${doc.paymentsHref}/new`} variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

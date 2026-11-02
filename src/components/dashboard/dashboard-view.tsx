@@ -15,8 +15,8 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PartyName } from "@/components/finance/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { Card, QueryError } from "@/components/ui/page";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
@@ -60,26 +60,26 @@ export function DashboardView() {
       </div>
 
       <section aria-label={t("quickActions")} className="flex flex-wrap gap-3">
-        <Link href="/sales/invoices/new" className={buttonStyles("primary")}>
+        <TextLink href="/sales/invoices/new" variant="primary">
           <DocumentPlusIcon aria-hidden="true" className="size-5" />
           {t("newInvoice")}
-        </Link>
-        <Link href="/sales/orders/new" className={buttonStyles("secondary")}>
+        </TextLink>
+        <TextLink href="/sales/orders/new" variant="secondary">
           <ClipboardDocumentCheckIcon aria-hidden="true" className="size-5" />
           {t("newOrder")}
-        </Link>
-        <Link href="/sales/payments/new" className={buttonStyles("secondary")}>
+        </TextLink>
+        <TextLink href="/sales/payments/new" variant="secondary">
           <BanknotesIcon aria-hidden="true" className="size-5" />
           {t("recordPayment")}
-        </Link>
-        <Link href="/purchases/bills/new" className={buttonStyles("secondary")}>
+        </TextLink>
+        <TextLink href="/purchases/bills/new" variant="secondary">
           <ReceiptRefundIcon aria-hidden="true" className="size-5" />
           {t("newBill")}
-        </Link>
-        <Link href="/accounting/journal/new" className={buttonStyles("secondary")}>
+        </TextLink>
+        <TextLink href="/accounting/journal/new" variant="secondary">
           <QueueListIcon aria-hidden="true" className="size-5" />
           {t("newEntry")}
-        </Link>
+        </TextLink>
       </section>
 
       <ApprovalsNotice />
@@ -293,12 +293,9 @@ function DueSoon({ kind }: { kind: DocKind }) {
         <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
           {t(`dueSoon.${kind}`)}
         </h2>
-        <Link
-          href={doc.invoicesHref}
-          className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
-        >
+        <TextLink href={doc.invoicesHref} className="text-sm font-medium">
           {t("viewAll")}
-        </Link>
+        </TextLink>
       </div>
       <Card className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
         {list.isPending ? (

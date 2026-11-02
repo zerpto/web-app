@@ -3,10 +3,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { FileAttachment } from "@zerpto/sdk";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -138,12 +138,12 @@ export function CashTransferDetail({ id }: { id: string }) {
           toLedger={ledgerLabel(to?.glAccountId)}
           footer={
             tr.journalEntryId ? (
-              <Link
+              <TextLink
                 href={`/accounting/journal/${encodeURIComponent(tr.journalEntryId)}`}
-                className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+                className="text-sm font-medium"
               >
                 {t("viewJournal")}
-              </Link>
+              </TextLink>
             ) : tr.status === "draft" ? (
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftJournalNote")}</p>
             ) : undefined
@@ -164,12 +164,12 @@ export function CashTransferDetail({ id }: { id: string }) {
             <CashTransferStatusBadge status={tr.status} />
             {tr.status === "draft" && (
               <>
-                <Link
+                <TextLink
                   href={`/accounting/transfers/${encodeURIComponent(id)}/edit`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   {tc("edit")}
-                </Link>
+                </TextLink>
                 <Button variant="secondary" onClick={() => setConfirming("cancel")}>
                   {t("cancelTransfer")}
                 </Button>

@@ -6,8 +6,8 @@ import { ChartBarIcon } from "@heroicons/react/24/outline";
 import { keepPreviousData } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
+import { TextLink } from "@/components/ui/text-link";
 import { TableFrame, tableStyles } from "@/components/ui/data-table";
 import { Card, EmptyState, QueryError, TableSkeleton } from "@/components/ui/page";
 import { downloadCsv } from "@/lib/csv";
@@ -82,14 +82,7 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 function AccountLink({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <Link
-      href={`/accounting/journal?account=${id}`}
-      className="hover:text-brand-700 dark:hover:text-brand-400 text-zinc-900 hover:underline dark:text-white"
-    >
-      {children}
-    </Link>
-  );
+  return <TextLink href={`/accounting/journal?account=${id}`}>{children}</TextLink>;
 }
 
 const cell = tableStyles.td;

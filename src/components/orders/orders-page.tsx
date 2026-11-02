@@ -2,10 +2,9 @@
 
 import { ClipboardDocumentListIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { PartyName } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -56,12 +55,9 @@ export function OrdersPage({ kind }: { kind: OrderKind }) {
       header: t(`number.${kind}`),
       cell: (order) => (
         <div className="min-w-0">
-          <Link
-            href={`${config.href}/${encodeURIComponent(order.id)}`}
-            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
-          >
+          <TextLink href={`${config.href}/${encodeURIComponent(order.id)}`} className="font-medium">
             {order.number}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             <PartyName kind={config.party} id={orderPartyId(order)} />
           </p>
@@ -101,13 +97,13 @@ export function OrdersPage({ kind }: { kind: OrderKind }) {
   ];
 
   const createButton = (
-    <Link
+    <TextLink
       href={`${config.href}/new${party ? `?${config.party === "ar" ? "customer" : "vendor"}=${party}` : ""}`}
-      className={buttonStyles("primary")}
+      variant="primary"
     >
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${kind}`)}
-    </Link>
+    </TextLink>
   );
 
   return (

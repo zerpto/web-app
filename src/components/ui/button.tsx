@@ -2,8 +2,8 @@ import { Button as HeadlessButton } from "@headlessui/react";
 import clsx from "clsx";
 import { Spinner } from "./spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "md" | "sm";
+export type Variant = "primary" | "secondary" | "ghost" | "danger";
+export type Size = "md" | "sm";
 
 const base =
   "relative inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150 data-disabled:cursor-not-allowed data-disabled:opacity-60 data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 dark:data-focus:outline-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400";

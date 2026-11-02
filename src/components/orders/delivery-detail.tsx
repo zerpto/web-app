@@ -1,9 +1,9 @@
 "use client";
 
 import { TruckIcon } from "@heroicons/react/24/outline";
-import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
 import { ItemName, WarehouseName } from "@/components/inventory/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
 import { DetailMeta, DetailSection, detailStyles } from "@/components/ui/detail";
 import { QueryError } from "@/components/ui/page";
@@ -114,12 +114,12 @@ export function DeliveryDetail({ id }: { id: string }) {
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("draftNote.delivery")}</p>
       )}
       {delivery.journalEntryId && (
-        <Link
+        <TextLink
           href={`/accounting/journal/${encodeURIComponent(delivery.journalEntryId)}`}
-          className="text-brand-700 dark:text-brand-400 text-sm font-medium hover:underline"
+          className="text-sm font-medium"
         >
           {t("viewJournal")}
-        </Link>
+        </TextLink>
       )}
     </div>
   );

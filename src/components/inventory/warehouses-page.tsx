@@ -8,12 +8,11 @@ import {
 } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ActiveBadge } from "@/components/finance/status-badges";
-import { buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -44,18 +43,18 @@ export function WarehousesPage() {
       header: t("name"),
       cell: (warehouse) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`/inventory/warehouses/${encodeURIComponent(warehouse.id)}${search}`}
             // Re-opening the record that is already open would refresh the route and drop its side panel.
             onClick={(event) => {
               if (pathname === `/inventory/warehouses/${encodeURIComponent(warehouse.id)}`)
                 event.preventDefault();
             }}
-            className="hover:text-brand-700 dark:hover:text-brand-400 flex items-center gap-2 text-left font-medium text-zinc-900 hover:underline dark:text-white"
+            className="flex items-center gap-2 text-left font-medium"
           >
             {warehouse.name}
             <ActiveBadge status={warehouse.status} />
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{warehouse.code}</p>
         </div>
       ),
@@ -105,10 +104,10 @@ export function WarehousesPage() {
   ];
 
   const createButton = (
-    <Link href="/inventory/warehouses/new" className={buttonStyles("primary")}>
+    <TextLink href="/inventory/warehouses/new" variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {t("create")}
-    </Link>
+    </TextLink>
   );
 
   return (

@@ -3,14 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import type { CashTransfer } from "@zerpto/sdk";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
@@ -70,12 +70,12 @@ export function CashTransferForm({ transferId }: { transferId?: string }) {
         <PageContainer>
           <div className="space-y-6">
             <Alert tone="info">{t("onlyDrafts")}</Alert>
-            <Link
+            <TextLink
               href={`/accounting/transfers/${encodeURIComponent(transferId)}`}
-              className={buttonStyles("secondary")}
+              variant="secondary"
             >
               {t("openTransfer")}
-            </Link>
+            </TextLink>
           </div>
         </PageContainer>
       );

@@ -14,10 +14,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -221,13 +221,13 @@ export function CreditCardsPage() {
                     </dl>
 
                     <div className="mt-5 flex items-center justify-end gap-3 border-t border-zinc-200 pt-4 dark:border-white/10">
-                      <Link
+                      <TextLink
                         href={`/accounting/journal?account=${encodeURIComponent(card.glAccountId)}`}
-                        className="hover:text-brand-700 dark:hover:text-brand-400 inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                        className="inline-flex items-center gap-1.5 text-sm font-medium"
                       >
                         <QueueListIcon aria-hidden="true" className="size-4" />
                         {t("viewJournal")}
-                      </Link>
+                      </TextLink>
                     </div>
                   </Card>
                 );

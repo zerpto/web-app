@@ -14,8 +14,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
 import { deleteRole } from "@/lib/api/platform-api";
@@ -40,10 +40,10 @@ export function RolesSettings() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Link href="/settings/roles/new" className={buttonStyles("primary")}>
+          <TextLink href="/settings/roles/new" variant="primary">
             <PlusIcon aria-hidden="true" className="size-5" />
             {t("create")}
-          </Link>
+          </TextLink>
         }
       />
 

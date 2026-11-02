@@ -1,11 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useParty } from "@/components/finance/lookups";
+import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
-import { buttonStyles } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { useCrumbs } from "@/lib/breadcrumbs";
@@ -119,9 +118,9 @@ function ReceiptEdit({
       <PageContainer>
         <PageHeader title={receipt.number} />
         <Alert tone="info">{t("notEditable", { status: tv(receipt.status).toLowerCase() })}</Alert>
-        <Link href={savedHref(receipt.id)} className={buttonStyles("secondary")}>
+        <TextLink href={savedHref(receipt.id)} variant="secondary">
           {tc("back")}
-        </Link>
+        </TextLink>
       </PageContainer>
     );
   }

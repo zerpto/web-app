@@ -3,11 +3,11 @@
 import { XMarkIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonStyles } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QueryError } from "@/components/ui/page";
 import {
@@ -120,12 +120,12 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
             <PaymentStatusBadge status={status} />
             {status === "draft" && (
               <>
-                <Link
+                <TextLink
                   href={`${DOCS[kind].paymentsHref}/${encodeURIComponent(id)}/edit`}
-                  className={buttonStyles("secondary")}
+                  variant="secondary"
                 >
                   {tc("edit")}
-                </Link>
+                </TextLink>
                 <Button variant="secondary" onClick={() => setConfirming("cancel")}>
                   {t("cancelPayment")}
                 </Button>
@@ -154,22 +154,16 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
           </DetailMeta>
           {purchaseOrderId && (
             <DetailMeta label={t("downPaymentFor")}>
-              <Link
-                href={`/purchases/orders/${encodeURIComponent(purchaseOrderId)}`}
-                className="text-brand-700 dark:text-brand-400 hover:underline"
-              >
+              <TextLink href={`/purchases/orders/${encodeURIComponent(purchaseOrderId)}`}>
                 {t("purchaseOrder")}
-              </Link>
+              </TextLink>
             </DetailMeta>
           )}
           <DetailMeta label={t("journalEntry")}>
             {data.journalEntryId ? (
-              <Link
-                href={`/accounting/journal/${encodeURIComponent(data.journalEntryId)}`}
-                className="text-brand-700 dark:text-brand-400 hover:underline"
-              >
+              <TextLink href={`/accounting/journal/${encodeURIComponent(data.journalEntryId)}`}>
                 {t("viewJournal")}
-              </Link>
+              </TextLink>
             ) : (
               "—"
             )}
@@ -252,12 +246,12 @@ function AllocationRow({
   const invoice = useInvoice(kind, allocation.invoiceId);
   return (
     <li className="flex items-center justify-between gap-4 py-2.5 pr-(--gutter) pl-(--row-start) text-sm">
-      <Link
+      <TextLink
         href={`${DOCS[kind].invoicesHref}/${encodeURIComponent(allocation.invoiceId)}`}
-        className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline dark:text-white"
+        className="font-medium"
       >
         {invoice.data?.number ?? allocation.invoiceId}
-      </Link>
+      </TextLink>
       <span className="flex items-center gap-2">
         <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
           {formatMoney(allocation.amount, currency)}

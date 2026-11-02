@@ -14,12 +14,12 @@ import {
 } from "@heroicons/react/24/outline";
 import type { Delivery, SalesOrder } from "@zerpto/sdk";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useState } from "react";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { OrderNumber } from "@/components/orders/fulfilment";
 import { OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
-import { Button, ButtonGroup, buttonStyles } from "@/components/ui/button";
+import { TextLink } from "@/components/ui/text-link";
+import { Button, ButtonGroup } from "@/components/ui/button";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { detailStyles } from "@/components/ui/detail";
 import { EmptyState } from "@/components/ui/page";
@@ -34,7 +34,6 @@ import { useParty } from "./lookups";
 import { PartyInsights } from "./party-insights";
 import {
   InvoicesTab,
-  linkClass,
   PartyInfoBand,
   PartyPageState,
   PartyTabs,
@@ -84,10 +83,10 @@ export function CustomerPage({ customerId }: { customerId: string }) {
         </div>
         <div className="flex flex-wrap gap-3">
           <ButtonGroup>
-            <Link href={`${customerHref}/edit?from=detail`} className={buttonStyles("secondary")}>
+            <TextLink href={`${customerHref}/edit?from=detail`} variant="secondary">
               <PencilSquareIcon aria-hidden="true" className="size-5" />
               {tc("edit")}
-            </Link>
+            </TextLink>
             {!archived && (
               <Button variant="secondary" onClick={() => setArchiving(true)}>
                 <ArchiveBoxIcon aria-hidden="true" className="size-5" />
@@ -97,20 +96,17 @@ export function CustomerPage({ customerId }: { customerId: string }) {
           </ButtonGroup>
           {!archived && (
             <ButtonGroup>
-              <Link
-                href={`/sales/orders/new?customer=${customerId}`}
-                className={buttonStyles("secondary")}
-              >
+              <TextLink href={`/sales/orders/new?customer=${customerId}`} variant="secondary">
                 <PlusIcon aria-hidden="true" className="size-5" />
                 {tu("newOrder")}
-              </Link>
-              <Link
+              </TextLink>
+              <TextLink
                 href={`${doc.invoicesHref}/new?${doc.partyParam}=${customerId}`}
-                className={buttonStyles("secondary")}
+                variant="secondary"
               >
                 <DocumentPlusIcon aria-hidden="true" className="size-5" />
                 {tu("newInvoice")}
-              </Link>
+              </TextLink>
             </ButtonGroup>
           )}
         </div>
@@ -182,10 +178,10 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
     : list.rows;
   const shown = { ...list, rows };
   const create = archived ? undefined : (
-    <Link href={`/sales/orders/new?customer=${customerId}`} className={buttonStyles("primary")}>
+    <TextLink href={`/sales/orders/new?customer=${customerId}`} variant="primary">
       <PlusIcon aria-hidden="true" className="size-5" />
       {tu("newOrder")}
-    </Link>
+    </TextLink>
   );
 
   const columns: Column<SalesOrder>[] = [
@@ -193,9 +189,9 @@ function OrdersTab({ customerId, archived }: { customerId: string; archived: boo
       id: "number",
       header: t("number.sales_order"),
       cell: (order) => (
-        <Link href={`${customerHref}/orders/${encodeURIComponent(order.id)}`} className={linkClass}>
+        <TextLink href={`${customerHref}/orders/${encodeURIComponent(order.id)}`}>
           {order.number}
-        </Link>
+        </TextLink>
       ),
     },
     {
@@ -324,12 +320,9 @@ function DeliveriesTab({ customerId, archived }: { customerId: string; archived:
       id: "number",
       header: t("number.delivery"),
       cell: (delivery) => (
-        <Link
-          href={`${customerHref}/deliveries/${encodeURIComponent(delivery.id)}`}
-          className={linkClass}
-        >
+        <TextLink href={`${customerHref}/deliveries/${encodeURIComponent(delivery.id)}`}>
           {delivery.number}
-        </Link>
+        </TextLink>
       ),
     },
     {

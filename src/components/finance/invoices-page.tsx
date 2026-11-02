@@ -2,9 +2,8 @@
 
 import { DocumentTextIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
-import { buttonStyles } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -57,12 +56,12 @@ export function InvoicesPage({ kind }: { kind: DocKind }) {
       header: t(`number.${kind}`),
       cell: (invoice) => (
         <div className="min-w-0">
-          <Link
+          <TextLink
             href={`${doc.invoicesHref}/${encodeURIComponent(invoice.id)}`}
-            className="hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 font-medium text-zinc-900 hover:underline focus-visible:outline-2 dark:text-white"
+            className="font-medium"
           >
             {invoice.number}
-          </Link>
+          </TextLink>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             <PartyName kind={kind} id={partyIdOf(invoice)} />
           </p>
@@ -114,13 +113,13 @@ export function InvoicesPage({ kind }: { kind: DocKind }) {
   ];
 
   const createButton = (
-    <Link
+    <TextLink
       href={`${doc.invoicesHref}/new${party ? `?${doc.partyParam}=${party}` : ""}`}
-      className={buttonStyles("primary")}
+      variant="primary"
     >
       <PlusIcon aria-hidden="true" className="size-5" />
       {t(`create.${kind}`)}
-    </Link>
+    </TextLink>
   );
 
   return (

@@ -1444,6 +1444,7 @@
     "empty": "Belum ada entri jurnal",
     "emptyBody": "Entri muncul di sini saat Anda memposting faktur dan pembayaran, atau menambahkan sendiri.",
     "number": "Entri",
+    "descriptionColumn": "Deskripsi",
     "date": "Tanggal",
     "source": "Sumber",
     "amount": "Jumlah",
