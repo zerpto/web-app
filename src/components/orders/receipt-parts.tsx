@@ -23,6 +23,9 @@ import { Section } from "@/components/ui/detail";
 export const NOTE_ACCEPT = "application/pdf,image/jpeg,image/png";
 export const NOTE_MAX_BYTES = 10 * 1024 * 1024;
 export const EVIDENCE_MAX_BYTES = 50 * 1024 * 1024;
+/** Videos a pane may take on top of `NOTE_ACCEPT` (`NotePane` with `video`): MP4, MOV (iPhone) or WebM. */
+export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
+export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
 
 /**
  * The delivery note first, the sections beside it: the supplier's document is the source of truth
@@ -108,12 +111,13 @@ function useFileSize() {
 
 /**
  * A file shown in the browser: a picked one from a local object URL (made when the element mounts,
- * revoked when it unmounts or the file changes), an uploaded one from its download URL.
+ * revoked when it unmounts or the file changes), an uploaded one from its download URL. An uploaded
+ * video plays from its converted MP4 (`playbackUrl`), which is only there once it is `ready`.
  */
 function FileView({ file, className }: { file: PaneFile; className?: string }) {
   const { local, url } = file;
   const attach = useCallback(
-    (element: HTMLImageElement | HTMLIFrameElement | null) => {
+    (element: HTMLImageElement | HTMLIFrameElement | HTMLVideoElement | null) => {
       if (!element || !local) return;
       const objectUrl = URL.createObjectURL(local);
       element.src = objectUrl;
@@ -122,6 +126,21 @@ function FileView({ file, className }: { file: PaneFile; className?: string }) {
     [local],
   );
   const src = local ? undefined : url;
+  if (file.type.startsWith("video/")) {
+    // A picked video plays as it is; an uploaded one only once converted (see `VideoState`).
+    if (!local && !file.playbackUrl) return <VideoState file={file} className={className} />;
+    return (
+      <video
+        ref={attach}
+        src={local ? undefined : (file.playbackUrl ?? undefined)}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={file.name}
+        className={clsx("bg-black", className)}
+      />
+    );
+  }
   if (file.type.startsWith("image/")) {
     // eslint-disable-next-line @next/next/no-img-element -- a picked file's blob or a signed download URL, not a static asset
     return <img ref={attach} src={src} alt={file.name} className={className} />;
@@ -133,6 +152,34 @@ function FileView({ file, className }: { file: PaneFile; className?: string }) {
       title={file.name}
       className={clsx("border-0 bg-white", className)}
     />
+  );
+}
+
+/** An uploaded video that cannot play yet: still converting, or the conversion failed. */
+function VideoState({ file, className }: { file: PaneFile; className?: string }) {
+  const tf = useTranslations("documents.file");
+  const failed = file.status === "failed";
+  return (
+    <div
+      className={clsx(
+        "flex flex-col items-center justify-center gap-2 p-6 text-center text-sm",
+        className,
+      )}
+    >
+      <FilmIcon aria-hidden="true" className="size-8 text-zinc-400" />
+      <p className="text-zinc-600 dark:text-zinc-300">
+        {failed ? tf("videoFailed") : tf("videoProcessing")}
+      </p>
+      {file.url && failed && (
+        <a
+          href={file.url}
+          download={file.name}
+          className="hover:text-brand-700 dark:hover:text-brand-400 font-medium text-zinc-900 transition-colors dark:text-white"
+        >
+          {tf("download")}
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -172,7 +219,16 @@ const iconLink =
   "focus-visible:outline-brand-600 grid size-7 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white";
 
 /** A file in the pane or the evidence grid: picked and waiting for upload (`local`), or uploaded (`url`). */
-export type PaneFile = { name: string; size: number; type: string; local?: File; url?: string };
+export type PaneFile = {
+  name: string;
+  size: number;
+  type: string;
+  local?: File;
+  url?: string;
+  /** An uploaded video's converted MP4 and conversion state; null/undefined until it is `ready`. */
+  playbackUrl?: string | null;
+  status?: "ready" | "processing" | "failed";
+};
 
 /**
  * The delivery note pane: a tall dropzone until there is a file, then the file itself. It only
@@ -186,11 +242,19 @@ export function NotePane({
   disabled,
   title,
   subtitle,
+  dropLabel,
+  hint,
+  video = false,
   compact = false,
 }: {
   /** Heading and hint; the delivery note's by default. */
   title?: string;
   subtitle?: string;
+  /** Text in the empty dropzone; the delivery note's by default. */
+  dropLabel?: string;
+  hint?: string;
+  /** Also take a video (MP4, MOV or WebM, up to 100 MB), not just a PDF or image. */
+  video?: boolean;
   file: PaneFile | null;
   onPick?: (file: File) => void;
   onRemove?: () => void;
@@ -208,18 +272,25 @@ export function NotePane({
 
   function pick(next: File | undefined) {
     if (!next || !onPick) return;
-    if (!NOTE_ACCEPT.split(",").includes(next.type)) return setInvalid(t("unsupported"));
-    if (next.size > NOTE_MAX_BYTES) return setInvalid(t("noteTooLarge"));
+    const isVideo = video && VIDEO_TYPES.includes(next.type);
+    if (!isVideo && !NOTE_ACCEPT.split(",").includes(next.type))
+      return setInvalid(t(video ? "unsupportedVideo" : "unsupported"));
+    if (isVideo && next.size > VIDEO_MAX_BYTES) return setInvalid(t("videoTooLarge"));
+    if (!isVideo && next.size > NOTE_MAX_BYTES) return setInvalid(t("noteTooLarge"));
     setInvalid(null);
     onPick(next);
   }
   const { dragging, handlers } = useDrop((files) => pick(files[0]), locked);
-  const viewable = file && (file.type.startsWith("image/") || file.type === "application/pdf");
+  const viewable =
+    file &&
+    (file.type.startsWith("image/") ||
+      file.type === "application/pdf" ||
+      (video && file.type.startsWith("video/")));
 
   const input = (
     <input
       type="file"
-      accept={NOTE_ACCEPT}
+      accept={video ? `${NOTE_ACCEPT},${VIDEO_TYPES.join(",")}` : NOTE_ACCEPT}
       className="sr-only"
       disabled={locked}
       onChange={(event) => {
@@ -317,7 +388,9 @@ export function NotePane({
                 className={
                   file.type.startsWith("image/")
                     ? "mx-auto h-auto w-full"
-                    : clsx("size-full", compact ? "h-[28rem]" : "min-h-96")
+                    : file.type.startsWith("video/")
+                      ? clsx("mx-auto w-full", compact ? "max-h-[28rem]" : "max-h-[48rem]")
+                      : clsx("size-full", compact ? "h-[28rem]" : "min-h-96")
                 }
               />
             ) : (
@@ -337,9 +410,11 @@ export function NotePane({
             {input}
             <DocumentArrowUpIcon aria-hidden="true" className="size-10 text-zinc-400" />
             <span className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-              {t("noteDrop")}
+              {dropLabel ?? t("noteDrop")}
             </span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("noteHint")}</span>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              {hint ?? t("noteHint")}
+            </span>
           </label>
         </div>
       ) : null}

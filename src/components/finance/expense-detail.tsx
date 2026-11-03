@@ -275,6 +275,7 @@ export function ExpenseDetail({ id }: { id: string }) {
               <Section.Left>
                 <NotePane
                   compact
+                  video
                   title={t("receiptTitle")}
                   subtitle={t("receiptSubtitle")}
                   file={{
@@ -282,6 +283,8 @@ export function ExpenseDetail({ id }: { id: string }) {
                     size: receipt.size,
                     type: receipt.contentType,
                     url: receipt.downloadUrl,
+                    playbackUrl: receipt.playbackUrl,
+                    status: receipt.status,
                   }}
                 />
               </Section.Left>

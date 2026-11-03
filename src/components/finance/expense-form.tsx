@@ -268,8 +268,11 @@ function ExpenseFormBody({
               <Section.Left>
                 <NotePane
                   compact
+                  video
                   title={t("receiptTitle")}
                   subtitle={t("receiptSubtitle")}
+                  dropLabel={t("receiptDrop")}
+                  hint={t("receiptHint")}
                   file={
                     receiptFile
                       ? {
@@ -284,6 +287,8 @@ function ExpenseFormBody({
                             size: savedReceipt.size,
                             type: savedReceipt.contentType,
                             url: savedReceipt.downloadUrl,
+                            playbackUrl: savedReceipt.playbackUrl,
+                            status: savedReceipt.status,
                           }
                         : null
                   }

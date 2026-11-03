@@ -9,6 +9,11 @@ export function useIncome(id: string | undefined) {
     "/v1/income/{id}",
     { id: id ?? "" },
     (request) => sdk.income.getIncome(request),
-    { enabled: Boolean(id) },
+    {
+      enabled: Boolean(id),
+      // A video is converted after upload; read the income again until it is ready (or failed).
+      refetchInterval: (query) =>
+        query.state.data?.attachments.some((file) => file.status === "processing") ? 5_000 : false,
+    },
   );
 }
