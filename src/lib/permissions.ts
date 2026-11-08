@@ -6,17 +6,28 @@ import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
 
 /**
  * Which permission module guards which part of the app, one entry per page that has been checked
- * against the real permission catalogue. The first matching prefix wins, so list specific paths
- * before general ones. Each entry names candidate modules; the first one that `GET /v1/permissions`
+ * against the real permission catalogue. The first matching prefix wins (keys keep the order they
+ * are written in), so list specific paths before general ones. Each entry names candidate modules; the first one that `GET /v1/permissions`
  * really has is used. A page that is not listed is not restricted here (the API still enforces
  * access), so add a line as each page's permission key is confirmed.
  *
  * Viewing needs `<module>.read` (or `.manage`); creating, editing and acting needs
  * `<module>.manage`.
  */
-const AREAS: readonly (readonly [prefix: string, modules: readonly string[]])[] = [
-  ["/purchases/vendors", ["vendors"]],
-];
+const AREAS: Record<string, readonly string[]> = {
+  "/purchases/vendors": ["vendors"],
+  "/accounting/accounts": ["accounts"],
+  "/sales/income": ["income"],
+  "/sales/customers": ["customers"],
+  "/purchases/expenses": ["expenses"],
+  "/accounting/bank": ["cash"],
+  "/accounting/credit-cards": ["cash"],
+  "/accounting/credit-card-payments": ["ar"],
+  "/accounting/transfers": ["cash"],
+  "/accounting/journal": ["journal"],
+  "/accounting/periods": ["periods"],
+  "/catalog/items": ["items"],
+};
 
 export type AccessLevel = "read" | "manage";
 
@@ -42,7 +53,7 @@ export function useAccess(enabled = true) {
   return useMemo(() => {
     const moduleFor = (path: string) => {
       const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-      const area = AREAS.find(([prefix]) => isUnder(clean, prefix));
+      const area = Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix));
       return area?.[1].find((m) => keys.has(`${m}.read`) || keys.has(`${m}.manage`));
     };
     return {
