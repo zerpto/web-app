@@ -27,8 +27,15 @@ import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { AccountMenu } from "./account-menu";
 import { PastDueBanner } from "./past-due-banner";
-import { groups, type NavGroup, type NavItem, reportsNav, topNav } from "./nav-config";
-import { settingsNav } from "./settings-nav";
+import {
+  groups as allGroups,
+  type NavGroup,
+  type NavItem,
+  reportsNav as allReportsNav,
+  topNav as allTopNav,
+} from "./nav-config";
+import { settingsNav as allSettingsNav } from "./settings-nav";
+import { useVisibleNav } from "./use-visible-nav";
 import { ShortcutBadge, ShortcutProvider, useHotkey, useShortcut } from "./shortcuts";
 import { WorkspaceBrand, WorkspaceSwitcher } from "./workspace-switcher";
 
@@ -143,6 +150,18 @@ function SidebarContent({
 }) {
   const t = useTranslations("shell");
   const router = useRouter();
+  // Entries the user may not view are left out; a group with none left disappears.
+  const visible = useVisibleNav();
+  const topNav = useMemo(() => visible(allTopNav), [visible]);
+  const reportsNav = useMemo(() => visible(allReportsNav), [visible]);
+  const settingsNav = useMemo(() => visible(allSettingsNav), [visible]);
+  const groups = useMemo(
+    () =>
+      allGroups
+        .map((group) => ({ ...group, items: visible(group.items) }))
+        .filter((group) => group.items.length > 0),
+    [visible],
+  );
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -183,7 +202,7 @@ function SidebarContent({
         section: t("groups.settings"),
       })),
     ];
-  }, [t]);
+  }, [t, topNav, groups, reportsNav, settingsNav]);
 
   const needle = query.trim().toLowerCase();
   const results = needle

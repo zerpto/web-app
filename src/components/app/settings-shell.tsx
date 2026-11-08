@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { PastDueBanner } from "./past-due-banner";
 import { accountNav } from "./account-nav";
 import { settingsNav } from "./settings-nav";
+import { useVisibleNav } from "./use-visible-nav";
 import { WorkspaceBrand } from "./workspace-switcher";
 
 type ShellNavItem = {
@@ -44,12 +45,6 @@ export function SettingsShell({
   heading?: "workspaceSettings" | "accountSettings";
 }) {
   const t = useTranslations("shell");
-  const pathname = usePathname();
-
-  const items = nav.map(({ href, label, icon: Icon }) => {
-    const active = pathname === href || pathname.startsWith(`${href}/`);
-    return { href, active, Icon, text: t(label as Parameters<typeof t>[0]) };
-  });
 
   return (
     <RequireSession
@@ -90,35 +85,7 @@ export function SettingsShell({
             <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
               {t(heading)}
             </p>
-            <nav
-              aria-label={t(heading)}
-              className="flex overflow-x-auto px-3 py-2 lg:flex-col lg:pt-1"
-            >
-              {items.map(({ href, active, Icon, text }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={clsx(
-                    "group focus-visible:outline-brand-600 flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2",
-                    active
-                      ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10"
-                      : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
-                  )}
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className={clsx(
-                      "size-4 shrink-0",
-                      active
-                        ? "text-brand-600 dark:text-brand-400"
-                        : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
-                    )}
-                  />
-                  {text}
-                </Link>
-              ))}
-            </nav>
+            <SettingsMenu nav={nav} heading={heading} />
           </aside>
 
           <main className="min-w-0 px-(--gutter) py-2 lg:ml-(--shell-rail) lg:py-2">
@@ -127,5 +94,54 @@ export function SettingsShell({
         </div>
       </div>
     </RequireSession>
+  );
+}
+
+/**
+ * The menu entries the user may view. It is its own component so the permission lookup only runs
+ * inside `RequireSession`, once there is a session.
+ */
+function SettingsMenu({
+  nav,
+  heading,
+}: {
+  nav: readonly ShellNavItem[];
+  heading: "workspaceSettings" | "accountSettings";
+}) {
+  const t = useTranslations("shell");
+  const pathname = usePathname();
+  const visible = useVisibleNav();
+  const items = visible(nav).map(({ href, label, icon: Icon }) => {
+    const active = pathname === href || pathname.startsWith(`${href}/`);
+    return { href, active, Icon, text: t(label as Parameters<typeof t>[0]) };
+  });
+
+  return (
+    <nav aria-label={t(heading)} className="flex overflow-x-auto px-3 py-2 lg:flex-col lg:pt-1">
+      {items.map(({ href, active, Icon, text }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={active ? "page" : undefined}
+          className={clsx(
+            "group focus-visible:outline-brand-600 flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2",
+            active
+              ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-white/10 dark:text-white dark:ring-white/10"
+              : "text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white",
+          )}
+        >
+          <Icon
+            aria-hidden="true"
+            className={clsx(
+              "size-4 shrink-0",
+              active
+                ? "text-brand-600 dark:text-brand-400"
+                : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300",
+            )}
+          />
+          {text}
+        </Link>
+      ))}
+    </nav>
   );
 }
