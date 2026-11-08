@@ -27,6 +27,11 @@ const AREAS: Record<string, readonly string[]> = {
   "/accounting/journal": ["journal"],
   "/accounting/periods": ["periods"],
   "/catalog/items": ["items"],
+  // Dashboard quick actions: sales documents use `ar`, purchase documents use `ap`.
+  "/sales/invoices": ["ar"],
+  "/sales/orders": ["ar"],
+  "/sales/payments": ["ar"],
+  "/purchases/bills": ["ap"],
 };
 
 export type AccessLevel = "read" | "manage";
