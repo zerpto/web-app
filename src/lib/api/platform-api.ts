@@ -50,21 +50,29 @@ export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
   return callApi(() =>
     sdk.users.createUser({
       idempotencyKey: idempotencyKey,
-      userInput: { name: values.name, email: values.email, roleIds: values.roleIds },
+      userInput: { email: values.email, roleIds: values.roleIds },
     }),
   );
 }
 
-/** PATCH /v1/users/{id} */
+/** PATCH /v1/users/{id}. Replaces the user's roles; the name belongs to the person. */
 export function updateUser(id: string, values: EditUserValues) {
-  return callApi(() =>
-    sdk.users.updateUser({ id, userUpdate: { name: values.name, roleIds: values.roleIds } }),
-  );
+  return callApi(() => sdk.users.updateUser({ id, userUpdate: { roleIds: values.roleIds } }));
 }
 
-/** DELETE /v1/users/{id} (deactivates; the user record is kept). */
+/** DELETE /v1/users/{id}/activate (the user record is kept, status `deactivated`). */
 export function deactivateUser(id: string) {
   return callApi(() => sdk.users.deactivateUser({ id }));
+}
+
+/** PUT /v1/users/{id}/activate. Restores a deactivated user with their roles. */
+export function reactivateUser(id: string) {
+  return callApi(() => sdk.users.reactivateUser({ id }));
+}
+
+/** DELETE /v1/users/{id}. Cancels an invitation that hasn't been accepted (status `invited`). */
+export function revokeUserInvitation(id: string) {
+  return callApi(() => sdk.users.revokeUserInvitation({ id }));
 }
 
 /** POST /v1/api-keys. The returned `secret` is shown once and can't be fetched again. */

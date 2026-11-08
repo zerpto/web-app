@@ -25,7 +25,7 @@ export function useRoleNames() {
 export function useUserNames() {
   const users = useAllRows("/v1/users");
   const names = useMemo(
-    () => new Map(users.rows.map((user) => [user.id, user.name])),
+    () => new Map(users.rows.map((user) => [user.id, user.name ?? user.email])),
     [users.rows],
   );
   return { ...users, names };

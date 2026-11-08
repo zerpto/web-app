@@ -1,16 +1,13 @@
 "use client";
 
-import clsx from "clsx";
 import type { User } from "@zerpto/sdk";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import {
   EnvelopeIcon,
   KeyIcon,
+  ArrowUturnLeftIcon,
   NoSymbolIcon,
   PencilSquareIcon,
-  UserIcon,
   UserPlusIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
@@ -18,19 +15,27 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { TableFrame, tableStyles } from "@/components/ui/data-table";
-import { EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { Section } from "@/components/ui/detail";
+import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
+import { RowMenu } from "@/components/ui/row-menu";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
-import { deactivateUser, inviteUser, updateUser } from "@/lib/api/platform-api";
+import {
+  deactivateUser,
+  inviteUser,
+  reactivateUser,
+  revokeUserInvitation,
+  updateUser,
+} from "@/lib/api/platform-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
@@ -60,7 +65,13 @@ const statusLabels = {
   deactivated: "statusDeactivated",
 } as const;
 
-/** GET/POST /v1/users, PATCH/DELETE /v1/users/{id}, GET /v1/roles. */
+/** A user's label: invited people have no name until they accept. */
+const displayName = (user: User) => user.name ?? user.email;
+
+/**
+ * GET/POST /v1/users, PATCH/DELETE /v1/users/{id}, PUT/DELETE /v1/users/{id}/activate,
+ * GET /v1/roles.
+ */
 export function TeamSettings() {
   const t = useTranslations("team");
   const tc = useTranslations("common");
@@ -68,10 +79,12 @@ export function TeamSettings() {
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const roles = useRoles();
   const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
+  const router = useRouter();
 
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
   const [deactivating, setDeactivating] = useState<User | null>(null);
+  const [revoking, setRevoking] = useState<User | null>(null);
 
   const roleOptions: SelectOption<string>[] = useMemo(
     () =>
@@ -83,195 +96,171 @@ export function TeamSettings() {
     [roles.roles],
   );
   const roleName = (id: string) => roleOptions.find((role) => role.value === id)?.label ?? id;
-  const rows = users.data?.pages.flatMap((page) => page.data) ?? [];
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+
+  async function reactivate(user: User) {
+    const result = await reactivateUser(user.id);
+    if (!result.ok) {
+      toast.error(errorMessage(result));
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    toast.success(t("reactivated", { name: displayName(user) }));
+  }
+
+  const columns: Column<User>[] = [
+    {
+      id: "member",
+      header: t("member"),
+      cell: (user) => {
+        const isMe = user.id === me.data?.user.id;
+        return (
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-zinc-100 text-[10px] font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
+              {initials(displayName(user))}
+            </span>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
+                <span className="max-w-64 truncate">{displayName(user)}</span>
+                {isMe && <Badge>{tc("you")}</Badge>}
+              </p>
+              {/* Below `lg` the email column is hidden; show it under the name. */}
+              {user.name && (
+                <p className="truncate text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+                  {user.email}
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      id: "email",
+      header: tc("email"),
+      hideBelow: "lg",
+      cell: (user) => (
+        <span className="block max-w-72 truncate text-zinc-600 dark:text-zinc-300">
+          {user.name ? user.email : t("pendingName")}
+        </span>
+      ),
+    },
+    {
+      id: "roles",
+      header: t("role"),
+      hideBelow: "md",
+      cell: (user) => (
+        <div className="flex gap-1.5">
+          {user.roleIds.map((id) => (
+            <Badge key={id} className="capitalize">
+              {roleName(id)}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: "status",
+      header: t("status"),
+      cell: (user) => <Badge tone={statusTones[user.status]}>{t(statusLabels[user.status])}</Badge>,
+    },
+    {
+      id: "joined",
+      header: t("joined"),
+      hideBelow: "lg",
+      cell: (user) => (
+        <span className="text-zinc-500 dark:text-zinc-400">
+          {user.createdAt && format.dateTime(user.createdAt, { dateStyle: "medium" })}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (user) => {
+        const isMe = user.id === me.data?.user.id;
+        return (
+          <RowMenu
+            items={[
+              // A deactivated user can't change roles until restored (`user_deactivated`).
+              {
+                label: t("reactivate"),
+                icon: ArrowUturnLeftIcon,
+                hidden: user.status !== "deactivated",
+                onClick: () => reactivate(user),
+              },
+              {
+                label: t("edit"),
+                icon: PencilSquareIcon,
+                hidden: user.status === "deactivated",
+                onClick: () => setEditing(user),
+              },
+              {
+                label: t("permissions"),
+                icon: KeyIcon,
+                hidden: user.status === "deactivated",
+                onClick: () =>
+                  router.push(`/settings/team/${encodeURIComponent(user.id)}/permissions`),
+              },
+              // Invited people are cancelled; accepted ones are deactivated (never yourself).
+              {
+                label: t("revoke"),
+                icon: NoSymbolIcon,
+                tone: "danger",
+                hidden: user.status !== "invited",
+                onClick: () => setRevoking(user),
+              },
+              {
+                label: t("deactivate"),
+                icon: NoSymbolIcon,
+                tone: "danger",
+                hidden: user.status !== "active" || isMe,
+                onClick: () => setDeactivating(user),
+              },
+            ]}
+          />
+        );
+      },
+    },
+  ];
+
+  const inviteButton = (
+    <Button onClick={() => setInviting(true)}>
+      <UserPlusIcon aria-hidden="true" className="size-5" />
+      {t("invite")}
+    </Button>
+  );
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Button onClick={() => setInviting(true)}>
-            <UserPlusIcon aria-hidden="true" className="size-5" />
-            {t("invite")}
-          </Button>
-        }
-      />
+    <PageContainer>
+      <PageHeader title={t("title")} description={t("description")} actions={inviteButton} />
 
-      <TableFrame>
-        {users.isPending ? (
-          <TableSkeleton />
-        ) : users.isError ? (
-          <QueryError error={users.error} onRetry={() => users.refetch()} />
-        ) : rows.length === 0 ? (
-          <EmptyState icon={UsersIcon} title={t("empty")} description={t("emptyBody")} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className={tableStyles.table}>
-              <thead className={tableStyles.thead}>
-                <tr>
-                  <th scope="col" className={tableStyles.th}>
-                    {t("member")}
-                  </th>
-                  <th scope="col" className={tableStyles.th}>
-                    {t("role")}
-                  </th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
-                    {t("status")}
-                  </th>
-                  <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>
-                    {t("joined")}
-                  </th>
-                  <th scope="col" className={tableStyles.th}>
-                    <span className="sr-only">{tc("actions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className={tableStyles.tbody}>
-                {rows.map((user) => {
-                  const isMe = user.id === me.data?.user.id;
-                  return (
-                    <tr key={user.id} className={tableStyles.row}>
-                      <td className={tableStyles.td}>
-                        <div className="flex items-center gap-3">
-                          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
-                            {initials(user.name)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="flex items-center gap-2 font-medium text-zinc-900 dark:text-white">
-                              <span className="truncate">{user.name}</span>
-                              {isMe && <Badge>{tc("you")}</Badge>}
-                            </p>
-                            <p className="truncate text-zinc-500 dark:text-zinc-400">
-                              {user.email}
-                            </p>
-                            {/* On small screens the status column is hidden; show it here. */}
-                            <Badge tone={statusTones[user.status]} className="mt-1 sm:hidden">
-                              {t(statusLabels[user.status])}
-                            </Badge>
-                          </div>
-                        </div>
-                      </td>
-                      <td className={tableStyles.td}>
-                        <div className="flex flex-wrap gap-1.5">
-                          {user.roleIds.map((id) => (
-                            <Badge key={id} className="capitalize">
-                              {roleName(id)}
-                            </Badge>
-                          ))}
-                        </div>
-                      </td>
-                      <td className={clsx(tableStyles.td, "hidden sm:table-cell")}>
-                        <Badge tone={statusTones[user.status]}>
-                          {t(statusLabels[user.status])}
-                        </Badge>
-                      </td>
-                      <td
-                        className={clsx(
-                          tableStyles.td,
-                          "hidden text-zinc-500 md:table-cell dark:text-zinc-400",
-                        )}
-                      >
-                        {user.createdAt &&
-                          format.dateTime(new Date(user.createdAt), { dateStyle: "medium" })}
-                      </td>
-                      <td className={clsx(tableStyles.td, "text-right")}>
-                        {user.status !== "deactivated" && (
-                          <RowActions
-                            label={tc("actions")}
-                            onEdit={() => setEditing(user)}
-                            permissionsHref={`/settings/team/${encodeURIComponent(user.id)}/permissions`}
-                            onDeactivate={isMe ? undefined : () => setDeactivating(user)}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {users.hasNextPage && (
-          <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
-            <Button
-              variant="ghost"
-              size="sm"
-              loading={users.isFetchingNextPage}
-              onClick={() => users.fetchNextPage()}
-            >
-              {tc("loadMore")}
-            </Button>
-          </div>
-        )}
-      </TableFrame>
+      <Section.Wrapper>
+        <Section>
+          <DataTable
+            list={users}
+            columns={columns}
+            rowKey={(user) => user.id}
+            empty={
+              <EmptyState
+                icon={UsersIcon}
+                title={t("empty")}
+                description={t("emptyBody")}
+                action={inviteButton}
+              />
+            }
+          />
+        </Section>
+      </Section.Wrapper>
 
       <InviteDialog open={inviting} onClose={() => setInviting(false)} roleOptions={roleOptions} />
       <EditDialog user={editing} onClose={() => setEditing(null)} roleOptions={roleOptions} />
       <DeactivateDialog user={deactivating} onClose={() => setDeactivating(null)} />
-    </div>
-  );
-}
-
-function RowActions({
-  label,
-  onEdit,
-  permissionsHref,
-  onDeactivate,
-}: {
-  label: string;
-  onEdit: () => void;
-  permissionsHref: string;
-  onDeactivate?: () => void;
-}) {
-  const t = useTranslations("team");
-
-  return (
-    <Menu>
-      <MenuButton
-        aria-label={label}
-        className="data-focus:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
-      >
-        <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
-      </MenuButton>
-      <MenuItems
-        anchor="bottom end"
-        transition
-        className="z-50 w-44 origin-top-right rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:4px] focus:outline-none data-closed:scale-95 data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
-      >
-        <MenuItem>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
-          >
-            <PencilSquareIcon aria-hidden="true" className="size-4 text-zinc-400" />
-            {t("edit")}
-          </button>
-        </MenuItem>
-        <MenuItem>
-          <Link
-            href={permissionsHref}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-zinc-700 data-focus:bg-zinc-100 dark:text-zinc-300 dark:data-focus:bg-white/5"
-          >
-            <KeyIcon aria-hidden="true" className="size-4 text-zinc-400" />
-            {t("permissions")}
-          </Link>
-        </MenuItem>
-        {onDeactivate && (
-          <MenuItem>
-            <button
-              type="button"
-              onClick={onDeactivate}
-              className="text-brand-700 data-focus:bg-brand-50 dark:text-brand-400 dark:data-focus:bg-brand-500/10 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm"
-            >
-              <NoSymbolIcon aria-hidden="true" className="size-4" />
-              {t("deactivate")}
-            </button>
-          </MenuItem>
-        )}
-      </MenuItems>
-    </Menu>
+      <RevokeDialog user={revoking} onClose={() => setRevoking(null)} />
+    </PageContainer>
   );
 }
 
@@ -300,7 +289,7 @@ function InviteDialog({
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", roleIds: [] as string[] },
+    defaultValues: { email: "", roleIds: [] as string[] },
   });
 
   function close() {
@@ -316,13 +305,12 @@ function InviteDialog({
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       const message = errorMessage(result);
-      if (result.code === "email_taken") {
+      if (result.code === "already_member" || result.code === "user_deactivated") {
         setError("email", { type: "server", message }, { shouldFocus: true });
         return;
       }
       setFormError(
         applyActionError(result, message, setError, {
-          name: "name",
           email: "email",
           role_ids: "roleIds",
         }),
@@ -346,13 +334,6 @@ function InviteDialog({
     >
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
         {formError && <Alert>{formError}</Alert>}
-        <TextField
-          label={t("fields.fullName")}
-          placeholder={t("fields.fullNamePlaceholder")}
-          icon={UserIcon}
-          error={errors.name?.message}
-          {...register("name")}
-        />
         <TextField
           label={t("fields.email")}
           type="email"
@@ -402,7 +383,7 @@ function EditDialog({
       open={user !== null}
       onClose={onClose}
       icon={PencilSquareIcon}
-      title={user ? t("team.editTitle", { name: user.name }) : ""}
+      title={user ? t("team.editTitle", { name: displayName(user) }) : ""}
       description={t("team.editBody")}
     >
       {/* Keyed so the form re-initializes for each user. */}
@@ -427,14 +408,13 @@ function EditForm({
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createEditUserSchema(tv), [tv]);
   const {
-    register,
     control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: user.name, roleIds: user.roleIds },
+    defaultValues: { roleIds: user.roleIds },
   });
 
   async function onSubmit(values: EditUserValues) {
@@ -443,28 +423,19 @@ function EditForm({
 
     if (!result.ok) {
       setFormError(
-        applyActionError(result, errorMessage(result), setError, {
-          name: "name",
-          role_ids: "roleIds",
-        }),
+        applyActionError(result, errorMessage(result), setError, { role_ids: "roleIds" }),
       );
       return;
     }
 
     await queryClient.invalidateQueries({ queryKey: USERS_KEY });
-    toast.success(t("team.updated", { name: values.name }));
+    toast.success(t("team.updated", { name: displayName(user) }));
     onClose();
   }
 
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
       {formError && <Alert>{formError}</Alert>}
-      <TextField
-        label={t("fields.fullName")}
-        icon={UserIcon}
-        error={errors.name?.message}
-        {...register("name")}
-      />
       <Controller
         name="roleIds"
         control={control}
@@ -498,7 +469,7 @@ function DeactivateDialog({ user, onClose }: { user: User | null; onClose: () =>
     <ConfirmDialog
       open={user !== null}
       onClose={onClose}
-      title={user ? t("deactivateTitle", { name: user.name }) : ""}
+      title={user ? t("deactivateTitle", { name: displayName(user) }) : ""}
       description={t("deactivateBody")}
       confirmLabel={t("deactivateSubmit")}
       onConfirm={async () => {
@@ -509,7 +480,34 @@ function DeactivateDialog({ user, onClose }: { user: User | null; onClose: () =>
           return false;
         }
         await queryClient.invalidateQueries({ queryKey: USERS_KEY });
-        toast.success(t("deactivated", { name: user.name }));
+        toast.success(t("deactivated", { name: displayName(user) }));
+        return true;
+      }}
+    />
+  );
+}
+
+function RevokeDialog({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const t = useTranslations("team");
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+
+  return (
+    <ConfirmDialog
+      open={user !== null}
+      onClose={onClose}
+      title={user ? t("revokeTitle", { name: displayName(user) }) : ""}
+      description={t("revokeBody")}
+      confirmLabel={t("revokeSubmit")}
+      onConfirm={async () => {
+        if (!user) return true;
+        const result = await revokeUserInvitation(user.id);
+        if (!result.ok) {
+          toast.error(errorMessage(result));
+          return false;
+        }
+        await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+        toast.success(t("revoked", { name: displayName(user) }));
         return true;
       }}
     />

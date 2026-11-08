@@ -18,7 +18,7 @@
     "@react-oauth/google": "^0.13.5",
     "@tanstack/react-query": "^5.104.5",
     "@xyflow/react": "^12.12.0",
-    "@zerpto/sdk": "github:zerpto/sdk-ts#822b89f31259d7bd72d4f23c24055133c5ab6be8",
+    "@zerpto/sdk": "github:zerpto/sdk-ts#31de6876ff58d477a7648395c3d91eff02158c29",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "next": "16.3.8",

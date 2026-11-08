@@ -33,8 +33,8 @@ const ENABLED: readonly string[] = [
  * customer or a vendor (their tabs link to sales orders, bills and so on).
  */
 const DISABLED: readonly RegExp[] = [
-  // Workspace settings that are off (workspace, team and billing stay on).
-  /^\/settings\/(roles|approvals|api-keys|webhooks|tax|usage|notifications)(\/|$)/,
+  // Workspace settings that are off (workspace, team, roles and billing stay on).
+  /^\/settings\/(approvals|api-keys|webhooks|tax|usage|notifications)(\/|$)/,
   /^\/sales\/customers\/[^/]+\/(orders|deliveries|invoices|payments)(\/|$)/,
   /^\/purchases\/vendors\/[^/]+\/(orders|receipts|receipts-x|bills|payments)(\/|$)/,
 ];

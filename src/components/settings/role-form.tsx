@@ -12,7 +12,8 @@ import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PageHeader, QueryError } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
@@ -23,7 +24,6 @@ import { applyActionError } from "@/lib/forms";
 import { type Role, useMyPermissions, useRoles } from "@/lib/roles";
 import { createRoleSchema, type RoleValues } from "@/lib/validations/platform";
 import { PermissionPicker } from "./permission-picker";
-import { DetailSection } from "@/components/ui/detail";
 
 const LIST = "/settings/roles";
 
@@ -37,32 +37,33 @@ export function RoleForm({ roleId, cloneFrom }: { roleId?: string; cloneFrom?: s
 
   if (isPending) {
     return (
-      <div
-        aria-busy="true"
-        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
-      />
+      <PageContainer>
+        <Section>
+          <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />
+        </Section>
+      </PageContainer>
     );
   }
   if (isError) {
     return (
-      <div className="space-y-6">
-        <DetailSection>
+      <PageContainer>
+        <Section>
           <QueryError error={error} onRetry={() => refetch()} />
-        </DetailSection>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
 
   const existing = roleId ? roles.find((role) => role.id === roleId) : undefined;
   if (roleId && !existing) {
     return (
-      <div className="space-y-6">
-        <DetailSection>
-          <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+      <PageContainer>
+        <Section>
+          <Section.Content className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
             {t("notFound")}
-          </p>
-        </DetailSection>
-      </div>
+          </Section.Content>
+        </Section>
+      </PageContainer>
     );
   }
   const source = existing ?? roles.find((role) => role.id === cloneFrom);
@@ -132,105 +133,120 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-      <PageHeader
-        title={readOnly ? role.name : role ? t("editTitle", { name: role.name }) : t("createTitle")}
-        description={readOnly ? t("systemNote") : undefined}
-        actions={
-          readOnly ? (
-            <TextLink href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`} variant="secondary">
-              <DocumentDuplicateIcon aria-hidden="true" className="size-5" />
-              {t("clone")}
-            </TextLink>
-          ) : undefined
-        }
-      />
-      {formError && <Alert>{formError}</Alert>}
-      {role && !readOnly && (
-        <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
-      )}
-
-      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("details")}</h2>
-          {readOnly && <Badge>{t("systemBadge")}</Badge>}
-        </div>
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          <TextField
-            label={t("name")}
-            hint={t("nameHint")}
-            autoFocus={!readOnly}
-            disabled={readOnly}
-            error={errors.name?.message}
-            {...register("name")}
-          />
-          {!role && (
-            <Controller
-              name="cloneFrom"
-              control={control}
-              render={({ field }) => (
-                <SelectField
-                  label={t("startFrom")}
-                  value={field.value}
-                  onChange={(id) => {
-                    field.onChange(id);
-                    const from = roles.find((r) => r.id === id);
-                    // Starting from a role copies its permissions into the picker below.
-                    setValue("permissions", from?.permissions ?? [], { shouldDirty: true });
-                  }}
-                  options={cloneOptions}
-                />
-              )}
-            />
-          )}
-        </div>
-        <TextAreaField
-          label={t("descriptionLabel")}
-          rows={2}
-          disabled={readOnly}
-          error={errors.description?.message}
-          {...register("description")}
+    <PageContainer>
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <PageHeader
+          title={
+            readOnly ? role.name : role ? t("editTitle", { name: role.name }) : t("createTitle")
+          }
+          description={readOnly ? t("systemNote") : undefined}
+          actions={
+            readOnly ? (
+              <TextLink
+                href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`}
+                variant="secondary"
+              >
+                <DocumentDuplicateIcon aria-hidden="true" className="size-5" />
+                {t("clone")}
+              </TextLink>
+            ) : undefined
+          }
         />
-      </DetailSection>
-
-      <DetailSection className="space-y-4 py-3 pr-(--gutter) pl-(--row-start)">
-        <div>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
-            {t("permissions")}
-          </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {readOnly ? t("permissionsReadOnly") : t("permissionsHint")}
-          </p>
-        </div>
-        <Controller
-          name="permissions"
-          control={control}
-          render={({ field }) => (
-            <PermissionPicker
-              value={field.value}
-              onChange={(next) => field.onChange(next)}
-              readOnly={readOnly}
-              isLocked={(key) => !mine.has(key)}
-            />
-          )}
-        />
-        {errors.permissions?.message && (
-          <p role="alert" className="text-danger-700 text-sm">
-            {errors.permissions.message}
-          </p>
+        {formError && <Alert>{formError}</Alert>}
+        {role && !readOnly && (
+          <Alert tone="info">{t("editNote", { count: role.userCount ?? 0 })}</Alert>
         )}
-      </DetailSection>
 
-      {!readOnly && (
-        <div className="flex justify-end gap-3">
-          <TextLink href={LIST} variant="secondary">
-            {tc("cancel")}
-          </TextLink>
-          <Button type="submit" loading={isSubmitting} disabled={Boolean(role) && !isDirty}>
-            {isSubmitting ? tc("saving") : role ? tc("save") : t("createSubmit")}
-          </Button>
-        </div>
-      )}
-    </form>
+        <Section.Wrapper>
+          <Section>
+            <Section.Content className="flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                  {t("details")}
+                </h2>
+                {readOnly && <Badge>{t("systemBadge")}</Badge>}
+              </div>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <TextField
+                  label={t("name")}
+                  hint={t("nameHint")}
+                  autoFocus={!readOnly}
+                  disabled={readOnly}
+                  error={errors.name?.message}
+                  {...register("name")}
+                />
+                {!role && (
+                  <Controller
+                    name="cloneFrom"
+                    control={control}
+                    render={({ field }) => (
+                      <SelectField
+                        label={t("startFrom")}
+                        value={field.value}
+                        onChange={(id) => {
+                          field.onChange(id);
+                          const from = roles.find((r) => r.id === id);
+                          // Starting from a role copies its permissions into the picker below.
+                          setValue("permissions", from?.permissions ?? [], { shouldDirty: true });
+                        }}
+                        options={cloneOptions}
+                      />
+                    )}
+                  />
+                )}
+              </div>
+              <TextAreaField
+                label={t("descriptionLabel")}
+                rows={2}
+                disabled={readOnly}
+                error={errors.description?.message}
+                {...register("description")}
+              />
+            </Section.Content>
+          </Section>
+
+          <Section>
+            <Section.Content className="flex flex-col gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                  {t("permissions")}
+                </h2>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  {readOnly ? t("permissionsReadOnly") : t("permissionsHint")}
+                </p>
+              </div>
+              <Controller
+                name="permissions"
+                control={control}
+                render={({ field }) => (
+                  <PermissionPicker
+                    value={field.value}
+                    onChange={(next) => field.onChange(next)}
+                    readOnly={readOnly}
+                    isLocked={(key) => !mine.has(key)}
+                  />
+                )}
+              />
+              {errors.permissions?.message && (
+                <p role="alert" className="text-danger-700 text-sm">
+                  {errors.permissions.message}
+                </p>
+              )}
+            </Section.Content>
+          </Section>
+        </Section.Wrapper>
+
+        {!readOnly && (
+          <PageFooter>
+            <TextLink href={LIST} variant="secondary">
+              {tc("cancel")}
+            </TextLink>
+            <Button type="submit" loading={isSubmitting} disabled={Boolean(role) && !isDirty}>
+              {isSubmitting ? tc("saving") : role ? tc("save") : t("createSubmit")}
+            </Button>
+          </PageFooter>
+        )}
+      </form>
+    </PageContainer>
   );
 }

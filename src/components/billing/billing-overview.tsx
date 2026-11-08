@@ -20,8 +20,15 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { TableFrame, tableStyles } from "@/components/ui/data-table";
-import { Card, EmptyState, PageHeader, QueryError, TableSkeleton } from "@/components/ui/page";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { Section, detailStyles } from "@/components/ui/detail";
+import {
+  EmptyState,
+  PageContainer,
+  PageHeader,
+  QueryError,
+  TableSkeleton,
+} from "@/components/ui/page";
 import { cancelSubscription, deletePaymentMethod } from "@/lib/api/billing-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useFormatMoney } from "@/lib/format";
@@ -61,46 +68,50 @@ export function BillingOverview() {
   const [paying, setPaying] = useState<BillingInvoice | null>(null);
 
   return (
-    <div className="space-y-8">
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
 
-      <OpenInvoiceBanner pastDue={sub.subscription?.status === "past_due"} onPay={setPaying} />
+      <Section.Wrapper>
+        <OpenInvoiceBanner pastDue={sub.subscription?.status === "past_due"} onPay={setPaying} />
 
-      {sub.isPending ? (
-        <PlanSkeleton />
-      ) : sub.failed ? (
-        <Card>
-          <QueryError error={sub.error} onRetry={() => sub.refetch()} />
-        </Card>
-      ) : sub.subscription && sub.subscription.status !== "canceled" ? (
-        <PlanCard subscription={sub.subscription} plans={plans} />
-      ) : (
-        <NoPlanCard ended={sub.subscription} />
-      )}
+        {sub.isPending ? (
+          <PlanSkeleton />
+        ) : sub.failed ? (
+          <Section>
+            <QueryError error={sub.error} onRetry={() => sub.refetch()} />
+          </Section>
+        ) : sub.subscription && sub.subscription.status !== "canceled" ? (
+          <PlanCard subscription={sub.subscription} plans={plans} />
+        ) : (
+          <NoPlanCard ended={sub.subscription} />
+        )}
 
-      {sub.subscription && <PaymentMethods subscription={sub.subscription} />}
+        {sub.subscription && <PaymentMethods subscription={sub.subscription} />}
 
-      <History onPay={setPaying} />
+        <History onPay={setPaying} />
+      </Section.Wrapper>
 
       <PayInvoiceDialog key={paying?.id} invoice={paying} onClose={() => setPaying(null)} />
-    </div>
+    </PageContainer>
   );
 }
 
 function PlanSkeleton() {
   return (
-    <Card className="animate-pulse p-8">
-      <div aria-busy="true" className="space-y-4">
-        <div className="h-3 w-24 rounded bg-zinc-200 dark:bg-white/10" />
-        <div className="h-7 w-48 rounded bg-zinc-200 dark:bg-white/10" />
-        <div className="h-3.5 w-64 rounded bg-zinc-200 dark:bg-white/10" />
-        <div className="grid gap-4 pt-4 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 rounded-lg bg-zinc-200 dark:bg-white/10" />
-          ))}
+    <Section>
+      <Section.Content className="animate-pulse">
+        <div aria-busy="true" className="space-y-4">
+          <div className="h-3 w-24 rounded bg-zinc-200 dark:bg-white/10" />
+          <div className="h-7 w-48 rounded bg-zinc-200 dark:bg-white/10" />
+          <div className="h-3.5 w-64 rounded bg-zinc-200 dark:bg-white/10" />
+          <div className="grid gap-4 pt-4 sm:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-12 rounded-lg bg-zinc-200 dark:bg-white/10" />
+            ))}
+          </div>
         </div>
-      </div>
-    </Card>
+      </Section.Content>
+    </Section>
   );
 }
 
@@ -130,27 +141,22 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
   else timeline = t("plan.renewsOn", { date: periodEnd });
 
   return (
-    <Card className="relative overflow-hidden">
-      {/* Soft brand glow, decoration only. */}
-      <div
-        aria-hidden="true"
-        className="bg-brand-500/10 dark:bg-brand-500/15 pointer-events-none absolute -top-32 -right-24 size-80 rounded-full blur-3xl"
-      />
-      <div className="relative p-6 sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+    <Section>
+      <Section.Content>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
               {t("plan.current")}
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
                 {planName(plans, subscription.plan)}
               </h2>
               <SubscriptionStatusBadge status={subscription.status} />
             </div>
             <p
               className={clsx(
-                "mt-2 text-sm",
+                "mt-1.5 text-sm",
                 subscription.status === "past_due"
                   ? "text-danger-700 dark:text-danger-400 font-medium"
                   : "text-zinc-600 dark:text-zinc-400",
@@ -162,10 +168,10 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
 
           {estimate && (
             <div className="sm:text-right">
-              <p className="text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+              <p className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
                 {formatMoney(estimate.total, estimate.currency)}
               </p>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
                 {t(`per.${cycle}`)} · {t("plan.beforeTax")}
               </p>
             </div>
@@ -173,40 +179,45 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
         </div>
 
         {subscription.cancelAtPeriodEnd && (
-          <Alert tone="info" className="mt-6">
+          <Alert tone="info" className="mt-4">
             {t("plan.cancelScheduled", { date: periodEnd })}
           </Alert>
         )}
+      </Section.Content>
 
-        <dl className="mt-8 grid gap-6 border-t border-zinc-200 pt-6 sm:grid-cols-3 dark:border-white/10">
-          <Stat label={t("plan.seats")}>
-            {format.number(subscription.seats)}
-            {plan && (
-              <span className="mt-0.5 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                {t("plan.seatsBreakdown", {
-                  included: Math.min(plan.includedSeats, subscription.seats),
-                  extra: Math.max(0, subscription.seats - plan.includedSeats),
-                })}
-              </span>
-            )}
-          </Stat>
-          <Stat label={t("plan.cycle")}>{t(`cycles.${cycle}`)}</Stat>
-          <Stat label={t("plan.apiAddon")}>
-            <span className="inline-flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={clsx(
-                  "size-2 rounded-full",
-                  subscription.apiAddon ? "bg-accent-500" : "bg-zinc-300 dark:bg-zinc-600",
-                )}
-              />
-              {subscription.apiAddon ? t("plan.on") : t("plan.off")}
+      <dl
+        className={clsx(
+          detailStyles.grid,
+          "border-t border-zinc-200 sm:grid-cols-3 dark:border-white/10",
+        )}
+      >
+        <Stat label={t("plan.seats")}>
+          {format.number(subscription.seats)}
+          {plan && (
+            <span className="mt-0.5 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
+              {t("plan.seatsBreakdown", {
+                included: Math.min(plan.includedSeats, subscription.seats),
+                extra: Math.max(0, subscription.seats - plan.includedSeats),
+              })}
             </span>
-          </Stat>
-        </dl>
-      </div>
+          )}
+        </Stat>
+        <Stat label={t("plan.cycle")}>{t(`cycles.${cycle}`)}</Stat>
+        <Stat label={t("plan.apiAddon")}>
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={clsx(
+                "size-2 rounded-full",
+                subscription.apiAddon ? "bg-accent-500" : "bg-zinc-300 dark:bg-zinc-600",
+              )}
+            />
+            {subscription.apiAddon ? t("plan.on") : t("plan.off")}
+          </span>
+        </Stat>
+      </dl>
 
-      <div className="relative flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50/80 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 dark:border-white/10 dark:bg-white/[0.02]">
+      <Section.Content className="flex flex-col gap-3 border-t border-zinc-200 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
         <div className="flex flex-col gap-3 sm:flex-row">
           <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
             {t("changePlan")}
@@ -221,7 +232,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
             {t("cancel.open")}
           </Button>
         )}
-      </div>
+      </Section.Content>
 
       {managing && (
         <ManageSubscriptionDialog
@@ -231,7 +242,7 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
         />
       )}
       <CancelDialog open={cancelling} periodEnd={periodEnd} onClose={() => setCancelling(false)} />
-    </Card>
+    </Section>
   );
 }
 
@@ -239,7 +250,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div>
       <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="mt-1 text-base font-semibold text-zinc-900 dark:text-white">{children}</dd>
+      <dd className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{children}</dd>
     </div>
   );
 }
@@ -249,30 +260,24 @@ function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
   const format = useFormatter();
 
   return (
-    <Card className="relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="bg-brand-500/10 pointer-events-none absolute inset-x-0 -top-40 mx-auto size-96 rounded-full blur-3xl"
+    <Section>
+      <EmptyState
+        icon={RocketLaunchIcon}
+        title={ended ? t("none.endedTitle") : t("none.title")}
+        description={
+          ended
+            ? t("none.endedBody", {
+                date: format.dateTime(new Date(ended.currentPeriodEnd), DAY),
+              })
+            : t("none.body")
+        }
+        action={
+          <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
+            {t("none.cta")}
+          </TextLink>
+        }
       />
-      <div className="relative">
-        <EmptyState
-          icon={RocketLaunchIcon}
-          title={ended ? t("none.endedTitle") : t("none.title")}
-          description={
-            ended
-              ? t("none.endedBody", {
-                  date: format.dateTime(new Date(ended.currentPeriodEnd), DAY),
-                })
-              : t("none.body")
-          }
-          action={
-            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
-              {t("none.cta")}
-            </TextLink>
-          }
-        />
-      </div>
-    </Card>
+    </Section>
   );
 }
 
@@ -312,7 +317,7 @@ function CancelDialog({
   );
 }
 
-/** Amber call-to-action for the newest open invoice. */
+/** Red call-to-action for the newest open invoice, full-bleed like other page banners. */
 function OpenInvoiceBanner({
   pastDue,
   onPay,
@@ -330,11 +335,12 @@ function OpenInvoiceBanner({
   return (
     <div
       role="status"
-      className="motion-safe:animate-fade-up bg-danger-50 ring-danger-200 dark:bg-danger-500/10 dark:ring-danger-500/20 flex flex-col gap-4 rounded-2xl p-5 ring-1 ring-inset sm:flex-row sm:items-center"
+      className="bleed bg-danger-50 border-danger-200 dark:bg-danger-500/10 dark:border-danger-500/20 flex flex-col gap-3 border-y py-2.5 pr-(--gutter) pl-(--row-start) sm:flex-row sm:items-center"
     >
-      <span className="bg-danger-100 text-danger-700 dark:bg-danger-500/15 dark:text-danger-300 grid size-10 shrink-0 place-items-center rounded-xl">
-        <ExclamationTriangleIcon aria-hidden="true" className="size-5" />
-      </span>
+      <ExclamationTriangleIcon
+        aria-hidden="true"
+        className="text-danger-700 dark:text-danger-300 size-5 shrink-0"
+      />
       <div className="flex-1 text-sm">
         <p className="text-danger-900 dark:text-danger-200 font-semibold">
           {pastDue ? t("overdueTitle") : t("title")}
@@ -374,57 +380,51 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
   const [removing, setRemoving] = useState<SavedPaymentMethod | null>(null);
 
   return (
-    <section>
-      <div className="mb-3">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("title")}</h2>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
-      </div>
-      <Card className="overflow-hidden">
-        {methods.isPending ? (
-          <TableSkeleton rows={2} />
-        ) : methods.isError ? (
-          <QueryError error={methods.error} onRetry={() => methods.refetch()} />
-        ) : methods.rows.length === 0 ? (
-          <EmptyState icon={CreditCardIcon} title={t("empty")} description={t("emptyBody")} />
-        ) : (
-          <ul className="divide-y divide-zinc-200 dark:divide-white/10">
-            {methods.rows.map((method) => (
-              <li
-                key={method.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4 sm:px-6"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-                  <SavedMethodIcon type={method.type} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white">
-                    {method.label}
-                    <SavedMethodStatusBadge status={method.status} />
-                    {method.id === subscription.paymentMethodId && (
-                      <Badge tone="brand">{t("usedForRenewals")}</Badge>
-                    )}
-                  </p>
-                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    {[
-                      t(`types.${method.type}`),
-                      method.expiresAt &&
-                        t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
-                      method.lastUsedAt
-                        ? t("lastUsed", { date: format.dateTime(method.lastUsedAt, DAY) })
-                        : t("neverUsed"),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </div>
-                <Button variant="ghost" size="sm" onClick={() => setRemoving(method)}>
-                  {t("remove")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+    <Section title={t("title")} subtitle={t("description")}>
+      {methods.isPending ? (
+        <TableSkeleton rows={2} />
+      ) : methods.isError ? (
+        <QueryError error={methods.error} onRetry={() => methods.refetch()} />
+      ) : methods.rows.length === 0 ? (
+        <EmptyState icon={CreditCardIcon} title={t("empty")} description={t("emptyBody")} />
+      ) : (
+        <ul className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-white/10 dark:border-white/10">
+          {methods.rows.map((method) => (
+            <li
+              key={method.id}
+              className={clsx(detailStyles.row, "flex flex-wrap items-center gap-x-4 gap-y-2")}
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                <SavedMethodIcon type={method.type} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white">
+                  {method.label}
+                  <SavedMethodStatusBadge status={method.status} />
+                  {method.id === subscription.paymentMethodId && (
+                    <Badge tone="brand">{t("usedForRenewals")}</Badge>
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {[
+                    t(`types.${method.type}`),
+                    method.expiresAt &&
+                      t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
+                    method.lastUsedAt
+                      ? t("lastUsed", { date: format.dateTime(method.lastUsedAt, DAY) })
+                      : t("neverUsed"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setRemoving(method)}>
+                {t("remove")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <ConfirmDialog
         open={removing !== null}
@@ -451,23 +451,23 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
           return true;
         }}
       />
-    </section>
+    </Section>
   );
 }
 
 function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
   const t = useTranslations("billing.history");
   const tabClass =
-    "relative -mb-px border-b-2 border-transparent px-1 pb-3 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
+    "relative -mb-px border-b-2 border-transparent px-1 pb-2 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
 
   return (
-    <section>
+    <Section>
       <TabGroup>
-        <TabList className="flex gap-6 border-b border-zinc-200 dark:border-white/10">
+        <TabList className="flex gap-6 border-b border-zinc-200 pt-3 pr-(--gutter) pl-(--row-start) dark:border-white/10">
           <Tab className={tabClass}>{t("invoices")}</Tab>
           <Tab className={tabClass}>{t("payments")}</Tab>
         </TabList>
-        <TabPanels className="mt-5">
+        <TabPanels>
           <TabPanel className="focus:outline-none">
             <InvoicesTable onPay={onPay} />
           </TabPanel>
@@ -476,7 +476,7 @@ function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
           </TabPanel>
         </TabPanels>
       </TabGroup>
-    </section>
+    </Section>
   );
 }
 
@@ -486,109 +486,95 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
   const format = useFormatter();
   const formatMoney = useFormatMoney();
   const invoices = useCursorList("/v1/billing/invoices", { limit: PAGE_SIZE });
-  const rows = invoices.data?.pages.flatMap((page) => page.data) ?? [];
+
+  const columns: Column<BillingInvoice>[] = [
+    {
+      id: "number",
+      header: t("history.invoice"),
+      cell: (invoice) => (
+        <div>
+          <TextLink
+            href={`${BILLING_PATH}/invoices/${encodeURIComponent(invoice.id)}`}
+            className="font-medium whitespace-nowrap"
+          >
+            {invoice.number}
+          </TextLink>
+          {/* Below `lg` the date column is hidden; show it under the number. */}
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            {format.dateTime(new Date(invoice.date), DAY)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "date",
+      header: t("history.date"),
+      hideBelow: "lg",
+      cell: (invoice) => (
+        <span className="text-zinc-500 dark:text-zinc-400">
+          {format.dateTime(new Date(invoice.date), DAY)}
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("history.amount"),
+      align: "right",
+      cell: (invoice) => (
+        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+          {formatMoney(invoice.total.amount, invoice.total.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("history.status"),
+      cell: (invoice) => <InvoiceStatusBadge status={invoice.status} />,
+    },
+    {
+      id: "actions",
+      header: tc("actions"),
+      srOnly: true,
+      align: "right",
+      cell: (invoice) => (
+        <div className="flex items-center justify-end gap-2">
+          {/* On phones the banner and invoice page carry the Pay action. */}
+          {invoice.status === "open" && (
+            <span className="hidden sm:block">
+              <Button size="sm" onClick={() => onPay(invoice)}>
+                {t("openInvoice.pay")}
+              </Button>
+            </span>
+          )}
+          {invoice.pdfUrl && (
+            <a
+              href={invoice.pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("invoice.downloadFor", { number: invoice.number })}
+              className="focus-visible:outline-brand-600 rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+            >
+              <ArrowDownTrayIcon aria-hidden="true" className="size-5" />
+            </a>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <TableFrame>
-      {invoices.isPending ? (
-        <TableSkeleton rows={3} />
-      ) : invoices.isError ? (
-        <QueryError error={invoices.error} onRetry={() => invoices.refetch()} />
-      ) : rows.length === 0 ? (
+    <DataTable
+      list={invoices}
+      columns={columns}
+      rowKey={(invoice) => invoice.id}
+      empty={
         <EmptyState
           icon={DocumentTextIcon}
           title={t("history.noInvoices")}
           description={t("history.noInvoicesBody")}
         />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className={tableStyles.table}>
-            <thead className={tableStyles.thead}>
-              <tr>
-                <th scope="col" className={tableStyles.th}>
-                  {t("history.invoice")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
-                  {t("history.date")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "text-right")}>
-                  {t("history.amount")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
-                  {t("history.status")}
-                </th>
-                <th scope="col" className={tableStyles.th}>
-                  <span className="sr-only">{tc("actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className={tableStyles.tbody}>
-              {rows.map((invoice) => (
-                <tr key={invoice.id} className={tableStyles.row}>
-                  <td className={tableStyles.td}>
-                    <TextLink
-                      href={`${BILLING_PATH}/invoices/${encodeURIComponent(invoice.id)}`}
-                      className="font-medium whitespace-nowrap"
-                    >
-                      {invoice.number}
-                    </TextLink>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
-                      <span className="text-xs whitespace-nowrap text-zinc-500 dark:text-zinc-400">
-                        {format.dateTime(new Date(invoice.date), DAY)}
-                      </span>
-                      <InvoiceStatusBadge status={invoice.status} />
-                    </div>
-                  </td>
-                  <td
-                    className={clsx(
-                      tableStyles.td,
-                      "hidden text-zinc-500 sm:table-cell dark:text-zinc-400",
-                    )}
-                  >
-                    {format.dateTime(new Date(invoice.date), DAY)}
-                  </td>
-                  <td
-                    className={clsx(
-                      tableStyles.td,
-                      "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white",
-                    )}
-                  >
-                    {formatMoney(invoice.total.amount, invoice.total.currency)}
-                  </td>
-                  <td className={clsx(tableStyles.td, "hidden sm:table-cell")}>
-                    <InvoiceStatusBadge status={invoice.status} />
-                  </td>
-                  <td className={tableStyles.td}>
-                    <div className="flex items-center justify-end gap-2">
-                      {/* On phones the banner and invoice page carry the Pay action. */}
-                      {invoice.status === "open" && (
-                        <span className="hidden sm:block">
-                          <Button size="sm" onClick={() => onPay(invoice)}>
-                            {t("openInvoice.pay")}
-                          </Button>
-                        </span>
-                      )}
-                      {invoice.pdfUrl && (
-                        <a
-                          href={invoice.pdfUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t("invoice.downloadFor", { number: invoice.number })}
-                          className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
-                        >
-                          <ArrowDownTrayIcon aria-hidden="true" className="size-5" />
-                        </a>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <LoadMore list={invoices} />
-    </TableFrame>
+      }
+    />
   );
 }
 
@@ -597,109 +583,80 @@ function PaymentsTable() {
   const format = useFormatter();
   const formatMoney = useFormatMoney();
   const payments = useCursorList("/v1/billing/payments", { limit: PAGE_SIZE });
-  const rows = payments.data?.pages.flatMap((page) => page.data) ?? [];
+
+  const columns: Column<(typeof payments.rows)[number]>[] = [
+    {
+      id: "date",
+      header: t("history.date"),
+      cell: (payment) => (
+        <div>
+          <span className="text-zinc-900 dark:text-white">
+            {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}
+          </span>
+          {/* Below `lg` the method column is hidden; show it under the date. */}
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            <PaymentMethodLabel payment={payment} />
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "method",
+      header: t("history.method"),
+      hideBelow: "lg",
+      cell: (payment) => (
+        <span className="text-zinc-600 dark:text-zinc-300">
+          <PaymentMethodLabel payment={payment} />
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("history.amount"),
+      align: "right",
+      cell: (payment) => (
+        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+          {formatMoney(payment.amount.amount, payment.amount.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("history.status"),
+      cell: (payment) => <PaymentStatusBadge status={payment.status} />,
+    },
+    {
+      id: "invoice",
+      header: t("history.invoice"),
+      srOnly: true,
+      align: "right",
+      hideBelow: "sm",
+      cell: (payment) => (
+        <TextLink
+          href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
+          className="text-sm font-medium"
+        >
+          {t("history.viewInvoice")}
+        </TextLink>
+      ),
+    },
+  ];
 
   return (
-    <TableFrame>
-      {payments.isPending ? (
-        <TableSkeleton rows={3} />
-      ) : payments.isError ? (
-        <QueryError error={payments.error} onRetry={() => payments.refetch()} />
-      ) : rows.length === 0 ? (
+    <DataTable
+      list={payments}
+      columns={columns}
+      rowKey={(payment) => payment.id}
+      empty={
         <EmptyState
           icon={BanknotesIcon}
           title={t("history.noPayments")}
           description={t("history.noPaymentsBody")}
         />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className={tableStyles.table}>
-            <thead className={tableStyles.thead}>
-              <tr>
-                <th scope="col" className={tableStyles.th}>
-                  {t("history.date")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden md:table-cell")}>
-                  {t("history.method")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "text-right")}>
-                  {t("history.amount")}
-                </th>
-                <th scope="col" className={tableStyles.th}>
-                  {t("history.status")}
-                </th>
-                <th scope="col" className={clsx(tableStyles.th, "hidden sm:table-cell")}>
-                  <span className="sr-only">{t("history.invoice")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className={tableStyles.tbody}>
-              {rows.map((payment) => (
-                <tr key={payment.id}>
-                  <td className={clsx(tableStyles.td, "text-zinc-900 dark:text-white")}>
-                    {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                    <div className="mt-1 text-xs text-zinc-500 md:hidden dark:text-zinc-400">
-                      <PaymentMethodLabel payment={payment} />
-                    </div>
-                  </td>
-                  <td
-                    className={clsx(
-                      tableStyles.td,
-                      "hidden text-zinc-600 md:table-cell dark:text-zinc-300",
-                    )}
-                  >
-                    <PaymentMethodLabel payment={payment} />
-                  </td>
-                  <td
-                    className={clsx(
-                      tableStyles.td,
-                      "text-right font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white",
-                    )}
-                  >
-                    {formatMoney(payment.amount.amount, payment.amount.currency)}
-                  </td>
-                  <td className={tableStyles.td}>
-                    <PaymentStatusBadge status={payment.status} />
-                  </td>
-                  <td className={clsx(tableStyles.td, "hidden text-right sm:table-cell")}>
-                    <TextLink
-                      href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
-                      className="text-sm font-medium"
-                    >
-                      {t("history.viewInvoice")}
-                    </TextLink>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <LoadMore list={payments} />
-    </TableFrame>
-  );
-}
-
-function LoadMore({
-  list,
-}: {
-  list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
-}) {
-  const tc = useTranslations("common");
-  if (!list.hasNextPage) return null;
-  return (
-    <div className="border-t border-zinc-200 py-2 pr-(--gutter) pl-(--row-start) text-center dark:border-white/10">
-      <Button
-        variant="ghost"
-        size="sm"
-        loading={list.isFetchingNextPage}
-        onClick={() => list.fetchNextPage()}
-      >
-        {tc("loadMore")}
-      </Button>
-    </div>
+      }
+    />
   );
 }

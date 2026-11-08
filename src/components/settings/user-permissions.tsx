@@ -11,7 +11,8 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { Section, detailStyles } from "@/components/ui/detail";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { setUserPermissions } from "@/lib/api/platform-api";
@@ -38,19 +39,20 @@ export function UserPermissions({ userId }: { userId: string }) {
   const failed = user.isError ? user : access.isError ? access : null;
   if (failed) {
     return (
-      <div className="space-y-6">
-        <Card>
+      <PageContainer>
+        <Section>
           <QueryError error={failed.error} onRetry={() => failed.refetch()} />
-        </Card>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
   if (!user.data || !access.data) {
     return (
-      <div
-        aria-busy="true"
-        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
-      />
+      <PageContainer>
+        <Section>
+          <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />
+        </Section>
+      </PageContainer>
     );
   }
   return <Body key={access.dataUpdatedAt} userId={userId} user={user.data} access={access.data} />;
@@ -62,7 +64,7 @@ function Body({
   access,
 }: {
   userId: string;
-  user: { name: string; email: string; roleIds: string[] };
+  user: { name?: string | null; email: string; roleIds: string[] };
   access: { direct: { permission: string; expiresAt?: Date | null }[]; effective: string[] };
 }) {
   const t = useTranslations("userPermissions");
@@ -120,117 +122,130 @@ function Body({
       return;
     }
     await invalidateResource(queryClient, "/v1/users");
-    toast.success(t("saved", { name: user.name }));
+    toast.success(t("saved", { name: user.name ?? user.email }));
     router.push(LIST);
   }
 
   return (
-    <div className="space-y-4">
+    <PageContainer>
       <PageHeader
-        title={t("title", { name: user.name })}
+        title={t("title", { name: user.name ?? user.email })}
         description={t("description", { email: user.email })}
       />
       {formError && <Alert>{formError}</Alert>}
 
-      <Card className="space-y-3 p-6">
-        <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("fromRoles")}</h2>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {t("rolesLine")}
-          {roleNames.map((name) => (
-            <Badge key={name} tone="brand">
-              {name}
-            </Badge>
-          ))}
-        </p>
-        <ul className="flex flex-wrap gap-2">
-          {fromRoles.sort().map((key) => (
-            <li
-              key={key}
-              title={descriptions.get(key)}
-              className="rounded-md bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10"
-            >
-              {key}
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <Card className="space-y-4 p-6">
-        <div>
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("direct")}</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("directHint")}</p>
-        </div>
-
-        {grants.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-white/15 dark:text-zinc-400">
-            {t("noDirect")}
-          </p>
-        ) : (
-          <ul className="divide-y divide-zinc-200 rounded-xl ring-1 ring-zinc-200 dark:divide-white/10 dark:ring-white/10">
-            {grants.map((grant) => (
-              <li key={grant.permission} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-xs text-zinc-900 dark:text-white">
-                    {grant.permission}
-                  </p>
-                  <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                    {descriptions.get(grant.permission)}
-                  </p>
-                </div>
-                <div className="w-40">
-                  <TextField
-                    compact
-                    label={t("expires")}
-                    type="date"
-                    value={grant.expiresAt}
-                    min={new Date().toISOString().slice(0, 10)}
-                    onChange={(event) =>
-                      setGrants((rows) =>
-                        rows.map((r) =>
-                          r.permission === grant.permission
-                            ? { ...r, expiresAt: event.target.value }
-                            : r,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <button
-                  type="button"
-                  aria-label={t("remove", { permission: grant.permission })}
-                  onClick={() =>
-                    setGrants((rows) => rows.filter((r) => r.permission !== grant.permission))
-                  }
-                  className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10"
+      <Section.Wrapper>
+        <Section>
+          <Section.Content className="space-y-3">
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+              {t("fromRoles")}
+            </h2>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+              {t("rolesLine")}
+              {roleNames.map((name) => (
+                <Badge key={name} tone="brand">
+                  {name}
+                </Badge>
+              ))}
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {fromRoles.sort().map((key) => (
+                <li
+                  key={key}
+                  title={descriptions.get(key)}
+                  className="rounded-md bg-zinc-50 px-2 py-1 font-mono text-xs text-zinc-700 ring-1 ring-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10"
                 >
-                  <TrashIcon aria-hidden="true" className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("expiresHint")}</p>
+                  {key}
+                </li>
+              ))}
+            </ul>
+          </Section.Content>
+        </Section>
 
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <ComboboxField
-              label={t("add")}
-              value={adding}
-              onChange={(key) => {
-                if (!key) return;
-                setGrants((rows) => [...rows, { permission: key, expiresAt: "" }]);
-                setAdding("");
-              }}
-              options={options}
-              placeholder={t("addPlaceholder")}
-              emptyText={t("noMatch")}
-            />
-          </div>
-          <PlusIcon aria-hidden="true" className="mb-2.5 size-5 text-zinc-400" />
-        </div>
-      </Card>
+        <Section>
+          <Section.Content>
+            <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">{t("direct")}</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("directHint")}</p>
+          </Section.Content>
 
-      <div className="flex items-center justify-end gap-3">
+          {grants.length === 0 ? (
+            <p
+              className={`${detailStyles.block} border-t border-zinc-200 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400`}
+            >
+              {t("noDirect")}
+            </p>
+          ) : (
+            <ul className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-white/10 dark:border-white/10">
+              {grants.map((grant) => (
+                <li
+                  key={grant.permission}
+                  className={`${detailStyles.row} flex flex-wrap items-center gap-3`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-mono text-xs text-zinc-900 dark:text-white">
+                      {grant.permission}
+                    </p>
+                    <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                      {descriptions.get(grant.permission)}
+                    </p>
+                  </div>
+                  <div className="w-40">
+                    <TextField
+                      compact
+                      label={t("expires")}
+                      type="date"
+                      value={grant.expiresAt}
+                      min={new Date().toISOString().slice(0, 10)}
+                      onChange={(event) =>
+                        setGrants((rows) =>
+                          rows.map((r) =>
+                            r.permission === grant.permission
+                              ? { ...r, expiresAt: event.target.value }
+                              : r,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={t("remove", { permission: grant.permission })}
+                    onClick={() =>
+                      setGrants((rows) => rows.filter((r) => r.permission !== grant.permission))
+                    }
+                    className="focus-visible:outline-brand-600 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline-2 dark:hover:bg-white/10"
+                  >
+                    <TrashIcon aria-hidden="true" className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Section.Content className="space-y-3 border-t border-zinc-200 dark:border-white/10">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("expiresHint")}</p>
+            <div className="flex items-end gap-3">
+              <div className="min-w-0 flex-1">
+                <ComboboxField
+                  label={t("add")}
+                  value={adding}
+                  onChange={(key) => {
+                    if (!key) return;
+                    setGrants((rows) => [...rows, { permission: key, expiresAt: "" }]);
+                    setAdding("");
+                  }}
+                  options={options}
+                  placeholder={t("addPlaceholder")}
+                  emptyText={t("noMatch")}
+                />
+              </div>
+              <PlusIcon aria-hidden="true" className="mb-2.5 size-5 text-zinc-400" />
+            </div>
+          </Section.Content>
+        </Section>
+      </Section.Wrapper>
+
+      <PageFooter>
         {dirty && <span className="text-sm text-zinc-500 dark:text-zinc-400">{t("unsaved")}</span>}
         <Button variant="secondary" onClick={() => router.push(LIST)} disabled={saving}>
           {tc("cancel")}
@@ -238,7 +253,7 @@ function Body({
         <Button onClick={save} loading={saving} disabled={!dirty}>
           {saving ? tc("saving") : tc("save")}
         </Button>
-      </div>
-    </div>
+      </PageFooter>
+    </PageContainer>
   );
 }

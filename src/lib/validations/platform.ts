@@ -72,7 +72,6 @@ export function createWorkspaceSchema(t: ValidationT) {
 
 export function createInviteUserSchema(t: ValidationT) {
   return z.object({
-    name: z.string().trim().min(2, t("nameRequired")),
     email: z
       .string()
       .trim()
@@ -84,7 +83,6 @@ export function createInviteUserSchema(t: ValidationT) {
 
 export function createEditUserSchema(t: ValidationT) {
   return z.object({
-    name: z.string().trim().min(2, t("nameRequired")),
     roleIds: z.array(z.string()).min(1, t("roleRequired")),
   });
 }

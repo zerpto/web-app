@@ -11,16 +11,17 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Card, PageHeader, QueryError } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StepperField } from "@/components/ui/stepper-field";
 import { type BillingCycle, subscribe, updateSubscription } from "@/lib/api/billing-api";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { estimateTotal, maxAnnualSavings, priceFor } from "@/lib/billing";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
-  BackToBilling,
   BILLING_PATH,
   INVOICES_KEY,
   type Plan,
@@ -34,6 +35,7 @@ import {
 /** Settings › Billing › Plans: compare plans, subscribe or switch. */
 export function PlansView() {
   const t = useTranslations("billing");
+  const c = useCrumbs();
   const sub = useSubscription();
   const plansQuery = usePlans();
   const { plans } = plansQuery;
@@ -45,59 +47,71 @@ export function PlansView() {
   const ready = !sub.isPending && !sub.failed;
 
   return (
-    <div className="space-y-8">
-      <BackToBilling />
-      <PageHeader title={t("plans.title")} description={t("plans.description")} />
+    <PageContainer>
+      <PageHeader
+        title={t("plans.title")}
+        description={t("plans.description")}
+        crumbs={[...c.nav("/settings/billing"), { label: t("plans.title") }]}
+      />
 
-      <div className="flex justify-center">
-        <SegmentedControl
-          label={t("plan.cycle")}
-          value={cycle}
-          onChange={setCycle}
-          options={[
-            { value: "monthly", label: t("cycles.monthly") },
-            {
-              value: "annual",
-              label: t("cycles.annual"),
-              badge: savings > 0 ? t("plans.save", { percent: savings }) : undefined,
-            },
-          ]}
-        />
-      </div>
-
-      {plansQuery.isPending ? (
-        <div className="grid gap-6 md:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5" />
-          ))}
-        </div>
-      ) : plansQuery.isError ? (
-        <Card>
-          <QueryError error={plansQuery.error} onRetry={() => plansQuery.refetch()} />
-        </Card>
-      ) : (
-        <div
-          className={clsx(
-            "grid gap-6",
-            plans.length >= 3 ? "md:grid-cols-3" : plans.length === 2 && "md:grid-cols-2",
-          )}
-        >
-          {plans.map((plan, index) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              cycle={cycle}
-              current={current}
-              currentIndex={plans.findIndex((p) => p.id === current?.plan)}
-              index={index}
-              disabled={!ready}
-              onSelect={() => setSelected(plan)}
+      <Section.Wrapper>
+        <Section>
+          <Section.Content className="flex justify-center pb-0">
+            <SegmentedControl
+              label={t("plan.cycle")}
+              value={cycle}
+              onChange={setCycle}
+              options={[
+                { value: "monthly", label: t("cycles.monthly") },
+                {
+                  value: "annual",
+                  label: t("cycles.annual"),
+                  badge: savings > 0 ? t("plans.save", { percent: savings }) : undefined,
+                },
+              ]}
             />
-          ))}
-        </div>
-      )}
+          </Section.Content>
 
-      <p className="text-center text-xs text-zinc-500 dark:text-zinc-400">{t("plans.footnote")}</p>
+          <Section.Content className="pt-6">
+            {plansQuery.isPending ? (
+              <div className="grid gap-4 md:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <div
+                    key={i}
+                    aria-busy="true"
+                    className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
+                  />
+                ))}
+              </div>
+            ) : plansQuery.isError ? (
+              <QueryError error={plansQuery.error} onRetry={() => plansQuery.refetch()} />
+            ) : (
+              <div
+                className={clsx(
+                  "grid gap-4",
+                  plans.length >= 3 ? "md:grid-cols-3" : plans.length === 2 && "md:grid-cols-2",
+                )}
+              >
+                {plans.map((plan, index) => (
+                  <PlanCard
+                    key={plan.id}
+                    plan={plan}
+                    cycle={cycle}
+                    current={current}
+                    currentIndex={plans.findIndex((p) => p.id === current?.plan)}
+                    index={index}
+                    disabled={!ready}
+                    onSelect={() => setSelected(plan)}
+                  />
+                ))}
+              </div>
+            )}
+          </Section.Content>
+          <Section.Content className="border-t border-zinc-200 text-xs text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+            {t("plans.footnote")}
+          </Section.Content>
+        </Section>
+      </Section.Wrapper>
 
       {selected && current && (
         <ChangePlanDialog
@@ -111,7 +125,7 @@ export function PlansView() {
       {selected && !current && (
         <SubscribeDialog plan={selected} cycle={cycle} onClose={() => setSelected(null)} />
       )}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -149,14 +163,14 @@ function PlanCard({
   return (
     <div
       className={clsx(
-        "relative flex flex-col rounded-2xl bg-white p-6 transition dark:bg-white/5",
+        "relative flex flex-col rounded-2xl bg-white p-5 transition dark:bg-white/5",
         isCurrentPlan
-          ? "shadow-brand-600/10 ring-brand-600 dark:ring-brand-500 shadow-xl ring-2"
-          : "ring-1 ring-zinc-200 hover:shadow-lg hover:shadow-zinc-900/5 dark:ring-white/10",
+          ? "shadow-brand-600/10 ring-brand-600 dark:ring-brand-500 shadow-lg ring-2"
+          : "shadow-md ring-1 shadow-zinc-900/5 ring-zinc-200 hover:shadow-lg hover:shadow-zinc-900/10 dark:shadow-none dark:ring-white/10",
       )}
     >
       {isCurrentPlan && (
-        <span className="bg-brand-600 absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-semibold text-white shadow-sm">
+        <span className="bg-brand-600 absolute -top-3 left-5 rounded-full px-3 py-1 text-xs font-semibold text-white shadow-sm">
           {t("plans.currentPlan")}
         </span>
       )}
@@ -168,7 +182,7 @@ function PlanCard({
       {price ? (
         <>
           {/* Unit always on its own line, so long IDR prices don't push cards out of line. */}
-          <p className="mt-6 text-3xl font-semibold tracking-tight whitespace-nowrap text-zinc-900 tabular-nums xl:text-4xl dark:text-white">
+          <p className="mt-4 text-2xl font-semibold tracking-tight whitespace-nowrap text-zinc-900 tabular-nums xl:text-3xl dark:text-white">
             {formatMoney(price.basePrice.amount, price.basePrice.currency)}
           </p>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -182,7 +196,7 @@ function PlanCard({
               : t("per.monthly")}
           </p>
 
-          <ul className="mt-6 space-y-3 text-sm text-zinc-700 dark:text-zinc-300">
+          <ul className="mt-4 space-y-2.5 text-sm text-zinc-700 dark:text-zinc-300">
             <Feature>{t("plans.featureSeats", { count: plan.includedSeats })}</Feature>
             <Feature>
               {t("plans.featureExtraSeat", {
@@ -193,12 +207,12 @@ function PlanCard({
           </ul>
         </>
       ) : (
-        <p className="mt-6 text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
           {t("plans.unavailable", { cycle })}
         </p>
       )}
 
-      <div className="mt-auto pt-8">
+      <div className="mt-auto pt-6">
         <Button
           variant={action.primary ? "primary" : "secondary"}
           className="w-full"
