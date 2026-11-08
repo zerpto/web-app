@@ -5,39 +5,17 @@ import { useMemo } from "react";
 import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
 
 /**
- * Which permission module guards which part of the app. The first matching prefix wins, so list
- * specific paths before general ones. Each entry names candidate modules; the first one the
- * permission catalogue (`GET /v1/permissions`) really has is used. A page whose modules are not in
- * the catalogue, or that isn't listed, is not restricted here (the API still enforces access).
+ * Which permission module guards which part of the app, one entry per page that has been checked
+ * against the real permission catalogue. The first matching prefix wins, so list specific paths
+ * before general ones. Each entry names candidate modules; the first one that `GET /v1/permissions`
+ * really has is used. A page that is not listed is not restricted here (the API still enforces
+ * access), so add a line as each page's permission key is confirmed.
  *
  * Viewing needs `<module>.read` (or `.manage`); creating, editing and acting needs
  * `<module>.manage`.
  */
 const AREAS: readonly (readonly [prefix: string, modules: readonly string[]])[] = [
-  ["/sales/income", ["income", "ar"]],
-  ["/sales", ["ar"]],
-  ["/purchases/expenses", ["expenses", "ap"]],
-  ["/purchases", ["ap"]],
-  ["/accounting/bank", ["bank"]],
-  ["/accounting/credit-card", ["cash", "bank"]],
-  ["/accounting/transfers", ["cash", "bank"]],
-  ["/accounting/journal", ["journal", "accounts"]],
-  ["/accounting/periods", ["periods", "accounts"]],
-  ["/accounting/assets", ["assets"]],
-  ["/accounting", ["accounts"]],
-  ["/catalog", ["items", "catalog", "inventory"]],
-  ["/inventory", ["inventory", "stock"]],
-  ["/assets", ["assets"]],
-  ["/reports", ["reports"]],
-  ["/approvals", ["approvals"]],
-  ["/settings/billing", ["billing"]],
-  ["/settings/roles", ["roles"]],
-  ["/settings/team", ["users", "team"]],
-  ["/settings/workspace", ["tenant", "workspace"]],
-  ["/settings/approvals", ["approvals"]],
-  ["/settings/api-keys", ["api_keys", "apikeys"]],
-  ["/settings/webhooks", ["webhooks"]],
-  ["/settings/tax", ["tax"]],
+  ["/purchases/vendors", ["vendors"]],
 ];
 
 export type AccessLevel = "read" | "manage";

@@ -31,6 +31,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SearchField } from "@/components/ui/search-field";
 import { Button, ButtonGroup } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { detailStyles, Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
@@ -101,10 +102,12 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
                 {tc("edit")}
               </TextLink>
               {!archived && (
-                <Button variant="secondary" onClick={() => setArchiving(true)}>
-                  <ArchiveBoxIcon aria-hidden="true" className="size-5" />
-                  {tc("archive")}
-                </Button>
+                <Can>
+                  <Button variant="secondary" onClick={() => setArchiving(true)}>
+                    <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+                    {tc("archive")}
+                  </Button>
+                </Can>
               )}
             </ButtonGroup>
             {!archived &&
