@@ -59,6 +59,8 @@
     "clearSelection": "Hapus pilihan"
   },
   "meta": {
+    "profile": "Profil",
+    "preferences": "Preferensi",
     "description": "Semua yang dibutuhkan tim Anda, di satu tempat yang tenang.",
     "login": "Masuk",
     "register": "Buat akun",
@@ -438,6 +440,12 @@
     },
     "forbidden": "Peran Anda tidak mengizinkan tindakan ini. Hubungi admin ruang kerja jika Anda memerlukan akses."
   },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "body": "Halaman yang Anda cari tidak ada, sudah dipindahkan, atau tidak tersedia di workspace Anda.",
+    "back": "Kembali",
+    "home": "Ke dashboard"
+  },
   "states": {
     "loadErrorTitle": "Halaman ini tidak dapat dimuat",
     "loadErrorBody": "Server tidak merespons sebagaimana mestinya. Periksa koneksi Anda lalu coba lagi.",
@@ -567,6 +575,9 @@
     "fiscalYearPlaceholder": "Pilih bulan"
   },
   "shell": {
+    "profile": "Profil",
+    "preferences": "Preferensi",
+    "accountSettings": "Pengaturan akun",
     "dashboard": "Dasbor",
     "settings": "Pengaturan",
     "workspace": "Workspace",
@@ -598,6 +609,7 @@
     "apiDown": "API tidak dapat dijangkau",
     "billing": "Tagihan",
     "groups": {
+      "account": "Akun",
       "sales": "Penjualan",
       "purchases": "Pembelian",
       "accounting": "Akuntansi",
@@ -828,6 +840,27 @@
     "usageRequests": "Permintaan periode ini",
     "usageRemaining": "Sisa batas permintaan",
     "usageResets": "Direset {time}"
+  },
+  "profile": {
+    "title": "Profil",
+    "description": "Identitas Anda di Zerpto. Berlaku di semua workspace yang Anda ikuti.",
+    "details": "Data Anda",
+    "detailsBody": "Nama dan email belum bisa diubah di sini. Admin workspace dapat mengubah nama Anda dari Tim.",
+    "name": "Nama",
+    "email": "Email",
+    "workspace": "Workspace saat ini",
+    "workspaceBody": "Workspace yang sedang Anda gunakan dan peran Anda di dalamnya.",
+    "workspaceName": "Workspace",
+    "roles": "Peran"
+  },
+  "preferences": {
+    "title": "Preferensi",
+    "description": "Tampilan Zerpto dan bahasa yang dipakai. Disimpan di browser ini.",
+    "appearance": "Tampilan",
+    "appearanceBody": "Terang, gelap, atau ikuti perangkat Anda.",
+    "theme": "Tema",
+    "language": "Bahasa",
+    "languageBody": "Dipakai untuk menu, label, tanggal dan angka."
   },
   "security": {
     "title": "Keamanan",

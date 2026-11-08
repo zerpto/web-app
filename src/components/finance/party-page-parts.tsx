@@ -24,6 +24,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SwitchField } from "@/components/ui/switch-field";
 import { useAllRows, useCursorList } from "@/lib/api/use-cursor-list";
+import { isPageEnabled } from "@/lib/enabled-pages";
 import { DOCS, type DocKind, type InvoiceStatus, isOverdue } from "@/lib/finance";
 import { today, useFormatDay, useFormatMoney } from "@/lib/format";
 import { useUrlFlag, useUrlParam, useUrlSearch } from "@/lib/use-url-state";
@@ -52,10 +53,13 @@ type PartyTab = {
   label: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   panel: React.ReactNode;
+  /** The list page this tab shows documents of; the tab is left out while that page is off. */
+  href?: string;
 };
 
 /** Underlined tabs under a party's info band. The open tab is kept in `?tab=` so a link opens on it. */
-export function PartyTabs({ tabs }: { tabs: PartyTab[] }) {
+export function PartyTabs({ tabs: allTabs }: { tabs: PartyTab[] }) {
+  const tabs = allTabs.filter((tab) => !tab.href || isPageEnabled(tab.href));
   const router = useRouter();
   const params = useSearchParams();
   const requested = params.get("tab");
@@ -72,6 +76,8 @@ export function PartyTabs({ tabs }: { tabs: PartyTab[] }) {
 
   const tabClass =
     "relative -mb-px inline-flex items-center gap-2 border-b-2 border-transparent px-1 py-2.5 text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-brand-600 data-selected:border-brand-600 data-selected:text-zinc-900 dark:text-zinc-400 dark:hover:text-white dark:data-selected:border-brand-500 dark:data-selected:text-white";
+
+  if (tabs.length === 0) return null;
 
   return (
     <Section>

@@ -50,6 +50,7 @@ import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
 import { ArchiveDialog } from "./parties-page";
+import { isPageEnabled } from "@/lib/enabled-pages";
 import { PartyInsights } from "./party-insights";
 import {
   InvoicesTab,
@@ -106,24 +107,25 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
                 </Button>
               )}
             </ButtonGroup>
-            {!archived && (
-              <ButtonGroup>
-                <TextLink
-                  href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
-                  variant="secondary"
-                >
-                  <PlusIcon aria-hidden="true" className="size-5" />
-                  {tv("newOrder")}
-                </TextLink>
-                <TextLink
-                  href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/bills`}
-                  variant="secondary"
-                >
-                  <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                  {tv("newBill")}
-                </TextLink>
-              </ButtonGroup>
-            )}
+            {!archived &&
+              (isPageEnabled("/purchases/orders") || isPageEnabled(doc.invoicesHref)) && (
+                <ButtonGroup>
+                  <TextLink
+                    href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/orders`}
+                    variant="secondary"
+                  >
+                    <PlusIcon aria-hidden="true" className="size-5" />
+                    {tv("newOrder")}
+                  </TextLink>
+                  <TextLink
+                    href={`${doc.partiesHref}/${encodeURIComponent(vendorId)}/bills`}
+                    variant="secondary"
+                  >
+                    <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                    {tv("newBill")}
+                  </TextLink>
+                </ButtonGroup>
+              )}
           </div>
         }
       />
@@ -142,24 +144,28 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
             tabs={[
               {
                 id: "orders",
+                href: "/purchases/orders",
                 label: tv("tabs.orders"),
                 icon: ClipboardDocumentListIcon,
                 panel: <OrdersTab vendorId={vendorId} archived={archived} />,
               },
               {
                 id: "receipts",
+                href: "/purchases/receipts",
                 label: tv("tabs.receipts"),
                 icon: InboxArrowDownIcon,
                 panel: <ReceiptsTab vendorId={vendorId} archived={archived} />,
               },
               {
                 id: "bills",
+                href: "/purchases/bills",
                 label: tv("tabs.bills"),
                 icon: DocumentTextIcon,
                 panel: <InvoicesTab kind="ap" partyId={vendorId} archived={archived} />,
               },
               {
                 id: "payments",
+                href: "/purchases/payments",
                 label: tv("tabs.payments"),
                 icon: BanknotesIcon,
                 panel: <PaymentsTab kind="ap" partyId={vendorId} archived={archived} />,

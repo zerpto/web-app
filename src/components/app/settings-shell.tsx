@@ -10,18 +10,43 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Spinner } from "@/components/ui/spinner";
 import { PastDueBanner } from "./past-due-banner";
+import { accountNav } from "./account-nav";
 import { settingsNav } from "./settings-nav";
 import { WorkspaceBrand } from "./workspace-switcher";
 
+type ShellNavItem = {
+  href: string;
+  label: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+};
+
+/** The signed-in person's own settings (`/account`): the same frame, with the account pages as its menu. */
+export function AccountShell({ children }: { children: React.ReactNode }) {
+  return (
+    <SettingsShell nav={accountNav} heading="accountSettings">
+      {children}
+    </SettingsShell>
+  );
+}
+
 /**
  * Settings area: its own layout with the settings pages as a left menu, and a way back to the
- * app. On narrow screens the menu becomes a scrollable strip above the page.
+ * app. On narrow screens the menu becomes a scrollable strip above the page. Workspace settings by
+ * default; `AccountShell` passes the account pages instead.
  */
-export function SettingsShell({ children }: { children: React.ReactNode }) {
+export function SettingsShell({
+  children,
+  nav = settingsNav,
+  heading = "workspaceSettings",
+}: {
+  children: React.ReactNode;
+  nav?: readonly ShellNavItem[];
+  heading?: "workspaceSettings" | "accountSettings";
+}) {
   const t = useTranslations("shell");
   const pathname = usePathname();
 
-  const items = settingsNav.map(({ href, label, icon: Icon }) => {
+  const items = nav.map(({ href, label, icon: Icon }) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return { href, active, Icon, text: t(label as Parameters<typeof t>[0]) };
   });
@@ -63,10 +88,10 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
               {t("backToApp")}
             </Link>
             <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
-              {t("workspaceSettings")}
+              {t(heading)}
             </p>
             <nav
-              aria-label={t("workspaceSettings")}
+              aria-label={t(heading)}
               className="flex overflow-x-auto px-3 py-2 lg:flex-col lg:pt-1"
             >
               {items.map(({ href, active, Icon, text }) => (
@@ -96,7 +121,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
             </nav>
           </aside>
 
-          <main className="min-w-0 px-(--gutter) py-8 lg:ml-(--shell-rail) lg:py-10">
+          <main className="min-w-0 px-(--gutter) py-2 lg:ml-(--shell-rail) lg:py-2">
             {children}
           </main>
         </div>

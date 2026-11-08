@@ -95,7 +95,7 @@ export function DashboardView() {
         <DueSoon kind="ap" />
       </div>
 
-      <FeatureMap />
+      {/* <FeatureMap /> */}
     </div>
   );
 }

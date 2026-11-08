@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { groups, reportsNav, topNav } from "./nav-config";
+import { accountNav } from "./account-nav";
 import { settingsNav } from "./settings-nav";
 
 /** One step of the trail. A crumb without `href` is not a link: a group, or the current page. */
@@ -58,6 +59,7 @@ export const entries: { href: string; label: string; group?: string }[] = [
   ),
   ...reportsNav.map((item) => ({ href: item.href, label: item.label })),
   ...settingsNav.map((item) => ({ href: item.href, label: item.label, group: "settings" })),
+  ...accountNav.map((item) => ({ href: item.href, label: item.label, group: "account" })),
 ];
 
 /** A segment with a digit is an id or a document number, so it is shown as it stands. */

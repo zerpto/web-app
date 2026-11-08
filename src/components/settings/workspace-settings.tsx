@@ -11,7 +11,14 @@ import { toast } from "sonner";
 import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, PageHeader, QueryError, SettingsSection } from "@/components/ui/page";
+import { Section } from "@/components/ui/detail";
+import {
+  PageContainer,
+  PageFooter,
+  PageHeader,
+  QueryError,
+  SettingsSection,
+} from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { TimezoneField } from "@/components/ui/timezone-field";
@@ -61,19 +68,19 @@ export function WorkspaceSettings() {
   );
 
   return (
-    <div className="space-y-8">
+    <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
       {isPending ? (
         <FormSkeleton />
       ) : isError ? (
-        <Card>
+        <Section>
           <QueryError error={error} onRetry={() => refetch()} />
-        </Card>
+        </Section>
       ) : (
         // Remount when the tenant changes (e.g. after switching workspace).
         <WorkspaceForm key={data.id} tenant={data} />
       )}
-    </div>
+    </PageContainer>
   );
 }
 
@@ -130,92 +137,108 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form noValidate onSubmit={handleSubmit(onSubmit)}>
       {formError && <Alert>{formError}</Alert>}
 
-      <SettingsSection title={t("general")} description={t("generalBody")}>
-        <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-        <TextField
-          label={t("legalName")}
-          placeholder={t("legalNamePlaceholder")}
-          error={errors.legalName?.message}
-          {...register("legalName")}
-        />
-        <TextField
-          label={t("taxId")}
-          inputMode="numeric"
-          placeholder="00.000.000.0-000.000"
-          hint={t("taxIdHint")}
-          error={errors.taxId?.message}
-          {...register("taxId")}
-        />
-        {tenant.createdAt && (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t("createdOn", {
-              date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }),
-            })}
-          </p>
-        )}
-      </SettingsSection>
+      <Section.Wrapper>
+        <Section>
+          <Section.Content>
+            <SettingsSection title={t("general")} description={t("generalBody")}>
+              <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+              <TextField
+                label={t("legalName")}
+                placeholder={t("legalNamePlaceholder")}
+                error={errors.legalName?.message}
+                {...register("legalName")}
+              />
+              <TextField
+                label={t("taxId")}
+                inputMode="numeric"
+                placeholder="00.000.000.0-000.000"
+                hint={t("taxIdHint")}
+                error={errors.taxId?.message}
+                {...register("taxId")}
+              />
+              {tenant.createdAt && (
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {t("createdOn", {
+                    date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }),
+                  })}
+                </p>
+              )}
+            </SettingsSection>
+          </Section.Content>
+        </Section>
 
-      <SettingsSection title={t("address")} description={t("addressBody")}>
-        <Controller
-          name="address"
-          control={control}
-          render={({ field }) => (
-            <AddressFields
-              value={field.value}
-              onChange={field.onChange}
-              errors={{
-                country: errors.address?.country?.message,
-                province: errors.address?.province?.message,
-                district: errors.address?.district?.message,
-                subDistrict: errors.address?.subDistrict?.message,
-                village: errors.address?.village?.message,
-              }}
-            />
-          )}
-        />
-      </SettingsSection>
+        <Section>
+          <Section.Content>
+            <SettingsSection title={t("address")} description={t("addressBody")}>
+              <Controller
+                name="address"
+                control={control}
+                render={({ field }) => (
+                  <AddressFields
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={{
+                      country: errors.address?.country?.message,
+                      province: errors.address?.province?.message,
+                      district: errors.address?.district?.message,
+                      subDistrict: errors.address?.subDistrict?.message,
+                      village: errors.address?.village?.message,
+                    }}
+                  />
+                )}
+              />
+            </SettingsSection>
+          </Section.Content>
+        </Section>
 
-      <SettingsSection title={t("regional")} description={t("regionalBody")}>
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {t("baseCurrency")}
-          </p>
-          <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
-            <LockClosedIcon aria-hidden="true" className="size-4 text-zinc-400" />
-            {currencyLabel}
-          </div>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("baseCurrencyLocked")}</p>
-        </div>
-        <Controller
-          name="timezone"
-          control={control}
-          render={({ field }) => (
-            <TimezoneField
-              label={t("timezone")}
-              value={field.value}
-              onChange={field.onChange}
-              error={errors.timezone?.message}
-            />
-          )}
-        />
-        <Controller
-          name="fiscalYearStartMonth"
-          control={control}
-          render={({ field }) => (
-            <SelectField
-              label={t("fiscalYear")}
-              value={field.value}
-              onChange={field.onChange}
-              options={monthOptions}
-            />
-          )}
-        />
-      </SettingsSection>
+        <Section>
+          <Section.Content>
+            <SettingsSection title={t("regional")} description={t("regionalBody")}>
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  {t("baseCurrency")}
+                </p>
+                <div className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-700 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10">
+                  <LockClosedIcon aria-hidden="true" className="size-4 text-zinc-400" />
+                  {currencyLabel}
+                </div>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  {t("baseCurrencyLocked")}
+                </p>
+              </div>
+              <Controller
+                name="timezone"
+                control={control}
+                render={({ field }) => (
+                  <TimezoneField
+                    label={t("timezone")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.timezone?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="fiscalYearStartMonth"
+                control={control}
+                render={({ field }) => (
+                  <SelectField
+                    label={t("fiscalYear")}
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={monthOptions}
+                  />
+                )}
+              />
+            </SettingsSection>
+          </Section.Content>
+        </Section>
+      </Section.Wrapper>
 
-      <div className="flex justify-end gap-3 border-t border-zinc-200 pt-6 dark:border-white/10">
+      <PageFooter>
         <Button
           variant="secondary"
           disabled={!isDirty || isSubmitting}
@@ -226,27 +249,31 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
         <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
           {isSubmitting ? tc("saving") : tc("save")}
         </Button>
-      </div>
+      </PageFooter>
     </form>
   );
 }
 
 function FormSkeleton() {
   return (
-    <div aria-busy="true" className="animate-pulse space-y-8">
-      {[0, 1].map((section) => (
-        <div key={section} className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-2">
-            <div className="h-4 w-24 rounded bg-zinc-200 dark:bg-white/10" />
-            <div className="h-3 w-40 rounded bg-zinc-200 dark:bg-white/10" />
-          </div>
-          <div className="space-y-5 lg:col-span-2">
-            {[0, 1, 2].map((field) => (
-              <div key={field} className="h-10 rounded-lg bg-zinc-200 dark:bg-white/10" />
-            ))}
-          </div>
-        </div>
-      ))}
+    <div aria-busy="true" className="animate-pulse">
+      <Section.Wrapper>
+        {[0, 1].map((section) => (
+          <Section key={section}>
+            <Section.Content className="grid gap-3 lg:grid-cols-3">
+              <div className="space-y-2">
+                <div className="h-4 w-24 rounded bg-zinc-200 dark:bg-white/10" />
+                <div className="h-3 w-40 rounded bg-zinc-200 dark:bg-white/10" />
+              </div>
+              <div className="space-y-3 lg:col-span-2">
+                {[0, 1, 2].map((field) => (
+                  <div key={field} className="h-10 rounded-lg bg-zinc-200 dark:bg-white/10" />
+                ))}
+              </div>
+            </Section.Content>
+          </Section>
+        ))}
+      </Section.Wrapper>
     </div>
   );
 }

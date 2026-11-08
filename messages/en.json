@@ -59,6 +59,8 @@
     "clearSelection": "Clear selection"
   },
   "meta": {
+    "profile": "Profile",
+    "preferences": "Preferences",
     "description": "Everything your team needs, in one calm place.",
     "login": "Sign in",
     "register": "Create account",
@@ -438,6 +440,12 @@
     },
     "forbidden": "Your role doesn't allow this action. Ask a workspace admin if you need access."
   },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist, has moved, or isn't available in your workspace.",
+    "back": "Go back",
+    "home": "Go to dashboard"
+  },
   "states": {
     "loadErrorTitle": "We couldn't load this page",
     "loadErrorBody": "The server didn't respond as expected. Check your connection and try again.",
@@ -567,6 +575,9 @@
     "fiscalYearPlaceholder": "Choose a month"
   },
   "shell": {
+    "profile": "Profile",
+    "preferences": "Preferences",
+    "accountSettings": "Account settings",
     "dashboard": "Dashboard",
     "settings": "Settings",
     "workspace": "Workspace",
@@ -598,6 +609,7 @@
     "apiDown": "API unreachable",
     "billing": "Billing",
     "groups": {
+      "account": "Account",
       "sales": "Sales",
       "purchases": "Purchases",
       "accounting": "Accounting",
@@ -828,6 +840,27 @@
     "usageRequests": "Requests this period",
     "usageRemaining": "Rate limit remaining",
     "usageResets": "Resets {time}"
+  },
+  "profile": {
+    "title": "Profile",
+    "description": "Who you are in Zerpto. This follows you across every workspace you belong to.",
+    "details": "Your details",
+    "detailsBody": "Your name and email can't be changed here yet. A workspace admin can change your name from Team.",
+    "name": "Name",
+    "email": "Email",
+    "workspace": "Current workspace",
+    "workspaceBody": "The workspace you're signed in to and your roles in it.",
+    "workspaceName": "Workspace",
+    "roles": "Roles"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "description": "How Zerpto looks and which language it speaks. Saved in this browser.",
+    "appearance": "Appearance",
+    "appearanceBody": "Light, dark, or follow your device.",
+    "theme": "Theme",
+    "language": "Language",
+    "languageBody": "Used for menus, labels, dates and numbers."
   },
   "security": {
     "title": "Security",

@@ -31,6 +31,7 @@ import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useUrlParam, useUrlSearch } from "@/lib/use-url-state";
 import { ORDERS, type OrderStatus } from "@/lib/orders";
 import { useParty } from "./lookups";
+import { isPageEnabled } from "@/lib/enabled-pages";
 import { PartyInsights } from "./party-insights";
 import {
   InvoicesTab,
@@ -94,7 +95,7 @@ export function CustomerPage({ customerId }: { customerId: string }) {
               </Button>
             )}
           </ButtonGroup>
-          {!archived && (
+          {!archived && (isPageEnabled("/sales/orders") || isPageEnabled(doc.invoicesHref)) && (
             <ButtonGroup>
               <TextLink href={`/sales/orders/new?customer=${customerId}`} variant="secondary">
                 <PlusIcon aria-hidden="true" className="size-5" />
@@ -120,24 +121,28 @@ export function CustomerPage({ customerId }: { customerId: string }) {
         tabs={[
           {
             id: "orders",
+            href: "/sales/orders",
             label: tu("tabs.orders"),
             icon: ClipboardDocumentListIcon,
             panel: <OrdersTab customerId={customerId} archived={archived} />,
           },
           {
             id: "deliveries",
+            href: "/sales/deliveries",
             label: tu("tabs.deliveries"),
             icon: TruckIcon,
             panel: <DeliveriesTab customerId={customerId} archived={archived} />,
           },
           {
             id: "invoices",
+            href: "/sales/invoices",
             label: tu("tabs.invoices"),
             icon: DocumentTextIcon,
             panel: <InvoicesTab kind="ar" partyId={customerId} archived={archived} />,
           },
           {
             id: "payments",
+            href: "/sales/payments",
             label: tu("tabs.payments"),
             icon: BanknotesIcon,
             panel: <PaymentsTab kind="ar" partyId={customerId} archived={archived} />,

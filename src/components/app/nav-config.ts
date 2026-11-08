@@ -30,6 +30,7 @@ import {
   TruckIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
+import { isPageEnabled } from "@/lib/enabled-pages";
 
 export type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 export type NavItem = { href: string; label: string; icon: Icon; badge?: "approvals" };
@@ -40,16 +41,14 @@ export type NavGroup = {
   daily?: boolean;
 };
 
-export const topNav: NavItem[] = [
+const allTopNav: NavItem[] = [
   { href: "/dashboard", label: "dashboard", icon: HomeIcon },
   { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon, badge: "approvals" },
 ];
-export const reportsNav: NavItem[] = [
-  { href: "/reports", label: "nav.reports", icon: ChartBarIcon },
-];
+const allReportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
 
 /** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
-export const groups: NavGroup[] = [
+const allGroups: NavGroup[] = [
   {
     id: "sales",
     daily: true,
@@ -122,3 +121,11 @@ export const groups: NavGroup[] = [
     ],
   },
 ];
+
+/** What the menu shows: entries whose page is switched on (`lib/enabled-pages.ts`), no empty groups. */
+const enabledItems = (items: NavItem[]) => items.filter((item) => isPageEnabled(item.href));
+export const topNav = enabledItems(allTopNav);
+export const reportsNav = enabledItems(allReportsNav);
+export const groups: NavGroup[] = allGroups
+  .map((group) => ({ ...group, items: enabledItems(group.items) }))
+  .filter((group) => group.items.length > 0);

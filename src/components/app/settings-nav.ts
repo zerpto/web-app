@@ -10,9 +10,10 @@ import {
   ShieldCheckIcon,
   UserGroupIcon,
 } from "@heroicons/react/24/outline";
+import { isPageEnabled } from "@/lib/enabled-pages";
 
 /** Workspace settings pages, listed in the workspace menu. Labels are keys under `shell`. */
-export const settingsNav = [
+const allSettingsNav = [
   { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
   { href: "/settings/team", label: "team", icon: UserGroupIcon },
   { href: "/settings/roles", label: "roles", icon: ShieldCheckIcon },
@@ -24,3 +25,6 @@ export const settingsNav = [
   { href: "/settings/usage", label: "nav.apiUsage", icon: ChartBarSquareIcon },
   { href: "/settings/notifications", label: "nav.notifications", icon: BellIcon },
 ] as const;
+
+/** The entries whose page is switched on (`lib/enabled-pages.ts`); the rest keep their code. */
+export const settingsNav = allSettingsNav.filter((item) => isPageEnabled(item.href));
