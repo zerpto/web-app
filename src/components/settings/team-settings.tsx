@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { type Column, DataTable } from "@/components/ui/data-table";
@@ -228,10 +229,12 @@ export function TeamSettings() {
   ];
 
   const inviteButton = (
-    <Button onClick={() => setInviting(true)}>
-      <UserPlusIcon aria-hidden="true" className="size-5" />
-      {t("invite")}
-    </Button>
+    <Can>
+      <Button onClick={() => setInviting(true)}>
+        <UserPlusIcon aria-hidden="true" className="size-5" />
+        {t("invite")}
+      </Button>
+    </Can>
   );
 
   return (

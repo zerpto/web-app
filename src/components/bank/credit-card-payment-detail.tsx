@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -89,27 +90,29 @@ export function CreditCardPaymentDetail({ id }: { id: string }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <CreditCardPaymentStatusBadge status={p.status} />
-            {p.status === "draft" && (
-              <>
-                <TextLink
-                  href={`/accounting/credit-card-payments/${encodeURIComponent(id)}/edit`}
-                  variant="secondary"
-                >
-                  {tc("edit")}
-                </TextLink>
-                <Button variant="danger" onClick={() => setConfirming("cancel")}>
-                  {t("cancelPayment")}
+            <Can>
+              {p.status === "draft" && (
+                <>
+                  <TextLink
+                    href={`/accounting/credit-card-payments/${encodeURIComponent(id)}/edit`}
+                    variant="secondary"
+                  >
+                    {tc("edit")}
+                  </TextLink>
+                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
+                    {t("cancelPayment")}
+                  </Button>
+                  <Button loading={actions.busy === "post"} onClick={() => act("post")}>
+                    {t("postPayment")}
+                  </Button>
+                </>
+              )}
+              {p.status === "posted" && (
+                <Button variant="danger" onClick={() => setConfirming("void")}>
+                  {t("voidPayment")}
                 </Button>
-                <Button loading={actions.busy === "post"} onClick={() => act("post")}>
-                  {t("postPayment")}
-                </Button>
-              </>
-            )}
-            {p.status === "posted" && (
-              <Button variant="danger" onClick={() => setConfirming("void")}>
-                {t("voidPayment")}
-              </Button>
-            )}
+              )}
+            </Can>
           </div>
         }
       />

@@ -8,6 +8,7 @@ import { PartyName, useBill } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
@@ -125,10 +126,12 @@ export function WithholdingsPage() {
   ];
 
   const createButton = (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon aria-hidden="true" className="size-5" />
-      {t("create")}
-    </Button>
+    <Can>
+      <Button onClick={() => setCreating(true)}>
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("create")}
+      </Button>
+    </Can>
   );
 
   return (

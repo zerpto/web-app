@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { Card, EmptyState, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
@@ -59,10 +60,12 @@ export function CreditCardsPage() {
   }
 
   const createButton = (
-    <Button onClick={() => setEditing("new")}>
-      <PlusIcon aria-hidden="true" className="size-5" />
-      {t("create")}
-    </Button>
+    <Can>
+      <Button onClick={() => setEditing("new")}>
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("create")}
+      </Button>
+    </Can>
   );
 
   return (

@@ -119,7 +119,7 @@ export function AdjustmentsPage() {
       cell: (doc) => (
         <RowMenu
           items={[
-            { label: tc("view"), icon: EyeIcon, onClick: () => setOpen(doc) },
+            { label: tc("view"), icon: EyeIcon, view: true, onClick: () => setOpen(doc) },
             {
               label: t("post"),
               icon: CheckCircleIcon,
@@ -370,7 +370,7 @@ export function TransfersPage() {
       cell: (doc) => (
         <RowMenu
           items={[
-            { label: tc("view"), icon: EyeIcon, onClick: () => setOpen(doc) },
+            { label: tc("view"), icon: EyeIcon, view: true, onClick: () => setOpen(doc) },
             {
               label: t("post"),
               icon: CheckCircleIcon,

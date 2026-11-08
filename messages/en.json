@@ -446,6 +446,10 @@
     "back": "Go back",
     "home": "Go to dashboard"
   },
+  "noAccess": {
+    "title": "You don't have access to this page",
+    "body": "Your role doesn't include the permission this page needs. Ask a workspace admin if you think you should have it."
+  },
   "states": {
     "loadErrorTitle": "We couldn't load this page",
     "loadErrorBody": "The server didn't respond as expected. Check your connection and try again.",

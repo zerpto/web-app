@@ -117,6 +117,7 @@ export function PartiesPage({ kind }: { kind: DocKind }) {
             {
               label: t(`viewDocuments.${noun}`),
               icon: DocumentTextIcon,
+              view: true,
               onClick: () => router.push(`${doc.invoicesHref}?${doc.partyParam}=${party.id}`),
             },
             {

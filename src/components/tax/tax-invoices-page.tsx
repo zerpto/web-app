@@ -148,6 +148,7 @@ export function TaxInvoicesPage() {
               {
                 label: t("viewInvoice"),
                 icon: ArrowTopRightOnSquareIcon,
+                view: true,
                 onClick: () =>
                   router.push(`/sales/invoices/${encodeURIComponent(invoice.arInvoiceId)}`),
               },

@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable, type Column } from "@/components/ui/data-table";
@@ -128,10 +129,12 @@ export function TaxRatesPage() {
   ];
 
   const createButton = (
-    <Button onClick={() => setEditing("new")}>
-      <PlusIcon aria-hidden="true" className="size-5" />
-      {t("create")}
-    </Button>
+    <Can>
+      <Button onClick={() => setEditing("new")}>
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("create")}
+      </Button>
+    </Can>
   );
 
   return (

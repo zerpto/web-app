@@ -330,7 +330,12 @@ function OrdersTab({ vendorId, archived }: { vendorId: string; archived: boolean
         return (
           <RowMenu
             items={[
-              { label: tc("view"), icon: EyeIcon, onClick: () => router.push(orderHref) },
+              {
+                label: tc("view"),
+                icon: EyeIcon,
+                view: true,
+                onClick: () => router.push(orderHref),
+              },
               {
                 label: t("edit"),
                 icon: PencilSquareIcon,

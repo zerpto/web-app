@@ -114,6 +114,7 @@ export function RolesSettings() {
             {
               label: role.type === "custom" ? tc("edit") : tc("view"),
               icon: PencilSquareIcon,
+              view: role.type === "system",
               onClick: () => router.push(`/settings/roles/${encodeURIComponent(role.id)}`),
             },
             {

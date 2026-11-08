@@ -9,19 +9,19 @@ import { TextLink } from "@/components/ui/text-link";
 import { DEFAULT_REDIRECT } from "@/lib/auth/constants";
 import { AppLogo } from "./workspace-switcher";
 
-/** The 404 message and its two ways out: back where you came from, or to the dashboard. */
-function NotFoundBody() {
+/** A status code with its message and two ways out: back where you came from, or the dashboard. */
+function StatusBody({ code, title, body }: { code: string; title: string; body: string }) {
   const t = useTranslations("notFound");
   const router = useRouter();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center text-center">
       <p className="text-brand-600 dark:text-brand-400 text-7xl font-semibold tracking-tight tabular-nums">
-        404
+        {code}
       </p>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-        {t("title")}
+        {title}
       </h1>
-      <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t("body")}</p>
+      <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{body}</p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Button variant="secondary" onClick={() => router.back()}>
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
@@ -36,6 +36,11 @@ function NotFoundBody() {
   );
 }
 
+function NotFoundBody() {
+  const t = useTranslations("notFound");
+  return <StatusBody code="404" title={t("title")} body={t("body")} />;
+}
+
 /** Inside the app or settings shell: the sidebar stays, the message sits in a full-bleed section. */
 export function NotFoundView() {
   return (
@@ -43,6 +48,20 @@ export function NotFoundView() {
       <Section>
         <Section.Content className="py-20">
           <NotFoundBody />
+        </Section.Content>
+      </Section>
+    </div>
+  );
+}
+
+/** A page the user's role has no permission for (the URL was typed or followed by hand). */
+export function NoAccessView() {
+  const t = useTranslations("noAccess");
+  return (
+    <div className="py-6">
+      <Section>
+        <Section.Content className="py-20">
+          <StatusBody code="403" title={t("title")} body={t("body")} />
         </Section.Content>
       </Section>
     </div>

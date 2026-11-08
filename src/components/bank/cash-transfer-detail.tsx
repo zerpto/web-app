@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -162,27 +163,29 @@ export function CashTransferDetail({ id }: { id: string }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <CashTransferStatusBadge status={tr.status} />
-            {tr.status === "draft" && (
-              <>
-                <TextLink
-                  href={`/accounting/transfers/${encodeURIComponent(id)}/edit`}
-                  variant="secondary"
-                >
-                  {tc("edit")}
-                </TextLink>
-                <Button variant="danger" onClick={() => setConfirming("cancel")}>
-                  {t("cancelTransfer")}
+            <Can>
+              {tr.status === "draft" && (
+                <>
+                  <TextLink
+                    href={`/accounting/transfers/${encodeURIComponent(id)}/edit`}
+                    variant="secondary"
+                  >
+                    {tc("edit")}
+                  </TextLink>
+                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
+                    {t("cancelTransfer")}
+                  </Button>
+                  <Button loading={actions.busy === "post"} onClick={() => act("post")}>
+                    {t("postTransfer")}
+                  </Button>
+                </>
+              )}
+              {tr.status === "posted" && (
+                <Button variant="danger" onClick={() => setConfirming("void")}>
+                  {t("voidTransfer")}
                 </Button>
-                <Button loading={actions.busy === "post"} onClick={() => act("post")}>
-                  {t("postTransfer")}
-                </Button>
-              </>
-            )}
-            {tr.status === "posted" && (
-              <Button variant="danger" onClick={() => setConfirming("void")}>
-                {t("voidTransfer")}
-              </Button>
-            )}
+              )}
+            </Can>
           </div>
         }
       />

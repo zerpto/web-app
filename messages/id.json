@@ -446,6 +446,10 @@
     "back": "Kembali",
     "home": "Ke dashboard"
   },
+  "noAccess": {
+    "title": "Anda tidak memiliki akses ke halaman ini",
+    "body": "Peran Anda tidak mencakup izin yang dibutuhkan halaman ini. Hubungi admin workspace jika menurut Anda seharusnya punya akses."
+  },
   "states": {
     "loadErrorTitle": "Halaman ini tidak dapat dimuat",
     "loadErrorBody": "Server tidak merespons sebagaimana mestinya. Periksa koneksi Anda lalu coba lagi.",

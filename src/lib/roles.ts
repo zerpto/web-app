@@ -12,9 +12,10 @@ export function useRoles() {
 }
 
 /** The permission catalogue (not paginated), grouped by module. */
-export function usePermissionCatalog() {
+export function usePermissionCatalog(enabled = true) {
   const query = useApiQuery("/v1/permissions", {}, () => sdk.roles.listPermissions(), {
     staleTime: 5 * 60_000,
+    enabled,
   });
   const permissions = useMemo(() => query.data?.data ?? [], [query.data]);
   const modules = useMemo(() => {
@@ -41,13 +42,15 @@ function wildcard(pattern: string) {
  * comes back as the single wildcard `*`, and others may hold patterns such as `account.*` or
  * `*.manage`, so `has` matches wildcards as well as exact keys.
  */
-export function useMyPermissions() {
-  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
+export function useMyPermissions(enabled = true) {
+  const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe(), { enabled });
   return useMemo(() => {
     const held = me.data?.permissions ?? [];
     const exact = new Set(held.filter((key) => !key.includes("*")));
     const patterns = held.filter((key) => key.includes("*")).map(wildcard);
     return {
+      /** False until `/auth/me` has answered. */
+      ready: Boolean(me.data),
       has: (key: string) => exact.has(key) || patterns.some((pattern) => pattern.test(key)),
     };
   }, [me.data]);

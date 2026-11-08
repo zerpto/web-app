@@ -23,6 +23,7 @@ import { useParty } from "@/components/finance/lookups";
 import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -162,139 +163,142 @@ export function OrderDetail({
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <OrderStatusBadge status={o.status} />
+            <Can>
+              {status === "draft" && (
+                <TextLink
+                  href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
+                  variant="secondary"
+                >
+                  <PencilSquareIcon aria-hidden="true" className="size-5" />
+                  {t("edit")}
+                </TextLink>
+              )}
 
-            {status === "draft" && (
-              <TextLink
-                href={editHref ?? `${config.href}/${encodeURIComponent(id)}/edit`}
-                variant="secondary"
-              >
-                <PencilSquareIcon aria-hidden="true" className="size-5" />
-                {t("edit")}
-              </TextLink>
-            )}
+              {kind === "quotation" && (
+                <>
+                  {status === "draft" && (
+                    <Button
+                      variant="secondary"
+                      loading={busy === "sent"}
+                      onClick={() =>
+                        simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
+                      }
+                    >
+                      <PaperAirplaneIcon aria-hidden="true" className="size-5" />
+                      {t("markSent")}
+                    </Button>
+                  )}
+                  {status === "sent" && (
+                    <Button
+                      variant="secondary"
+                      loading={busy === "accepted"}
+                      onClick={() =>
+                        simple(
+                          "accepted",
+                          () => updateQuotation(id, { status: "accepted" }),
+                          "markedAccepted",
+                        )
+                      }
+                    >
+                      <CheckCircleIcon aria-hidden="true" className="size-5" />
+                      {t("markAccepted")}
+                    </Button>
+                  )}
+                  {(status === "draft" || status === "sent" || status === "accepted") && (
+                    <Button onClick={() => setConfirming("convert")}>
+                      <ArrowRightIcon aria-hidden="true" className="size-5" />
+                      {t("convert")}
+                    </Button>
+                  )}
+                </>
+              )}
 
-            {kind === "quotation" && (
-              <>
-                {status === "draft" && (
-                  <Button
-                    variant="secondary"
-                    loading={busy === "sent"}
-                    onClick={() =>
-                      simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
-                    }
-                  >
-                    <PaperAirplaneIcon aria-hidden="true" className="size-5" />
-                    {t("markSent")}
-                  </Button>
-                )}
-                {status === "sent" && (
-                  <Button
-                    variant="secondary"
-                    loading={busy === "accepted"}
-                    onClick={() =>
-                      simple(
-                        "accepted",
-                        () => updateQuotation(id, { status: "accepted" }),
-                        "markedAccepted",
-                      )
-                    }
-                  >
-                    <CheckCircleIcon aria-hidden="true" className="size-5" />
-                    {t("markAccepted")}
-                  </Button>
-                )}
-                {(status === "draft" || status === "sent" || status === "accepted") && (
-                  <Button onClick={() => setConfirming("convert")}>
-                    <ArrowRightIcon aria-hidden="true" className="size-5" />
-                    {t("convert")}
-                  </Button>
-                )}
-              </>
-            )}
+              {kind === "sales_order" && (
+                <>
+                  {status === "draft" && (
+                    <Button
+                      loading={busy === "confirm"}
+                      onClick={() =>
+                        simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")
+                      }
+                    >
+                      <CheckCircleIcon aria-hidden="true" className="size-5" />
+                      {t("confirm")}
+                    </Button>
+                  )}
+                  {(status === "confirmed" || status === "partially_delivered") && (
+                    <TextLink
+                      href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
+                      variant="secondary"
+                      className="primary"
+                    >
+                      <TruckIcon aria-hidden="true" className="size-5" />
+                      {t("createDelivery")}
+                    </TextLink>
+                  )}
+                  {canBill && (status === "partially_delivered" || status === "delivered") && (
+                    <Button onClick={() => setCreating(true)}>
+                      <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                      {t("createInvoice")}
+                    </Button>
+                  )}
+                  {(status === "draft" || status === "confirmed") && (
+                    <Button variant="danger" onClick={() => setConfirming("cancel")}>
+                      <NoSymbolIcon aria-hidden="true" className="size-5" />
+                      {t("cancel")}
+                    </Button>
+                  )}
+                </>
+              )}
 
-            {kind === "sales_order" && (
-              <>
-                {status === "draft" && (
-                  <Button
-                    loading={busy === "confirm"}
-                    onClick={() =>
-                      simple("confirm", (key) => confirmSalesOrder(id, key), "confirmedToast")
-                    }
-                  >
-                    <CheckCircleIcon aria-hidden="true" className="size-5" />
-                    {t("confirm")}
-                  </Button>
-                )}
-                {(status === "confirmed" || status === "partially_delivered") && (
-                  <TextLink
-                    href={`/sales/deliveries/new?order=${encodeURIComponent(id)}`}
-                    variant="secondary"
-                    className="primary"
-                  >
-                    <TruckIcon aria-hidden="true" className="size-5" />
-                    {t("createDelivery")}
-                  </TextLink>
-                )}
-                {canBill && (status === "partially_delivered" || status === "delivered") && (
-                  <Button onClick={() => setCreating(true)}>
-                    <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                    {t("createInvoice")}
-                  </Button>
-                )}
-                {(status === "draft" || status === "confirmed") && (
-                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
-                    <NoSymbolIcon aria-hidden="true" className="size-5" />
-                    {t("cancel")}
-                  </Button>
-                )}
-              </>
-            )}
-
-            {kind === "purchase_order" && (
-              <>
-                {status === "draft" && (
-                  <Button
-                    loading={busy === "submit"}
-                    onClick={() =>
-                      simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")
-                    }
-                  >
-                    <PaperAirplaneIcon aria-hidden="true" className="size-5" />
-                    {t("submit")}
-                  </Button>
-                )}
-                {(status === "approved" || status === "partially_received") && (
-                  <TextLink
-                    href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
-                    variant="secondary"
-                    className="primary"
-                  >
-                    <InboxArrowDownIcon aria-hidden="true" className="size-5" />
-                    {t("receiveGoods")}
-                  </TextLink>
-                )}
-                {canBill && (
-                  <Button onClick={() => setCreating(true)}>
-                    <DocumentPlusIcon aria-hidden="true" className="size-5" />
-                    {t("createBill")}
-                  </Button>
-                )}
-                {/* Closing is for orders that were approved but won't be completed. */}
-                {(status === "approved" || status === "partially_received") && (
-                  <Button variant="secondary" onClick={() => setConfirming("close")}>
-                    <LockClosedIcon aria-hidden="true" className="size-5" />
-                    {t("close")}
-                  </Button>
-                )}
-                {/* Cancelling is only possible before any goods are received. */}
-                {(status === "draft" || status === "pending_approval" || status === "approved") && (
-                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
-                    <NoSymbolIcon aria-hidden="true" className="size-5" />
-                    {t("cancel")}
-                  </Button>
-                )}
-              </>
-            )}
+              {kind === "purchase_order" && (
+                <>
+                  {status === "draft" && (
+                    <Button
+                      loading={busy === "submit"}
+                      onClick={() =>
+                        simple("submit", (key) => submitPurchaseOrder(id, key), "submittedToast")
+                      }
+                    >
+                      <PaperAirplaneIcon aria-hidden="true" className="size-5" />
+                      {t("submit")}
+                    </Button>
+                  )}
+                  {(status === "approved" || status === "partially_received") && (
+                    <TextLink
+                      href={`/purchases/receipts/new?order=${encodeURIComponent(id)}`}
+                      variant="secondary"
+                      className="primary"
+                    >
+                      <InboxArrowDownIcon aria-hidden="true" className="size-5" />
+                      {t("receiveGoods")}
+                    </TextLink>
+                  )}
+                  {canBill && (
+                    <Button onClick={() => setCreating(true)}>
+                      <DocumentPlusIcon aria-hidden="true" className="size-5" />
+                      {t("createBill")}
+                    </Button>
+                  )}
+                  {/* Closing is for orders that were approved but won't be completed. */}
+                  {(status === "approved" || status === "partially_received") && (
+                    <Button variant="secondary" onClick={() => setConfirming("close")}>
+                      <LockClosedIcon aria-hidden="true" className="size-5" />
+                      {t("close")}
+                    </Button>
+                  )}
+                  {/* Cancelling is only possible before any goods are received. */}
+                  {(status === "draft" ||
+                    status === "pending_approval" ||
+                    status === "approved") && (
+                    <Button variant="danger" onClick={() => setConfirming("cancel")}>
+                      <NoSymbolIcon aria-hidden="true" className="size-5" />
+                      {t("cancel")}
+                    </Button>
+                  )}
+                </>
+              )}
+            </Can>
           </div>
         }
       />

@@ -9,6 +9,7 @@ import type { FileAttachment, GoodsReceiptEvidence } from "@zerpto/sdk";
 import { VendorInfo } from "@/components/finance/vendor-info";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, detailStyles, Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
@@ -233,19 +234,21 @@ export function ReceiptDetail({
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <PostStatusBadge status={receipt.status} />
-            {receipt.status === "draft" && (
-              <>
-                <Button variant="secondary" onClick={() => setCancelling(true)}>
-                  {t("cancelReceipt.action")}
-                </Button>
-                <TextLink href={editHref} variant="secondary">
-                  {t("edit")}
-                </TextLink>
-                <Button loading={busy === `post:${receipt.id}`} onClick={() => post(receipt)}>
-                  {t("post.receipt")}
-                </Button>
-              </>
-            )}
+            <Can>
+              {receipt.status === "draft" && (
+                <>
+                  <Button variant="secondary" onClick={() => setCancelling(true)}>
+                    {t("cancelReceipt.action")}
+                  </Button>
+                  <TextLink href={editHref} variant="secondary">
+                    {t("edit")}
+                  </TextLink>
+                  <Button loading={busy === `post:${receipt.id}`} onClick={() => post(receipt)}>
+                    {t("post.receipt")}
+                  </Button>
+                </>
+              )}
+            </Can>
           </div>
         }
       />

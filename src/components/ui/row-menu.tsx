@@ -4,6 +4,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import { useCanManage } from "@/lib/permissions";
 
 export type RowMenuItem = {
   label: string;
@@ -11,12 +12,15 @@ export type RowMenuItem = {
   onClick: () => void;
   tone?: "danger";
   hidden?: boolean;
+  /** Read-only action (view, open, download): shown to people who may not change this area. */
+  view?: boolean;
 };
 
 /** "…" actions menu for a table row or card header. Renders nothing when every item is hidden. */
 export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string }) {
   const t = useTranslations("common");
-  const visible = items.filter((item) => !item.hidden);
+  const canManage = useCanManage();
+  const visible = items.filter((item) => !item.hidden && (item.view || canManage));
   if (visible.length === 0) return null;
 
   return (

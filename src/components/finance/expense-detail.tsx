@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { cancelExpense, postExpense, voidExpense } from "@/lib/api/finance-api";
@@ -243,27 +244,29 @@ export function ExpenseDetail({ id }: { id: string }) {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <ExpenseStatusBadge status={exp.status} />
-            {exp.status === "draft" && (
-              <>
-                <TextLink
-                  href={`/purchases/expenses/${encodeURIComponent(id)}/edit`}
-                  variant="secondary"
-                >
-                  {tc("edit")}
-                </TextLink>
-                <Button variant="danger" onClick={() => setConfirming("cancel")}>
-                  {t("cancelExpense")}
+            <Can>
+              {exp.status === "draft" && (
+                <>
+                  <TextLink
+                    href={`/purchases/expenses/${encodeURIComponent(id)}/edit`}
+                    variant="secondary"
+                  >
+                    {tc("edit")}
+                  </TextLink>
+                  <Button variant="danger" onClick={() => setConfirming("cancel")}>
+                    {t("cancelExpense")}
+                  </Button>
+                  <Button loading={actions.busy === "post"} onClick={() => act("post")}>
+                    {t("confirmExpense")}
+                  </Button>
+                </>
+              )}
+              {exp.status === "posted" && (
+                <Button variant="danger" onClick={() => setConfirming("void")}>
+                  {t("voidExpense")}
                 </Button>
-                <Button loading={actions.busy === "post"} onClick={() => act("post")}>
-                  {t("confirmExpense")}
-                </Button>
-              </>
-            )}
-            {exp.status === "posted" && (
-              <Button variant="danger" onClick={() => setConfirming("void")}>
-                {t("voidExpense")}
-              </Button>
-            )}
+              )}
+            </Can>
           </div>
         }
       />

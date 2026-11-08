@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { CheckboxField } from "@/components/ui/checkbox-field";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -86,10 +87,12 @@ export function AccountsPage() {
   );
 
   const createButton = (
-    <Button onClick={() => setEditing("new")}>
-      <PlusIcon aria-hidden="true" className="size-5" />
-      {t("create")}
-    </Button>
+    <Can>
+      <Button onClick={() => setEditing("new")}>
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("create")}
+      </Button>
+    </Can>
   );
 
   return (
@@ -217,6 +220,7 @@ export function AccountsPage() {
                                   {
                                     label: t("viewEntries"),
                                     icon: QueueListIcon,
+                                    view: true,
                                     onClick: () =>
                                       router.push(`/accounting/journal?account=${account.id}`),
                                     hidden: !account.isPostable,

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { Card, EmptyState, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SwitchField } from "@/components/ui/switch-field";
 import { invalidateResource } from "@/lib/api/invalidate";
@@ -56,10 +57,12 @@ export function WebhooksPage() {
   }
 
   const createButton = (
-    <Button onClick={() => setCreating(true)}>
-      <PlusIcon aria-hidden="true" className="size-5" />
-      {t("create")}
-    </Button>
+    <Can>
+      <Button onClick={() => setCreating(true)}>
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("create")}
+      </Button>
+    </Can>
   );
 
   return (
