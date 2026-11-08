@@ -15,6 +15,7 @@ import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PartyName } from "@/components/finance/lookups";
+import { CanView } from "@/components/ui/can";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, QueryError } from "@/components/ui/page";
@@ -82,17 +83,29 @@ export function DashboardView() {
         </TextLink>
       </section>
 
-      <ApprovalsNotice />
+      <CanView href="/approvals">
+        <ApprovalsNotice />
+      </CanView>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <AgingTile kind="ar" />
-        <AgingTile kind="ap" />
-        <NetIncomeTile />
+        <CanView href={DOCS.ar.invoicesHref}>
+          <AgingTile kind="ar" />
+        </CanView>
+        <CanView href={DOCS.ap.invoicesHref}>
+          <AgingTile kind="ap" />
+        </CanView>
+        <CanView href="/reports/profit-and-loss">
+          <NetIncomeTile />
+        </CanView>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <DueSoon kind="ar" />
-        <DueSoon kind="ap" />
+        <CanView href={DOCS.ar.invoicesHref}>
+          <DueSoon kind="ar" />
+        </CanView>
+        <CanView href={DOCS.ap.invoicesHref}>
+          <DueSoon kind="ap" />
+        </CanView>
       </div>
 
       {/* <FeatureMap /> */}
