@@ -27,8 +27,28 @@ export function usePermissionCatalog() {
   return { ...query, permissions, modules };
 }
 
-/** What the signed-in user holds; they can only hand out permissions from this set. */
+/** A held permission with `*` in it (`*`, `account.*`, `*.manage`) as a matcher; `*` is any run of characters. */
+function wildcard(pattern: string) {
+  const source = pattern
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join(".*");
+  return new RegExp(`^${source}$`);
+}
+
+/**
+ * What the signed-in user holds; they can only hand out permissions from this set. The owner role
+ * comes back as the single wildcard `*`, and others may hold patterns such as `account.*` or
+ * `*.manage`, so `has` matches wildcards as well as exact keys.
+ */
 export function useMyPermissions() {
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
-  return useMemo(() => new Set(me.data?.permissions ?? []), [me.data]);
+  return useMemo(() => {
+    const held = me.data?.permissions ?? [];
+    const exact = new Set(held.filter((key) => !key.includes("*")));
+    const patterns = held.filter((key) => key.includes("*")).map(wildcard);
+    return {
+      has: (key: string) => exact.has(key) || patterns.some((pattern) => pattern.test(key)),
+    };
+  }, [me.data]);
 }
