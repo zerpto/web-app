@@ -9,34 +9,17 @@ const ENABLED: readonly string[] = [
   "/dashboard",
   "/settings",
   "/account",
-  // Sales
-  "/sales/income",
-  "/sales/customers",
-  // Purchases
-  "/purchases/expenses",
-  "/purchases/vendors",
-  // Accounting
-  "/accounting/bank",
-  "/accounting/credit-cards",
-  "/accounting/credit-card-payments",
-  "/accounting/transfers",
-  "/accounting/journal",
-  "/accounting/accounts",
-  "/accounting/periods",
-  // Catalog
-  "/catalog/items",
+  "/sales",
+  "/purchases",
+  "/inventory",
+  "/accounting",
+  "/catalog",
+  "/approvals",
+  "/reports",
 ];
 
-/**
- * Pages under an enabled path that belong to a page that is off: the documents opened from inside a
- * customer or a vendor (their tabs link to sales orders, bills and so on).
- */
-const DISABLED: readonly RegExp[] = [
-  // Workspace settings that are off (workspace, team, roles and billing stay on).
-  /^\/settings\/(approvals|api-keys|webhooks|tax|usage|notifications)(\/|$)/,
-  /^\/sales\/customers\/[^/]+\/(orders|deliveries|invoices|payments)(\/|$)/,
-  /^\/purchases\/vendors\/[^/]+\/(orders|receipts|receipts-x|bills|payments)(\/|$)/,
-];
+/** Pages under an enabled path that are switched off (a regular expression on the whole path). */
+const DISABLED: readonly RegExp[] = [];
 
 const isUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
