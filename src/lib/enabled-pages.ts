@@ -7,7 +7,6 @@
 /** A path (and everything below it) that is on. Matches whole segments: `/a/b` is not `/a/bc`. */
 const ENABLED: readonly string[] = [
   "/dashboard",
-  "/reports",
   "/settings",
   "/account",
   // Sales

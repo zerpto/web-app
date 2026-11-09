@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PartyName } from "@/components/finance/lookups";
 import { CanView } from "@/components/ui/can";
+import { isPageEnabled } from "@/lib/enabled-pages";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, QueryError } from "@/components/ui/page";
@@ -201,7 +202,8 @@ function Tile({
       )}
     </Card>
   );
-  return href ? (
+  // A tile links to its report only while that page is switched on.
+  return href && isPageEnabled(href) ? (
     <Link
       href={href}
       className="focus-visible:outline-brand-600 block rounded-2xl focus-visible:outline-2"
