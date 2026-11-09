@@ -8,6 +8,7 @@ import {
   ArrowUturnLeftIcon,
   NoSymbolIcon,
   PencilSquareIcon,
+  LockClosedIcon,
   UserPlusIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
@@ -262,6 +263,7 @@ export function TeamSettings() {
       <Button onClick={() => setInviting(true)} disabled={seatsFull}>
         <UserPlusIcon aria-hidden="true" className="size-5" />
         {t("invite")}
+        {seatsFull && <LockClosedIcon aria-hidden="true" className="size-4" />}
       </Button>
     </Can>
   );
