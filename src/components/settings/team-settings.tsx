@@ -11,7 +11,7 @@ import {
   UserPlusIcon,
   UsersIcon,
 } from "@heroicons/react/24/outline";
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -41,6 +41,10 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useRoles } from "@/lib/roles";
+import { BILLING_PATH, SUBSCRIPTION_KEY, useSubscription } from "@/components/billing/shared";
+import { TextLink } from "@/components/ui/text-link";
+import { freeSeats } from "@/lib/billing";
+import { useAccess } from "@/lib/permissions";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { initials } from "@/lib/text";
@@ -53,6 +57,14 @@ import {
 
 const PAGE_SIZE = 25;
 const USERS_KEY = ["get", "/v1/users"];
+
+/** Users, and the seats they occupy (invites and deactivations move them). */
+function refreshTeam(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+    queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_KEY }),
+  ]);
+}
 
 const statusTones = {
   active: "success",
@@ -81,6 +93,12 @@ export function TeamSettings() {
   const roles = useRoles();
   const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
   const router = useRouter();
+  // Seats: the owner, active users and pending invites each take one. Only people who can see
+  // billing load it; for the others the API refuses a full invite with `seat_limit_reached`.
+  const access = useAccess();
+  const canViewBilling = access.ready && access.can("read", BILLING_PATH);
+  const { subscription } = useSubscription({ enabled: canViewBilling });
+  const seatsFull = subscription ? freeSeats(subscription) === 0 : false;
 
   const [inviting, setInviting] = useState(false);
   const [editing, setEditing] = useState<User | null>(null);
@@ -106,7 +124,7 @@ export function TeamSettings() {
       toast.error(errorMessage(result));
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    await refreshTeam(queryClient);
     toast.success(t("reactivated", { name: displayName(user) }));
   }
 
@@ -165,6 +183,17 @@ export function TeamSettings() {
       id: "status",
       header: t("status"),
       cell: (user) => <Badge tone={statusTones[user.status]}>{t(statusLabels[user.status])}</Badge>,
+    },
+    {
+      id: "access",
+      header: t("access"),
+      hideBelow: "lg",
+      cell: (user) =>
+        user.access === "read_only" ? (
+          <Badge>{t("readOnly")}</Badge>
+        ) : (
+          <span className="text-zinc-500 dark:text-zinc-400">{t("fullAccess")}</span>
+        ),
     },
     {
       id: "joined",
@@ -230,7 +259,7 @@ export function TeamSettings() {
 
   const inviteButton = (
     <Can>
-      <Button onClick={() => setInviting(true)}>
+      <Button onClick={() => setInviting(true)} disabled={seatsFull}>
         <UserPlusIcon aria-hidden="true" className="size-5" />
         {t("invite")}
       </Button>
@@ -242,6 +271,26 @@ export function TeamSettings() {
       <PageHeader title={t("title")} description={t("description")} actions={inviteButton} />
 
       <Section.Wrapper>
+        {subscription && (
+          <div
+            role="status"
+            className="bleed flex flex-col gap-2 border-y border-zinc-200 bg-white py-2.5 pr-(--gutter) pl-(--row-start) text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/5"
+          >
+            <p className="text-zinc-700 dark:text-zinc-300">
+              {t("seatsUsed", {
+                used: subscription.occupiedSeats,
+                total: subscription.purchasedSeats,
+              })}
+              {seatsFull &&
+                ` ${subscription.status === "free" ? t("seatsFullFree") : t("seatsFull")}`}
+            </p>
+            {seatsFull && (
+              <TextLink href={BILLING_PATH} className="shrink-0 font-semibold">
+                {subscription.status === "free" ? t("seatsUpgrade") : t("seatsAdd")}
+              </TextLink>
+            )}
+          </div>
+        )}
         <Section>
           <DataTable
             list={users}
@@ -322,7 +371,7 @@ function InviteDialog({
     }
 
     setIdempotencyKey(newIdempotencyKey()); // Next invitation is a new request.
-    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    await refreshTeam(queryClient);
     toast.success(t("team.invited", { email: values.email }));
     close();
   }
@@ -431,7 +480,7 @@ function EditForm({
       return;
     }
 
-    await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    await refreshTeam(queryClient);
     toast.success(t("team.updated", { name: displayName(user) }));
     onClose();
   }
@@ -482,7 +531,7 @@ function DeactivateDialog({ user, onClose }: { user: User | null; onClose: () =>
           toast.error(errorMessage(result));
           return false;
         }
-        await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+        await refreshTeam(queryClient);
         toast.success(t("deactivated", { name: displayName(user) }));
         return true;
       }}
@@ -509,7 +558,7 @@ function RevokeDialog({ user, onClose }: { user: User | null; onClose: () => voi
           toast.error(errorMessage(result));
           return false;
         }
-        await queryClient.invalidateQueries({ queryKey: USERS_KEY });
+        await refreshTeam(queryClient);
         toast.success(t("revoked", { name: displayName(user) }));
         return true;
       }}

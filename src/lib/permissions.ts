@@ -12,7 +12,8 @@ import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
  * access), so add a line as each page's permission key is confirmed.
  *
  * Viewing needs `<module>.read` (or `.manage`); creating, editing and acting needs
- * `<module>.manage`.
+ * `<module>.manage`. A read-only member (`access: read_only` on `/auth/me`, while the tenant is on
+ * the free plan or overdue) may change nothing, anywhere.
  */
 type Modules = readonly string[];
 /**
@@ -51,13 +52,10 @@ export type AccessLevel = "read" | "manage";
 
 const isUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-/**
- * True for a URL that creates or edits a record: `/…/new`, `/…/[id]/edit`, `/…/[id]/permissions`,
- * and the plan picker (`/settings/billing/plans`), which only exists to change the subscription.
- */
+/** True for a URL that creates or edits a record: `/…/new`, `/…/[id]/edit`, `/…/[id]/permissions`. */
 export function isChangePath(path: string) {
   const clean = path.split(/[?#]/)[0].replace(/\/+$/, "");
-  return /\/(new|edit|permissions)$/.test(clean) || clean.endsWith("/settings/billing/plans");
+  return /\/(new|edit|permissions)$/.test(clean);
 }
 
 export type Access = {
@@ -91,6 +89,8 @@ function useComputedAccess(): Access {
       Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix))?.[1];
 
     const decide = (level: AccessLevel, clean: string) => {
+      // Free plan or overdue, not the owner: the API refuses every change.
+      if (level === "manage" && mine.readOnly) return false;
       const rule = ruleFor(clean);
       if (!rule) return true;
       const { read, manage } = Array.isArray(rule)

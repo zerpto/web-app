@@ -1,28 +1,43 @@
-import type { SubscribeInput, SubscriptionUpdate, UsageAlertSettingsUpdate } from "@zerpto/sdk";
+import type { Money, UsageAlertSettingsUpdate } from "@zerpto/sdk";
 import { callApi } from "./result";
 import { sdk } from "./sdk";
 
-export type BillingCycle = SubscribeInput["billingCycle"];
+/**
+ * POST /v1/billing/trial. Starts the 30-day trial (every feature, up to 3 seats, no card). Needs a
+ * verified phone (`phoneVerified` on `/auth/me`) and a person who never had a trial.
+ */
+export function startTrial(idempotencyKey: string) {
+  return callApi(() => sdk.billing.startTrial({ idempotencyKey: idempotencyKey }));
+}
 
 /**
- * POST /v1/billing/subscription. Starts the subscription as `trialing` (usable straight away) and
- * creates its first invoice, which falls due when the trial ends.
+ * POST /v1/billing/subscription. Buys `seats` (at least the seats in use) and returns the first
+ * invoice, due now: nothing activates until it is paid. Credit is applied to it first.
  */
-export function subscribe(
-  body: { plan: string; billingCycle: BillingCycle; seats?: number },
-  idempotencyKey: string,
-) {
+export function subscribe(seats: number, idempotencyKey: string) {
   return callApi(() =>
     sdk.billing.createSubscription({
       idempotencyKey: idempotencyKey,
-      subscribeInput: { plan: body.plan, billingCycle: body.billingCycle, seats: body.seats },
+      subscribeInput: { seats: seats },
     }),
   );
 }
 
-/** PATCH /v1/billing/subscription. Only the fields passed are changed; a dearer change creates an invoice. */
-export function updateSubscription(body: SubscriptionUpdate) {
-  return callApi(() => sdk.billing.updateSubscription({ subscriptionUpdate: body }));
+/**
+ * POST /v1/billing/seat-additions. Returns a prorated `seat_addition` invoice; the seats activate
+ * once it is paid, and it expires unpaid after 24 hours.
+ */
+export function addSeats(seats: number, idempotencyKey: string) {
+  return callApi(() =>
+    sdk.billing.addSeats({ idempotencyKey: idempotencyKey, seatAdditionInput: { seats: seats } }),
+  );
+}
+
+/** PATCH /v1/billing/subscription. Seats to bill from the next renewal; `null` clears it. */
+export function scheduleSeats(scheduledSeats: number | null) {
+  return callApi(() =>
+    sdk.billing.updateSubscription({ subscriptionUpdate: { scheduledSeats: scheduledSeats } }),
+  );
 }
 
 /** DELETE /v1/billing/subscription. Access continues until `current_period_end`; repeating it is harmless. */
@@ -48,6 +63,29 @@ export function createCheckout(invoiceId: string, idempotencyKey: string) {
       },
     }),
   );
+}
+
+/**
+ * POST /v1/billing/credit/top-ups. Returns a Xendit payment page; the balance goes up when the
+ * webhook confirms the payment. Xendit sends the person back to billing with `?topup=`.
+ */
+export function topUpCredit(amount: Money, idempotencyKey: string) {
+  const returnUrl = `${window.location.origin}/settings/billing`;
+  return callApi(() =>
+    sdk.billing.createCreditTopUp({
+      idempotencyKey: idempotencyKey,
+      creditTopUpInput: {
+        amount: amount,
+        successUrl: `${returnUrl}?topup=success`,
+        cancelUrl: `${returnUrl}?topup=cancelled`,
+      },
+    }),
+  );
+}
+
+/** POST /v1/billing/credit/refunds. Sends the whole balance back through Xendit (owner only). */
+export function refundCredit(idempotencyKey: string) {
+  return callApi(() => sdk.billing.createCreditRefund({ idempotencyKey: idempotencyKey }));
 }
 
 /** DELETE /v1/billing/payment-methods/{id}. The next newest active method takes over renewals. */

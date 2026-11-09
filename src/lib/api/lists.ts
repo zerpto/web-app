@@ -12,6 +12,8 @@ export const LISTS = {
   "/v1/billing/invoices": sdk.billing.listBillingInvoices.bind(sdk.billing),
   "/v1/billing/payments": sdk.billing.listBillingPayments.bind(sdk.billing),
   "/v1/billing/payment-methods": sdk.billing.listPaymentMethods.bind(sdk.billing),
+  "/v1/billing/credit/ledger": sdk.billing.listCreditEntries.bind(sdk.billing),
+  "/v1/billing/credit/refunds": sdk.billing.listCreditRefunds.bind(sdk.billing),
   "/v1/customers": sdk.customers.listCustomers.bind(sdk.customers),
   "/v1/vendors": sdk.vendors.listVendors.bind(sdk.vendors),
   "/v1/items": sdk.items.listItems.bind(sdk.items),

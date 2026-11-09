@@ -3,11 +3,11 @@
 import type {
   BillingInvoice,
   BillingPayment,
+  CreditEntry,
   PaymentMethod as SavedPaymentMethod,
-  Plan,
   Subscription,
 } from "@zerpto/sdk";
-export type { Subscription, Plan, BillingInvoice } from "@zerpto/sdk";
+export type { Subscription, BillingInvoice, BillingInvoiceDetail, SeatPrice } from "@zerpto/sdk";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import {
   ArrowsRightLeftIcon,
@@ -17,69 +17,80 @@ import {
   DevicePhoneMobileIcon,
   QrCodeIcon,
 } from "@heroicons/react/24/outline";
+import type { QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useAllRows } from "@/lib/api/use-cursor-list";
-import { sortPlans } from "@/lib/billing";
+import { pickSeatPrice } from "@/lib/billing";
 
 export const BILLING_PATH = "/settings/billing";
+export const PRICING_PATH = "/settings/billing/plans";
 export const SUBSCRIPTION_KEY = ["get", "/v1/billing/subscription"];
 export const INVOICES_KEY = ["get", "/v1/billing/invoices"];
 export const PAYMENTS_KEY = ["get", "/v1/billing/payments"];
 export const PAYMENT_METHODS_KEY = ["get", "/v1/billing/payment-methods"];
-
-function isNotFound(error: unknown) {
-  return typeof error === "object" && error !== null && "status" in error && error.status === 404;
-}
+export const CREDIT_KEY = ["get", "/v1/billing/credit"];
+const ME_KEY = ["get", "/v1/auth/me"];
 
 /**
- * GET /v1/billing/subscription. A 404 (not in the spec yet) is treated as "no subscription",
- * as is a `canceled` one, so the plan picker offers a fresh subscribe.
+ * Everything a billing change can move: the subscription and its seats, the invoices and
+ * payments, the credit (applied first to every invoice) and `/auth/me` (`trialAvailable`, `access`).
  */
-export function useSubscription() {
-  const query = useApiQuery("/v1/billing/subscription", {}, () => sdk.billing.getSubscription(), {
-    retry: (count, error) => !isNotFound(error) && count < 1,
-  });
-  const none = isNotFound(query.error);
-  return {
-    ...query,
-    subscription: query.data,
-    none,
-    /** Real failure (not "no subscription"). */
-    failed: query.isError && !none,
-    canSubscribe: none || query.data?.status === "canceled",
-  };
+export function invalidateBilling(queryClient: QueryClient) {
+  return Promise.all(
+    [SUBSCRIPTION_KEY, INVOICES_KEY, PAYMENTS_KEY, CREDIT_KEY, ME_KEY].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
 }
 
-/** GET /v1/plans (public). Few plans, so the first page is all of them. */
-export function usePlans() {
-  const query = useApiQuery("/v1/plans", {}, () => sdk.plans.listPlans(), {
+/** GET /v1/billing/subscription: status (`free`, `trial`, `paid`, `overdue`), seats and dates. */
+export function useSubscription({ enabled = true }: { enabled?: boolean } = {}) {
+  const query = useApiQuery("/v1/billing/subscription", {}, () => sdk.billing.getSubscription(), {
+    enabled,
+  });
+  return { ...query, subscription: query.data };
+}
+
+/** GET /v1/auth/me: `trialAvailable`, `phoneVerified` and `access` for the billing screens. */
+export function useMe() {
+  return useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
+}
+
+/** GET /v1/pricing (public): one price per seat per month, PPN included. */
+export function useSeatPrice() {
+  const query = useApiQuery("/v1/pricing", {}, () => sdk.pricing.getPricing(), {
     staleTime: 10 * 60_000,
   });
-  return { ...query, plans: query.data ? sortPlans(query.data.data) : [] };
+  return { ...query, price: query.data ? pickSeatPrice(query.data.data) : undefined };
 }
 
-export function planName(plans: Plan[], id: string) {
-  return plans.find((plan) => plan.id === id)?.name ?? id.charAt(0).toUpperCase() + id.slice(1);
+/** GET /v1/features (public): which features are basic and which need the trial or a payment. */
+export function useFeatures() {
+  const query = useApiQuery("/v1/features", {}, () => sdk.pricing.listFeatures(), {
+    staleTime: 10 * 60_000,
+  });
+  return { ...query, features: query.data?.data ?? [] };
+}
+
+/** GET /v1/billing/credit: the prepaid balance, applied first to every invoice. */
+export function useCreditBalance() {
+  const query = useApiQuery("/v1/billing/credit", {}, () => sdk.billing.getCreditBalance());
+  return { ...query, balance: query.data?.balance };
 }
 
 export function SubscriptionStatusBadge({ status }: { status: Subscription["status"] }) {
   const t = useTranslations("billing.subscriptionStatus");
-  const tone = {
-    trialing: "brand",
-    active: "success",
-    past_due: "warning",
-    canceled: "neutral",
-  } as const;
+  const tone = { free: "neutral", trial: "brand", paid: "success", overdue: "warning" } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
 export function InvoiceStatusBadge({ status }: { status: BillingInvoice["status"] }) {
   const t = useTranslations("billing.invoiceStatus");
-  const tone = { open: "warning", paid: "success", void: "neutral" } as const;
+  const tone = { open: "warning", paid: "success", expired: "neutral", void: "neutral" } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
 }
 
@@ -92,6 +103,17 @@ export function PaymentStatusBadge({ status }: { status: BillingPayment["status"
     failed: "warning",
   } as const;
   return <Badge tone={tone[status]}>{t(status)}</Badge>;
+}
+
+/** What an invoice is for: the first subscription, a renewal or seats added mid-period. */
+export function useInvoiceKind() {
+  const t = useTranslations("billing.invoiceKind");
+  return (kind: BillingInvoice["kind"]) => t(kind);
+}
+
+export function useCreditEntryType() {
+  const t = useTranslations("billing.credit.entryType");
+  return (type: CreditEntry["type"]) => t(type);
 }
 
 type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
@@ -119,7 +141,7 @@ export function PaymentMethodLabel({
   if (!payment.method) return <span className="text-zinc-400">—</span>;
   const Icon = METHOD_ICONS[payment.method];
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-2">
+    <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
       <Icon aria-hidden="true" className="size-4 text-zinc-400" />
       {payment.channel || t(`methods.${payment.method}`)}
       {payment.source === "auto_charge" && (

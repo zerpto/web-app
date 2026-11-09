@@ -3,19 +3,24 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { ArrowDownTrayIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
 import {
-  AdjustmentsHorizontalIcon,
+  ArrowUturnLeftIcon,
   BanknotesIcon,
   CreditCardIcon,
   DocumentTextIcon,
+  MinusCircleIcon,
+  PlusCircleIcon,
   RocketLaunchIcon,
+  SparklesIcon,
+  WalletIcon,
 } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
+import Decimal from "decimal.js";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { PaymentMethod as SavedPaymentMethod } from "@zerpto/sdk";
-import { TextLink } from "@/components/ui/text-link";
+import type { CreditEntry, PaymentMethod as SavedPaymentMethod } from "@zerpto/sdk";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,69 +35,89 @@ import {
   QueryError,
   TableSkeleton,
 } from "@/components/ui/page";
-import { cancelSubscription, deletePaymentMethod } from "@/lib/api/billing-api";
+import { TextLink } from "@/components/ui/text-link";
+import { cancelSubscription, deletePaymentMethod, refundCredit } from "@/lib/api/billing-api";
 import { useCursorList } from "@/lib/api/use-cursor-list";
-import { useFormatMoney } from "@/lib/format";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
-import { estimateTotal, priceFor } from "@/lib/billing";
+import { freeSeats, renewalDueAt, seatsTotal } from "@/lib/billing";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
-import { ManageSubscriptionDialog } from "./manage-subscription-dialog";
-import { PayInvoiceDialog } from "./pay-invoice-dialog";
+import { useCanManage } from "@/lib/permissions";
 import {
   BILLING_PATH,
   type BillingInvoice,
+  CREDIT_KEY,
   InvoiceStatusBadge,
+  invalidateBilling,
   PAYMENT_METHODS_KEY,
   PaymentMethodLabel,
   PaymentStatusBadge,
+  PRICING_PATH,
   SavedMethodIcon,
   SavedMethodStatusBadge,
-  type Plan,
-  planName,
+  type SeatPrice,
   SUBSCRIPTION_KEY,
   type Subscription,
   SubscriptionStatusBadge,
+  useCreditBalance,
+  useCreditEntryType,
+  useInvoiceKind,
+  useMe,
   usePaymentMethods,
-  usePlans,
+  useSeatPrice,
   useSubscription,
 } from "./shared";
+import {
+  AddSeatsDialog,
+  ScheduleSeatsDialog,
+  StartTrialDialog,
+  SubscribeDialog,
+  TopUpDialog,
+  usePayFlow,
+} from "./subscription-dialogs";
+import { ContactSalesBand } from "./contact-sales";
 
 const PAGE_SIZE = 10;
-/** Date-only API values (`YYYY-MM-DD`) are UTC midnight; format them in UTC so they don't shift. */
-const DAY = { dateStyle: "medium" } as const;
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 
-/** Settings › Billing: plan summary, unpaid invoice, invoice and payment history. */
+/** Settings › Billing: plan state and seats, unpaid invoice, credit, saved methods and history. */
 export function BillingOverview() {
   const t = useTranslations("billing");
   const sub = useSubscription();
-  const { plans } = usePlans();
-  const [paying, setPaying] = useState<BillingInvoice | null>(null);
+  const { price } = useSeatPrice();
+  const payFlow = usePayFlow();
 
   return (
     <PageContainer>
       <PageHeader title={t("title")} description={t("description")} />
 
       <Section.Wrapper>
-        <OpenInvoiceBanner pastDue={sub.subscription?.status === "past_due"} onPay={setPaying} />
+        <OpenInvoiceBanner overdue={sub.subscription?.status === "overdue"} onPay={payFlow.pay} />
+        {/* Xendit sends the person back with `?topup=` after a credit top-up. */}
+        <Suspense>
+          <TopUpReturn />
+        </Suspense>
 
-        {sub.isPending ? (
-          <PlanSkeleton />
-        ) : sub.failed ? (
+        {sub.subscription ? (
+          <PlanCard subscription={sub.subscription} price={price} onInvoice={payFlow.pay} />
+        ) : sub.isError ? (
           <Section>
             <QueryError error={sub.error} onRetry={() => sub.refetch()} />
           </Section>
-        ) : sub.subscription && sub.subscription.status !== "canceled" ? (
-          <PlanCard subscription={sub.subscription} plans={plans} />
         ) : (
-          <NoPlanCard ended={sub.subscription} />
+          <PlanSkeleton />
         )}
 
-        {sub.subscription && <PaymentMethods subscription={sub.subscription} />}
+        {sub.subscription && <CreditCard subscription={sub.subscription} price={price} />}
+        {sub.subscription && sub.subscription.status !== "free" && (
+          <PaymentMethods subscription={sub.subscription} />
+        )}
 
-        <History onPay={setPaying} />
+        <History onPay={payFlow.pay} />
+        <ContactSalesBand seats={sub.subscription?.purchasedSeats} />
       </Section.Wrapper>
 
-      <PayInvoiceDialog key={paying?.id} invoice={paying} onClose={() => setPaying(null)} />
+      {payFlow.dialog}
     </PageContainer>
   );
 }
@@ -116,30 +141,60 @@ function PlanSkeleton() {
   );
 }
 
-function PlanCard({ subscription, plans }: { subscription: Subscription; plans: Plan[] }) {
+type Opened = "trial" | "subscribe" | "add" | "reduce" | "cancel" | null;
+
+/**
+ * The tenant's state (`free`, `trial`, `paid`, `overdue`), its seats, and what can be done next:
+ * start the trial or subscribe; add seats now or fewer from the next renewal; cancel.
+ */
+function PlanCard({
+  subscription,
+  price,
+  onInvoice,
+}: {
+  subscription: Subscription;
+  price: SeatPrice | undefined;
+  onInvoice: (invoice: BillingInvoice) => void;
+}) {
   const t = useTranslations("billing");
   const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
+  const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
-  const [managing, setManaging] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const now = useNow({ updateInterval: 60_000 });
+  const me = useMe();
+  const [opened, setOpened] = useState<Opened>(null);
+  const close = () => setOpened(null);
+  const { status } = subscription;
+  const trialAvailable = me.data?.trialAvailable ?? false;
+  const periodEnd = subscription.currentPeriodEnd ? formatDay(subscription.currentPeriodEnd) : "";
+  const trialEnd = subscription.trialEndsAt;
+  const used = Math.min(subscription.occupiedSeats, subscription.purchasedSeats);
+  const percent = subscription.purchasedSeats
+    ? Math.round((used / subscription.purchasedSeats) * 100)
+    : 0;
 
-  const plan = plans.find((p) => p.id === subscription.plan);
-  const cycle = subscription.billingCycle ?? "monthly";
-  const price = plan && priceFor(plan, cycle);
-  const estimate = plan && price ? estimateTotal(plan, price, subscription.seats) : null;
-  const periodEnd = format.dateTime(new Date(subscription.currentPeriodEnd), DAY);
-  const trialEnd = subscription.trialEndsAt ? new Date(subscription.trialEndsAt) : null;
-
-  let timeline: React.ReactNode;
-  if (subscription.cancelAtPeriodEnd) timeline = t("plan.endsOn", { date: periodEnd });
-  else if (subscription.status === "trialing" && trialEnd)
+  let timeline: string;
+  if (status === "trial" && trialEnd) {
     timeline = t("plan.trialEnds", {
       relative: format.relativeTime(trialEnd, now),
       date: format.dateTime(trialEnd, { dateStyle: "medium" }),
     });
-  else if (subscription.status === "past_due") timeline = t("plan.pastDue");
-  else timeline = t("plan.renewsOn", { date: periodEnd });
+  } else if (status === "overdue") {
+    timeline = t("plan.overdue");
+  } else if (status === "paid" && subscription.cancelAtPeriodEnd) {
+    timeline = t("plan.endsOn", { date: periodEnd });
+  } else if (status === "paid" && subscription.locksAt) {
+    timeline =
+      now >= renewalDueAt(subscription.locksAt)
+        ? t("plan.paymentDue", { date: format.dateTime(subscription.locksAt, DATE_TIME) })
+        : t("plan.renewalWaiting", { date: periodEnd });
+  } else if (status === "paid") {
+    timeline = t("plan.renewsOn", { date: periodEnd });
+  } else if (trialEnd) {
+    timeline = t("plan.trialEnded", { date: format.dateTime(trialEnd, { dateStyle: "medium" }) });
+  } else {
+    timeline = t("plan.freeBody");
+  }
 
   return (
     <Section>
@@ -151,14 +206,14 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <h2 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                {planName(plans, subscription.plan)}
+                {t(`plan.name.${status}`)}
               </h2>
-              <SubscriptionStatusBadge status={subscription.status} />
+              <SubscriptionStatusBadge status={status} />
             </div>
             <p
               className={clsx(
                 "mt-1.5 text-sm",
-                subscription.status === "past_due"
+                status === "overdue"
                   ? "text-danger-700 dark:text-danger-400 font-medium"
                   : "text-zinc-600 dark:text-zinc-400",
               )}
@@ -167,13 +222,16 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
             </p>
           </div>
 
-          {estimate && (
+          {price && (
             <div className="sm:text-right">
               <p className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-                {formatMoney(estimate.total, estimate.currency)}
+                {status === "paid" || status === "overdue"
+                  ? formatMoney(seatsTotal(price, subscription.purchasedSeats), price.currency)
+                  : formatMoney(price.seatPrice, price.currency)}
               </p>
               <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-                {t(`per.${cycle}`)} · {t("plan.beforeTax")}
+                {status === "paid" || status === "overdue" ? t("perMonth") : t("perSeatMonth")} ·{" "}
+                {t("ppnIncluded")}
               </p>
             </div>
           )}
@@ -192,61 +250,109 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
           "border-t border-zinc-200 sm:grid-cols-3 dark:border-white/10",
         )}
       >
-        <Stat label={t("plan.seats")}>
-          {format.number(subscription.seats)}
-          {plan && (
+        <Stat label={t("plan.seatsInUse")}>
+          {t("plan.seatsOf", {
+            used: subscription.occupiedSeats,
+            total: subscription.purchasedSeats,
+          })}
+          <span
+            aria-hidden="true"
+            className="mt-1.5 block h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10"
+          >
+            <span
+              className={clsx(
+                "block h-full rounded-full",
+                freeSeats(subscription) === 0 ? "bg-danger-500" : "bg-brand-600 dark:bg-brand-500",
+              )}
+              style={{ width: `${percent}%` }}
+            />
+          </span>
+        </Stat>
+        <Stat label={status === "trial" ? t("plan.trialUntil") : t("plan.nextRenewal")}>
+          {status === "trial" && trialEnd
+            ? format.dateTime(trialEnd, { dateStyle: "medium" })
+            : subscription.currentPeriodEnd && !subscription.cancelAtPeriodEnd
+              ? periodEnd
+              : "—"}
+        </Stat>
+        <Stat label={t("plan.billingDay")}>
+          {subscription.anchorDay ? t("plan.anchorDay", { day: subscription.anchorDay }) : "—"}
+          {subscription.scheduledSeats !== null && (
             <span className="mt-0.5 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
-              {t("plan.seatsBreakdown", {
-                included: Math.min(plan.includedSeats, subscription.seats),
-                extra: Math.max(0, subscription.seats - plan.includedSeats),
-              })}
+              {t("plan.scheduled", { seats: subscription.scheduledSeats, date: periodEnd })}
             </span>
           )}
-        </Stat>
-        <Stat label={t("plan.cycle")}>{t(`cycles.${cycle}`)}</Stat>
-        <Stat label={t("plan.apiAddon")}>
-          <span className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className={clsx(
-                "size-2 rounded-full",
-                subscription.apiAddon ? "bg-accent-500" : "bg-zinc-300 dark:bg-zinc-600",
-              )}
-            />
-            {subscription.apiAddon ? t("plan.on") : t("plan.off")}
-          </span>
         </Stat>
       </dl>
 
       <Section.Content className="flex flex-col gap-3 border-t border-zinc-200 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Can>
-            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
-              {t("changePlan")}
-            </TextLink>
-            <Button variant="secondary" onClick={() => setManaging(true)}>
-              <AdjustmentsHorizontalIcon aria-hidden="true" className="size-5" />
-              {t("manage.open")}
-            </Button>
-          </Can>
+          {(status === "free" || status === "trial") && (
+            <Can>
+              {status === "free" && trialAvailable && (
+                <Button onClick={() => setOpened("trial")}>
+                  <SparklesIcon aria-hidden="true" className="size-5" />
+                  {t("actions.startTrial")}
+                </Button>
+              )}
+              <Button
+                variant={status === "free" && trialAvailable ? "secondary" : "primary"}
+                onClick={() => setOpened("subscribe")}
+                disabled={!price}
+              >
+                <RocketLaunchIcon aria-hidden="true" className="size-5" />
+                {t("actions.subscribe")}
+              </Button>
+            </Can>
+          )}
+          {status === "paid" && (
+            <Can>
+              <Button onClick={() => setOpened("add")} disabled={!price}>
+                <PlusCircleIcon aria-hidden="true" className="size-5" />
+                {t("actions.addSeats")}
+              </Button>
+              {!subscription.cancelAtPeriodEnd && (
+                <Button variant="secondary" onClick={() => setOpened("reduce")}>
+                  <MinusCircleIcon aria-hidden="true" className="size-5" />
+                  {t("actions.reduceSeats")}
+                </Button>
+              )}
+            </Can>
+          )}
+          <TextLink href={PRICING_PATH} variant="ghost">
+            {t("actions.compare")}
+          </TextLink>
         </div>
-        {!subscription.cancelAtPeriodEnd && (
+        {status === "paid" && !subscription.cancelAtPeriodEnd && (
           <Can>
-            <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setOpened("cancel")}>
               {t("cancel.open")}
             </Button>
           </Can>
         )}
       </Section.Content>
 
-      {managing && (
-        <ManageSubscriptionDialog
+      {opened === "trial" && <StartTrialDialog onClose={close} />}
+      {opened === "subscribe" && price && (
+        <SubscribeDialog
           subscription={subscription}
-          plan={plan}
-          onClose={() => setManaging(false)}
+          price={price}
+          onClose={close}
+          onInvoice={onInvoice}
         />
       )}
-      <CancelDialog open={cancelling} periodEnd={periodEnd} onClose={() => setCancelling(false)} />
+      {opened === "add" && price && (
+        <AddSeatsDialog
+          subscription={subscription}
+          price={price}
+          onClose={close}
+          onInvoice={onInvoice}
+        />
+      )}
+      {opened === "reduce" && (
+        <ScheduleSeatsDialog subscription={subscription} price={price} onClose={close} />
+      )}
+      <CancelDialog open={opened === "cancel"} periodEnd={periodEnd} onClose={close} />
     </Section>
   );
 }
@@ -257,34 +363,6 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
       <dt className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
       <dd className="mt-1 text-sm font-semibold text-zinc-900 dark:text-white">{children}</dd>
     </div>
-  );
-}
-
-function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
-  const t = useTranslations("billing");
-  const format = useFormatter();
-
-  return (
-    <Section>
-      <EmptyState
-        icon={RocketLaunchIcon}
-        title={ended ? t("none.endedTitle") : t("none.title")}
-        description={
-          ended
-            ? t("none.endedBody", {
-                date: format.dateTime(new Date(ended.currentPeriodEnd), DAY),
-              })
-            : t("none.body")
-        }
-        action={
-          <Can>
-            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
-              {t("none.cta")}
-            </TextLink>
-          </Can>
-        }
-      />
-    </Section>
   );
 }
 
@@ -324,19 +402,29 @@ function CancelDialog({
   );
 }
 
-/** Red call-to-action for the newest open invoice, full-bleed like other page banners. */
+/**
+ * Red call-to-action for the newest open invoice, full-bleed like other page banners. A first
+ * or seat-addition invoice expires after 24 hours; a renewal is due on its due date.
+ */
 function OpenInvoiceBanner({
-  pastDue,
+  overdue,
   onPay,
 }: {
-  pastDue: boolean;
+  overdue: boolean;
   onPay: (invoice: BillingInvoice) => void;
 }) {
   const t = useTranslations("billing.openInvoice");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
-  const invoices = useCursorList("/v1/billing/invoices", { limit: 1, filters: { status: "open" } });
-  const open = invoices.rows[0];
+  const kind = useInvoiceKind();
+  const invoices = useCursorList("/v1/billing/invoices", {
+    limit: 10,
+    filters: { status: "open" },
+  });
+  const open = invoices.rows.reduce<BillingInvoice | undefined>(
+    (newest, invoice) => (!newest || invoice.date > newest.date ? invoice : newest),
+    undefined,
+  );
   if (!open) return null;
 
   return (
@@ -350,13 +438,14 @@ function OpenInvoiceBanner({
       />
       <div className="flex-1 text-sm">
         <p className="text-danger-900 dark:text-danger-200 font-semibold">
-          {pastDue ? t("overdueTitle") : t("title")}
+          {overdue ? t("overdueTitle") : t("title")}
         </p>
         <p className="text-danger-800 dark:text-danger-300 mt-0.5">
-          {t.rich("body", {
+          {t.rich(open.expiresAt ? "bodyExpires" : "body", {
+            kind: kind(open.kind),
             number: open.number,
-            amount: formatMoney(open.total.amount, open.total.currency),
-            date: format.dateTime(new Date(open.date), DAY),
+            amount: formatMoney(open.amountDue.amount, open.amountDue.currency),
+            date: open.expiresAt ? format.dateTime(open.expiresAt, DATE_TIME) : "",
             strong: (chunks) => <strong className="font-semibold">{chunks}</strong>,
           })}
         </p>
@@ -376,6 +465,142 @@ function OpenInvoiceBanner({
         </Can>
       </div>
     </div>
+  );
+}
+
+/**
+ * After a credit top-up Xendit sends the person back with `?topup=success|cancelled`. The
+ * redirect isn't proof of payment: the balance moves when the webhook arrives, so refresh it for
+ * a while and say so.
+ */
+function TopUpReturn() {
+  const t = useTranslations("billing.credit");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const topup = useSearchParams().get("topup");
+  const [shown] = useState(topup);
+
+  useEffect(() => {
+    if (!topup) return;
+    router.replace(BILLING_PATH, { scroll: false });
+  }, [topup, router]);
+
+  useEffect(() => {
+    if (shown !== "success") return;
+    const refresh = () => queryClient.invalidateQueries({ queryKey: CREDIT_KEY });
+    const timer = setInterval(refresh, 3_000);
+    const stop = setTimeout(() => clearInterval(timer), 60_000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [shown, queryClient]);
+
+  if (shown === "success") return <Alert tone="info">{t("returnSuccess")}</Alert>;
+  if (shown === "cancelled") return <Alert tone="info">{t("returnCancelled")}</Alert>;
+  return null;
+}
+
+/** GET /v1/billing/credit and its refunds: the prepaid balance, applied first to every invoice. */
+function CreditCard({
+  subscription,
+  price,
+}: {
+  subscription: Subscription;
+  price: SeatPrice | undefined;
+}) {
+  const t = useTranslations("billing.credit");
+  const format = useFormatter();
+  const formatMoney = useFormatMoney();
+  const errorMessage = useApiErrorMessage();
+  const queryClient = useQueryClient();
+  const credit = useCreditBalance();
+  const refunds = useCursorList("/v1/billing/credit/refunds", { limit: 5 });
+  const pendingRefund = refunds.rows.find((refund) => refund.status === "pending");
+  const [topUp, setTopUp] = useState(false);
+  const [refunding, setRefunding] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const balance = credit.balance;
+  const hasBalance = Boolean(balance && new Decimal(balance.amount).gt(0));
+
+  return (
+    <Section title={t("title")} subtitle={t("description")}>
+      <Section.Content className="flex flex-col gap-3 pt-0 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          {credit.isPending ? (
+            <div
+              aria-busy="true"
+              className="h-7 w-32 animate-pulse rounded bg-zinc-200 dark:bg-white/10"
+            />
+          ) : credit.isError ? (
+            <QueryError error={credit.error} onRetry={() => credit.refetch()} />
+          ) : (
+            <p className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+              {balance ? formatMoney(balance.amount, balance.currency) : "—"}
+            </p>
+          )}
+          {pendingRefund && (
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              {t("refundPending", {
+                amount: formatMoney(pendingRefund.amount.amount, pendingRefund.amount.currency),
+                date: format.dateTime(pendingRefund.requestedAt, { dateStyle: "medium" }),
+              })}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <Can>
+            {hasBalance && !pendingRefund && (
+              <Button variant="ghost" onClick={() => setRefunding(true)}>
+                <ArrowUturnLeftIcon aria-hidden="true" className="size-5" />
+                {t("refund")}
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => setTopUp(true)}>
+              <WalletIcon aria-hidden="true" className="size-5" />
+              {t("topUp")}
+            </Button>
+          </Can>
+        </div>
+      </Section.Content>
+
+      {topUp && (
+        <TopUpDialog
+          price={price}
+          seats={subscription.status === "paid" ? subscription.purchasedSeats : 0}
+          onClose={() => setTopUp(false)}
+        />
+      )}
+      <ConfirmDialog
+        open={refunding}
+        onClose={() => setRefunding(false)}
+        title={t("refundTitle")}
+        description={t("refundBody", {
+          amount: balance ? formatMoney(balance.amount, balance.currency) : "",
+        })}
+        confirmLabel={t("refundSubmit")}
+        onConfirm={async () => {
+          const result = await refundCredit(idempotencyKey);
+          if (!result.ok) {
+            if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
+            toast.error(errorMessage(result));
+            if (result.code === "credit_empty" || result.code === "refund_pending") {
+              await invalidateBilling(queryClient);
+              return true;
+            }
+            return false;
+          }
+          setIdempotencyKey(newIdempotencyKey());
+          await Promise.all([
+            invalidateBilling(queryClient),
+            queryClient.invalidateQueries({ queryKey: ["get", "/v1/billing/credit/refunds"] }),
+            queryClient.invalidateQueries({ queryKey: ["get", "/v1/billing/credit/ledger"] }),
+          ]);
+          toast.success(t("refundRequested"));
+          return true;
+        }}
+      />
+    </Section>
   );
 }
 
@@ -418,9 +643,13 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
                   {[
                     t(`types.${method.type}`),
                     method.expiresAt &&
-                      t("expires", { date: format.dateTime(method.expiresAt, DAY) }),
+                      t("expires", {
+                        date: format.dateTime(method.expiresAt, { dateStyle: "medium" }),
+                      }),
                     method.lastUsedAt
-                      ? t("lastUsed", { date: format.dateTime(method.lastUsedAt, DAY) })
+                      ? t("lastUsed", {
+                          date: format.dateTime(method.lastUsedAt, { dateStyle: "medium" }),
+                        })
                       : t("neverUsed"),
                   ]
                     .filter(Boolean)
@@ -477,6 +706,7 @@ function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
         <TabList className="flex gap-6 border-b border-zinc-200 pt-3 pr-(--gutter) pl-(--row-start) dark:border-white/10">
           <Tab className={tabClass}>{t("invoices")}</Tab>
           <Tab className={tabClass}>{t("payments")}</Tab>
+          <Tab className={tabClass}>{t("credit")}</Tab>
         </TabList>
         <TabPanels>
           <TabPanel className="focus:outline-none">
@@ -484,6 +714,9 @@ function History({ onPay }: { onPay: (invoice: BillingInvoice) => void }) {
           </TabPanel>
           <TabPanel className="focus:outline-none">
             <PaymentsTable />
+          </TabPanel>
+          <TabPanel className="focus:outline-none">
+            <CreditTable />
           </TabPanel>
         </TabPanels>
       </TabGroup>
@@ -496,7 +729,9 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
   const tc = useTranslations("common");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
+  const kind = useInvoiceKind();
   const invoices = useCursorList("/v1/billing/invoices", { limit: PAGE_SIZE });
+  const canManage = useCanManage();
 
   const columns: Column<BillingInvoice>[] = [
     {
@@ -510,11 +745,21 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
           >
             {invoice.number}
           </TextLink>
-          {/* Below `lg` the date column is hidden; show it under the number. */}
+          {/* Below `lg` the kind and date columns are hidden; show them under the number. */}
           <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
-            {format.dateTime(new Date(invoice.date), DAY)}
+            {kind(invoice.kind)} · {format.dateTime(invoice.date, { dateStyle: "medium" })}
           </p>
         </div>
+      ),
+    },
+    {
+      id: "kind",
+      header: t("history.kind"),
+      hideBelow: "lg",
+      cell: (invoice) => (
+        <span className="whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+          {kind(invoice.kind)}
+        </span>
       ),
     },
     {
@@ -522,8 +767,8 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
       header: t("history.date"),
       hideBelow: "lg",
       cell: (invoice) => (
-        <span className="text-zinc-500 dark:text-zinc-400">
-          {format.dateTime(new Date(invoice.date), DAY)}
+        <span className="whitespace-nowrap text-zinc-500 dark:text-zinc-400">
+          {format.dateTime(invoice.date, { dateStyle: "medium" })}
         </span>
       ),
     },
@@ -532,7 +777,7 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
       header: t("history.amount"),
       align: "right",
       cell: (invoice) => (
-        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+        <span className="font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white">
           {formatMoney(invoice.total.amount, invoice.total.currency)}
         </span>
       ),
@@ -550,13 +795,11 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
       cell: (invoice) => (
         <div className="flex items-center justify-end gap-2">
           {/* On phones the banner and invoice page carry the Pay action. */}
-          {invoice.status === "open" && (
+          {invoice.status === "open" && canManage && (
             <span className="hidden sm:block">
-              <Can>
-                <Button size="sm" onClick={() => onPay(invoice)}>
-                  {t("openInvoice.pay")}
-                </Button>
-              </Can>
+              <Button size="sm" onClick={() => onPay(invoice)}>
+                {t("openInvoice.pay")}
+              </Button>
             </span>
           )}
           {invoice.pdfUrl && (
@@ -603,17 +846,24 @@ function PaymentsTable() {
       header: t("history.date"),
       cell: (payment) => (
         <div>
-          <span className="text-zinc-900 dark:text-white">
-            {format.dateTime(new Date(payment.paidAt ?? payment.createdAt), {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+          <span className="whitespace-nowrap text-zinc-900 dark:text-white">
+            {format.dateTime(payment.paidAt ?? payment.createdAt, DATE_TIME)}
           </span>
-          {/* Below `lg` the method column is hidden; show it under the date. */}
+          {/* Below `lg` the purpose and method columns are hidden; show them under the date. */}
           <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
-            <PaymentMethodLabel payment={payment} />
+            {t(`history.purpose.${payment.purpose}`)} · <PaymentMethodLabel payment={payment} />
           </p>
         </div>
+      ),
+    },
+    {
+      id: "purpose",
+      header: t("history.for"),
+      hideBelow: "lg",
+      cell: (payment) => (
+        <span className="whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+          {t(`history.purpose.${payment.purpose}`)}
+        </span>
       ),
     },
     {
@@ -631,7 +881,7 @@ function PaymentsTable() {
       header: t("history.amount"),
       align: "right",
       cell: (payment) => (
-        <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
+        <span className="font-medium whitespace-nowrap text-zinc-900 tabular-nums dark:text-white">
           {formatMoney(payment.amount.amount, payment.amount.currency)}
         </span>
       ),
@@ -647,14 +897,15 @@ function PaymentsTable() {
       srOnly: true,
       align: "right",
       hideBelow: "sm",
-      cell: (payment) => (
-        <TextLink
-          href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
-          className="text-sm font-medium"
-        >
-          {t("history.viewInvoice")}
-        </TextLink>
-      ),
+      cell: (payment) =>
+        payment.invoiceId ? (
+          <TextLink
+            href={`${BILLING_PATH}/invoices/${encodeURIComponent(payment.invoiceId)}`}
+            className="text-sm font-medium whitespace-nowrap"
+          >
+            {t("history.viewInvoice")}
+          </TextLink>
+        ) : null,
     },
   ];
 
@@ -668,6 +919,102 @@ function PaymentsTable() {
           icon={BanknotesIcon}
           title={t("history.noPayments")}
           description={t("history.noPaymentsBody")}
+        />
+      }
+    />
+  );
+}
+
+/** GET /v1/billing/credit/ledger: every movement, newest first; the balance is their sum. */
+function CreditTable() {
+  const t = useTranslations("billing");
+  const format = useFormatter();
+  const formatMoney = useFormatMoney();
+  const entryType = useCreditEntryType();
+  const entries = useCursorList("/v1/billing/credit/ledger", { limit: PAGE_SIZE });
+
+  const columns: Column<CreditEntry>[] = [
+    {
+      id: "date",
+      header: t("history.date"),
+      cell: (entry) => (
+        <div>
+          <span className="whitespace-nowrap text-zinc-900 dark:text-white">
+            {format.dateTime(entry.createdAt, DATE_TIME)}
+          </span>
+          <p className="text-xs text-zinc-500 lg:hidden dark:text-zinc-400">
+            {entryType(entry.type)}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "type",
+      header: t("history.movement"),
+      hideBelow: "lg",
+      cell: (entry) => (
+        <span className="whitespace-nowrap text-zinc-600 dark:text-zinc-300">
+          {entryType(entry.type)}
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("history.amount"),
+      align: "right",
+      cell: (entry) => (
+        <span
+          className={clsx(
+            "font-medium whitespace-nowrap tabular-nums",
+            new Decimal(entry.amount.amount).gte(0)
+              ? "text-accent-700 dark:text-accent-400"
+              : "text-zinc-900 dark:text-white",
+          )}
+        >
+          {new Decimal(entry.amount.amount).gt(0) && "+"}
+          {formatMoney(entry.amount.amount, entry.amount.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "balance",
+      header: t("history.balanceAfter"),
+      align: "right",
+      hideBelow: "md",
+      cell: (entry) => (
+        <span className="whitespace-nowrap text-zinc-600 tabular-nums dark:text-zinc-300">
+          {formatMoney(entry.balanceAfter.amount, entry.balanceAfter.currency)}
+        </span>
+      ),
+    },
+    {
+      id: "link",
+      header: t("history.invoice"),
+      srOnly: true,
+      align: "right",
+      hideBelow: "sm",
+      cell: (entry) =>
+        entry.invoiceId ? (
+          <TextLink
+            href={`${BILLING_PATH}/invoices/${encodeURIComponent(entry.invoiceId)}`}
+            className="text-sm font-medium whitespace-nowrap"
+          >
+            {t("history.viewInvoice")}
+          </TextLink>
+        ) : null,
+    },
+  ];
+
+  return (
+    <DataTable
+      list={entries}
+      columns={columns}
+      rowKey={(entry) => entry.id}
+      empty={
+        <EmptyState
+          icon={WalletIcon}
+          title={t("history.noCredit")}
+          description={t("history.noCreditBody")}
         />
       }
     />

@@ -139,3 +139,17 @@ export async function logout() {
   if (getSession()) await callApi(() => sdk.authentication.logout());
   clearSession("signed_out");
 }
+
+/** POST /v1/auth/phone/code. Sends a 6-digit code by WhatsApp or SMS; asking again replaces it. */
+export function sendPhoneCode(phone: string, channel: "whatsapp" | "sms") {
+  return callApi(() =>
+    sdk.authentication.sendPhoneCode({ phoneCodeInput: { phone: phone, channel: channel } }),
+  );
+}
+
+/** POST /v1/auth/phone/verify. Marks the number verified (`phoneVerified` on `/auth/me`). */
+export function verifyPhoneCode(phone: string, code: string) {
+  return callApi(() =>
+    sdk.authentication.verifyPhoneCode({ phoneVerifyInput: { phone: phone, code: code } }),
+  );
+}

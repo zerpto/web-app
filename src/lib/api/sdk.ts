@@ -37,7 +37,7 @@ import {
   JournalApi,
   InventoryApi,
   NotificationsApi,
-  PlansApi,
+  PricingApi,
   PlatformApi,
   OrdersApi,
   PurchasingApi,
@@ -76,7 +76,8 @@ const PUBLIC_PATHS = new Set<string>([
   "/v1/auth/refresh",
   "/v1/auth/reset-password",
   "/v1/auth/accept-invite",
-  "/v1/plans",
+  "/v1/pricing",
+  "/v1/features",
 ]);
 
 /** No auth middleware: used for the refresh call itself. */
@@ -197,7 +198,7 @@ export const sdk = {
   roles: new RolesAndPermissionsApi(configuration),
   apiKeys: new APIKeysApi(configuration),
   api: new APIApi(configuration),
-  plans: new PlansApi(configuration),
+  pricing: new PricingApi(configuration),
   billing: new BillingApi(configuration),
   customers: new CustomersApi(configuration),
   vendors: new VendorsApi(configuration),

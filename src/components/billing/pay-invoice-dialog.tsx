@@ -3,7 +3,8 @@
 import { CheckCircleIcon, LockClosedIcon } from "@heroicons/react/20/solid";
 import { BanknotesIcon } from "@heroicons/react/24/outline";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import Decimal from "decimal.js";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
@@ -15,7 +16,10 @@ import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { type BillingInvoice, INVOICES_KEY } from "./shared";
 
-type PayableInvoice = Pick<BillingInvoice, "id" | "number" | "total">;
+export type PayableInvoice = Pick<
+  BillingInvoice,
+  "id" | "number" | "total" | "creditApplied" | "amountDue" | "expiresAt"
+>;
 
 /**
  * Creates a Xendit checkout for the invoice and redirects to its hosted page, where the person
@@ -32,6 +36,7 @@ export function PayInvoiceDialog({
   const tc = useTranslations("common");
   const errorMessage = useApiErrorMessage();
   const formatMoney = useFormatMoney();
+  const format = useFormatter();
   const queryClient = useQueryClient();
   // Kept across retries of the *same* request (timeouts); a new body needs a new key.
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
@@ -87,12 +92,42 @@ export function PayInvoiceDialog({
         <div className="space-y-5">
           {error && <Alert>{error}</Alert>}
 
-          <div className="flex items-baseline justify-between rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-200 ring-inset dark:bg-white/5 dark:ring-white/10">
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">{t("pay.amountDue")}</span>
-            <span className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
-              {formatMoney(invoice.total.amount, invoice.total.currency)}
-            </span>
-          </div>
+          <dl className="divide-y divide-zinc-200 rounded-xl bg-zinc-50 ring-1 ring-zinc-200 ring-inset dark:divide-white/10 dark:bg-white/5 dark:ring-white/10">
+            {/* Credit is applied first; Xendit only charges what is left. */}
+            {new Decimal(invoice.creditApplied.amount).gt(0) && (
+              <>
+                <div className="flex justify-between px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400">
+                  <dt>{t("pay.total")}</dt>
+                  <dd className="tabular-nums">
+                    {formatMoney(invoice.total.amount, invoice.total.currency)}
+                  </dd>
+                </div>
+                <div className="flex justify-between px-4 py-2 text-sm text-zinc-600 dark:text-zinc-400">
+                  <dt>{t("pay.creditApplied")}</dt>
+                  <dd className="tabular-nums">
+                    −{formatMoney(invoice.creditApplied.amount, invoice.creditApplied.currency)}
+                  </dd>
+                </div>
+              </>
+            )}
+            <div className="flex items-baseline justify-between px-4 py-3">
+              <dt className="text-sm text-zinc-600 dark:text-zinc-400">{t("pay.amountDue")}</dt>
+              <dd className="text-xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(invoice.amountDue.amount, invoice.amountDue.currency)}
+              </dd>
+            </div>
+          </dl>
+
+          {invoice.expiresAt && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              {t("pay.expires", {
+                date: format.dateTime(invoice.expiresAt, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }),
+              })}
+            </p>
+          )}
 
           <ul className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
             <li className="flex gap-2">

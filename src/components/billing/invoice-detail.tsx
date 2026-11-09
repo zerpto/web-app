@@ -3,6 +3,7 @@
 import { ArrowDownTrayIcon, CheckCircleIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
+import Decimal from "decimal.js";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
@@ -17,12 +18,12 @@ import { useFormatMoney } from "@/lib/format";
 import { PayInvoiceDialog } from "./pay-invoice-dialog";
 import {
   BackToBilling,
-  INVOICES_KEY,
+  type BillingInvoiceDetail,
+  invalidateBilling,
   InvoiceStatusBadge,
-  PAYMENTS_KEY,
   PaymentMethodLabel,
   PaymentStatusBadge,
-  SUBSCRIPTION_KEY,
+  useInvoiceKind,
 } from "./shared";
 import { DetailMeta, DetailSection } from "@/components/ui/detail";
 
@@ -32,6 +33,7 @@ export type CheckoutReturn = "success" | "cancelled" | null;
 const CONFIRM_TIMEOUT_MS = 90_000;
 const POLL_MS = 3_000;
 const DAY = { dateStyle: "medium" } as const;
+const DATE_TIME = { dateStyle: "medium", timeStyle: "short" } as const;
 
 /**
  * GET /v1/billing/invoices/{id}. After Xendit redirects back (`?checkout=success`), polls
@@ -41,6 +43,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
   const t = useTranslations("billing.invoice");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
+  const kind = useInvoiceKind();
   const queryClient = useQueryClient();
   const [timedOut, setTimedOut] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -64,12 +67,10 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
     return () => clearTimeout(timer);
   }, [checkout]);
 
-  // Once paid, the subscription (e.g. past_due → active) and history lists are stale.
+  // Once paid, the subscription (seats, overdue → paid), credit and history lists are stale.
   useEffect(() => {
     if (status !== "paid") return;
-    for (const queryKey of [SUBSCRIPTION_KEY, INVOICES_KEY, PAYMENTS_KEY]) {
-      queryClient.invalidateQueries({ queryKey });
-    }
+    invalidateBilling(queryClient);
   }, [status, queryClient]);
 
   if (invoice.isPending) return <InvoiceSkeleton />;
@@ -103,7 +104,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
             <InvoiceStatusBadge status={data.status} />
           </div>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-            {t("issued", { date: format.dateTime(new Date(data.date), DAY) })}
+            {kind(data.kind)} · {t("issued", { date: format.dateTime(data.date, DAY) })}
           </p>
         </div>
         <div className="flex shrink-0 gap-3">
@@ -133,6 +134,13 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
         timedOut={timedOut}
         onRetry={() => setPaying(true)}
       />
+
+      {data.status === "open" && data.expiresAt && !awaitingWebhook && (
+        <Alert tone="info">
+          {t("expiresNote", { date: format.dateTime(data.expiresAt, DATE_TIME) })}
+        </Alert>
+      )}
+      {data.status === "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}
 
       <DetailSection>
         <div className="grid gap-4 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2">
@@ -211,6 +219,11 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
                 <tr key={index}>
                   <td className="px-3 py-2.5 text-zinc-900 first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
                     {line.description}
+                    {line.daysRemaining != null && line.daysInCycle != null && (
+                      <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+                        {t("prorated", { days: line.daysRemaining, cycle: line.daysInCycle })}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right text-zinc-600 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-zinc-300">
                     {format.number(Number(line.quantity))}
@@ -243,6 +256,22 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
                 {formatMoney(data.total.amount, data.total.currency)}
               </dd>
             </div>
+            {new Decimal(data.creditApplied.amount).gt(0) && (
+              <>
+                <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+                  <dt>{t("creditApplied")}</dt>
+                  <dd className="tabular-nums">
+                    −{formatMoney(data.creditApplied.amount, data.creditApplied.currency)}
+                  </dd>
+                </div>
+                <div className="flex justify-between font-semibold text-zinc-900 dark:text-white">
+                  <dt>{t("amountDue")}</dt>
+                  <dd className="tabular-nums">
+                    {formatMoney(data.amountDue.amount, data.amountDue.currency)}
+                  </dd>
+                </div>
+              </>
+            )}
           </dl>
         </div>
       </DetailSection>
@@ -265,7 +294,7 @@ function CheckoutBanner({
   onRetry,
 }: {
   checkout: CheckoutReturn;
-  status: "open" | "paid" | "void";
+  status: BillingInvoiceDetail["status"];
   timedOut: boolean;
   onRetry: () => void;
 }) {
