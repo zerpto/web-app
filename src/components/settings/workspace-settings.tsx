@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Section } from "@/components/ui/detail";
+import { DetailMeta, Section } from "@/components/ui/detail";
 import {
   PageContainer,
   PageFooter,
@@ -25,6 +25,7 @@ import { TimezoneField } from "@/components/ui/timezone-field";
 import { updateTenant } from "@/lib/api/platform-api";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
+import { useCanManage } from "@/lib/permissions";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { addressFromApi, addressToBody } from "@/lib/address";
 import { applyActionError } from "@/lib/forms";
@@ -78,9 +79,87 @@ export function WorkspaceSettings() {
         </Section>
       ) : (
         // Remount when the tenant changes (e.g. after switching workspace).
-        <WorkspaceForm key={data.id} tenant={data} />
+        // Everyone can read the workspace; changing it needs `tenant.manage`.
+        <Workspace key={data.id} tenant={data} />
       )}
     </PageContainer>
+  );
+}
+
+function Workspace({ tenant }: { tenant: Tenant }) {
+  const canManage = useCanManage();
+  return canManage ? <WorkspaceForm tenant={tenant} /> : <WorkspaceView tenant={tenant} />;
+}
+
+/** The workspace as plain text, for people who may view it but not change it. */
+function WorkspaceView({ tenant }: { tenant: Tenant }) {
+  const t = useTranslations("workspaceSettings");
+  const format = useFormatter();
+  const monthOptions = useMonthOptions();
+  const currencyOptions = useCurrencyOptions();
+  const address = tenant.address;
+  const addressLines = [
+    [address?.line1, address?.line2].filter(Boolean).join(", "),
+    [address?.village, address?.subDistrict, address?.district].filter(Boolean).join(", "),
+    [address?.province, address?.postalCode].filter(Boolean).join(" "),
+    address?.country,
+  ].filter(Boolean);
+  const currency =
+    currencyOptions.find((option) => option.value === tenant.baseCurrency)?.label ??
+    tenant.baseCurrency;
+  const month = monthOptions.find((option) => option.value === (tenant.fiscalYearStartMonth ?? 1));
+
+  return (
+    <Section.Wrapper>
+      <Section>
+        <Section.Content>
+          <SettingsSection title={t("general")} description={t("generalBody")}>
+            <dl className="space-y-3">
+              <DetailMeta label={t("name")}>{tenant.name}</DetailMeta>
+              <DetailMeta label={t("legalName")}>{tenant.legalName || "—"}</DetailMeta>
+              <DetailMeta label={t("taxId")}>{tenant.taxId || "—"}</DetailMeta>
+            </dl>
+            {tenant.createdAt && (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {t("createdOn", {
+                  date: format.dateTime(new Date(tenant.createdAt), { dateStyle: "long" }),
+                })}
+              </p>
+            )}
+          </SettingsSection>
+        </Section.Content>
+      </Section>
+
+      <Section>
+        <Section.Content>
+          <SettingsSection title={t("address")} description={t("addressBody")}>
+            <dl>
+              <DetailMeta label={t("address")}>
+                {addressLines.length > 0
+                  ? addressLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))
+                  : "—"}
+              </DetailMeta>
+            </dl>
+          </SettingsSection>
+        </Section.Content>
+      </Section>
+
+      <Section>
+        <Section.Content>
+          <SettingsSection title={t("regional")} description={t("regionalBody")}>
+            <dl className="space-y-3">
+              <DetailMeta label={t("baseCurrency")}>{currency}</DetailMeta>
+              <DetailMeta label={t("timezone")}>{tenant.timezone}</DetailMeta>
+              <DetailMeta label={t("fiscalYear")}>{month?.label ?? "—"}</DetailMeta>
+            </dl>
+          </SettingsSection>
+        </Section.Content>
+      </Section>
+    </Section.Wrapper>
   );
 }
 
@@ -139,7 +218,6 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)}>
       {formError && <Alert>{formError}</Alert>}
-
       <Section.Wrapper>
         <Section>
           <Section.Content>

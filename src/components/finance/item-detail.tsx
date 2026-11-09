@@ -8,6 +8,7 @@ import { useItem, WarehouseName } from "@/components/inventory/lookups";
 import { TextLink } from "@/components/ui/text-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { Card, QueryError } from "@/components/ui/page";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
@@ -90,10 +91,12 @@ export function ItemDetail({ itemId, embedded = false }: { itemId: string; embed
             {tc("edit")}
           </TextLink>
           {item.status !== "archived" && (
-            <Button variant="secondary" onClick={() => setArchiving(true)}>
-              <ArchiveBoxIcon aria-hidden="true" className="size-5" />
-              {tc("archive")}
-            </Button>
+            <Can>
+              <Button variant="secondary" onClick={() => setArchiving(true)}>
+                <ArchiveBoxIcon aria-hidden="true" className="size-5" />
+                {tc("archive")}
+              </Button>
+            </Can>
           )}
         </div>
       </div>

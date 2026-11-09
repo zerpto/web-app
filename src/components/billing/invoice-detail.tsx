@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonStyles } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { QueryError } from "@/components/ui/page";
 import { InvoiceSkeleton } from "@/components/ui/skeletons";
 import { Spinner } from "@/components/ui/spinner";
@@ -119,7 +120,9 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
           )}
           {/* Hidden while confirming, so a slow webhook doesn't invite a second payment. */}
           {data.status === "open" && !awaitingWebhook && (
-            <Button onClick={() => setPaying(true)}>{t("payNow")}</Button>
+            <Can>
+              <Button onClick={() => setPaying(true)}>{t("payNow")}</Button>
+            </Can>
           )}
         </div>
       </div>

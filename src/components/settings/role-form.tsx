@@ -19,6 +19,7 @@ import { TextField } from "@/components/ui/text-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createRole, updateRole } from "@/lib/api/platform-api";
+import { useCanManage } from "@/lib/permissions";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { applyActionError } from "@/lib/forms";
 import { type Role, useMyPermissions, useRoles } from "@/lib/roles";
@@ -80,13 +81,17 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
   const mine = useMyPermissions();
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createRoleSchema(tv), [tv]);
-  const readOnly = role?.type === "system";
+  const canManage = useCanManage();
+  // System roles are built in; any role is read-only for someone who may not change roles.
+  const system = role?.type === "system";
+  const readOnly = system || (Boolean(role) && !canManage);
   const {
     register,
     control,
     handleSubmit,
     setError,
     setValue,
+    reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<RoleValues>({
     resolver: zodResolver(schema),
@@ -129,6 +134,11 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
     }
     await invalidateResource(queryClient, "/v1/roles");
     toast.success(t(role ? "saved" : "created", { name: result.data.name }));
+    if (role) {
+      // Editing stays on the page: the saved values become the new baseline, so Save goes idle.
+      reset({ ...values, description: values.description });
+      return;
+    }
     router.push(LIST);
   }
 
@@ -137,11 +147,11 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
       <form noValidate onSubmit={handleSubmit(onSubmit)}>
         <PageHeader
           title={
-            readOnly ? role.name : role ? t("editTitle", { name: role.name }) : t("createTitle")
+            role ? (readOnly ? role.name : t("editTitle", { name: role.name })) : t("createTitle")
           }
-          description={readOnly ? t("systemNote") : undefined}
+          description={system ? t("systemNote") : undefined}
           actions={
-            readOnly ? (
+            system ? (
               <TextLink
                 href={`${LIST}/new?clone=${encodeURIComponent(role.id)}`}
                 variant="secondary"
@@ -164,7 +174,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
                   {t("details")}
                 </h2>
-                {readOnly && <Badge>{t("systemBadge")}</Badge>}
+                {system && <Badge>{t("systemBadge")}</Badge>}
               </div>
               <div className="grid gap-3.5 sm:grid-cols-2">
                 <TextField

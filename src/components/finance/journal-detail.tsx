@@ -2,32 +2,35 @@
 
 import { ArrowUturnLeftIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
+import clsx from "clsx";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { TextLink } from "@/components/ui/text-link";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { QueryError } from "@/components/ui/page";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { reverseJournalEntry } from "@/lib/api/finance-api";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { useCrumbs } from "@/lib/breadcrumbs";
 import { newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { accountLabel, useAccounts } from "@/lib/finance";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { entryTotal, journalSourceHref } from "./journal-page";
 import { JournalBadge } from "./status-badges";
-import { DetailMeta, DetailSection } from "@/components/ui/detail";
+import { DetailMeta, Section, detailStyles } from "@/components/ui/detail";
 
 /** GET /v1/gl/journal-entries/{id} with reverse. */
 export function JournalDetail({ id }: { id: string }) {
   const t = useTranslations("journal");
   const tc = useTranslations("common");
+  const c = useCrumbs();
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const errorMessage = useApiErrorMessage();
@@ -42,19 +45,20 @@ export function JournalDetail({ id }: { id: string }) {
 
   if (entry.isPending) {
     return (
-      <div
-        className="h-96 animate-pulse rounded-2xl bg-zinc-100 dark:bg-white/5"
-        aria-busy="true"
-      />
+      <PageContainer>
+        <Section>
+          <div aria-busy="true" className="h-96 animate-pulse bg-zinc-100 dark:bg-white/5" />
+        </Section>
+      </PageContainer>
     );
   }
   if (entry.isError) {
     return (
-      <div className="space-y-3">
-        <DetailSection>
+      <PageContainer>
+        <Section>
           <QueryError error={entry.error} onRetry={() => entry.refetch()} />
-        </DetailSection>
-      </div>
+        </Section>
+      </PageContainer>
     );
   }
 
@@ -63,114 +67,124 @@ export function JournalDetail({ id }: { id: string }) {
   const source = journalSourceHref(data);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+    <PageContainer>
+      <PageHeader
+        title={t("detailTitle", { number: data.number })}
+        description={data.description}
+        crumbs={[...c.nav("/accounting/journal"), { label: data.number }]}
+        actions={
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-              {t("detailTitle", { number: data.number })}
-            </h1>
             <JournalBadge status={data.status} />
+            {source && (
+              <TextLink href={source} variant="secondary">
+                {t("openSource")}: {t(`sources.${data.source}`)}
+              </TextLink>
+            )}
+            {/* Only manual entries can be reversed here; the rest are corrected through their document. */}
+            {data.status === "posted" && data.source === "manual" && (
+              <Can>
+                <Button variant="secondary" onClick={() => setReversing(true)}>
+                  <ArrowUturnLeftIcon aria-hidden="true" className="size-5" />
+                  {t("reverse")}
+                </Button>
+              </Can>
+            )}
           </div>
-          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{data.description}</p>
-        </div>
-        <div className="flex shrink-0 gap-3">
-          {source && (
-            <TextLink href={source} variant="secondary">
-              {t("openSource")}: {t(`sources.${data.source}`)}
-            </TextLink>
-          )}
-          {/* Only manual entries can be reversed here; the rest are corrected through their document. */}
-          {data.status === "posted" && data.source === "manual" && (
-            <Button variant="secondary" onClick={() => setReversing(true)}>
-              <ArrowUturnLeftIcon aria-hidden="true" className="size-5" />
-              {t("reverse")}
-            </Button>
-          )}
-        </div>
-      </div>
+        }
+      />
 
-      {data.status === "reversed" && <Alert tone="info">{t("reversalNote")}</Alert>}
+      {data.status === "reversed" && (
+        <div
+          role="status"
+          className="bleed border-brand-200 bg-brand-50 text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100 mb-3 border-y py-2.5 pr-(--gutter) pl-(--row-start) text-sm"
+        >
+          {t("reversalNote")}
+        </div>
+      )}
 
-      <DetailSection>
-        <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-4">
-          <DetailMeta label={tc("date")}>{formatDay(data.date)}</DetailMeta>
-          <DetailMeta label={t("source")}>{t(`sources.${data.source}`)}</DetailMeta>
-          <DetailMeta label={t("currency")}>{data.currency}</DetailMeta>
-          <DetailMeta label={t("amount")}>{formatMoney(total, data.currency)}</DetailMeta>
-        </dl>
-        <div className="overflow-x-auto border-t border-zinc-200 dark:border-white/10">
-          <table className="min-w-full text-sm">
-            <thead className="bg-zinc-50 text-left text-xs text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
-              <tr>
-                <th
-                  scope="col"
-                  className="px-3 py-2 font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("line")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-3 py-2 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("debit")}
-                </th>
-                <th
-                  scope="col"
-                  className="px-3 py-2 text-right font-medium first:pl-(--row-start) last:pr-(--gutter)"
-                >
-                  {t("credit")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
-              {data.lines.map((line, index) => {
-                const account = accounts.get(line.accountId);
-                return (
-                  <tr key={index}>
-                    <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
-                      <TextLink
-                        href={`/accounting/journal?account=${line.accountId}`}
-                        className="font-medium"
+      <Section.Wrapper>
+        <Section>
+          <dl className={clsx(detailStyles.grid, "sm:grid-cols-4")}>
+            <DetailMeta label={tc("date")}>{formatDay(data.date)}</DetailMeta>
+            <DetailMeta label={t("source")}>{t(`sources.${data.source}`)}</DetailMeta>
+            <DetailMeta label={t("currency")}>{data.currency}</DetailMeta>
+            <DetailMeta label={t("amount")}>{formatMoney(total, data.currency)}</DetailMeta>
+          </dl>
+        </Section>
+
+        <Section>
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-[13px]">
+              <thead className="bg-zinc-50 text-left text-zinc-500 dark:bg-white/5 dark:text-zinc-400">
+                <tr>
+                  <th scope="col" className={detailStyles.th}>
+                    {t("line")}
+                  </th>
+                  <th scope="col" className={clsx(detailStyles.th, "text-right")}>
+                    {t("debit")}
+                  </th>
+                  <th scope="col" className={clsx(detailStyles.th, "text-right")}>
+                    {t("credit")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+                {data.lines.map((line, index) => {
+                  const account = accounts.get(line.accountId);
+                  return (
+                    <tr key={index}>
+                      <td className={clsx(detailStyles.td, "first:pl-(--row-start)")}>
+                        <TextLink
+                          href={`/accounting/journal?account=${line.accountId}`}
+                          className="font-medium"
+                        >
+                          {account ? accountLabel(account) : line.accountId}
+                        </TextLink>
+                        {line.description && (
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                            {line.description}
+                          </p>
+                        )}
+                      </td>
+                      <td
+                        className={clsx(
+                          detailStyles.td,
+                          "text-right text-zinc-900 tabular-nums dark:text-white",
+                        )}
                       >
-                        {account ? accountLabel(account) : line.accountId}
-                      </TextLink>
-                      {line.description && (
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {line.description}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
-                      {!new Decimal(line.debit).isZero()
-                        ? formatMoney(line.debit, data.currency)
-                        : ""}
-                    </td>
-                    <td className="px-3 py-2 text-right text-zinc-900 tabular-nums first:pl-(--row-start) last:pr-(--gutter) dark:text-white">
-                      {!new Decimal(line.credit).isZero()
-                        ? formatMoney(line.credit, data.currency)
-                        : ""}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
-              <tr>
-                <td className="px-3 py-2 first:pl-(--row-start) last:pr-(--gutter)">
-                  {tc("total")}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums first:pl-(--row-start) last:pr-(--gutter)">
-                  {formatMoney(total, data.currency)}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums first:pl-(--row-start) last:pr-(--gutter)">
-                  {formatMoney(total, data.currency)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </DetailSection>
+                        {!new Decimal(line.debit).isZero()
+                          ? formatMoney(line.debit, data.currency)
+                          : ""}
+                      </td>
+                      <td
+                        className={clsx(
+                          detailStyles.td,
+                          "text-right text-zinc-900 tabular-nums dark:text-white",
+                        )}
+                      >
+                        {!new Decimal(line.credit).isZero()
+                          ? formatMoney(line.credit, data.currency)
+                          : ""}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="border-t border-zinc-200 bg-zinc-50/60 font-semibold dark:border-white/10 dark:bg-white/[0.02]">
+                <tr>
+                  <td className={clsx(detailStyles.td, "first:pl-(--row-start)")}>{tc("total")}</td>
+                  <td className={clsx(detailStyles.td, "text-right tabular-nums")}>
+                    {formatMoney(total, data.currency)}
+                  </td>
+                  <td className={clsx(detailStyles.td, "text-right tabular-nums")}>
+                    {formatMoney(total, data.currency)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </Section>
+      </Section.Wrapper>
 
       <ConfirmDialog
         open={reversing}
@@ -191,6 +205,6 @@ export function JournalDetail({ id }: { id: string }) {
           return true;
         }}
       />
-    </div>
+    </PageContainer>
   );
 }

@@ -18,6 +18,7 @@ import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { RowMenu } from "@/components/ui/row-menu";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { archiveItem } from "@/lib/api/finance-api";
+import { useCanManage } from "@/lib/permissions";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
@@ -37,6 +38,7 @@ export function ItemsPage() {
   const c = useCrumbs();
   const formatMoney = useFormatMoney();
   const router = useRouter();
+  const canManage = useCanManage();
   const pathname = usePathname();
   // Opening a record keeps the list's search and filters in the URL.
   const params = useSearchParams().toString();
@@ -177,16 +179,20 @@ export function ItemsPage() {
             searchPlaceholder={t("searchPlaceholder")}
             searchLabel={tc("search")}
             canSelect={(item) => item.status !== "archived"}
-            bulkAction={(selectedRows, clear) => (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setArchiving({ items: selectedRows, clear })}
-              >
-                <ArchiveBoxIcon aria-hidden="true" className="size-4" />
-                {tc("archive")}
-              </Button>
-            )}
+            bulkAction={
+              canManage
+                ? (selectedRows, clear) => (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setArchiving({ items: selectedRows, clear })}
+                    >
+                      <ArchiveBoxIcon aria-hidden="true" className="size-4" />
+                      {tc("archive")}
+                    </Button>
+                  )
+                : undefined
+            }
             filters={
               <>
                 <SegmentedControl

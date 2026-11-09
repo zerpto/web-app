@@ -19,6 +19,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Section, detailStyles } from "@/components/ui/detail";
@@ -219,18 +220,22 @@ function PlanCard({ subscription, plans }: { subscription: Subscription; plans: 
 
       <Section.Content className="flex flex-col gap-3 border-t border-zinc-200 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
-            {t("changePlan")}
-          </TextLink>
-          <Button variant="secondary" onClick={() => setManaging(true)}>
-            <AdjustmentsHorizontalIcon aria-hidden="true" className="size-5" />
-            {t("manage.open")}
-          </Button>
+          <Can>
+            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
+              {t("changePlan")}
+            </TextLink>
+            <Button variant="secondary" onClick={() => setManaging(true)}>
+              <AdjustmentsHorizontalIcon aria-hidden="true" className="size-5" />
+              {t("manage.open")}
+            </Button>
+          </Can>
         </div>
         {!subscription.cancelAtPeriodEnd && (
-          <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
-            {t("cancel.open")}
-          </Button>
+          <Can>
+            <Button variant="ghost" size="sm" onClick={() => setCancelling(true)}>
+              {t("cancel.open")}
+            </Button>
+          </Can>
         )}
       </Section.Content>
 
@@ -272,9 +277,11 @@ function NoPlanCard({ ended }: { ended: Subscription | undefined }) {
             : t("none.body")
         }
         action={
-          <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
-            {t("none.cta")}
-          </TextLink>
+          <Can>
+            <TextLink href={`${BILLING_PATH}/plans`} variant="primary">
+              {t("none.cta")}
+            </TextLink>
+          </Can>
         }
       />
     </Section>
@@ -362,9 +369,11 @@ function OpenInvoiceBanner({
         >
           {t("view")}
         </TextLink>
-        <Button size="sm" onClick={() => onPay(open)}>
-          {t("pay")}
-        </Button>
+        <Can>
+          <Button size="sm" onClick={() => onPay(open)}>
+            {t("pay")}
+          </Button>
+        </Can>
       </div>
     </div>
   );
@@ -418,9 +427,11 @@ function PaymentMethods({ subscription }: { subscription: Subscription }) {
                     .join(" · ")}
                 </p>
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setRemoving(method)}>
-                {t("remove")}
-              </Button>
+              <Can>
+                <Button variant="ghost" size="sm" onClick={() => setRemoving(method)}>
+                  {t("remove")}
+                </Button>
+              </Can>
             </li>
           ))}
         </ul>
@@ -541,9 +552,11 @@ function InvoicesTable({ onPay }: { onPay: (invoice: BillingInvoice) => void }) 
           {/* On phones the banner and invoice page carry the Pay action. */}
           {invoice.status === "open" && (
             <span className="hidden sm:block">
-              <Button size="sm" onClick={() => onPay(invoice)}>
-                {t("openInvoice.pay")}
-              </Button>
+              <Can>
+                <Button size="sm" onClick={() => onPay(invoice)}>
+                  {t("openInvoice.pay")}
+                </Button>
+              </Can>
             </span>
           )}
           {invoice.pdfUrl && (
