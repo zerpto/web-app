@@ -340,8 +340,8 @@
       "too_many_attempts": "Too many wrong codes. Send a new one.",
       "credit_empty": "There's no credit to refund.",
       "refund_pending": "A refund is already on its way.",
-      "feature_locked": "This feature needs the free trial or a paid subscription.",
-      "read_only_access": "This workspace is read-only for you until it's subscribed or paid. Ask the owner.",
+      "plan_required": "This feature needs the free trial or a paid subscription.",
+      "read_only_user": "This workspace is read-only for you until it's subscribed or paid. Ask the owner.",
       "invalid_credentials": "Incorrect email or password.",
       "account_deactivated": "This account has been deactivated. Contact your administrator.",
       "account_locked": "Your account is temporarily locked after too many attempts. Try again later.",
@@ -464,6 +464,15 @@
     "body": "The page you're looking for doesn't exist, has moved, or isn't available in your workspace.",
     "back": "Go back",
     "home": "Go to dashboard"
+  },
+  "planLocked": {
+    "eyebrow": "Paid feature",
+    "title": "{name} is part of the paid plan",
+    "titleGeneric": "This page is part of the paid plan",
+    "body": "Start the free {days}-day trial or subscribe to unlock it. Everything on the free plan keeps working, and your data stays as it is.",
+    "bodyAskOwner": "Your workspace is on the free plan. Ask the workspace owner to start the free trial or subscribe to unlock it.",
+    "unlock": "Start trial or subscribe",
+    "back": "Go back"
   },
   "noAccess": {
     "title": "You don't have access to this page",
@@ -598,6 +607,8 @@
     "fiscalYearPlaceholder": "Choose a month"
   },
   "shell": {
+    "paidFeature": "{name} (paid feature)",
+    "paidFeatureLabel": "Paid feature",
     "profile": "Profile",
     "preferences": "Preferences",
     "accountSettings": "Account settings",

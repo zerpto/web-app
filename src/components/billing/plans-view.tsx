@@ -285,12 +285,16 @@ function SeatCard({
   );
 }
 
-/** GET /v1/features: basic features work on the free plan; paid ones need the trial or a payment. */
+/** GET /v1/features: free features work on the free plan; paid ones need the trial or a payment. */
 function FeaturesTable() {
   const t = useTranslations("billing.pricing");
   const { features, isPending, isError, error, refetch } = useFeatures();
   const sorted = [...features].sort((a, b) =>
-    a.tier === b.tier ? a.name.localeCompare(b.name) : a.tier === "basic" ? -1 : 1,
+    a.minimumPlan === b.minimumPlan
+      ? a.name.localeCompare(b.name)
+      : a.minimumPlan === "free"
+        ? -1
+        : 1,
   );
 
   return (
@@ -327,7 +331,7 @@ function FeaturesTable() {
                     )}
                   </td>
                   <td className={clsx(detailStyles.td, "text-center")}>
-                    <Mark on={feature.tier === "basic"} />
+                    <Mark on={feature.minimumPlan === "free"} />
                   </td>
                   <td className={clsx(detailStyles.td, "text-center")}>
                     <Mark on />

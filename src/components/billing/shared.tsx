@@ -34,15 +34,17 @@ export const PAYMENTS_KEY = ["get", "/v1/billing/payments"];
 export const PAYMENT_METHODS_KEY = ["get", "/v1/billing/payment-methods"];
 export const CREDIT_KEY = ["get", "/v1/billing/credit"];
 const ME_KEY = ["get", "/v1/auth/me"];
+const PERMISSIONS_KEY = ["get", "/v1/permissions"];
 
 /**
  * Everything a billing change can move: the subscription and its seats, the invoices and
- * payments, the credit (applied first to every invoice) and `/auth/me` (`trialAvailable`, `access`).
+ * payments, the credit (applied first to every invoice), `/auth/me` (`trialAvailable`, `access`,
+ * the permissions the plan allows) and the permission catalogue (`locked`, behind the menu locks).
  */
 export function invalidateBilling(queryClient: QueryClient) {
   return Promise.all(
-    [SUBSCRIPTION_KEY, INVOICES_KEY, PAYMENTS_KEY, CREDIT_KEY, ME_KEY].map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey }),
+    [SUBSCRIPTION_KEY, INVOICES_KEY, PAYMENTS_KEY, CREDIT_KEY, ME_KEY, PERMISSIONS_KEY].map(
+      (queryKey) => queryClient.invalidateQueries({ queryKey }),
     ),
   );
 }

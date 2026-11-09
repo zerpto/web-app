@@ -8,7 +8,7 @@ import {
   DisclosureButton,
   DisclosurePanel,
 } from "@headlessui/react";
-import { ChevronDownIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
+import { ChevronDownIcon, LockClosedIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
 import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/20/solid";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
@@ -17,7 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireSession } from "@/components/auth/require-session";
-import { PermissionsProvider } from "@/lib/permissions";
+import { PermissionsProvider, useAccess } from "@/lib/permissions";
 import { BreadcrumbsOverrideProvider } from "@/components/app/use-breadcrumbs";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Spinner } from "@/components/ui/spinner";
@@ -451,19 +451,22 @@ function NavList({
 }) {
   const t = useTranslations("shell");
   const pathname = usePathname();
+  const { locked } = useAccess();
 
   return (
     <ul>
       {items.map(({ href, label, icon: Icon, badge }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         const text = t(label as Parameters<typeof t>[0]);
+        // A paid feature the plan doesn't include: still listed, with a lock; its page offers the trial.
+        const isLocked = locked(href);
         return (
           <li key={href}>
             <Link
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              title={collapsed ? text : undefined}
+              title={collapsed ? (isLocked ? t("paidFeature", { name: text }) : text) : undefined}
               className={clsx(
                 "group focus-visible:outline-brand-600 relative flex items-center rounded-md text-[13px] font-medium transition-colors focus-visible:outline-2",
                 collapsed ? "justify-center py-2" : "gap-2.5 px-2.5 py-1",
@@ -483,6 +486,20 @@ function NavList({
                 )}
               />
               <span className={collapsed ? "sr-only" : "flex-1"}>{text}</span>
+              {isLocked && (
+                <>
+                  <span className="sr-only">{t("paidFeatureLabel")}</span>
+                  <LockClosedIcon
+                    aria-hidden="true"
+                    className={clsx(
+                      "shrink-0 text-zinc-400 dark:text-zinc-500",
+                      collapsed
+                        ? "absolute top-1 right-1.5 size-3 rounded-full bg-zinc-100 p-px dark:bg-zinc-900"
+                        : "size-3.5",
+                    )}
+                  />
+                </>
+              )}
               {badge === "approvals" && <ApprovalsBadge compact={collapsed} />}
             </Link>
           </li>

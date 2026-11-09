@@ -340,8 +340,8 @@
       "too_many_attempts": "Terlalu banyak kode salah. Kirim kode baru.",
       "credit_empty": "Tidak ada saldo kredit untuk dikembalikan.",
       "refund_pending": "Pengembalian dana sedang diproses.",
-      "feature_locked": "Fitur ini memerlukan uji coba gratis atau langganan berbayar.",
-      "read_only_access": "Workspace ini hanya bisa dibaca oleh Anda sampai berlangganan atau dibayar. Hubungi pemiliknya.",
+      "plan_required": "Fitur ini memerlukan uji coba gratis atau langganan berbayar.",
+      "read_only_user": "Workspace ini hanya bisa dibaca oleh Anda sampai berlangganan atau dibayar. Hubungi pemiliknya.",
       "invalid_credentials": "Email atau kata sandi salah.",
       "account_deactivated": "Akun ini telah dinonaktifkan. Hubungi administrator Anda.",
       "account_locked": "Akun Anda dikunci sementara karena terlalu banyak percobaan. Coba lagi nanti.",
@@ -464,6 +464,15 @@
     "body": "Halaman yang Anda cari tidak ada, sudah dipindahkan, atau tidak tersedia di workspace Anda.",
     "back": "Kembali",
     "home": "Ke dashboard"
+  },
+  "planLocked": {
+    "eyebrow": "Fitur berbayar",
+    "title": "{name} termasuk paket berbayar",
+    "titleGeneric": "Halaman ini termasuk paket berbayar",
+    "body": "Mulai uji coba gratis {days} hari atau berlangganan untuk membukanya. Semua fitur paket gratis tetap berjalan, dan data Anda tidak berubah.",
+    "bodyAskOwner": "Workspace Anda menggunakan paket gratis. Minta pemilik workspace memulai uji coba gratis atau berlangganan untuk membukanya.",
+    "unlock": "Mulai uji coba atau berlangganan",
+    "back": "Kembali"
   },
   "noAccess": {
     "title": "Anda tidak memiliki akses ke halaman ini",
@@ -598,6 +607,8 @@
     "fiscalYearPlaceholder": "Pilih bulan"
   },
   "shell": {
+    "paidFeature": "{name} (fitur berbayar)",
+    "paidFeatureLabel": "Fitur berbayar",
     "profile": "Profil",
     "preferences": "Preferensi",
     "accountSettings": "Pengaturan akun",

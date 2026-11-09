@@ -52,7 +52,7 @@ export function useMyPermissions() {
       ready: Boolean(me.data),
       /**
        * The tenant is on the free plan or overdue and this person isn't the owner: every write is
-       * refused with 403 `read_only_access`, whatever the permissions say.
+       * refused with 403 `read_only_user`, whatever the permissions say.
        */
       readOnly: me.data?.access === "read_only",
       has: (key: string) => exact.has(key) || patterns.some((pattern) => pattern.test(key)),

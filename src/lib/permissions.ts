@@ -46,6 +46,13 @@ const AREAS: Record<string, Rule> = {
   "/sales/orders": ["ar"],
   "/sales/payments": ["ar"],
   "/purchases/bills": ["ap"],
+  // Paid features (see `GET /v1/features`): the backend guards these pages with these modules.
+  "/purchases/orders": ["purchasing"],
+  "/purchases/receipts": ["purchasing"],
+  "/inventory": ["inventory"],
+  "/accounting/assets": ["assets"],
+  "/accounting/depreciation": ["assets"],
+  "/catalog/asset-categories": ["assets"],
 };
 
 export type AccessLevel = "read" | "manage";
@@ -63,10 +70,16 @@ export type Access = {
   ready: boolean;
   /** May the user view (`read`) or change (`manage`) what lives at `path`? */
   can: (level: AccessLevel, path: string) => boolean;
+  /**
+   * Is the page at `path` a paid feature the tenant's plan doesn't include (free plan or overdue)?
+   * Then `can` is false for it, but the menu still shows it, with a lock, and the page offers the
+   * trial or a subscription instead of a 403.
+   */
+  locked: (path: string) => boolean;
 };
 
 /** Outside a signed-in shell (sign-in pages) nothing is restricted. */
-const OPEN: Access = { ready: true, can: () => true };
+const OPEN: Access = { ready: true, can: () => true, locked: () => false };
 
 const AccessContext = createContext<Access | null>(null);
 
@@ -78,7 +91,8 @@ const AccessContext = createContext<Access | null>(null);
 function useComputedAccess(): Access {
   const mine = useMyPermissions();
   const catalog = usePermissionCatalog();
-  const keys = useMemo(() => new Set(catalog.permissions.map((p) => p.key)), [catalog.permissions]);
+  const { permissions } = catalog;
+  const keys = useMemo(() => new Set(permissions.map((p) => p.key)), [permissions]);
   const ready = mine.ready && !catalog.isPending;
 
   return useMemo(() => {
@@ -87,15 +101,35 @@ function useComputedAccess(): Access {
       candidates.find((m) => keys.has(`${m}.read`) || keys.has(`${m}.manage`));
     const ruleFor = (clean: string) =>
       Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix))?.[1];
+    const split = (rule: Rule) =>
+      Array.isArray(rule)
+        ? { read: rule, manage: rule }
+        : (rule as { read: Modules; manage: Modules });
+
+    /**
+     * The catalogue marks each permission `locked` when the tenant's plan doesn't include it (free
+     * plan or overdue), and `/auth/me` then leaves it out. A page is locked when viewing it is: its
+     * module's `read` permission (or, without one, every `read` permission under the module).
+     */
+    const isLocked = (clean: string) => {
+      const rule = ruleFor(clean);
+      const viewModule = rule && pick(split(rule).read);
+      if (!viewModule) return false;
+      const exact = permissions.find((p) => p.key === `${viewModule}.read`);
+      if (exact) return exact.locked;
+      const reads = permissions.filter(
+        (p) => p.key.startsWith(`${viewModule}.`) && p.kind === "read",
+      );
+      return reads.length > 0 && reads.every((p) => p.locked);
+    };
 
     const decide = (level: AccessLevel, clean: string) => {
       // Free plan or overdue, not the owner: the API refuses every change.
       if (level === "manage" && mine.readOnly) return false;
       const rule = ruleFor(clean);
       if (!rule) return true;
-      const { read, manage } = Array.isArray(rule)
-        ? { read: rule, manage: rule }
-        : (rule as { read: Modules; manage: Modules });
+      if (isLocked(clean)) return false;
+      const { read, manage } = split(rule);
 
       const changeModule = pick(manage);
       const viewModule = pick(read);
@@ -108,20 +142,21 @@ function useComputedAccess(): Access {
     };
 
     const answers = new Map<string, boolean>();
+    const cached = (key: string, compute: () => boolean) => {
+      let answer = answers.get(key);
+      if (answer === undefined) {
+        answer = compute();
+        answers.set(key, answer);
+      }
+      return answer;
+    };
+    const clean = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
     return {
       ready,
-      can: (level, path) => {
-        const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-        const key = `${level} ${clean}`;
-        let answer = answers.get(key);
-        if (answer === undefined) {
-          answer = decide(level, clean);
-          answers.set(key, answer);
-        }
-        return answer;
-      },
+      can: (level, path) => cached(`${level} ${clean(path)}`, () => decide(level, clean(path))),
+      locked: (path) => ready && cached(`locked ${clean(path)}`, () => isLocked(clean(path))),
     };
-  }, [ready, keys, mine]);
+  }, [ready, keys, mine, permissions]);
 }
 
 /**
