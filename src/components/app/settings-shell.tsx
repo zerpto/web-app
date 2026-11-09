@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RequireSession } from "@/components/auth/require-session";
+import { PermissionsProvider } from "@/lib/permissions";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Spinner } from "@/components/ui/spinner";
@@ -54,45 +55,47 @@ export function SettingsShell({
         </div>
       }
     >
-      {/* `--shell-rail` is the settings menu width on desktop; full-width blocks run on under the frosted menu. */}
-      <div className="min-h-dvh bg-zinc-100 lg:[--shell-rail:16rem] dark:bg-zinc-950">
-        <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
-          <Link
-            href="/dashboard"
-            aria-label={t("backToApp")}
-            className="focus-visible:outline-brand-600 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
-          >
-            <WorkspaceBrand />
-          </Link>
-          <div className="flex items-center gap-1">
-            <LocaleSwitcher />
-            <ThemeToggle />
-          </div>
-        </header>
-        <div className="lg:ml-(--shell-rail)">
-          <PastDueBanner />
-        </div>
-
-        <div>
-          <aside className="border-b border-zinc-200 bg-zinc-50 lg:fixed lg:top-[57px] lg:bottom-0 lg:left-0 lg:z-30 lg:w-(--shell-rail) lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
+      <PermissionsProvider>
+        {/* `--shell-rail` is the settings menu width on desktop; full-width blocks run on under the frosted menu. */}
+        <div className="min-h-dvh bg-zinc-100 lg:[--shell-rail:16rem] dark:bg-zinc-950">
+          <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
             <Link
               href="/dashboard"
-              className="focus-visible:outline-brand-600 mx-3 mt-3 inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 lg:mt-4 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+              aria-label={t("backToApp")}
+              className="focus-visible:outline-brand-600 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
             >
-              <ArrowLeftIcon aria-hidden="true" className="size-4 text-zinc-400" />
-              {t("backToApp")}
+              <WorkspaceBrand />
             </Link>
-            <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
-              {t(heading)}
-            </p>
-            <SettingsMenu nav={nav} heading={heading} />
-          </aside>
+            <div className="flex items-center gap-1">
+              <LocaleSwitcher />
+              <ThemeToggle />
+            </div>
+          </header>
+          <div className="lg:ml-(--shell-rail)">
+            <PastDueBanner />
+          </div>
 
-          <main className="min-w-0 px-(--gutter) py-2 lg:ml-(--shell-rail) lg:py-2">
-            {children}
-          </main>
+          <div>
+            <aside className="border-b border-zinc-200 bg-zinc-50 lg:fixed lg:top-[57px] lg:bottom-0 lg:left-0 lg:z-30 lg:w-(--shell-rail) lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
+              <Link
+                href="/dashboard"
+                className="focus-visible:outline-brand-600 mx-3 mt-3 inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 lg:mt-4 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
+              >
+                <ArrowLeftIcon aria-hidden="true" className="size-4 text-zinc-400" />
+                {t("backToApp")}
+              </Link>
+              <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
+                {t(heading)}
+              </p>
+              <SettingsMenu nav={nav} heading={heading} />
+            </aside>
+
+            <main className="min-w-0 px-(--gutter) py-2 lg:ml-(--shell-rail) lg:py-2">
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
+      </PermissionsProvider>
     </RequireSession>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { createContext, createElement, useContext, useMemo } from "react";
 import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
 
 /**
@@ -60,14 +60,26 @@ export function isChangePath(path: string) {
   return /\/(new|edit|permissions)$/.test(clean) || clean.endsWith("/settings/billing/plans");
 }
 
+export type Access = {
+  /** False until `/auth/me` and the permission catalogue have loaded. */
+  ready: boolean;
+  /** May the user view (`read`) or change (`manage`) what lives at `path`? */
+  can: (level: AccessLevel, path: string) => boolean;
+};
+
+/** Outside a signed-in shell (sign-in pages) nothing is restricted. */
+const OPEN: Access = { ready: true, can: () => true };
+
+const AccessContext = createContext<Access | null>(null);
+
 /**
- * What the signed-in user may do, from `data.permissions` of `GET /v1/auth/me` (wildcards such as
- * `*` or `account.*` included). `enabled` is false for links that never need it, so public pages
- * don't call the API.
+ * Works out what the signed-in user may do, once, from `data.permissions` of `GET /v1/auth/me`
+ * (wildcards such as `*` or `account.*` included) and the catalogue. Answers are cached per path
+ * until either query changes, so the many links and row menus on a page cost a lookup each.
  */
-export function useAccess(enabled = true) {
-  const mine = useMyPermissions(enabled);
-  const catalog = usePermissionCatalog(enabled);
+function useComputedAccess(): Access {
+  const mine = useMyPermissions();
+  const catalog = usePermissionCatalog();
   const keys = useMemo(() => new Set(catalog.permissions.map((p) => p.key)), [catalog.permissions]);
   const ready = mine.ready && !catalog.isPending;
 
@@ -75,31 +87,55 @@ export function useAccess(enabled = true) {
     // The first candidate module that the permission catalogue really has.
     const pick = (candidates: Modules) =>
       candidates.find((m) => keys.has(`${m}.read`) || keys.has(`${m}.manage`));
-    const ruleFor = (path: string) => {
-      const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-      return Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix))?.[1];
+    const ruleFor = (clean: string) =>
+      Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix))?.[1];
+
+    const decide = (level: AccessLevel, clean: string) => {
+      const rule = ruleFor(clean);
+      if (!rule) return true;
+      const { read, manage } = Array.isArray(rule)
+        ? { read: rule, manage: rule }
+        : (rule as { read: Modules; manage: Modules });
+
+      const changeModule = pick(manage);
+      const viewModule = pick(read);
+      // A module the catalogue doesn't have leaves that level unrestricted.
+      const mayChange = changeModule ? mine.has(`${changeModule}.manage`) : true;
+      if (level === "manage") return mayChange;
+      if (!viewModule) return true;
+      // Whoever may change a page may also view it.
+      return mayChange || mine.has(`${viewModule}.manage`) || mine.has(`${viewModule}.read`);
     };
+
+    const answers = new Map<string, boolean>();
     return {
       ready,
-      /** May the user view (`read`) or change (`manage`) what lives at `path`? */
-      can: (level: AccessLevel, path: string) => {
-        const rule = ruleFor(path);
-        if (!rule) return true;
-        const { read, manage } = Array.isArray(rule)
-          ? { read: rule, manage: rule }
-          : (rule as { read: Modules; manage: Modules });
-
-        const changeModule = pick(manage);
-        const viewModule = pick(read);
-        // A module the catalogue doesn't have leaves that level unrestricted.
-        const mayChange = changeModule ? mine.has(`${changeModule}.manage`) : true;
-        if (level === "manage") return mayChange;
-        if (!viewModule) return true;
-        // Whoever may change a page may also view it.
-        return mayChange || mine.has(`${viewModule}.manage`) || mine.has(`${viewModule}.read`);
+      can: (level, path) => {
+        const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+        const key = `${level} ${clean}`;
+        let answer = answers.get(key);
+        if (answer === undefined) {
+          answer = decide(level, clean);
+          answers.set(key, answer);
+        }
+        return answer;
       },
     };
   }, [ready, keys, mine]);
+}
+
+/**
+ * Computes the user's access once for everything inside it. Mounted by the signed-in shells
+ * (`AppShell`, `SettingsShell`) inside `RequireSession`, so it only calls the API with a session.
+ */
+export function PermissionsProvider({ children }: { children: React.ReactNode }) {
+  const access = useComputedAccess();
+  return createElement(AccessContext.Provider, { value: access }, children);
+}
+
+/** What the signed-in user may do (see `PermissionsProvider`); reading it costs no API call. */
+export function useAccess(): Access {
+  return useContext(AccessContext) ?? OPEN;
 }
 
 /** Can the user change things on the current page? False until their permissions have loaded. */

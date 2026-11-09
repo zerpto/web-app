@@ -15,7 +15,7 @@ import { NoAccessView, NotFoundView } from "./not-found-view";
 export function PageGate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const enabled = isPageEnabled(path);
-  const access = useAccess(enabled);
+  const access = useAccess();
 
   if (!enabled) return <NotFoundView />;
   // Wait for the permissions, so a restricted page never flashes before the 403.

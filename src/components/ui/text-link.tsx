@@ -21,7 +21,7 @@ export function TextLink({ variant, size, className, ...props }: TextLinkProps) 
   // A link to a `/new` or `/edit` page is hidden from people who may not change that area.
   const target = typeof props.href === "string" ? props.href : (props.href.pathname ?? "");
   const changes = isChangePath(target);
-  const access = useAccess(changes);
+  const access = useAccess();
   if (changes && !(access.ready && access.can("manage", target))) return null;
 
   return (

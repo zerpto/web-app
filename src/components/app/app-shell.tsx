@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RequireSession } from "@/components/auth/require-session";
+import { PermissionsProvider } from "@/lib/permissions";
 import { BreadcrumbsOverrideProvider } from "@/components/app/use-breadcrumbs";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Spinner } from "@/components/ui/spinner";
@@ -53,70 +54,72 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
-      <ShortcutProvider>
-        <RequireTenant />
-        {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
+      <PermissionsProvider>
+        <ShortcutProvider>
+          <RequireTenant />
+          {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
           The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands. */}
-        <div
-          className={clsx(
-            // "app-shell-bg",
-            "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
-            collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
-          )}
-        >
-          {/* Mobile drawer */}
-          <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
-            <DialogBackdrop
-              transition
-              className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 data-closed:opacity-0"
-            />
-            <div className="fixed inset-0 flex">
-              <DialogPanel
+          <div
+            className={clsx(
+              // "app-shell-bg",
+              "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+              collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
+            )}
+          >
+            {/* Mobile drawer */}
+            <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
+              <DialogBackdrop
                 transition
-                className="relative flex w-full max-w-72 flex-1 transition duration-200 ease-out data-closed:-translate-x-full"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSidebarOpen(false)}
-                  aria-label={t("closeSidebar")}
-                  className="absolute top-4 -right-12 grid size-9 place-items-center rounded-lg text-white"
+                className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 data-closed:opacity-0"
+              />
+              <div className="fixed inset-0 flex">
+                <DialogPanel
+                  transition
+                  className="relative flex w-full max-w-72 flex-1 transition duration-200 ease-out data-closed:-translate-x-full"
                 >
-                  <XMarkIcon aria-hidden="true" className="size-6" />
-                </button>
-                <SidebarContent onNavigate={() => setSidebarOpen(false)} />
-              </DialogPanel>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(false)}
+                    aria-label={t("closeSidebar")}
+                    className="absolute top-4 -right-12 grid size-9 place-items-center rounded-lg text-white"
+                  >
+                    <XMarkIcon aria-hidden="true" className="size-6" />
+                  </button>
+                  <SidebarContent onNavigate={() => setSidebarOpen(false)} />
+                </DialogPanel>
+              </div>
+            </Dialog>
+
+            {/* Desktop sidebar */}
+            <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
+              <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+            </aside>
+
+            {/* Mobile top bar */}
+            <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-zinc-950/90">
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label={t("openSidebar")}
+                className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
+              >
+                <Bars3Icon aria-hidden="true" className="size-6" />
+              </button>
+              <WorkspaceBrand />
             </div>
-          </Dialog>
 
-          {/* Desktop sidebar */}
-          <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
-            <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-          </aside>
-
-          {/* Mobile top bar */}
-          <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-zinc-950/90">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label={t("openSidebar")}
-              className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
-            >
-              <Bars3Icon aria-hidden="true" className="size-6" />
-            </button>
-            <WorkspaceBrand />
+            <main className="lg:pl-(--shell-rail)">
+              <PastDueBanner />
+              <div className="mx-auto px-(--gutter) lg:py-3">
+                <BreadcrumbsOverrideProvider>
+                  <Breadcrumbs />
+                  {children}
+                </BreadcrumbsOverrideProvider>
+              </div>
+            </main>
           </div>
-
-          <main className="lg:pl-(--shell-rail)">
-            <PastDueBanner />
-            <div className="mx-auto px-(--gutter) lg:py-3">
-              <BreadcrumbsOverrideProvider>
-                <Breadcrumbs />
-                {children}
-              </BreadcrumbsOverrideProvider>
-            </div>
-          </main>
-        </div>
-      </ShortcutProvider>
+        </ShortcutProvider>
+      </PermissionsProvider>
     </RequireSession>
   );
 }
