@@ -18,7 +18,7 @@
     "@react-oauth/google": "^0.13.5",
     "@tanstack/react-query": "^5.104.5",
     "@xyflow/react": "^12.12.0",
-    "@zerpto/sdk": "github:zerpto/sdk-ts#53cf6d96de7ba1464c7152e5a8de153053aa2670",
+    "@zerpto/sdk": "github:zerpto/sdk-ts#8de7d0927fcd9325c6f9b9a760246b5e0b12b014",
     "clsx": "^2.1.1",
     "decimal.js": "^10.6.0",
     "libphonenumber-js": "^1.13.15",

@@ -1,8 +1,9 @@
 "use client";
 
-import { ExclamationTriangleIcon, LockClosedIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
+import { NoAccessBody } from "@/components/app/not-found-view";
 import { type Crumb, useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useNavIcon } from "@/components/app/use-nav-icon";
 import { Button } from "./button";
@@ -150,17 +151,18 @@ export function QueryError({ error, onRetry }: { error: unknown; onRetry: () => 
   const forbidden =
     typeof error === "object" && error !== null && "status" in error && error.status === 403;
 
+  // The same 403 screen as a page the role can't open, so every "no access" looks alike.
+  if (forbidden) return <NoAccessBody />;
+
   return (
     <EmptyState
-      icon={forbidden ? LockClosedIcon : ExclamationTriangleIcon}
-      title={forbidden ? t("states.forbiddenTitle") : t("states.loadErrorTitle")}
-      description={forbidden ? t("states.forbiddenBody") : t("states.loadErrorBody")}
+      icon={ExclamationTriangleIcon}
+      title={t("states.loadErrorTitle")}
+      description={t("states.loadErrorBody")}
       action={
-        !forbidden && (
-          <Button variant="secondary" onClick={onRetry}>
-            {t("common.retry")}
-          </Button>
-        )
+        <Button variant="secondary" onClick={onRetry}>
+          {t("common.retry")}
+        </Button>
       }
     />
   );

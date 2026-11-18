@@ -101,16 +101,18 @@ export function WarehouseDetail({
 
   if (embedded) {
     return (
-      <div>
-        <div className={`${detailStyles.block} space-y-3`}>
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-white">
-            {warehouse.name}
-          </h1>
-          {actions}
-        </div>
-        {details}
+      <PageContainer>
+        <Section.Wrapper>
+          <Section>
+            <Section.Content className="space-y-3">
+              <h1 className={detailStyles.title}>{warehouse.name}</h1>
+              {actions}
+            </Section.Content>
+          </Section>
+          {details}
+        </Section.Wrapper>
         {dialog}
-      </div>
+      </PageContainer>
     );
   }
 

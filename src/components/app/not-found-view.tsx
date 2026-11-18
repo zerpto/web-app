@@ -54,14 +54,23 @@ export function NotFoundView() {
   );
 }
 
+/** The 403 message alone, for a spot already inside a section (a list or detail whose request was refused). */
+export function NoAccessBody() {
+  const t = useTranslations("noAccess");
+  return (
+    <div className="py-20">
+      <StatusBody code="403" title={t("title")} body={t("body")} />
+    </div>
+  );
+}
+
 /** A page the user's role has no permission for (the URL was typed or followed by hand). */
 export function NoAccessView() {
-  const t = useTranslations("noAccess");
   return (
     <div className="py-6">
       <Section>
-        <Section.Content className="py-20">
-          <StatusBody code="403" title={t("title")} body={t("body")} />
+        <Section.Content>
+          <NoAccessBody />
         </Section.Content>
       </Section>
     </div>

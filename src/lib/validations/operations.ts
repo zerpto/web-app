@@ -1,4 +1,10 @@
 import type {
+  Rfq,
+  RfqInput,
+  RfqQuote,
+  RfqQuoteInput,
+  RfqQuoteUpdate,
+  RfqUpdate,
   StockAdjustmentInput,
   StockTransferInput,
   Warehouse,
@@ -6,7 +12,7 @@ import type {
   WarehouseUpdate,
 } from "@zerpto/sdk";
 import { addressFromApi, addressToBody, emptyAddress } from "@/lib/address";
-import { toDate } from "@/lib/format";
+import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import type { ValidationT } from "./auth";
@@ -271,3 +277,151 @@ export function createWebhookSchema(t: ValidationT) {
   });
 }
 export type WebhookValues = z.infer<ReturnType<typeof createWebhookSchema>>;
+
+// ---- Requests for quotation ----
+
+export function createRfqSchema(t: ValidationT) {
+  return z
+    .object({
+      rfqDate: z.string().min(1, t("dateRequired")),
+      replyBy: z.string().min(1, t("dateRequired")),
+      currency: z.string().min(1, t("currencyRequired")),
+      notes: text,
+      vendorIds: z.array(z.string()).min(1, t("vendorsRequired")),
+      lines: z
+        .array(
+          z.object({
+            itemId: z.string(),
+            description: text.min(1, t("descriptionRequired")),
+            quantity: quantityText(t),
+          }),
+        )
+        .min(1, t("linesRequired")),
+    })
+    .superRefine((value, ctx) => {
+      if (value.rfqDate && value.replyBy && value.replyBy < value.rfqDate) {
+        ctx.addIssue({ code: "custom", path: ["replyBy"], message: t("replyByInvalid") });
+      }
+    });
+}
+export type RfqValues = z.infer<ReturnType<typeof createRfqSchema>>;
+
+export function rfqToValues(rfq: Rfq): RfqValues {
+  return {
+    rfqDate: toDateInput(rfq.rfqDate),
+    replyBy: toDateInput(rfq.replyBy),
+    currency: rfq.currency,
+    notes: rfq.notes ?? "",
+    vendorIds: rfq.vendorIds,
+    lines: rfq.lines.map((line) => ({
+      itemId: line.itemId ?? "",
+      description: line.description,
+      quantity: line.quantity,
+    })),
+  };
+}
+
+function rfqLines(v: RfqValues) {
+  return v.lines.map((line) => ({
+    ...(line.itemId && { itemId: line.itemId }),
+    description: line.description,
+    quantity: new Decimal(line.quantity.replace(",", ".")).toFixed(),
+  }));
+}
+
+export function rfqToBody(v: RfqValues): RfqInput {
+  return {
+    rfqDate: toDate(v.rfqDate),
+    replyBy: toDate(v.replyBy),
+    currency: v.currency,
+    ...(v.notes && { notes: v.notes }),
+    vendorIds: v.vendorIds,
+    lines: rfqLines(v),
+  };
+}
+
+export function rfqToUpdate(v: RfqValues): RfqUpdate {
+  return {
+    rfqDate: toDate(v.rfqDate),
+    replyBy: toDate(v.replyBy),
+    currency: v.currency,
+    notes: v.notes,
+    vendorIds: v.vendorIds,
+    lines: rfqLines(v),
+  };
+}
+
+/** One vendor's reply: a price per request line, left empty for a line the vendor does not offer. */
+export function createRfqQuoteSchema(t: ValidationT) {
+  return z
+    .object({
+      vendorId: z.string().min(1, t("vendorRequired")),
+      quoteDate: z.string().min(1, t("dateRequired")),
+      validUntil: z.string(),
+      leadTimeDays: text.refine((v) => v === "" || /^\d+$/.test(v), t("termsInvalid")),
+      notes: text,
+      lines: z.array(
+        z.object({
+          rfqLineId: z.string(),
+          unitPrice: decimalText(t),
+          taxRateId: z.string(),
+        }),
+      ),
+    })
+    .superRefine((value, ctx) => {
+      if (value.lines.every((line) => line.unitPrice === "")) {
+        ctx.addIssue({ code: "custom", path: ["lines"], message: t("allLinesMissing") });
+      }
+    });
+}
+export type RfqQuoteValues = z.infer<ReturnType<typeof createRfqQuoteSchema>>;
+
+export function quoteToValues(rfq: Rfq, quote: RfqQuote): RfqQuoteValues {
+  const byLine = new Map(quote.lines.map((line) => [line.rfqLineId, line]));
+  return {
+    vendorId: quote.vendorId,
+    quoteDate: toDateInput(quote.quoteDate),
+    validUntil: quote.validUntil ? toDateInput(quote.validUntil) : "",
+    leadTimeDays: quote.leadTimeDays == null ? "" : String(quote.leadTimeDays),
+    notes: quote.notes ?? "",
+    lines: rfq.lines.map((line) => {
+      const offer = byLine.get(line.id);
+      return {
+        rfqLineId: line.id,
+        unitPrice: offer?.unitPrice ?? "",
+        taxRateId: offer?.taxRateId ?? "",
+      };
+    }),
+  };
+}
+
+function quoteLines(v: RfqQuoteValues) {
+  return v.lines.map((line) => ({
+    rfqLineId: line.rfqLineId,
+    // A line the vendor does not offer has no price (null on the wire).
+    unitPrice:
+      line.unitPrice === "" ? null : new Decimal(line.unitPrice.replace(",", ".")).toFixed(),
+    ...(line.taxRateId && { taxRateId: line.taxRateId }),
+  }));
+}
+
+export function quoteToBody(v: RfqQuoteValues): RfqQuoteInput {
+  return {
+    vendorId: v.vendorId,
+    quoteDate: toDate(v.quoteDate),
+    ...(v.validUntil && { validUntil: toDate(v.validUntil) }),
+    ...(v.leadTimeDays !== "" && { leadTimeDays: Number(v.leadTimeDays) }),
+    ...(v.notes && { notes: v.notes }),
+    lines: quoteLines(v),
+  } as RfqQuoteInput;
+}
+
+export function quoteToUpdate(v: RfqQuoteValues): RfqQuoteUpdate {
+  return {
+    quoteDate: toDate(v.quoteDate),
+    validUntil: optDate(v.validUntil),
+    ...(v.leadTimeDays !== "" && { leadTimeDays: Number(v.leadTimeDays) }),
+    notes: v.notes,
+    lines: quoteLines(v),
+  } as RfqQuoteUpdate;
+}

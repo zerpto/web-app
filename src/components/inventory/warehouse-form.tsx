@@ -10,13 +10,7 @@ import { AddressFields } from "@/components/address/address-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";
-import {
-  PageContainer,
-  PageFooter,
-  PageHeader,
-  QueryError,
-  SettingsSection,
-} from "@/components/ui/page";
+import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createWarehouse, updateWarehouse } from "@/lib/api/operations-api";
@@ -135,45 +129,41 @@ function WarehouseFormBody({
         {formError && <Alert>{formError}</Alert>}
 
         <Section.Wrapper>
-          <Section>
+          <Section title={t("details")} subtitle={t("detailsBody")}>
             <Section.Content>
-              <SettingsSection title={t("details")} description={t("detailsBody")}>
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <TextField
-                    label={t("code")}
-                    hint={warehouseId ? t("codeLocked") : t("codeHint")}
-                    autoFocus={!warehouseId}
-                    disabled={Boolean(warehouseId)}
-                    error={errors.code?.message}
-                    {...register("code")}
-                  />
-                  <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
-                </div>
-              </SettingsSection>
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <TextField
+                  label={t("code")}
+                  hint={warehouseId ? t("codeLocked") : t("codeHint")}
+                  autoFocus={!warehouseId}
+                  disabled={Boolean(warehouseId)}
+                  error={errors.code?.message}
+                  {...register("code")}
+                />
+                <TextField label={t("name")} error={errors.name?.message} {...register("name")} />
+              </div>
             </Section.Content>
           </Section>
 
-          <Section>
+          <Section title={t("address")} subtitle={t("addressBody")}>
             <Section.Content>
-              <SettingsSection title={t("address")} description={t("addressBody")}>
-                <Controller
-                  name="address"
-                  control={control}
-                  render={({ field }) => (
-                    <AddressFields
-                      value={field.value}
-                      onChange={field.onChange}
-                      errors={{
-                        country: errors.address?.country?.message,
-                        province: errors.address?.province?.message,
-                        district: errors.address?.district?.message,
-                        subDistrict: errors.address?.subDistrict?.message,
-                        village: errors.address?.village?.message,
-                      }}
-                    />
-                  )}
-                />
-              </SettingsSection>
+              <Controller
+                name="address"
+                control={control}
+                render={({ field }) => (
+                  <AddressFields
+                    value={field.value}
+                    onChange={field.onChange}
+                    errors={{
+                      country: errors.address?.country?.message,
+                      province: errors.address?.province?.message,
+                      district: errors.address?.district?.message,
+                      subDistrict: errors.address?.subDistrict?.message,
+                      village: errors.address?.village?.message,
+                    }}
+                  />
+                )}
+              />
             </Section.Content>
           </Section>
         </Section.Wrapper>

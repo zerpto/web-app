@@ -38,8 +38,14 @@ export function LineItemsEditor({
   kind,
   error,
   lockStockedAccount = false,
+  pricing = true,
 }: {
   kind: DocKind;
+  /**
+   * False for a document that only asks for items and quantities (a request for quotation):
+   * the price, tax, account and total columns and the totals block are left out.
+   */
+  pricing?: boolean;
   /** Lines of a stock-tracked item post to the inventory account, so their account can't be picked (expenses). */
   lockStockedAccount?: boolean;
   /** A server error about the lines as a whole; the API doesn't say which line, so the whole table is highlighted. */
@@ -85,6 +91,7 @@ export function LineItemsEditor({
   function fillFromItem(index: number, item: Item | null) {
     if (!item) return;
     setValue(`lines.${index}.description`, item.name, { shouldValidate: true });
+    if (!pricing) return;
     const price = kind === "ar" ? item.salesPrice : item.purchasePrice;
     if (price && price.currency === getValues("currency")) {
       setValue(`lines.${index}.unitPrice`, price.amount, { shouldValidate: true });
@@ -104,7 +111,12 @@ export function LineItemsEditor({
           error && "ring-danger-500 dark:ring-danger-400 ring-1 ring-inset",
         )}
       >
-        <table className="w-full min-w-[68rem] border-separate border-spacing-0 text-sm">
+        <table
+          className={clsx(
+            "w-full border-separate border-spacing-0 text-sm",
+            pricing ? "min-w-[68rem]" : "min-w-[40rem]",
+          )}
+        >
           <thead className="bg-zinc-50 dark:bg-white/5">
             <tr>
               <th
@@ -125,30 +137,34 @@ export function LineItemsEditor({
               >
                 {t("quantity")}
               </th>
-              <th
-                scope="col"
-                className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
-              >
-                {t("unitPrice")}
-              </th>
-              <th
-                scope="col"
-                className="w-44 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
-              >
-                {t("tax")}
-              </th>
-              <th
-                scope="col"
-                className="w-56 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
-              >
-                {t(`lineAccount.${kind}`)}
-              </th>
-              <th
-                scope="col"
-                className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
-              >
-                {t("lineTotal")}
-              </th>
+              {pricing && (
+                <>
+                  <th
+                    scope="col"
+                    className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                  >
+                    {t("unitPrice")}
+                  </th>
+                  <th
+                    scope="col"
+                    className="w-44 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                  >
+                    {t("tax")}
+                  </th>
+                  <th
+                    scope="col"
+                    className="w-56 border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                  >
+                    {t(`lineAccount.${kind}`)}
+                  </th>
+                  <th
+                    scope="col"
+                    className="w-36 border-b border-zinc-200 px-3 py-2 text-right text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                  >
+                    {t("lineTotal")}
+                  </th>
+                </>
+              )}
               <th
                 scope="col"
                 className="sticky right-0 w-12 border-b border-zinc-200 bg-zinc-50 px-2 py-2 shadow-[-1px_0_0_0] shadow-zinc-200 dark:border-white/10 dark:bg-zinc-900 dark:shadow-white/10"
@@ -205,45 +221,49 @@ export function LineItemsEditor({
                       {...register(`lines.${index}.quantity`)}
                     />
                   </td>
-                  <td className={`${cell} ${border}`}>
-                    <TextField
-                      seamless
-                      align="right"
-                      label={t("unitPrice")}
-                      inputMode="decimal"
-                      error={lineErrors?.unitPrice?.message}
-                      {...register(`lines.${index}.unitPrice`)}
-                    />
-                  </td>
-                  <td className={clsx(cell, border)}>
-                    <Controller
-                      name={`lines.${index}.taxRateId`}
-                      control={control}
-                      render={({ field: f }) => (
-                        <SelectField
+                  {pricing && (
+                    <>
+                      <td className={`${cell} ${border}`}>
+                        <TextField
                           seamless
-                          label={t("tax")}
-                          value={f.value}
-                          onChange={f.onChange}
-                          options={taxOptions}
+                          align="right"
+                          label={t("unitPrice")}
+                          inputMode="decimal"
+                          error={lineErrors?.unitPrice?.message}
+                          {...register(`lines.${index}.unitPrice`)}
                         />
-                      )}
-                    />
-                  </td>
-                  <td className={clsx(cell, border)}>
-                    <LineAccount
-                      index={index}
-                      label={t(`lineAccount.${kind}`)}
-                      options={accountChoices}
-                      lockStocked={lockStockedAccount}
-                      emptyText={tc("noResults")}
-                    />
-                  </td>
-                  <td
-                    className={`${cell} ${border} px-3 py-2 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white`}
-                  >
-                    {formatMoney(lineTotal.toDecimalPlaces(2), currency)}
-                  </td>
+                      </td>
+                      <td className={clsx(cell, border)}>
+                        <Controller
+                          name={`lines.${index}.taxRateId`}
+                          control={control}
+                          render={({ field: f }) => (
+                            <SelectField
+                              seamless
+                              label={t("tax")}
+                              value={f.value}
+                              onChange={f.onChange}
+                              options={taxOptions}
+                            />
+                          )}
+                        />
+                      </td>
+                      <td className={clsx(cell, border)}>
+                        <LineAccount
+                          index={index}
+                          label={t(`lineAccount.${kind}`)}
+                          options={accountChoices}
+                          lockStocked={lockStockedAccount}
+                          emptyText={tc("noResults")}
+                        />
+                      </td>
+                      <td
+                        className={`${cell} ${border} px-3 py-2 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white`}
+                      >
+                        {formatMoney(lineTotal.toDecimalPlaces(2), currency)}
+                      </td>
+                    </>
+                  )}
                   <td
                     className={`${cell} sticky right-0 bg-white text-center align-middle shadow-[-1px_0_0_0] shadow-zinc-200 dark:bg-zinc-900 dark:shadow-white/10`}
                   >
@@ -278,23 +298,25 @@ export function LineItemsEditor({
         </p>
       )}
 
-      <div className="flex justify-end border-t border-zinc-200 px-6 py-5 dark:border-white/10">
-        <dl className="w-full max-w-xs space-y-2 text-sm">
-          <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-            <dt>{t("subtotal")}</dt>
-            <dd className="tabular-nums">{formatMoney(totals.subtotal, currency)}</dd>
-          </div>
-          <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
-            <dt>{t("taxTotal")}</dt>
-            <dd className="tabular-nums">{formatMoney(totals.tax, currency)}</dd>
-          </div>
-          <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
-            <dt>{t("total")}</dt>
-            <dd className="tabular-nums">{formatMoney(totals.total, currency)}</dd>
-          </div>
-          <p className="pt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("estimateNote")}</p>
-        </dl>
-      </div>
+      {pricing && (
+        <div className="flex justify-end border-t border-zinc-200 px-6 py-5 dark:border-white/10">
+          <dl className="w-full max-w-xs space-y-2 text-sm">
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <dt>{t("subtotal")}</dt>
+              <dd className="tabular-nums">{formatMoney(totals.subtotal, currency)}</dd>
+            </div>
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <dt>{t("taxTotal")}</dt>
+              <dd className="tabular-nums">{formatMoney(totals.tax, currency)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-zinc-200 pt-3 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
+              <dt>{t("total")}</dt>
+              <dd className="tabular-nums">{formatMoney(totals.total, currency)}</dd>
+            </div>
+            <p className="pt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("estimateNote")}</p>
+          </dl>
+        </div>
+      )}
     </>
   );
 }

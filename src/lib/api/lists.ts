@@ -39,6 +39,7 @@ export const LISTS = {
   "/v1/webhooks/{id}/deliveries": sdk.webhooks.listWebhookDeliveries.bind(sdk.webhooks),
   "/v1/webhook-event-types": sdk.webhooks.listWebhookEventTypes.bind(sdk.webhooks),
   "/v1/purchasing/orders": sdk.orders.listPurchaseOrders.bind(sdk.orders),
+  "/v1/purchasing/rfqs": sdk.rfq.listRfqs.bind(sdk.rfq),
   "/v1/purchasing/returns": sdk.returns.listPurchaseReturns.bind(sdk.returns),
   "/v1/purchasing/receipts": sdk.goodsReceipts.listGoodsReceipts.bind(sdk.goodsReceipts),
   "/v1/ap/credit-notes": sdk.apCreditNotes.listApCreditNotes.bind(sdk.apCreditNotes),

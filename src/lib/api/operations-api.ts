@@ -22,6 +22,10 @@ import type {
   PurchaseOrderUpdate,
   QuotationInput,
   QuotationUpdate,
+  RfqInput,
+  RfqQuoteInput,
+  RfqQuoteUpdate,
+  RfqUpdate,
   SalesOrderInput,
   SalesOrderUpdate,
   StockAdjustmentInput,
@@ -97,6 +101,48 @@ export function createDelivery(body: DeliveryInput, key: string) {
 /** POST /v1/sales/deliveries/{id}/confirm. Moves stock out and posts COGS. */
 export function postDelivery(id: string, key: string) {
   return callApi(() => sdk.deliveries.postDelivery({ id, idempotencyKey: key }));
+}
+
+// ---- Purchasing: requests for quotation ----
+
+/** POST /v1/purchasing/rfqs */
+export function createRfq(body: RfqInput, key: string) {
+  return callApi(() => sdk.rfq.createRfq({ idempotencyKey: key, rfqInput: body }));
+}
+
+/** PATCH /v1/purchasing/rfqs/{id}. Drafts only; `lines` and `vendorIds` replace the old lists. */
+export function updateRfq(id: string, body: RfqUpdate) {
+  return callApi(() => sdk.rfq.updateRfq({ id, rfqUpdate: body }));
+}
+
+/** POST /v1/purchasing/rfqs/{id}/send. Emails every invited vendor. */
+export function sendRfq(id: string, key: string) {
+  return callApi(() => sdk.rfq.sendRfq({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/purchasing/rfqs/{id}/cancel */
+export function cancelRfq(id: string, key: string) {
+  return callApi(() => sdk.rfq.cancelRfq({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/purchasing/rfqs/{id}/award. Awarding again swaps the winner until it is converted. */
+export function awardRfq(id: string, quoteId: string, key: string) {
+  return callApi(() => sdk.rfq.awardRfq({ id, idempotencyKey: key, rfqAwardInput: { quoteId } }));
+}
+
+/** POST /v1/purchasing/rfqs/{id}/convert. Returns the new draft purchase order. */
+export function convertRfq(id: string, key: string) {
+  return callApi(() => sdk.rfq.convertRfq({ id, idempotencyKey: key }));
+}
+
+/** POST /v1/purchasing/rfqs/{id}/quotes. One quote per invited vendor. */
+export function createRfqQuote(id: string, body: RfqQuoteInput, key: string) {
+  return callApi(() => sdk.rfq.createRfqQuote({ id, idempotencyKey: key, rfqQuoteInput: body }));
+}
+
+/** PATCH /v1/purchasing/rfqs/{id}/quotes/{quote_id}. `lines` replaces the old list. */
+export function updateRfqQuote(id: string, quoteId: string, body: RfqQuoteUpdate) {
+  return callApi(() => sdk.rfq.updateRfqQuote({ id, quoteId, rfqQuoteUpdate: body }));
 }
 
 // ---- Purchasing ----

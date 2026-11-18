@@ -14,6 +14,17 @@
 
 Do not substitute other frameworks, CSS libraries, component kits, icon sets, or package managers. Never use `npm install`/`npx`/`yarn`, and never commit a `package-lock.json` or `yarn.lock`.
 
+## Standard components (use these first)
+
+Build every page from the shared components before writing any markup of your own:
+
+- `PageContainer`, `PageHeader`, `PageFooter` (`components/ui/page.tsx`): page frame, title row, form action bar.
+- `Section`, `Section.Wrapper`, `Section.Content` and the other `Section.*` parts (`components/ui/detail.tsx`): every block of a page, including forms and detail views (rules 8 and 11).
+- `DataTable` (`components/ui/data-table.tsx`): every list (rule 8).
+- Failed requests and "no access" states: `QueryError` (403 renders `NoAccessBody`); a whole page the role can't open uses `NoAccessView` (`components/app/not-found-view.tsx`). Don't write a custom lock or error screen.
+
+If one of these doesn't fit, extend it rather than copying or bypassing it.
+
 ## Working rules
 
 1. **Prefer CLI over hand-writing boilerplate.**

@@ -9,6 +9,7 @@ import {
   ArchiveBoxIcon,
   ArrowTrendingDownIcon,
   DocumentCheckIcon,
+  DocumentMagnifyingGlassIcon,
   Squares2X2Icon,
   ArrowPathRoundedSquareIcon,
   ArrowsRightLeftIcon,
@@ -66,6 +67,7 @@ const allGroups: NavGroup[] = [
     id: "purchases",
     daily: true,
     items: [
+      { href: "/purchases/rfqs", label: "nav.rfqs", icon: DocumentMagnifyingGlassIcon },
       { href: "/purchases/orders", label: "nav.purchaseOrders", icon: ClipboardDocumentCheckIcon },
       { href: "/purchases/receipts", label: "nav.receipts", icon: InboxArrowDownIcon },
       { href: "/purchases/bills", label: "nav.bills", icon: ReceiptRefundIcon },

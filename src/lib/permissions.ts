@@ -47,6 +47,7 @@ const AREAS: Record<string, Rule> = {
   "/sales/payments": ["ar"],
   "/purchases/bills": ["ap"],
   // Paid features (see `GET /v1/features`): the backend guards these pages with these modules.
+  "/purchases/rfqs": ["purchasing"],
   "/purchases/orders": ["purchasing"],
   "/purchases/receipts": ["purchasing"],
   "/inventory": ["inventory"],
