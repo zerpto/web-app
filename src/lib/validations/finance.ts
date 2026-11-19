@@ -13,7 +13,6 @@ import type {
   ItemUpdate,
   JournalEntryInput,
   PurchaseOrderInput,
-  QuotationInput,
   SalesOrderInput,
   TaxRateInput,
 } from "@zerpto/sdk";
@@ -545,17 +544,6 @@ export function orderToValues(
       accountId: line.accountId,
       receiptLineId: "",
     })),
-  };
-}
-
-export function quotationBody(v: OrderValues): QuotationInput {
-  return {
-    customerId: v.partyId,
-    quoteDate: toDate(v.date),
-    validUntil: optDate(v.secondDate),
-    currency: v.currency,
-    notes: v.notes || null,
-    lines: invoiceLinesBody(v.lines),
   };
 }
 

@@ -375,9 +375,9 @@ function InvoiceFormBody({
             <Section.Wrapper>{details}</Section.Wrapper>
           )}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+            <div className="flex gap-2">
               <Button
                 variant="secondary"
                 onClick={() =>

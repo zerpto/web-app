@@ -1,5 +1,6 @@
 "use client";
 
+import { addressLines } from "@/lib/address";
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
 import { PlusIcon } from "@heroicons/react/20/solid";
 import {
@@ -111,14 +112,7 @@ export function PartyTabs({ tabs: allTabs }: { tabs: PartyTab[] }) {
 export function PartyInfoBand({ party }: { party: BusinessPartner }) {
   const t = useTranslations("parties");
   const address = party.address;
-  const addressText = [
-    [address?.line1, address?.line2].filter(Boolean).join(", "),
-    [address?.village, address?.subDistrict, address?.district].filter(Boolean).join(", "),
-    [address?.province, address?.postalCode].filter(Boolean).join(" "),
-    address?.country,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const addressText = addressLines(address).join(" · ");
 
   return (
     <dl className="grid gap-x-6 gap-y-3 py-3 pr-(--gutter) pl-(--row-start) sm:grid-cols-2 lg:grid-cols-5">

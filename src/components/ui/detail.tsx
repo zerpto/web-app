@@ -21,6 +21,12 @@ export const detailStyles = {
   /** Table cells inside a section: the first cell pads with `--row-start`, the last with the gutter. */
   th: "px-3 py-2 text-xs font-medium last:pr-(--gutter)",
   td: "px-3 py-2 last:pr-(--gutter)",
+  /**
+   * Cell of an editable table inside a section (line items, deliveries): borderless fields fill it
+   * edge to edge, and the first cell's text starts at `--row-start`, in line with the section title.
+   */
+  editCell:
+    "border-b border-zinc-200 p-0 align-top first:pl-(--row-start) dark:border-white/10 [&:first-child_input]:pl-0",
   /** Rows of a list inside a section. */
   row: "pr-(--gutter) pl-(--row-start) py-2.5",
   /** Alert-like banners. */
@@ -48,12 +54,15 @@ export function Section({
   className,
   title,
   subtitle,
+  actions,
   background = true,
 }: {
   children?: React.ReactNode;
   className?: string;
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** Controls on the right of the title row (a view switch, a small button). */
+  actions?: React.ReactNode;
   /** Set false for a section that sits on the page background instead of a white block. */
   background?: boolean;
 }) {
@@ -68,12 +77,22 @@ export function Section({
         className,
       )}
     >
-      {(title || subtitle) && (
-        <div className={clsx("pt-3 pr-(--gutter) pb-2 pl-(--row-start)")}>
-          {title && <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>}
-          {subtitle && (
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+      {(title || subtitle || actions) && (
+        <div
+          className={clsx(
+            "pt-3 pr-(--gutter) pb-2 pl-(--row-start)",
+            actions && "flex flex-wrap items-center justify-between gap-x-4 gap-y-2",
           )}
+        >
+          <div className="min-w-0">
+            {title && (
+              <p className="text-sm font-semibold text-zinc-900 dark:text-white">{title}</p>
+            )}
+            {subtitle && (
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>
+            )}
+          </div>
+          {actions && <div className="shrink-0">{actions}</div>}
         </div>
       )}
       {children}

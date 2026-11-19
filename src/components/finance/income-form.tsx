@@ -432,7 +432,7 @@ function IncomeFormBody({
 
               <Section className="!border-none !bg-transparent">
                 <Section.Content>
-                  <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                  <div className="flex justify-end gap-2">
                     <Button
                       variant="secondary"
                       onClick={() =>

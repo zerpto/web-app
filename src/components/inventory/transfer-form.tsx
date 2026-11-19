@@ -171,7 +171,7 @@ export function TransferForm() {
 
         <PageFooter className="justify-between">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftHint")}</p>
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <Button
               variant="secondary"
               onClick={() => router.push("/inventory/transfers")}

@@ -431,7 +431,7 @@ function ExpenseFormBody({
 
               <Section className="!border-none !bg-transparent">
                 <Section.Content>
-                  <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                  <div className="flex justify-end gap-2">
                     <Button
                       variant="secondary"
                       onClick={() =>
@@ -453,9 +453,9 @@ function ExpenseFormBody({
           </div>
 
           {/* <PageFooter>
-            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex w-full items-center justify-between gap-2">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <div className="flex gap-2">
                 <Button
                   variant="secondary"
                   onClick={() =>

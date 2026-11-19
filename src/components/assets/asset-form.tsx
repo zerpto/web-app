@@ -76,7 +76,7 @@ function FormActions({ isSubmitting }: { isSubmitting: boolean }) {
   const tc = useTranslations("common");
   const router = useRouter();
   return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <div className="flex justify-end gap-2">
       <Button variant="secondary" onClick={() => router.push(LIST)} disabled={isSubmitting}>
         {tc("cancel")}
       </Button>

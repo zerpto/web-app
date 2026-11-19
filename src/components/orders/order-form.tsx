@@ -20,10 +20,8 @@ import { TextField } from "@/components/ui/text-field";
 import { invalidateResource } from "@/lib/api/invalidate";
 import {
   createPurchaseOrder,
-  createQuotation,
   createSalesOrder,
   updatePurchaseOrder,
-  updateQuotation,
   updateSalesOrder,
 } from "@/lib/api/operations-api";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
@@ -32,13 +30,14 @@ import { useCurrencies } from "@/lib/currencies";
 import { optDate, today, toDateInput } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import {
-  type AnyOrder,
   ORDERS,
   type OrderKind,
   orderDate,
   orderPartyId,
   orderSecondDate,
   useOrder,
+  type PurchaseOrder,
+  type SalesOrder,
 } from "@/lib/orders";
 import {
   blankInvoiceLine,
@@ -46,13 +45,14 @@ import {
   orderToValues,
   type OrderValues,
   purchaseOrderBody,
-  quotationBody,
   salesOrderBody,
 } from "@/lib/validations/finance";
 import { Section } from "@/components/ui/detail";
 import { VendorInfo } from "../finance/vendor-info";
 
-/** Create (no id) or edit (draft id) a quotation, sales order or purchase order. */
+type OrderFormKind = Exclude<OrderKind, "quotation">;
+
+/** Create (no id) or edit (draft id) a sales order or purchase order. Quotations have their own form. */
 export function OrderForm({
   kind,
   orderId,
@@ -63,7 +63,7 @@ export function OrderForm({
   savedHref,
   orderHref,
 }: {
-  kind: OrderKind;
+  kind: OrderFormKind;
   orderId?: string;
   presetParty?: string;
   /** The order is for `presetParty` only: the party field is left out. */
@@ -112,7 +112,7 @@ export function OrderForm({
     }
   }
 
-  const order = existing.data as AnyOrder | undefined;
+  const order = existing.data as SalesOrder | PurchaseOrder | undefined;
   const initial: OrderValues = order
     ? orderToValues({
         ...order,
@@ -155,7 +155,7 @@ function OrderFormBody({
   savedHref,
   orderHref,
 }: {
-  kind: OrderKind;
+  kind: OrderFormKind;
   orderId?: string;
   number?: string;
   initial: OrderValues;
@@ -200,20 +200,16 @@ function OrderFormBody({
     setFormError(null);
     setLinesError(false);
     const result =
-      kind === "quotation"
+      kind === "sales_order"
         ? orderId
-          ? await updateQuotation(orderId, quotationBody(values))
-          : await createQuotation(quotationBody(values), idempotencyKey)
-        : kind === "sales_order"
-          ? orderId
-            ? await updateSalesOrder(orderId, salesOrderBody(values))
-            : await createSalesOrder(salesOrderBody(values), idempotencyKey)
-          : orderId
-            ? await updatePurchaseOrder(orderId, {
-                ...purchaseOrderBody(values),
-                expectedDate: optDate(values.secondDate) ?? null,
-              })
-            : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
+          ? await updateSalesOrder(orderId, salesOrderBody(values))
+          : await createSalesOrder(salesOrderBody(values), idempotencyKey)
+        : orderId
+          ? await updatePurchaseOrder(orderId, {
+              ...purchaseOrderBody(values),
+              expectedDate: optDate(values.secondDate) ?? null,
+            })
+          : await createPurchaseOrder(purchaseOrderBody(values), idempotencyKey);
     if (!result.ok) {
       if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
       // The API can only say the lines as a whole are wrong, not which line; show its own
@@ -325,9 +321,9 @@ function OrderFormBody({
           </Section.Wrapper>
 
           <PageFooter>
-            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex w-full items-center justify-between gap-2">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t(`draftNote.${kind}`)}</p>
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <div className="flex gap-2">
                 <Button
                   variant="secondary"
                   onClick={() =>

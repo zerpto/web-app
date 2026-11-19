@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRightIcon,
   CheckCircleIcon,
   DocumentPlusIcon,
   InboxArrowDownIcon,
@@ -14,14 +13,11 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useFormatter, useTranslations } from "next-intl";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ApprovalBanner } from "@/components/approvals/approval-banner";
 import { useParty } from "@/components/finance/lookups";
 import { TextLink } from "@/components/ui/text-link";
-import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -32,16 +28,16 @@ import {
   cancelSalesOrder,
   closePurchaseOrder,
   confirmSalesOrder,
-  convertQuotation,
   submitPurchaseOrder,
-  updateQuotation,
 } from "@/lib/api/operations-api";
 import type { ActionResult } from "@/lib/api/result";
 import { accountLabel, taxLabel, useAccounts, useTaxRates } from "@/lib/finance";
-import { today, useFormatDay, useFormatMoney, dayKey } from "@/lib/format";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
 import {
   ORDERS,
   type OrderKind,
+  type PurchaseOrder,
+  type SalesOrder,
   orderDate,
   orderPartyId,
   orderSecondDate,
@@ -53,7 +49,7 @@ import { FulfilmentSection } from "./fulfilment";
 import { OrderStatusBadge } from "./status-badges";
 import { DetailMeta, Section } from "@/components/ui/detail";
 
-type Confirming = "cancel" | "close" | "convert" | null;
+type Confirming = "cancel" | "close" | null;
 
 /** Quantities handled so far, per line (purchase orders receive and bill, sales orders deliver and invoice). */
 type LineProgress = {
@@ -63,13 +59,13 @@ type LineProgress = {
   invoicedQuantity?: string;
 };
 
-/** One quotation / sales order / purchase order with the actions its status allows. */
+/** One sales order or purchase order with the actions its status allows. Quotations have their own page. */
 export function OrderDetail({
   kind,
   id,
   editHref,
 }: {
-  kind: OrderKind;
+  kind: Exclude<OrderKind, "quotation">;
   id: string;
   /** Where the Edit button goes (default: the order's own edit page). */
   editHref?: string;
@@ -79,7 +75,6 @@ export function OrderDetail({
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
-  const router = useRouter();
   const config = ORDERS[kind];
   const query = useOrder(kind, id);
   const order = query.data;
@@ -108,7 +103,7 @@ export function OrderDetail({
     );
   }
 
-  const o = query.data!;
+  const o = query.data as SalesOrder | PurchaseOrder;
   const lines = o.lines as ((typeof o.lines)[number] & LineProgress)[];
   const progress =
     kind === "purchase_order" ? "received" : kind === "sales_order" ? "delivered" : null;
@@ -121,12 +116,6 @@ export function OrderDetail({
   const doneSecondary = secondary ? sum(`${secondary}Quantity`) : new Decimal(0);
   const donePercent = ordered.gt(0) ? Decimal.min(100, done.div(ordered).times(100)).toNumber() : 0;
   const canBill = progress ? done.minus(doneSecondary).gt(0) : false;
-  const expired =
-    kind === "quotation" &&
-    "validUntil" in o &&
-    o.validUntil &&
-    dayKey(o.validUntil) < today() &&
-    o.status !== "converted";
 
   async function refresh() {
     await invalidateOperations(queryClient);
@@ -135,13 +124,7 @@ export function OrderDetail({
   async function simple<T>(
     name: string,
     call: (key: string) => Promise<ActionResult<T>>,
-    toastKey:
-      | "markedSent"
-      | "markedAccepted"
-      | "confirmedToast"
-      | "submittedToast"
-      | "cancelledToast"
-      | "closedToast",
+    toastKey: "confirmedToast" | "submittedToast" | "cancelledToast" | "closedToast",
   ) {
     const result = await run(name, call);
     if (!result.ok) return false;
@@ -172,45 +155,6 @@ export function OrderDetail({
                   <PencilSquareIcon aria-hidden="true" className="size-5" />
                   {t("edit")}
                 </TextLink>
-              )}
-
-              {kind === "quotation" && (
-                <>
-                  {status === "draft" && (
-                    <Button
-                      variant="secondary"
-                      loading={busy === "sent"}
-                      onClick={() =>
-                        simple("sent", () => updateQuotation(id, { status: "sent" }), "markedSent")
-                      }
-                    >
-                      <PaperAirplaneIcon aria-hidden="true" className="size-5" />
-                      {t("markSent")}
-                    </Button>
-                  )}
-                  {status === "sent" && (
-                    <Button
-                      variant="secondary"
-                      loading={busy === "accepted"}
-                      onClick={() =>
-                        simple(
-                          "accepted",
-                          () => updateQuotation(id, { status: "accepted" }),
-                          "markedAccepted",
-                        )
-                      }
-                    >
-                      <CheckCircleIcon aria-hidden="true" className="size-5" />
-                      {t("markAccepted")}
-                    </Button>
-                  )}
-                  {(status === "draft" || status === "sent" || status === "accepted") && (
-                    <Button onClick={() => setConfirming("convert")}>
-                      <ArrowRightIcon aria-hidden="true" className="size-5" />
-                      {t("convert")}
-                    </Button>
-                  )}
-                </>
               )}
 
               {kind === "sales_order" && (
@@ -325,18 +269,6 @@ export function OrderDetail({
               </p>
             </div>
           </div>
-        )}
-        {expired && status !== "expired" && <Alert tone="info">{t("expiredNote")}</Alert>}
-        {kind === "quotation" && "salesOrderId" in o && o.salesOrderId && (
-          <Alert tone="info">
-            {t("convertedNote")}{" "}
-            <Link
-              href={`/sales/orders/${encodeURIComponent(o.salesOrderId)}`}
-              className="font-medium underline"
-            >
-              {t("openSalesOrder")}
-            </Link>
-          </Alert>
         )}
         {kind === "sales_order" && "quotationId" in o && o.quotationId && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -558,21 +490,6 @@ export function OrderDetail({
         )}
       </Section.Wrapper>
 
-      <ConfirmDialog
-        open={confirming === "convert"}
-        onClose={() => setConfirming(null)}
-        title={t("convertTitle", { number: o.number })}
-        description={t("convertBody")}
-        confirmLabel={t("convertSubmit")}
-        onConfirm={async () => {
-          const result = await run("convert", (key) => convertQuotation(id, key));
-          if (!result.ok) return false;
-          await refresh();
-          toast.success(t("convertedToast", { number: result.data.number }));
-          router.push(`/sales/orders/${encodeURIComponent(result.data.id)}`);
-          return true;
-        }}
-      />
       <ConfirmDialog
         open={confirming === "cancel"}
         onClose={() => setConfirming(null)}

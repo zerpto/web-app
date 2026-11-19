@@ -27,5 +27,10 @@ const quoteTones: Record<string, "neutral" | "brand" | "success" | "warning"> = 
 /** Status of one vendor's quote. */
 export function QuoteStatusBadge({ status }: { status: string }) {
   const t = useTranslations("rfq.quoteStatus");
-  return <Badge tone={quoteTones[status] ?? "neutral"}>{t.has(status) ? t(status) : status}</Badge>;
+  const known = status in quoteTones;
+  return (
+    <Badge tone={quoteTones[status] ?? "neutral"}>
+      {known ? t(status as "received" | "awarded" | "rejected") : status}
+    </Badge>
+  );
 }

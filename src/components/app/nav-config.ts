@@ -34,7 +34,14 @@ import {
 import { isPageEnabled } from "@/lib/enabled-pages";
 
 export type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
-export type NavItem = { href: string; label: string; icon: Icon; badge?: "approvals" };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: Icon;
+  badge?: "approvals";
+  /** Has a `${href}/new` page: the menu shows a "+" shortcut to it. */
+  creatable?: boolean;
+};
 export type NavGroup = {
   id: "sales" | "purchases" | "inventory" | "accounting" | "taxAssets" | "catalog";
   items: NavItem[];
@@ -124,8 +131,37 @@ const allGroups: NavGroup[] = [
   },
 ];
 
+const CREATABLE = new Set([
+  "/sales/quotations",
+  "/sales/orders",
+  "/sales/deliveries",
+  "/sales/invoices",
+  "/sales/payments",
+  "/sales/income",
+  "/sales/customers",
+  "/purchases/rfqs",
+  "/purchases/orders",
+  "/purchases/receipts",
+  "/purchases/bills",
+  "/purchases/payments",
+  "/purchases/expenses",
+  "/purchases/vendors",
+  "/inventory/adjustments",
+  "/inventory/transfers",
+  "/inventory/warehouses",
+  "/accounting/credit-card-payments",
+  "/accounting/transfers",
+  "/accounting/journal",
+  "/accounting/assets",
+  "/catalog/items",
+  "/catalog/asset-categories",
+]);
+
 /** What the menu shows: entries whose page is switched on (`lib/enabled-pages.ts`), no empty groups. */
-const enabledItems = (items: NavItem[]) => items.filter((item) => isPageEnabled(item.href));
+const enabledItems = (items: NavItem[]) =>
+  items
+    .filter((item) => isPageEnabled(item.href))
+    .map((item) => (CREATABLE.has(item.href) ? { ...item, creatable: true } : item));
 export const topNav = enabledItems(allTopNav);
 export const reportsNav = enabledItems(allReportsNav);
 export const groups: NavGroup[] = allGroups

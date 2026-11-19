@@ -6,13 +6,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Controller, FormProvider, type UseFormReturn, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { LineItemsEditor, type LinesFormValues } from "@/components/finance/line-items-editor";
 import { PartyName } from "@/components/finance/lookups";
 import { PartyField } from "@/components/finance/party-field";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/checkbox-field";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
@@ -21,22 +21,25 @@ import { TextField } from "@/components/ui/text-field";
 import { TextLink } from "@/components/ui/text-link";
 import { invalidateResource } from "@/lib/api/invalidate";
 import { createRfq, updateRfq } from "@/lib/api/operations-api";
+import { useAllRows } from "@/lib/api/use-cursor-list";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { useCurrencies } from "@/lib/currencies";
 import { useBaseCurrency } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { useWarehouses } from "@/lib/inventory";
 import { RFQ_HREF, useRfq } from "@/lib/rfq";
+import { RfqLinesEditor } from "./rfq-lines-editor";
 import {
+  blankRfqDelivery,
+  blankRfqLine,
   createRfqSchema,
   rfqToBody,
   rfqToUpdate,
   rfqToValues,
   type RfqValues,
 } from "@/lib/validations/operations";
-
-const blankLine = { itemId: "", description: "", quantity: "1" };
 
 /** Create (no id) or edit (draft id) a request for quotation on its own page. */
 export function RfqForm({ rfqId }: { rfqId?: string }) {
@@ -85,8 +88,15 @@ export function RfqForm({ rfqId }: { rfqId?: string }) {
         replyBy: "",
         currency: baseCurrency,
         notes: "",
+        contactUserId: "",
+        defaultRequiredDate: "",
+        defaultWarehouseId: "",
+        paymentTermsDays: "",
+        deliveryTerms: "",
+        requestFreightBreakdown: false,
+        groupBy: "item",
         vendorIds: [],
-        lines: [{ ...blankLine }],
+        lines: [{ ...blankRfqLine, deliveries: [{ ...blankRfqDelivery }] }],
       };
 
   return <RfqFormBody rfqId={rfqId} number={existing.data?.number} initial={initial} />;
@@ -110,6 +120,8 @@ function RfqFormBody({
   const queryClient = useQueryClient();
   const router = useRouter();
   const currencies = useCurrencies();
+  const { options: warehouseOptions } = useWarehouses();
+  const users = useAllRows("/v1/users");
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [linesError, setLinesError] = useState(false);
@@ -132,6 +144,38 @@ function RfqFormBody({
     [currencies.rows, initial.currency],
   );
 
+  const contactOptions = useMemo(
+    () => [
+      { value: "", label: t("contactDefault") },
+      ...users.rows
+        .filter((user) => user.status === "active")
+        .map((user) => ({ value: user.id, label: user.name || user.email })),
+    ],
+    [users.rows, t],
+  );
+  const warehouseChoices = useMemo(
+    () => [{ value: "", label: t("deliveryTermsNone") }, ...warehouseOptions],
+    [warehouseOptions, t],
+  );
+  const deliveryChoices = useMemo(
+    () => [
+      { value: "", label: t("deliveryTermsNone") },
+      { value: "delivered", label: t("deliveryTermsValue.delivered") },
+      { value: "pickup", label: t("deliveryTermsValue.pickup") },
+      { value: "either", label: t("deliveryTermsValue.either") },
+    ],
+    [t],
+  );
+
+  const groupingChoices = useMemo(
+    () => [
+      { value: "item", label: t("groupByItem") },
+      { value: "delivery_date", label: t("groupByDate") },
+      { value: "warehouse", label: t("groupByWarehouse") },
+    ],
+    [t],
+  );
+
   async function onSubmit(values: RfqValues) {
     setFormError(null);
     setLinesError(false);
@@ -147,6 +191,12 @@ function RfqFormBody({
           rfq_date: "rfqDate",
           reply_by: "replyBy",
           currency: "currency",
+          default_required_date: "defaultRequiredDate",
+          default_warehouse_id: "defaultWarehouseId",
+          contact_user_id: "contactUserId",
+          payment_terms_days: "paymentTermsDays",
+          delivery_terms: "deliveryTerms",
+          group_by: "groupBy",
           vendor_ids: "vendorIds",
         }),
       );
@@ -159,8 +209,7 @@ function RfqFormBody({
   }
 
   return (
-    // The lines editor reads `currency` and `lines` from the form; RFQ lines are a subset of them.
-    <FormProvider {...(form as unknown as UseFormReturn<LinesFormValues>)}>
+    <FormProvider {...form}>
       <PageContainer>
         <form noValidate onSubmit={handleSubmit(onSubmit)}>
           <PageHeader
@@ -223,8 +272,95 @@ function RfqFormBody({
               </Section.Content>
             </Section>
 
+            <Section title={t("terms")}>
+              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Controller
+                  name="contactUserId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("contactUser")}
+                      hint={t("contactUserHint")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={contactOptions}
+                      error={errors.contactUserId?.message}
+                    />
+                  )}
+                />
+                <TextField
+                  label={t("defaultRequiredDate")}
+                  type="date"
+                  hint={t("defaultsHint")}
+                  error={errors.defaultRequiredDate?.message}
+                  {...register("defaultRequiredDate")}
+                />
+                <Controller
+                  name="defaultWarehouseId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("defaultWarehouse")}
+                      hint={t("warehouseHint")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={warehouseChoices}
+                      error={errors.defaultWarehouseId?.message}
+                    />
+                  )}
+                />
+                <TextField
+                  label={t("paymentTerms")}
+                  hint={t("paymentTermsHint")}
+                  inputMode="numeric"
+                  error={errors.paymentTermsDays?.message}
+                  {...register("paymentTermsDays")}
+                />
+                <Controller
+                  name="deliveryTerms"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("deliveryTerms")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={deliveryChoices}
+                      error={errors.deliveryTerms?.message}
+                    />
+                  )}
+                />
+                <Controller
+                  name="groupBy"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("groupDeliveries")}
+                      hint={t("groupDeliveriesHint")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={groupingChoices}
+                      error={errors.groupBy?.message}
+                    />
+                  )}
+                />
+                <div className="flex items-end pb-2 sm:col-span-2">
+                  <Controller
+                    name="requestFreightBreakdown"
+                    control={control}
+                    render={({ field }) => (
+                      <CheckboxField
+                        label={t("requestFreight")}
+                        checked={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </div>
+              </Section.Content>
+            </Section>
+
             <Section title={t("lines")}>
-              <LineItemsEditor kind="ap" pricing={false} error={linesError} />
+              <RfqLinesEditor error={linesError} />
             </Section>
 
             <Section title={td("notes")}>
@@ -235,9 +371,9 @@ function RfqFormBody({
           </Section.Wrapper>
 
           <PageFooter>
-            <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex w-full items-center justify-between gap-2">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("draftNote")}</p>
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <div className="flex gap-2">
                 <Button
                   variant="secondary"
                   onClick={() => router.push(back)}

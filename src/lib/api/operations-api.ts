@@ -120,6 +120,11 @@ export function sendRfq(id: string, key: string) {
   return callApi(() => sdk.rfq.sendRfq({ id, idempotencyKey: key }));
 }
 
+/** GET /v1/purchasing/rfqs/{id}/vendors/{vendor_id}/document. A short-lived link to the PDF for one vendor. */
+export function getRfqVendorDocument(id: string, vendorId: string) {
+  return callApi(() => sdk.rfq.getRfqVendorDocument({ id, vendorId }));
+}
+
 /** POST /v1/purchasing/rfqs/{id}/cancel */
 export function cancelRfq(id: string, key: string) {
   return callApi(() => sdk.rfq.cancelRfq({ id, idempotencyKey: key }));

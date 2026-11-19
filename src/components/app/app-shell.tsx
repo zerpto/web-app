@@ -1,16 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogPanel,
-  Disclosure,
-  DisclosureButton,
-  DisclosurePanel,
-} from "@headlessui/react";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import { ChevronDownIcon, LockClosedIcon, MagnifyingGlassIcon } from "@heroicons/react/16/solid";
-import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/20/solid";
-import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, PlusIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -27,7 +19,7 @@ import { useMyPendingApprovals } from "@/lib/approvals";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { AccountMenu } from "./account-menu";
-import { PastDueBanner } from "./past-due-banner";
+import { FloatingShell, SidebarPanel, sidebarGlass } from "./floating-shell";
 import {
   groups as allGroups,
   type NavGroup,
@@ -38,12 +30,10 @@ import {
 import { settingsNav as allSettingsNav } from "./settings-nav";
 import { useVisibleNav } from "./use-visible-nav";
 import { ShortcutBadge, ShortcutProvider, useHotkey, useShortcut } from "./shortcuts";
-import { WorkspaceBrand, WorkspaceSwitcher } from "./workspace-switcher";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 
 /** Signed-in layout: sidebar on desktop, slide-over drawer on mobile. */
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const t = useTranslations("shell");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useSidebarCollapsed();
 
   return (
@@ -57,67 +47,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <PermissionsProvider>
         <ShortcutProvider>
           <RequireTenant />
-          {/* `--shell-rail` is the desktop sidebar width: the menu, the page padding and list tables read it.
-          The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands. */}
-          <div
-            className={clsx(
-              // "app-shell-bg",
-              "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
-              collapsed ? "lg:[--shell-rail:4rem]" : "lg:[--shell-rail:18rem]",
-            )}
+          {/* `--shell-rail` is the desktop sidebar's footprint: the floating menu plus the gap around it
+          (`p-3`, so 1.5rem more than the menu itself). The page padding and list tables read it. */}
+          <FloatingShell
+            rail={collapsed ? "lg:[--shell-rail:5.5rem]" : "lg:[--shell-rail:19.5rem]"}
+            sidebar={({ mobile, onNavigate }) =>
+              mobile ? (
+                <SidebarContent onNavigate={onNavigate} />
+              ) : (
+                <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+              )
+            }
           >
-            {/* Mobile drawer */}
-            <Dialog open={sidebarOpen} onClose={setSidebarOpen} className="relative z-50 lg:hidden">
-              <DialogBackdrop
-                transition
-                className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm transition-opacity duration-200 data-closed:opacity-0"
-              />
-              <div className="fixed inset-0 flex">
-                <DialogPanel
-                  transition
-                  className="relative flex w-full max-w-72 flex-1 transition duration-200 ease-out data-closed:-translate-x-full"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setSidebarOpen(false)}
-                    aria-label={t("closeSidebar")}
-                    className="absolute top-4 -right-12 grid size-9 place-items-center rounded-lg text-white"
-                  >
-                    <XMarkIcon aria-hidden="true" className="size-6" />
-                  </button>
-                  <SidebarContent onNavigate={() => setSidebarOpen(false)} />
-                </DialogPanel>
-              </div>
-            </Dialog>
-
-            {/* Desktop sidebar */}
-            <aside className="hidden lg:fixed lg:inset-y-0 lg:z-30 lg:flex lg:w-(--shell-rail) lg:flex-col">
-              <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-            </aside>
-
-            {/* Mobile top bar */}
-            <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden dark:border-white/10 dark:bg-zinc-950/90">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                aria-label={t("openSidebar")}
-                className="grid size-9 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/5"
-              >
-                <Bars3Icon aria-hidden="true" className="size-6" />
-              </button>
-              <WorkspaceBrand />
-            </div>
-
-            <main className="lg:pl-(--shell-rail)">
-              <PastDueBanner />
-              <div className="mx-auto px-(--gutter) lg:py-3">
-                <BreadcrumbsOverrideProvider>
-                  <Breadcrumbs />
-                  {children}
-                </BreadcrumbsOverrideProvider>
-              </div>
-            </main>
-          </div>
+            <BreadcrumbsOverrideProvider>
+              <Breadcrumbs />
+              {children}
+            </BreadcrumbsOverrideProvider>
+          </FloatingShell>
         </ShortcutProvider>
       </PermissionsProvider>
     </RequireSession>
@@ -168,10 +114,7 @@ function SidebarContent({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
-  const glass = clsx(
-    "relative z-10 bg-zinc-50/70 backdrop-blur-md dark:bg-zinc-900/60",
-    collapsed ? "px-2" : "px-4",
-  );
+  const glass = sidebarGlass(collapsed);
 
   useShortcut("k", t("searchMenu"), focusSearch);
   useHotkey("k", focusSearch);
@@ -220,9 +163,7 @@ function SidebarContent({
   }
 
   return (
-    // On desktop the menu is frosted glass: full-width blocks run on underneath it (`bleed`), and a
-    // light blur keeps their row bands visible through it. The mobile drawer stays opaque.
-    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 shadow-xl lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:shadow-black/40 dark:lg:bg-zinc-900/45">
+    <SidebarPanel>
       {/* The list scrolls behind the translucent workspace and account bars. */}
       <nav
         aria-label={t("navigation")}
@@ -371,7 +312,7 @@ function SidebarContent({
       <div className={clsx(glass, "border-t border-zinc-200/70 pt-1 pb-1 dark:border-white/10")}>
         <AccountMenu compact={collapsed} />
       </div>
-    </div>
+    </SidebarPanel>
   );
 }
 
@@ -451,17 +392,18 @@ function NavList({
 }) {
   const t = useTranslations("shell");
   const pathname = usePathname();
-  const { locked } = useAccess();
+  const { locked, can } = useAccess();
 
   return (
     <ul>
-      {items.map(({ href, label, icon: Icon, badge }) => {
+      {items.map(({ href, label, icon: Icon, badge, creatable }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         const text = t(label as Parameters<typeof t>[0]);
         // A paid feature the plan doesn't include: still listed, with a lock; its page offers the trial.
         const isLocked = locked(href);
+        const showCreate = creatable && !collapsed && !isLocked && can("manage", href);
         return (
-          <li key={href}>
+          <li key={href} className="group/item relative">
             <Link
               href={href}
               onClick={onNavigate}
@@ -502,6 +444,17 @@ function NavList({
               )}
               {badge === "approvals" && <ApprovalsBadge compact={collapsed} />}
             </Link>
+            {showCreate && (
+              <Link
+                href={`${href}/new`}
+                onClick={onNavigate}
+                aria-label={t("createNew", { name: text })}
+                title={t("createNew", { name: text })}
+                className="focus-visible:outline-brand-600 absolute inset-y-0 right-1 my-auto hidden size-6 items-center justify-center rounded text-zinc-400 group-focus-within/item:flex group-hover/item:flex hover:bg-zinc-300/60 hover:text-zinc-900 focus-visible:outline-2 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <PlusIcon aria-hidden="true" className="size-4" />
+              </Link>
+            )}
           </li>
         );
       })}

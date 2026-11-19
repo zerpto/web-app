@@ -5,11 +5,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Section, detailStyles } from "@/components/ui/detail";
+import { CheckboxField } from "@/components/ui/checkbox-field";
+import { Section } from "@/components/ui/detail";
 import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
@@ -23,8 +24,10 @@ import { useCrumbs } from "@/lib/breadcrumbs";
 import { useTaxRates } from "@/lib/finance";
 import { today } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
+import { QuoteLineSection } from "./rfq-quote-lines";
 import { canQuote, RFQ_HREF, type Rfq, type RfqQuote, useRfq } from "@/lib/rfq";
 import {
+  blankQuoteDeliveries,
   createRfqQuoteSchema,
   quoteToBody,
   quoteToUpdate,
@@ -87,11 +90,21 @@ export function RfqQuoteForm({
         quoteDate: today(),
         validUntil: "",
         leadTimeDays: "",
+        deliveryTerms: "",
         notes: "",
+        freightCost: "",
+        freightIncludedInPrice: false,
+        freightTaxIncluded: false,
+        freightTaxRateId: "",
         lines: rfq.data.lines.map((line) => ({
           rfqLineId: line.id,
           unitPrice: "",
+          taxIncluded: false,
           taxRateId: "",
+          moq: "",
+          leadTimeDays: "",
+          priceBreaks: [],
+          deliveries: blankQuoteDeliveries(line),
         })),
       };
 
@@ -119,13 +132,15 @@ function QuoteFormBody({
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const schema = useMemo(() => createRfqQuoteSchema(tv), [tv]);
+  const form = useForm<RfqQuoteValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const {
     register,
     control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<RfqQuoteValues>({ resolver: zodResolver(schema), defaultValues: initial });
+  } = form;
+  const freightIncluded = useWatch({ control, name: "freightIncludedInPrice" });
   const href = `${RFQ_HREF}/${encodeURIComponent(rfq.id)}`;
 
   // A vendor has one quote per request: only invited vendors without a quote yet can be picked.
@@ -136,6 +151,11 @@ function QuoteFormBody({
   const taxOptions = [
     { value: "", label: t("noTax") },
     ...taxRates.map((rate) => ({ value: rate.id, label: rate.name })),
+  ];
+  const deliveryChoices = [
+    { value: "", label: t("deliveryTermsNone") },
+    { value: "delivered", label: t("deliveryTermsValue.delivered") },
+    { value: "pickup", label: t("deliveryTermsValue.pickup") },
   ];
 
   async function onSubmit(values: RfqQuoteValues) {
@@ -151,6 +171,11 @@ function QuoteFormBody({
           quote_date: "quoteDate",
           valid_until: "validUntil",
           lead_time_days: "leadTimeDays",
+          delivery_terms: "deliveryTerms",
+          freight_cost: "freightCost",
+          freight_included_in_price: "freightIncludedInPrice",
+          freight_tax_included: "freightTaxIncluded",
+          freight_tax_rate_id: "freightTaxRateId",
         }),
       );
       return;
@@ -161,141 +186,152 @@ function QuoteFormBody({
   }
 
   return (
-    <PageContainer>
-      <form noValidate onSubmit={handleSubmit(onSubmit)}>
-        <PageHeader
-          title={quote ? t("editQuoteTitle") : t("newQuoteTitle")}
-          description={t("quoteDescription", { number: rfq.number })}
-          crumbs={[
-            ...c.nav(RFQ_HREF),
-            { label: rfq.number, href },
-            { label: quote ? tc("edit") : tc("new") },
-          ]}
-        />
-        {formError && <Alert className="mb-3">{formError}</Alert>}
+    <FormProvider {...form}>
+      <PageContainer>
+        <form noValidate onSubmit={handleSubmit(onSubmit)}>
+          <PageHeader
+            title={quote ? t("editQuoteTitle") : t("newQuoteTitle")}
+            description={t("quoteDescription", { number: rfq.number })}
+            crumbs={[
+              ...c.nav(RFQ_HREF),
+              { label: rfq.number, href },
+              { label: quote ? tc("edit") : tc("new") },
+            ]}
+          />
+          {formError && <Alert className="mb-3">{formError}</Alert>}
 
-        <Section.Wrapper>
-          <Section>
-            <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Controller
-                name="vendorId"
-                control={control}
-                render={({ field }) => (
-                  <SelectField
-                    label={t("vendor")}
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={vendorOptions}
-                    placeholder={t("chooseVendor")}
-                    disabled={Boolean(quote)}
-                    error={errors.vendorId?.message}
+          <Section.Wrapper>
+            <Section>
+              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <Controller
+                  name="vendorId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("vendor")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={vendorOptions}
+                      placeholder={t("chooseVendor")}
+                      disabled={Boolean(quote)}
+                      error={errors.vendorId?.message}
+                    />
+                  )}
+                />
+                <TextField
+                  label={t("quoteDate")}
+                  type="date"
+                  error={errors.quoteDate?.message}
+                  {...register("quoteDate")}
+                />
+                <TextField
+                  label={t("validUntil")}
+                  type="date"
+                  error={errors.validUntil?.message}
+                  {...register("validUntil")}
+                />
+                <TextField
+                  label={t("leadTime")}
+                  hint={t("leadTimeHint")}
+                  inputMode="numeric"
+                  align="right"
+                  error={errors.leadTimeDays?.message}
+                  {...register("leadTimeDays")}
+                />
+                <Controller
+                  name="deliveryTerms"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("deliveryTermsOffered")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={deliveryChoices}
+                      error={errors.deliveryTerms?.message}
+                    />
+                  )}
+                />
+              </Section.Content>
+            </Section>
+
+            <Section title={t("freight")}>
+              <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <TextField
+                  label={t("freightCost")}
+                  hint={t("freightCostHint")}
+                  inputMode="decimal"
+                  disabled={freightIncluded}
+                  error={errors.freightCost?.message}
+                  {...register("freightCost")}
+                />
+                <Controller
+                  name="freightTaxRateId"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label={t("freightTaxRate")}
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={taxOptions}
+                      disabled={freightIncluded}
+                      error={errors.freightTaxRateId?.message}
+                    />
+                  )}
+                />
+                <div className="flex flex-col justify-end gap-2 pb-2 sm:col-span-2">
+                  <Controller
+                    name="freightTaxIncluded"
+                    control={control}
+                    render={({ field }) => (
+                      <CheckboxField
+                        label={t("freightTaxIncluded")}
+                        checked={field.value}
+                        onChange={field.onChange}
+                        disabled={freightIncluded}
+                      />
+                    )}
                   />
-                )}
-              />
-              <TextField
-                label={t("quoteDate")}
-                type="date"
-                error={errors.quoteDate?.message}
-                {...register("quoteDate")}
-              />
-              <TextField
-                label={t("validUntil")}
-                type="date"
-                error={errors.validUntil?.message}
-                {...register("validUntil")}
-              />
-              <TextField
-                label={t("leadTime")}
-                hint={t("leadTimeHint")}
-                inputMode="numeric"
-                align="right"
-                error={errors.leadTimeDays?.message}
-                {...register("leadTimeDays")}
-              />
-            </Section.Content>
-          </Section>
-
-          <Section title={t("prices")} subtitle={t("pricesHint", { currency: rfq.currency })}>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-zinc-200 text-left text-zinc-500 dark:border-white/10 dark:text-zinc-400">
-                  <tr>
-                    <th className={detailStyles.th}>{t("lineDescription")}</th>
-                    <th className={`${detailStyles.th} text-right`}>{t("quantity")}</th>
-                    <th className={`${detailStyles.th} w-48`}>{t("unitPrice")}</th>
-                    <th className={`${detailStyles.th} w-56`}>{t("taxRate")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
-                  {rfq.lines.map((line, index) => (
-                    <tr key={line.id} className="align-top">
-                      <td className={detailStyles.td}>{line.description}</td>
-                      <td className={`${detailStyles.td} text-right tabular-nums`}>
-                        {line.quantity}
-                      </td>
-                      <td className={detailStyles.td}>
-                        <TextField
-                          label={t("unitPrice")}
-                          compact
-                          align="right"
-                          inputMode="decimal"
-                          placeholder={t("notOffered")}
-                          error={errors.lines?.[index]?.unitPrice?.message}
-                          {...register(`lines.${index}.unitPrice`)}
-                        />
-                      </td>
-                      <td className={detailStyles.td}>
-                        <Controller
-                          name={`lines.${index}.taxRateId`}
-                          control={control}
-                          render={({ field }) => (
-                            <SelectField
-                              label={t("taxRate")}
-                              compact
-                              value={field.value}
-                              onChange={field.onChange}
-                              options={taxOptions}
-                            />
-                          )}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {typeof errors.lines?.message === "string" && (
-              <Section.Content>
-                <p role="alert" className="text-danger-700 dark:text-danger-400 text-sm">
-                  {errors.lines.message}
-                </p>
+                  <Controller
+                    name="freightIncludedInPrice"
+                    control={control}
+                    render={({ field }) => (
+                      <CheckboxField
+                        label={t("freightIncluded")}
+                        checked={field.value}
+                        onChange={field.onChange}
+                        error={errors.freightIncludedInPrice?.message}
+                      />
+                    )}
+                  />
+                </div>
               </Section.Content>
-            )}
+            </Section>
+
+            {rfq.lines.map((line, index) => (
+              <QuoteLineSection key={line.id} index={index} line={line} taxOptions={taxOptions} />
+            ))}
+            {typeof errors.lines?.message === "string" && <Alert>{errors.lines.message}</Alert>}
             {typeof errors.lines?.root?.message === "string" && (
-              <Section.Content>
-                <p role="alert" className="text-danger-700 dark:text-danger-400 text-sm">
-                  {errors.lines.root.message}
-                </p>
-              </Section.Content>
+              <Alert>{errors.lines.root.message}</Alert>
             )}
-          </Section>
 
-          <Section title={t("quoteNotes")}>
-            <Section.Content>
-              <TextAreaField placeholder={t("notesPlaceholder")} {...register("notes")} />
-            </Section.Content>
-          </Section>
-        </Section.Wrapper>
+            <Section title={t("quoteNotes")}>
+              <Section.Content>
+                <TextAreaField placeholder={t("notesPlaceholder")} {...register("notes")} />
+              </Section.Content>
+            </Section>
+          </Section.Wrapper>
 
-        <PageFooter>
-          <Button variant="secondary" onClick={() => router.push(href)} disabled={isSubmitting}>
-            {tc("cancel")}
-          </Button>
-          <Button type="submit" loading={isSubmitting}>
-            {isSubmitting ? tc("saving") : tc("save")}
-          </Button>
-        </PageFooter>
-      </form>
-    </PageContainer>
+          <PageFooter>
+            <Button variant="secondary" onClick={() => router.push(href)} disabled={isSubmitting}>
+              {tc("cancel")}
+            </Button>
+            <Button type="submit" loading={isSubmitting}>
+              {isSubmitting ? tc("saving") : tc("save")}
+            </Button>
+          </PageFooter>
+        </form>
+      </PageContainer>
+    </FormProvider>
   );
 }

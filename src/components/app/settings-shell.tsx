@@ -7,10 +7,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RequireSession } from "@/components/auth/require-session";
 import { PermissionsProvider } from "@/lib/permissions";
-import { LocaleSwitcher } from "@/components/locale-switcher";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Spinner } from "@/components/ui/spinner";
-import { PastDueBanner } from "./past-due-banner";
+import { AccountMenu } from "./account-menu";
+import { FloatingShell, SidebarPanel, sidebarGlass } from "./floating-shell";
 import { accountNav } from "./account-nav";
 import { settingsNav } from "./settings-nav";
 import { useVisibleNav } from "./use-visible-nav";
@@ -32,8 +31,8 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Settings area: its own layout with the settings pages as a left menu, and a way back to the
- * app. On narrow screens the menu becomes a scrollable strip above the page. Workspace settings by
+ * Settings area: the app's floating sidebar (`FloatingShell`) with the settings pages as its menu
+ * and a way back to the app; on phones it is the same slide-over drawer. Workspace settings by
  * default; `AccountShell` passes the account pages instead.
  */
 export function SettingsShell({
@@ -56,45 +55,46 @@ export function SettingsShell({
       }
     >
       <PermissionsProvider>
-        {/* `--shell-rail` is the settings menu width on desktop; full-width blocks run on under the frosted menu. */}
-        <div className="min-h-dvh bg-zinc-100 lg:[--shell-rail:16rem] dark:bg-zinc-950">
-          <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6 dark:border-white/10 dark:bg-zinc-950/90">
+        {/* The same floating, frosted sidebar as the app, at the same width (`--shell-rail` is 18rem plus
+        the 1.5rem gap around it); full-width blocks run on under it. There is no top bar: the way back
+        to the app sits where the breadcrumbs are in the app, and the account menu is in the sidebar. */}
+        <FloatingShell
+          rail="lg:[--shell-rail:19.5rem]"
+          sidebar={({ onNavigate }) => (
+            <SidebarPanel>
+              <div className={clsx(sidebarGlass(), "pt-3 pb-2")}>
+                <div className="flex min-w-0 px-1 py-1">
+                  <WorkspaceBrand />
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <p className="px-5 pt-3 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+                  {t(heading)}
+                </p>
+                <SettingsMenu nav={nav} heading={heading} onNavigate={onNavigate} />
+              </div>
+              <div
+                className={clsx(
+                  sidebarGlass(),
+                  "border-t border-zinc-200/70 pt-1 pb-1 dark:border-white/10",
+                )}
+              >
+                <AccountMenu />
+              </div>
+            </SidebarPanel>
+          )}
+        >
+          <nav aria-label={t("backToApp")}>
             <Link
               href="/dashboard"
-              aria-label={t("backToApp")}
-              className="focus-visible:outline-brand-600 min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="focus-visible:outline-brand-600 inline-flex items-center gap-1 rounded-sm px-0.5 py-px text-xs text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 dark:text-zinc-400 dark:hover:text-white"
             >
-              <WorkspaceBrand />
+              <ArrowLeftIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              {t("backToApp")}
             </Link>
-            <div className="flex items-center gap-1">
-              <LocaleSwitcher />
-              <ThemeToggle />
-            </div>
-          </header>
-          <div className="lg:ml-(--shell-rail)">
-            <PastDueBanner />
-          </div>
-
-          <div>
-            <aside className="border-b border-zinc-200 bg-zinc-50 lg:fixed lg:top-[57px] lg:bottom-0 lg:left-0 lg:z-30 lg:w-(--shell-rail) lg:overflow-y-auto lg:border-r lg:border-b-0 lg:bg-zinc-50/55 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:lg:bg-zinc-900/45">
-              <Link
-                href="/dashboard"
-                className="focus-visible:outline-brand-600 mx-3 mt-3 inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[13px] font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 lg:mt-4 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
-              >
-                <ArrowLeftIcon aria-hidden="true" className="size-4 text-zinc-400" />
-                {t("backToApp")}
-              </Link>
-              <p className="hidden px-5 pt-4 pb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase lg:block dark:text-zinc-400">
-                {t(heading)}
-              </p>
-              <SettingsMenu nav={nav} heading={heading} />
-            </aside>
-
-            <main className="min-w-0 px-(--gutter) py-2 lg:ml-(--shell-rail) lg:py-2">
-              {children}
-            </main>
-          </div>
-        </div>
+          </nav>
+          {children}
+        </FloatingShell>
       </PermissionsProvider>
     </RequireSession>
   );
@@ -107,9 +107,11 @@ export function SettingsShell({
 function SettingsMenu({
   nav,
   heading,
+  onNavigate,
 }: {
   nav: readonly ShellNavItem[];
   heading: "workspaceSettings" | "accountSettings";
+  onNavigate?: () => void;
 }) {
   const t = useTranslations("shell");
   const pathname = usePathname();
@@ -120,11 +122,12 @@ function SettingsMenu({
   });
 
   return (
-    <nav aria-label={t(heading)} className="flex overflow-x-auto px-3 py-2 lg:flex-col lg:pt-1">
+    <nav aria-label={t(heading)} className="flex flex-col px-3 py-1">
       {items.map(({ href, active, Icon, text }) => (
         <Link
           key={href}
           href={href}
+          onClick={onNavigate}
           aria-current={active ? "page" : undefined}
           className={clsx(
             "group focus-visible:outline-brand-600 flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2",

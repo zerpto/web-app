@@ -178,6 +178,21 @@
 }
 
 /*
+ * A widely spaced dotted rule along the top edge of a cell, for rows that belong to one group
+ * (a native `dotted` border is 1px dots with 1px gaps and reads as a solid line).
+ */
+@utility dotted-top {
+  --dotted-color: var(--color-zinc-400);
+  background-image: radial-gradient(circle, var(--dotted-color) 0.6px, transparent 0.9px);
+  background-size: 6px 2px;
+  background-repeat: repeat-x;
+  background-position: left top;
+  &:where(.dark, .dark *) {
+    --dotted-color: oklch(1 0 0 / 0.3);
+  }
+}
+
+/*
  * Side panel width. `--side-panel-width` is what the user chose (dragged, or the default); the
  * panel and the list beside it both use `--side-panel-w`, which keeps it between a minimum and a
  * maximum even when the window is resized.

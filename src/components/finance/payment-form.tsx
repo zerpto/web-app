@@ -595,7 +595,7 @@ function PaymentFormBody({
         </DetailSection>
       )}
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex justify-end gap-2">
         <Button
           variant="secondary"
           onClick={() =>

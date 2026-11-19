@@ -78,7 +78,7 @@ export function PageFooter({
   className?: string;
 }) {
   return (
-    <div className={clsx("my-6 flex items-center justify-end gap-3", className)}>{children}</div>
+    <div className={clsx("my-3 flex items-center justify-end gap-2", className)}>{children}</div>
   );
 }
 

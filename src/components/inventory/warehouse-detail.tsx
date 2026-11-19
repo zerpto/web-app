@@ -1,5 +1,6 @@
 "use client";
 
+import { addressLines } from "@/lib/address";
 import { ArchiveBoxIcon, PencilSquareIcon } from "@heroicons/react/20/solid";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -49,12 +50,7 @@ export function WarehouseDetail({
 
   const warehouse = query.data;
   const address = warehouse.address;
-  const addressLines = [
-    [address?.line1, address?.line2].filter(Boolean).join(", "),
-    [address?.village, address?.subDistrict, address?.district].filter(Boolean).join(", "),
-    [address?.province, address?.postalCode].filter(Boolean).join(" "),
-    address?.country,
-  ].filter(Boolean);
+  const lines = addressLines(address);
 
   const actions = (
     <div className="flex flex-wrap items-center gap-3">
@@ -80,8 +76,8 @@ export function WarehouseDetail({
       <dl className={`${detailStyles.grid} ${embedded ? "grid-cols-1" : "sm:grid-cols-3"}`}>
         <DetailMeta label={t("code")}>{warehouse.code}</DetailMeta>
         <DetailMeta label={t("address")} className={embedded ? undefined : "sm:col-span-2"}>
-          {addressLines.length > 0
-            ? addressLines.map((line) => (
+          {lines.length > 0
+            ? lines.map((line) => (
                 <span key={line} className="block">
                   {line}
                 </span>

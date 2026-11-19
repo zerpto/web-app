@@ -25,7 +25,7 @@ import { sdk } from "@/lib/api/sdk";
 import { useFormatMoney } from "@/lib/format";
 import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance";
 import { ItemField } from "./item-field";
-import { DetailSection } from "@/components/ui/detail";
+import { DetailSection, detailStyles } from "@/components/ui/detail";
 
 /** The fields this editor reads and writes; any form with these can host it. */
 export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] };
@@ -121,7 +121,7 @@ export function LineItemsEditor({
             <tr>
               <th
                 scope="col"
-                className="w-64 border-b border-zinc-200 px-3 py-2 pl-(--row-start) text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
+                className="w-[calc(16rem+var(--row-start))] border-b border-zinc-200 px-3 py-2 pl-(--row-start) text-left text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-zinc-400"
               >
                 {t("item")}
               </th>
@@ -180,9 +180,7 @@ export function LineItemsEditor({
                 ? dec(line.quantity).times(dec(line.unitPrice))
                 : new Decimal(0);
               const lineErrors = errors.lines?.[index];
-              // The first cell lines up with the header's first cell (`--row-start`).
-              const cell =
-                "border-b border-zinc-200 p-0 align-top first:pl-(--row-start) dark:border-white/10";
+              const cell = detailStyles.editCell;
               const border = "border-r border-zinc-200 dark:border-white/10";
               return (
                 <tr key={field.id} className="group">

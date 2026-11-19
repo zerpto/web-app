@@ -2,12 +2,16 @@
 
 import {
   ArrowRightIcon,
+  ChevronRightIcon,
+  ArrowDownTrayIcon,
   ChartBarIcon,
   NoSymbolIcon,
   PaperAirplaneIcon,
   PencilSquareIcon,
   PlusIcon,
 } from "@heroicons/react/20/solid";
+import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react";
+import clsx from "clsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -19,16 +23,20 @@ import { Button } from "@/components/ui/button";
 import { Can } from "@/components/ui/can";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailMeta, Section, detailStyles } from "@/components/ui/detail";
-import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
+import { Card, PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { TextLink } from "@/components/ui/text-link";
 import { invalidateOperations, invalidateResource } from "@/lib/api/invalidate";
-import { cancelRfq, convertRfq, sendRfq } from "@/lib/api/operations-api";
+import { cancelRfq, convertRfq, getRfqVendorDocument, sendRfq } from "@/lib/api/operations-api";
+import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import type { ActionResult } from "@/lib/api/result";
 import { useCrumbs } from "@/lib/breadcrumbs";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
-import { canQuote, RFQ_HREF, type RfqQuote, useRfq } from "@/lib/rfq";
+import { useWarehouses } from "@/lib/inventory";
+import { canQuote, RFQ_HREF, type Rfq, type RfqQuote, useRfq } from "@/lib/rfq";
 import { useDocActions } from "@/lib/use-doc-actions";
 import { RfqAwardButton } from "./rfq-award-button";
+import { RfqDeliveriesSection, RfqWarehousesSection } from "./rfq-deliveries";
+import { QuoteDetail } from "./rfq-quote-detail";
 import { QuoteStatusBadge, RfqStatusBadge } from "./status-badge";
 
 type Confirming = "send" | "cancel" | "convert";
@@ -40,6 +48,7 @@ export function RfqDetail({ id }: { id: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const formatDay = useFormatDay();
+  const warehouses = useWarehouses();
   const query = useRfq(id);
   const { run, busy } = useDocActions();
   const [confirming, setConfirming] = useState<Confirming | null>(null);
@@ -182,6 +191,32 @@ export function RfqDetail({ id }: { id: string }) {
             <DetailMeta label={t("awardedTo")}>
               {awarded ? <PartyName kind="ap" id={awarded.vendorId} /> : "—"}
             </DetailMeta>
+            {rfq.contactUser && (
+              <DetailMeta label={t("contactUser")}>{rfq.contactUser.name}</DetailMeta>
+            )}
+            {rfq.defaultRequiredDate && (
+              <DetailMeta label={t("defaultRequiredDate")}>
+                {formatDay(rfq.defaultRequiredDate)}
+              </DetailMeta>
+            )}
+            {rfq.defaultWarehouseId && (
+              <DetailMeta label={t("defaultWarehouse")}>
+                {warehouses.byId.get(rfq.defaultWarehouseId)?.name ?? "…"}
+              </DetailMeta>
+            )}
+            {rfq.paymentTermsDays != null && (
+              <DetailMeta label={t("paymentTerms")}>
+                {t("paymentTermsValue", { days: rfq.paymentTermsDays })}
+              </DetailMeta>
+            )}
+            {rfq.deliveryTerms && (
+              <DetailMeta label={t("deliveryTerms")}>
+                {t(`deliveryTermsValue.${rfq.deliveryTerms}`)}
+              </DetailMeta>
+            )}
+            {rfq.requestFreightBreakdown && (
+              <DetailMeta label={t("requestFreight")}>{t("yes")}</DetailMeta>
+            )}
             {rfq.notes && (
               <DetailMeta label={t("notes")} className="sm:col-span-2 lg:col-span-4">
                 <span className="font-normal whitespace-pre-line">{rfq.notes}</span>
@@ -190,28 +225,8 @@ export function RfqDetail({ id }: { id: string }) {
           </dl>
         </Section>
 
-        <Section title={t("lines")}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-zinc-200 text-left text-zinc-500 dark:border-white/10 dark:text-zinc-400">
-                <tr>
-                  <th className={detailStyles.th}>{t("lineDescription")}</th>
-                  <th className={`${detailStyles.th} text-right`}>{t("quantity")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
-                {rfq.lines.map((line) => (
-                  <tr key={line.id}>
-                    <td className={detailStyles.td}>{line.description}</td>
-                    <td className={`${detailStyles.td} text-right tabular-nums`}>
-                      {line.quantity}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Section>
+        <RfqDeliveriesSection rfq={rfq} />
+        <RfqWarehousesSection rfq={rfq} />
 
         <Section
           title={t("vendors")}
@@ -221,22 +236,37 @@ export function RfqDetail({ id }: { id: string }) {
             <table className="w-full text-sm">
               <thead className="border-b border-zinc-200 text-left text-zinc-500 dark:border-white/10 dark:text-zinc-400">
                 <tr>
-                  <th className={detailStyles.th}>{t("vendor")}</th>
-                  <th className={`${detailStyles.th} hidden lg:table-cell`}>{t("quoteDate")}</th>
-                  <th className={`${detailStyles.th} hidden xl:table-cell`}>{t("validUntil")}</th>
-                  <th className={`${detailStyles.th} hidden text-right xl:table-cell`}>
+                  <th className={`${detailStyles.th} first:pl-(--row-start)`}>{t("vendor")}</th>
+                  <th className={`${detailStyles.th} hidden first:pl-(--row-start) lg:table-cell`}>
+                    {t("quoteDate")}
+                  </th>
+                  <th className={`${detailStyles.th} hidden first:pl-(--row-start) xl:table-cell`}>
+                    {t("validUntil")}
+                  </th>
+                  <th
+                    className={`${detailStyles.th} hidden text-right first:pl-(--row-start) xl:table-cell`}
+                  >
                     {t("leadTime")}
                   </th>
-                  <th className={`${detailStyles.th} hidden text-right md:table-cell`}>
+                  <th
+                    className={`${detailStyles.th} hidden text-right first:pl-(--row-start) md:table-cell`}
+                  >
                     {t("total")}
                   </th>
-                  <th className={detailStyles.th}>{t("quoteStatusLabel")}</th>
-                  <th className={detailStyles.th}>
+                  <th
+                    className={`${detailStyles.th} hidden text-right first:pl-(--row-start) lg:table-cell`}
+                  >
+                    {t("totalLanded")}
+                  </th>
+                  <th className={`${detailStyles.th} first:pl-(--row-start)`}>
+                    {t("quoteStatusLabel")}
+                  </th>
+                  <th className={`${detailStyles.th} first:pl-(--row-start)`}>
                     <span className="sr-only">{t("actions")}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
+              <>
                 {rfq.vendorIds.map((vendorId) => {
                   const quote = rfq.quotes.find((q) => q.vendorId === vendorId);
                   return (
@@ -249,10 +279,11 @@ export function RfqDetail({ id }: { id: string }) {
                       canRecord={canQuote(rfq) && !quotedVendors.has(vendorId)}
                       canEdit={canQuote(rfq)}
                       currency={rfq.currency}
+                      rfq={rfq}
                     />
                   );
                 })}
-              </tbody>
+              </>
             </table>
           </div>
         </Section>
@@ -281,6 +312,7 @@ function VendorRow({
   canRecord,
   canEdit,
   currency,
+  rfq,
 }: {
   rfqId: string;
   vendorId: string;
@@ -289,61 +321,147 @@ function VendorRow({
   canRecord: boolean;
   canEdit: boolean;
   currency: string;
+  rfq: Rfq;
 }) {
   const t = useTranslations("rfq");
   const formatDay = useFormatDay();
   const formatMoney = useFormatMoney();
   const vendor = useParty("ap", vendorId);
+  const errorMessage = useApiErrorMessage();
+  const [downloading, setDownloading] = useState(false);
   const href = `${RFQ_HREF}/${encodeURIComponent(rfqId)}`;
 
+  // The PDF link is short-lived, so ask for a fresh one on every click.
+  async function download() {
+    setDownloading(true);
+    const result = await getRfqVendorDocument(rfqId, vendorId);
+    setDownloading(false);
+    if (!result.ok) {
+      toast.error(errorMessage(result));
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = result.data.downloadUrl;
+    link.download = result.data.filename;
+    link.rel = "noopener noreferrer";
+    link.target = "_blank";
+    link.click();
+  }
+
   return (
-    <tr>
-      <td className={`${detailStyles.td} font-medium`}>
-        <span className="block max-w-xs truncate">{vendor.data?.name ?? "…"}</span>
-      </td>
-      <td className={`${detailStyles.td} hidden lg:table-cell`}>
-        {quote ? formatDay(quote.quoteDate) : "—"}
-      </td>
-      <td className={`${detailStyles.td} hidden xl:table-cell`}>
-        {quote?.validUntil ? formatDay(quote.validUntil) : "—"}
-      </td>
-      <td className={`${detailStyles.td} hidden text-right tabular-nums xl:table-cell`}>
-        {quote?.leadTimeDays == null ? "—" : t("days", { count: quote.leadTimeDays })}
-      </td>
-      <td className={`${detailStyles.td} hidden text-right tabular-nums md:table-cell`}>
-        {quote ? formatMoney(quote.total, currency) : "—"}
-      </td>
-      <td className={detailStyles.td}>
-        {quote ? (
-          <QuoteStatusBadge status={quote.status} />
-        ) : (
-          <span className="text-zinc-500 dark:text-zinc-400">{t("noQuoteYet")}</span>
-        )}
-      </td>
-      <td className={`${detailStyles.td} text-right whitespace-nowrap`}>
-        <Can>
-          <span className="inline-flex items-center gap-2">
-            {quote && canEdit && (
-              <TextLink href={`${href}/quotes/${encodeURIComponent(quote.id)}/edit`}>
-                {t("editQuote")}
-              </TextLink>
-            )}
-            {!quote && canRecord && (
-              <TextLink href={`${href}/quotes/new?vendor=${encodeURIComponent(vendorId)}`}>
-                <PlusIcon aria-hidden="true" className="mr-1 inline size-4" />
-                {t("recordQuote")}
-              </TextLink>
-            )}
-            {quote && canAward && quote.status !== "awarded" && (
-              <RfqAwardButton
-                rfqId={rfqId}
-                quoteId={quote.id}
-                vendorName={vendor.data?.name ?? "…"}
-              />
-            )}
-          </span>
-        </Can>
-      </td>
-    </tr>
+    <Disclosure
+      as="tbody"
+      className="border-b border-zinc-200 last:border-b-0 dark:border-white/10"
+    >
+      {({ open }) => (
+        <>
+          <tr>
+            <td className={`${detailStyles.td} font-medium first:pl-(--row-start)`}>
+              <span className="flex items-center gap-1.5">
+                {quote ? (
+                  <DisclosureButton
+                    aria-label={t("toggleQuote", { vendor: vendor.data?.name ?? "…" })}
+                    className="data-focus:outline-brand-600 -ml-1 grid size-6 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 focus:outline-none data-focus:outline-2 dark:text-zinc-400 dark:hover:bg-white/10"
+                  >
+                    <ChevronRightIcon
+                      aria-hidden="true"
+                      className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
+                    />
+                  </DisclosureButton>
+                ) : (
+                  <span aria-hidden="true" className="-ml-1 size-6 shrink-0" />
+                )}
+                <span className="block max-w-xs truncate">{vendor.data?.name ?? "…"}</span>
+              </span>
+            </td>
+            <td className={`${detailStyles.td} hidden first:pl-(--row-start) lg:table-cell`}>
+              {quote ? formatDay(quote.quoteDate) : "—"}
+            </td>
+            <td className={`${detailStyles.td} hidden first:pl-(--row-start) xl:table-cell`}>
+              {quote?.validUntil ? formatDay(quote.validUntil) : "—"}
+            </td>
+            <td
+              className={`${detailStyles.td} hidden text-right tabular-nums first:pl-(--row-start) xl:table-cell`}
+            >
+              {quote?.leadTimeDays == null ? "—" : t("days", { count: quote.leadTimeDays })}
+            </td>
+            <td
+              className={`${detailStyles.td} hidden text-right tabular-nums first:pl-(--row-start) md:table-cell`}
+            >
+              {quote ? formatMoney(quote.total, currency) : "—"}
+            </td>
+            <td
+              className={`${detailStyles.td} hidden text-right font-medium tabular-nums first:pl-(--row-start) lg:table-cell`}
+            >
+              {quote ? formatMoney(quote.totalLanded, currency) : "—"}
+            </td>
+            <td className={`${detailStyles.td} first:pl-(--row-start)`}>
+              {quote ? (
+                <QuoteStatusBadge status={quote.status} />
+              ) : (
+                <span className="text-zinc-500 dark:text-zinc-400">{t("noQuoteYet")}</span>
+              )}
+            </td>
+            <td
+              className={`${detailStyles.td} text-right whitespace-nowrap first:pl-(--row-start)`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={downloading}
+                  onClick={download}
+                  aria-label={t("downloadPdfFor", { vendor: vendor.data?.name ?? "…" })}
+                >
+                  <ArrowDownTrayIcon aria-hidden="true" className="size-4" />
+                  {t("downloadPdf")}
+                </Button>
+                <Can>
+                  {quote && canEdit && (
+                    <TextLink href={`${href}/quotes/${encodeURIComponent(quote.id)}/edit`}>
+                      {t("editQuote")}
+                    </TextLink>
+                  )}
+                  {!quote && canRecord && (
+                    <TextLink href={`${href}/quotes/new?vendor=${encodeURIComponent(vendorId)}`}>
+                      <PlusIcon aria-hidden="true" className="mr-1 inline size-4" />
+                      {t("recordQuote")}
+                    </TextLink>
+                  )}
+                  {quote && canAward && quote.status !== "awarded" && (
+                    <RfqAwardButton
+                      rfqId={rfqId}
+                      quoteId={quote.id}
+                      vendorName={vendor.data?.name ?? "…"}
+                    />
+                  )}
+                </Can>
+              </span>
+            </td>
+          </tr>
+          {quote && (
+            // Always mounted so it can animate; `inert` keeps a closed panel out of the tab order.
+            <DisclosurePanel as="tr" static inert={!open}>
+              <td colSpan={8} className="p-0">
+                <div
+                  className={clsx(
+                    "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+                    open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                  )}
+                >
+                  <div className="overflow-hidden bg-zinc-50 dark:bg-white/[0.02]">
+                    <Section.Content>
+                      <Card className="overflow-hidden">
+                        <QuoteDetail rfq={rfq} quote={quote} />
+                      </Card>
+                    </Section.Content>
+                  </div>
+                </div>
+              </td>
+            </DisclosurePanel>
+          )}
+        </>
+      )}
+    </Disclosure>
   );
 }

@@ -109,3 +109,13 @@ export function addressToBody(a: AddressValue): Address | undefined {
     line2: text(a.line2),
   };
 }
+
+/** A saved address as display lines (street, area, province and postcode, country); empty parts are left out. */
+export function addressLines(address: Address | null | undefined): string[] {
+  return [
+    [address?.line1, address?.line2].filter(Boolean).join(", "),
+    [address?.village, address?.subDistrict, address?.district].filter(Boolean).join(", "),
+    [address?.province, address?.postalCode].filter(Boolean).join(" "),
+    address?.country ?? "",
+  ].filter(Boolean);
+}

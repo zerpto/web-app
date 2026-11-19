@@ -199,7 +199,7 @@ function PartyFormBody({
           </Section>
         </Section.Wrapper>
 
-        <PageFooter className="flex-col-reverse sm:flex-row">
+        <PageFooter>
           <Button variant="secondary" onClick={back.go} disabled={isSubmitting}>
             {tc("cancel")}
           </Button>

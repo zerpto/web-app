@@ -64,6 +64,7 @@ export function LoginForm({ next }: { next: string }) {
         type="email"
         placeholder={t("fields.emailPlaceholder")}
         icon={EnvelopeIcon}
+        autoComplete="username"
         error={errors.email?.message}
         {...register("email")}
       />
@@ -72,14 +73,16 @@ export function LoginForm({ next }: { next: string }) {
         label={t("fields.password")}
         autoComplete="current-password"
         placeholder={t("fields.passwordPlaceholder")}
-        labelAction={
+        error={errors.password?.message}
+        {...register("password")}
+      >
+        {/* Below the field, so Tab goes from the email straight to the password. */}
+        <div className="flex justify-end">
           <TextLink href="/forgot-password" className="text-sm">
             {t("login.forgot")}
           </TextLink>
-        }
-        error={errors.password?.message}
-        {...register("password")}
-      />
+        </div>
+      </PasswordField>
 
       <Controller
         name="remember"
