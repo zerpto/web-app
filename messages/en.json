@@ -510,22 +510,14 @@
     "rfqReplyBy": "Reply by",
     "rfqDateShort": "Request of {date}",
     "rfqReplyByShort": "reply by {date}",
-    "samples": "Samples",
     "sampleAvailable": "A sample is available",
     "sampleNote": "Sample note",
-    "newItem": "New item",
-    "removeItem": "Remove item",
     "addItem": "Add item",
-    "unitPriceHint": "Leave empty when you cannot supply it.",
     "rfqItemNo": "Request item no.",
-    "rfqItemNoHint": "The item's number in the buyer's request.",
     "alternativeFor": "Alternative for item no.",
-    "alternativeForHint": "When the requested item is unavailable, the number of the one this replaces.",
     "alternativeBadge": "Alternative for item {no}",
-    "quantity": "Quantity",
-    "quantityHint": "Used when the line has no deliveries.",
     "deliveries": "Deliveries",
-    "deliveriesHint": "One row for each delivery the buyer asked for, with what you offer. Leave empty to quote a single quantity.",
+    "deliveriesHint": "One row per delivery the buyer asked for. Leave the offered quantity empty to offer what was asked.",
     "addDelivery": "Add delivery",
     "shipToName": "Ship to",
     "shipToAddress": "Address",
@@ -533,7 +525,16 @@
     "requestedDate": "Requested date",
     "notQuoted": "Not quoted",
     "requestedLine": "Requested {quantity} by {date}",
-    "items": "Items"
+    "items": "Items",
+    "itemsHint": "One row per item. Open a row for its specification, minimum order, volume prices and the deliveries the buyer asked for.",
+    "termsTitle": "Terms and freight",
+    "termsHint": "How the customer pays, how long delivery takes, and what transport costs.",
+    "answersRequest": "This answers a request for quotation",
+    "answersRequestHint": "Copy the buyer's reference so they can match your quote to their request.",
+    "sampleHint": "Tell the buyer a sample can be sent before they order.",
+    "sampleNotePlaceholder": "e.g. 1 pc free, sent within 3 days",
+    "fromDeliveries": "The sum of the deliveries offered",
+    "toggleDetails": "Show or hide the details of item {n}"
   },
   "rfq": {
     "title": "Requests for quotation",
@@ -1859,7 +1860,7 @@
   },
   "accounts": {
     "title": "Chart of accounts",
-    "description": "The ledger accounts every transaction posts to.",
+    "description": "Description",
     "create": "New account",
     "createTitle": "New account",
     "editTitle": "Edit account",
@@ -1881,7 +1882,6 @@
     },
     "code": "Code",
     "name": "Name",
-    "description": "Description",
     "type": "Type",
     "typeLocked": "The type can't be changed after creation.",
     "parent": "Parent account",
@@ -3073,7 +3073,12 @@
     "referencePlaceholder": "e.g. Statement of October",
     "notes": "Notes",
     "notesPlaceholder": "Anything worth remembering about this payment",
-    "status": { "draft": "Draft", "posted": "Posted", "cancelled": "Cancelled", "void": "Void" },
+    "status": {
+      "draft": "Draft",
+      "posted": "Posted",
+      "cancelled": "Cancelled",
+      "void": "Void"
+    },
     "newTitle": "New card payment",
     "newDescription": "Saved as a draft: nothing posts until you post it. Posting reduces what you owe on the card and what is in the cash account.",
     "editTitle": "Edit card payment",
@@ -4169,5 +4174,11 @@
       "cancel": "Transfer cancelled",
       "void": "Transfer voided"
     }
+  },
+  "attachments": {
+    "title": "Attachment",
+    "hint": "Optional. One file.",
+    "drop": "Drop the file here, or click to browse",
+    "dropHint": "PDF, JPEG or PNG, up to 10 MB."
   }
 }

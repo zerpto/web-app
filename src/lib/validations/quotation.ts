@@ -117,9 +117,14 @@ export function createQuotationSchema(t: ValidationT) {
             });
           }
         });
-        // Each delivery is either offered (with a quantity) or marked as not quoted.
+        // Each delivery is offered (an empty offer means the quantity requested) or not quoted.
         line.deliveries.forEach((delivery, j) => {
-          if (!delivery.notQuoted && priced && delivery.quantityOffered === "") {
+          if (
+            !delivery.notQuoted &&
+            priced &&
+            delivery.quantityOffered === "" &&
+            delivery.requestedQuantity === ""
+          ) {
             ctx.addIssue({
               code: "custom",
               path: ["lines", i, "deliveries", j, "quantityOffered"],
@@ -283,7 +288,9 @@ export function quotationToUpdate(v: QuotationValues): QuotationUpdate {
         requestedDate: optDate(delivery.requestedDate) ?? null,
         notQuoted: delivery.notQuoted,
         quantityOffered:
-          delivery.notQuoted || !delivery.quantityOffered ? null : dec(delivery.quantityOffered),
+          delivery.notQuoted || !(delivery.quantityOffered || delivery.requestedQuantity)
+            ? null
+            : dec(delivery.quantityOffered || delivery.requestedQuantity),
         promisedDate: delivery.notQuoted ? null : (optDate(delivery.promisedDate) ?? null),
       })),
     })),

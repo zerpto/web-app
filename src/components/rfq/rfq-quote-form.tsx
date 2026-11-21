@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { SplitForm, SplitSection } from "@/components/files/split-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox-field";
@@ -131,6 +132,8 @@ function QuoteFormBody({
   const { taxRates } = useTaxRates();
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
+  // Staged in the browser only: the API has no attachment endpoint for this document yet.
+  const [file, setFile] = useState<File | null>(null);
   const schema = useMemo(() => createRfqQuoteSchema(tv), [tv]);
   const form = useForm<RfqQuoteValues>({ resolver: zodResolver(schema), defaultValues: initial });
   const {
@@ -200,8 +203,8 @@ function QuoteFormBody({
           />
           {formError && <Alert className="mb-3">{formError}</Alert>}
 
-          <Section.Wrapper>
-            <Section>
+          <SplitForm file={file} onChange={setFile} disabled={isSubmitting}>
+            <SplitSection>
               <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <Controller
                   name="vendorId"
@@ -252,9 +255,9 @@ function QuoteFormBody({
                   )}
                 />
               </Section.Content>
-            </Section>
+            </SplitSection>
 
-            <Section title={t("freight")}>
+            <SplitSection title={t("freight")}>
               <Section.Content className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <TextField
                   label={t("freightCost")}
@@ -305,7 +308,7 @@ function QuoteFormBody({
                   />
                 </div>
               </Section.Content>
-            </Section>
+            </SplitSection>
 
             {rfq.lines.map((line, index) => (
               <QuoteLineSection key={line.id} index={index} line={line} taxOptions={taxOptions} />
@@ -315,12 +318,12 @@ function QuoteFormBody({
               <Alert>{errors.lines.root.message}</Alert>
             )}
 
-            <Section title={t("quoteNotes")}>
+            <SplitSection title={t("quoteNotes")}>
               <Section.Content>
                 <TextAreaField placeholder={t("notesPlaceholder")} {...register("notes")} />
               </Section.Content>
-            </Section>
-          </Section.Wrapper>
+            </SplitSection>
+          </SplitForm>
 
           <PageFooter>
             <Button variant="secondary" onClick={() => router.push(href)} disabled={isSubmitting}>

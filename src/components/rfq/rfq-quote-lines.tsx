@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { CheckboxField } from "@/components/ui/checkbox-field";
+import { SplitSection } from "@/components/files/split-form";
 import { Section, detailStyles } from "@/components/ui/detail";
 import { SelectField, type SelectOption } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
@@ -44,7 +45,7 @@ export function QuoteLineSection({
   const td = `${detailStyles.td} first:pl-(--row-start)`;
 
   return (
-    <Section
+    <SplitSection
       title={line.description}
       subtitle={[line.specification, `${line.totalQuantity} ${line.unit ?? ""}`.trim()]
         .filter(Boolean)
@@ -224,6 +225,6 @@ export function QuoteLineSection({
           </div>
         ))}
       </Section.Content>
-    </Section>
+    </SplitSection>
   );
 }

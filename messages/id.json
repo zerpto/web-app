@@ -510,22 +510,14 @@
     "rfqReplyBy": "Balas sebelum",
     "rfqDateShort": "Permintaan tanggal {date}",
     "rfqReplyByShort": "balas sebelum {date}",
-    "samples": "Sampel",
     "sampleAvailable": "Sampel tersedia",
     "sampleNote": "Catatan sampel",
-    "newItem": "Barang baru",
-    "removeItem": "Hapus barang",
     "addItem": "Tambah barang",
-    "unitPriceHint": "Kosongkan jika tidak bisa disediakan.",
     "rfqItemNo": "No. barang permintaan",
-    "rfqItemNoHint": "Nomor barang ini di permintaan pembeli.",
     "alternativeFor": "Alternatif untuk no. barang",
-    "alternativeForHint": "Jika barang yang diminta tidak tersedia, nomor barang yang digantikan.",
     "alternativeBadge": "Alternatif untuk barang {no}",
-    "quantity": "Jumlah",
-    "quantityHint": "Dipakai jika baris tidak punya pengiriman.",
     "deliveries": "Pengiriman",
-    "deliveriesHint": "Satu baris untuk tiap pengiriman yang diminta pembeli, beserta penawaran Anda. Kosongkan untuk menawarkan satu jumlah.",
+    "deliveriesHint": "Satu baris per pengiriman yang diminta pembeli. Kosongkan jumlah ditawarkan untuk menawarkan sesuai permintaan.",
     "addDelivery": "Tambah pengiriman",
     "shipToName": "Kirim ke",
     "shipToAddress": "Alamat",
@@ -533,7 +525,16 @@
     "requestedDate": "Tanggal diminta",
     "notQuoted": "Tidak ditawarkan",
     "requestedLine": "Diminta {quantity} pada {date}",
-    "items": "Barang"
+    "items": "Barang",
+    "itemsHint": "Satu baris per barang. Buka baris untuk spesifikasi, minimum order, harga bertingkat, dan pengiriman yang diminta pembeli.",
+    "termsTitle": "Syarat dan ongkos kirim",
+    "termsHint": "Cara pelanggan membayar, lama pengiriman, dan biaya angkut.",
+    "answersRequest": "Ini menjawab permintaan penawaran",
+    "answersRequestHint": "Salin referensi pembeli agar mereka bisa mencocokkan penawaran dengan permintaannya.",
+    "sampleHint": "Beri tahu pembeli bahwa sampel bisa dikirim sebelum mereka memesan.",
+    "sampleNotePlaceholder": "mis. 1 pcs gratis, dikirim dalam 3 hari",
+    "fromDeliveries": "Jumlah dari pengiriman yang ditawarkan",
+    "toggleDetails": "Tampilkan atau sembunyikan rincian barang {n}"
   },
   "rfq": {
     "title": "Permintaan penawaran",
@@ -1859,7 +1860,7 @@
   },
   "accounts": {
     "title": "Bagan akun",
-    "description": "Akun buku besar tempat semua transaksi diposting.",
+    "description": "Deskripsi",
     "create": "Akun baru",
     "createTitle": "Akun baru",
     "editTitle": "Ubah akun",
@@ -1881,7 +1882,6 @@
     },
     "code": "Kode",
     "name": "Nama",
-    "description": "Deskripsi",
     "type": "Jenis",
     "typeLocked": "Jenis tidak bisa diubah setelah dibuat.",
     "parent": "Akun induk",
@@ -4174,5 +4174,11 @@
       "cancel": "Transfer dibatalkan",
       "void": "Transfer di-void"
     }
+  },
+  "attachments": {
+    "title": "Lampiran",
+    "hint": "Opsional. Satu file.",
+    "drop": "Letakkan file di sini, atau klik untuk memilih",
+    "dropHint": "PDF, JPEG, atau PNG, maksimal 10 MB."
   }
 }
