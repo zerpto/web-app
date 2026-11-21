@@ -5,10 +5,10 @@ import { sdk } from "./sdk";
  * Add a line here (and in `CURSOR_PATHS` for `?cursor=&limit=` lists) to list another resource.
  */
 export const LISTS = {
-  "/v1/users": sdk.users.listUsers.bind(sdk.users),
-  "/v1/roles": sdk.roles.listRoles.bind(sdk.roles),
-  "/v1/api-keys": sdk.apiKeys.listApiKeys.bind(sdk.apiKeys),
-  "/v1/regions": sdk.regions.listRegions.bind(sdk.regions),
+  "/v1/iam/users": sdk.users.listUsers.bind(sdk.users),
+  "/v1/iam/roles": sdk.roles.listRoles.bind(sdk.roles),
+  "/v1/iam/api-keys": sdk.apiKeys.listApiKeys.bind(sdk.apiKeys),
+  "/v1/master/regions": sdk.regions.listRegions.bind(sdk.regions),
   "/v1/billing/invoices": sdk.billing.listBillingInvoices.bind(sdk.billing),
   "/v1/billing/payments": sdk.billing.listBillingPayments.bind(sdk.billing),
   "/v1/billing/payment-methods": sdk.billing.listPaymentMethods.bind(sdk.billing),
@@ -51,8 +51,8 @@ export const LISTS = {
   "/v1/inventory/movements": sdk.inventory.listStockMovements.bind(sdk.inventory),
   "/v1/inventory/adjustments": sdk.adjustments.listStockAdjustments.bind(sdk.adjustments),
   "/v1/inventory/transfers": sdk.transfers.listStockTransfers.bind(sdk.transfers),
-  "/v1/approval-rules": sdk.approvals.listApprovalRules.bind(sdk.approvals),
-  "/v1/approvals": sdk.approvals.listApprovals.bind(sdk.approvals),
+  "/v1/iam/approval-rules": sdk.approvals.listApprovalRules.bind(sdk.approvals),
+  "/v1/iam/approvals": sdk.approvals.listApprovals.bind(sdk.approvals),
   "/v1/tax/invoices": sdk.tax.listTaxInvoices.bind(sdk.tax),
   "/v1/tax/withholdings": sdk.tax.listTaxWithholdings.bind(sdk.tax),
   "/v1/assets/categories": sdk.assetCategories.listAssetCategories.bind(sdk.assetCategories),

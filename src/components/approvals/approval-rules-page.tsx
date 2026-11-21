@@ -41,13 +41,13 @@ import { useFormatMoney } from "@/lib/format";
 import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from "@/lib/forms";
 import { type ApprovalRuleValues, createApprovalRuleSchema } from "@/lib/validations/operations";
 
-/** /v1/approval-rules: one rule per document type; at or above the threshold needs one approval. */
+/** /v1/iam/approval-rules: one rule per document type; at or above the threshold needs one approval. */
 export function ApprovalRulesPage() {
   const t = useTranslations("approvalRules");
   const formatMoney = useFormatMoney();
   const queryClient = useQueryClient();
   const errorMessage = useApiErrorMessage();
-  const rules = useAllRows("/v1/approval-rules");
+  const rules = useAllRows("/v1/iam/approval-rules");
   const roles = useRoleNames();
   const [editing, setEditing] = useState<{
     rule: ApprovalRule | null;
@@ -68,7 +68,7 @@ export function ApprovalRulesPage() {
       toast.error(errorMessage(result));
       return;
     }
-    await invalidateResource(queryClient, "/v1/approval-rules");
+    await invalidateResource(queryClient, "/v1/iam/approval-rules");
     toast.success(
       t(active ? "enabledToast" : "disabledToast", { type: t(`types.${rule.documentType}`) }),
     );
@@ -183,7 +183,7 @@ export function ApprovalRulesPage() {
             toast.error(errorMessage(result));
             return false;
           }
-          await invalidateResource(queryClient, "/v1/approval-rules");
+          await invalidateResource(queryClient, "/v1/iam/approval-rules");
           toast.success(t("removedToast"));
           return true;
         }}
@@ -253,7 +253,7 @@ function RuleDialog({
       );
       return;
     }
-    await invalidateResource(queryClient, "/v1/approval-rules");
+    await invalidateResource(queryClient, "/v1/iam/approval-rules");
     toast.success(t(rule ? "savedToast" : "createdToast", { type: t(`types.${docType}`) }));
     onClose();
   }

@@ -16,7 +16,7 @@ import { callApi, type ActionResult } from "./result";
 import { sdk } from "./sdk";
 
 /**
- * POST /v1/tenants (onboarding). The caller becomes the owner and gets tokens scoped to the
+ * POST /v1/master/tenants (onboarding). The caller becomes the owner and gets tokens scoped to the
  * new tenant; the previous refresh token is revoked, so the new pair replaces it.
  */
 export async function createTenant(
@@ -40,12 +40,12 @@ export async function createTenant(
   return { ok: true, data: result.data.tenant };
 }
 
-/** PATCH /v1/tenant. Only the fields passed are changed. */
+/** PATCH /v1/master/tenant. Only the fields passed are changed. */
 export function updateTenant(body: TenantUpdate) {
   return callApi(() => sdk.tenants.updateTenant({ tenantUpdate: body }));
 }
 
-/** POST /v1/users. Sends the invitation email (user status starts as `invited`). */
+/** POST /v1/iam/users. Sends the invitation email (user status starts as `invited`). */
 export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
   return callApi(() =>
     sdk.users.createUser({
@@ -55,57 +55,57 @@ export function inviteUser(values: InviteUserValues, idempotencyKey: string) {
   );
 }
 
-/** PATCH /v1/users/{id}. Replaces the user's roles; the name belongs to the person. */
+/** PATCH /v1/iam/users/{id}. Replaces the user's roles; the name belongs to the person. */
 export function updateUser(id: string, values: EditUserValues) {
   return callApi(() => sdk.users.updateUser({ id, userUpdate: { roleIds: values.roleIds } }));
 }
 
-/** DELETE /v1/users/{id}/activate (the user record is kept, status `deactivated`). */
+/** DELETE /v1/iam/users/{id}/activate (the user record is kept, status `deactivated`). */
 export function deactivateUser(id: string) {
   return callApi(() => sdk.users.deactivateUser({ id }));
 }
 
-/** PUT /v1/users/{id}/activate. Restores a deactivated user with their roles. */
+/** PUT /v1/iam/users/{id}/activate. Restores a deactivated user with their roles. */
 export function reactivateUser(id: string) {
   return callApi(() => sdk.users.reactivateUser({ id }));
 }
 
-/** DELETE /v1/users/{id}. Cancels an invitation that hasn't been accepted (status `invited`). */
+/** DELETE /v1/iam/users/{id}. Cancels an invitation that hasn't been accepted (status `invited`). */
 export function revokeUserInvitation(id: string) {
   return callApi(() => sdk.users.revokeUserInvitation({ id }));
 }
 
-/** POST /v1/api-keys. The returned `secret` is shown once and can't be fetched again. */
+/** POST /v1/iam/api-keys. The returned `secret` is shown once and can't be fetched again. */
 export function createApiKey(values: ApiKeyValues) {
   return callApi(() => sdk.apiKeys.createApiKey({ apiKeyInput: values }));
 }
 
-/** POST /v1/api-keys/{id}/rotate. Issues a new secret and revokes the old one. */
+/** POST /v1/iam/api-keys/{id}/rotate. Issues a new secret and revokes the old one. */
 export function rotateApiKey(id: string) {
   return callApi(() => sdk.apiKeys.rotateApiKey({ id }));
 }
 
-/** DELETE /v1/api-keys/{id} */
+/** DELETE /v1/iam/api-keys/{id} */
 export function revokeApiKey(id: string) {
   return callApi(() => sdk.apiKeys.revokeApiKey({ id }));
 }
 
-/** POST /v1/roles. Pass `clone_from_role_id` instead of `permissions` to copy another role. */
+/** POST /v1/iam/roles. Pass `clone_from_role_id` instead of `permissions` to copy another role. */
 export function createRole(body: RoleInput) {
   return callApi(() => sdk.roles.createRole({ roleInput: body }));
 }
 
-/** PATCH /v1/roles/{id}. `permissions` replaces the whole set; system roles are rejected. */
+/** PATCH /v1/iam/roles/{id}. `permissions` replaces the whole set; system roles are rejected. */
 export function updateRole(id: string, body: RoleUpdate) {
   return callApi(() => sdk.roles.updateRole({ id, roleUpdate: body }));
 }
 
-/** DELETE /v1/roles/{id}. Fails with `role_in_use` while someone holds it. */
+/** DELETE /v1/iam/roles/{id}. Fails with `role_in_use` while someone holds it. */
 export function deleteRole(id: string) {
   return callApi(() => sdk.roles.deleteRole({ id }));
 }
 
-/** PUT /v1/users/{id}/permissions. Replaces the user's whole set of direct grants. */
+/** PUT /v1/iam/users/{id}/permissions. Replaces the user's whole set of direct grants. */
 export function setUserPermissions(id: string, grants: UserPermissionsInput["grants"]) {
   return callApi(() => sdk.roles.setUserPermissions({ id, userPermissionsInput: { grants } }));
 }

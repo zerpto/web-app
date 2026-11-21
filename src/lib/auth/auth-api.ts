@@ -79,7 +79,10 @@ export async function forgotPassword({ email }: ForgotPasswordValues): Promise<A
   return result.ok ? { ok: true, data: undefined } : result;
 }
 
-/** PUT /v1/auth/reset-password */
+/**
+ * PUT /v1/auth/reset-password. The API revokes every session of the user, on all devices, so a
+ * session still stored in this browser is dead: drop it.
+ */
 export async function resetPassword(
   token: string,
   { password }: ResetPasswordValues,
@@ -87,7 +90,9 @@ export async function resetPassword(
   const result = await callApi(() =>
     sdk.forgotPassword.resetPassword({ resetPasswordInput: { token, newPassword: password } }),
   );
-  return result.ok ? { ok: true, data: undefined } : result;
+  if (!result.ok) return result;
+  if (getSession()) clearSession("signed_out");
+  return { ok: true, data: undefined };
 }
 
 /** POST /v1/auth/accept-invite. Creates the account and logs the user in. */

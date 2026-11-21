@@ -6,7 +6,7 @@ import { queryApi, type ActionError, type Unwrapped } from "./result";
  * `useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe())`.
  *
  * The key is `["get", path, request]`: `invalidateResource(queryClient, "/v1/…")` matches on the
- * path, so pass the spec's path template (`/v1/users/{id}`) even though the SDK builds the URL.
+ * path, so pass the spec's path template (`/v1/iam/users/{id}`) even though the SDK builds the URL.
  * `data` is the unwrapped record or list; a failure is an `ActionError` (check `status`).
  */
 export function useApiQuery<R extends object, T>(

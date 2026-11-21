@@ -21,7 +21,7 @@ export function useRefreshAfterDecision() {
   return () =>
     invalidateResource(
       queryClient,
-      "/v1/approvals",
+      "/v1/iam/approvals",
       "/v1/purchasing/orders",
       "/v1/ap/invoices",
       "/v1/ap/payments",

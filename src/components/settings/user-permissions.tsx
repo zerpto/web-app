@@ -27,12 +27,12 @@ type Grant = { permission: string; expiresAt: string };
 
 /**
  * One member's access: their roles, the permissions those give, and direct grants on top
- * (optionally expiring). GET/PUT /v1/users/{id}/permissions.
+ * (optionally expiring). GET/PUT /v1/iam/users/{id}/permissions.
  */
 export function UserPermissions({ userId }: { userId: string }) {
   const request = { id: userId };
-  const user = useApiQuery("/v1/users/{id}", request, (r) => sdk.users.getUser(r));
-  const access = useApiQuery("/v1/users/{id}/permissions", request, (r) =>
+  const user = useApiQuery("/v1/iam/users/{id}", request, (r) => sdk.users.getUser(r));
+  const access = useApiQuery("/v1/iam/users/{id}/permissions", request, (r) =>
     sdk.roles.getUserPermissions(r),
   );
 
@@ -121,7 +121,7 @@ function Body({
       setFormError(errorMessage(result));
       return;
     }
-    await invalidateResource(queryClient, "/v1/users");
+    await invalidateResource(queryClient, "/v1/iam/users");
     toast.success(t("saved", { name: user.name ?? user.email }));
     router.push(LIST);
   }

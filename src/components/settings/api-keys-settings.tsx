@@ -36,15 +36,15 @@ import { applyActionError } from "@/lib/forms";
 import { createApiKeySchema, type ApiKeyValues } from "@/lib/validations/platform";
 
 const PAGE_SIZE = 25;
-const KEYS_KEY = ["get", "/v1/api-keys"];
+const KEYS_KEY = ["get", "/v1/iam/api-keys"];
 
-/** /v1/api-keys (list, create, rotate, revoke) and /v1/usage. */
+/** /v1/iam/api-keys (list, create, rotate, revoke) and /v1/usage. */
 export function ApiKeysSettings() {
   const t = useTranslations("apiKeys");
   const tc = useTranslations("common");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  const keys = useCursorList("/v1/api-keys", { limit: PAGE_SIZE });
+  const keys = useCursorList("/v1/iam/api-keys", { limit: PAGE_SIZE });
 
   const [creating, setCreating] = useState(false);
   const [rotating, setRotating] = useState<ApiKey | null>(null);

@@ -417,24 +417,24 @@ export function completeReconciliation(id: string, key: string) {
 
 // ---- Approvals ----
 
-/** POST /v1/approval-rules */
+/** POST /v1/iam/approval-rules */
 export function createApprovalRule(body: ApprovalRuleInput, key: string) {
   return callApi(() =>
     sdk.approvals.createApprovalRule({ idempotencyKey: key, approvalRuleInput: body }),
   );
 }
 
-/** PATCH /v1/approval-rules/{id} */
+/** PATCH /v1/iam/approval-rules/{id} */
 export function updateApprovalRule(id: string, body: ApprovalRuleUpdate) {
   return callApi(() => sdk.approvals.updateApprovalRule({ id, approvalRuleUpdate: body }));
 }
 
-/** DELETE /v1/approval-rules/{id} */
+/** DELETE /v1/iam/approval-rules/{id} */
 export function deleteApprovalRule(id: string) {
   return callApi(() => sdk.approvals.deleteApprovalRule({ id }));
 }
 
-/** POST /v1/approvals/{id}/approve */
+/** POST /v1/iam/approvals/{id}/approve */
 export function approveApproval(id: string, comment: string, key: string) {
   return callApi(() =>
     sdk.approvals.approveApproval({
@@ -445,7 +445,7 @@ export function approveApproval(id: string, comment: string, key: string) {
   );
 }
 
-/** POST /v1/approvals/{id}/reject. The document goes back to draft. */
+/** POST /v1/iam/approvals/{id}/reject. The document goes back to draft. */
 export function rejectApproval(id: string, reason: string, key: string) {
   return callApi(() =>
     sdk.approvals.rejectApproval({ id, idempotencyKey: key, approvalRejectInput: { reason } }),

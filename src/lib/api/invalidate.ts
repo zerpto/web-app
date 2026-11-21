@@ -27,7 +27,7 @@ export function invalidateOperations(queryClient: QueryClient) {
     "/v1/inventory",
     "/v1/ar",
     "/v1/ap",
-    "/v1/approvals",
+    "/v1/iam/approvals",
     "/v1/gl/journal-entries",
     "/v1/reports",
   );

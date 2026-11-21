@@ -61,10 +61,10 @@ function toUpdate(values: WorkspaceValues, dirty: Partial<Record<keyof Workspace
   return body;
 }
 
-/** GET + PATCH /v1/tenant */
+/** GET + PATCH /v1/master/tenant */
 export function WorkspaceSettings() {
   const t = useTranslations("workspaceSettings");
-  const { data, isPending, isError, error, refetch } = useApiQuery("/v1/tenant", {}, () =>
+  const { data, isPending, isError, error, refetch } = useApiQuery("/v1/master/tenant", {}, () =>
     sdk.tenants.getTenant(),
   );
 
@@ -208,7 +208,7 @@ function WorkspaceForm({ tenant }: { tenant: Tenant }) {
     }
 
     reset(toFormValues(result.data));
-    queryClient.setQueryData(["get", "/v1/tenant", {}], result.data);
+    queryClient.setQueryData(["get", "/v1/master/tenant", {}], result.data);
     // The name also appears in the sidebar switcher.
     await queryClient.invalidateQueries({ queryKey: ["get", "/v1/auth/me"] });
     await queryClient.invalidateQueries({ queryKey: ["get", "/v1/auth/tenants"] });

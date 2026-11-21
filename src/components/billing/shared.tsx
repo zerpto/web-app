@@ -34,7 +34,7 @@ export const PAYMENTS_KEY = ["get", "/v1/billing/payments"];
 export const PAYMENT_METHODS_KEY = ["get", "/v1/billing/payment-methods"];
 export const CREDIT_KEY = ["get", "/v1/billing/credit"];
 const ME_KEY = ["get", "/v1/auth/me"];
-const PERMISSIONS_KEY = ["get", "/v1/permissions"];
+const PERMISSIONS_KEY = ["get", "/v1/iam/permissions"];
 
 /**
  * Everything a billing change can move: the subscription and its seats, the invoices and

@@ -72,7 +72,13 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     setSwitching(null);
 
     if (!result.ok) {
-      toast.error(t("switchFailed"), { description: errorMessage(result) });
+      // 403 (not an active member, or the workspace is suspended) and 404 (it is gone) say why in
+      // the API's own message, not "your role doesn't allow this". The list is out of date then.
+      const stale = result.status === 403 || result.status === 404;
+      if (stale) void tenants.refetch();
+      toast.error(t("switchFailed"), {
+        description: stale && result.message ? result.message : errorMessage(result),
+      });
       return;
     }
     // Everything cached belongs to the previous tenant: reset and refetch with the new token.

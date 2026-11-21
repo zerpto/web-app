@@ -1,7 +1,7 @@
-import { FetchError, ResponseError } from "@zerpto/sdk";
+import { FetchError, ResponseError, type ErrorErrorDetailsInner } from "@zerpto/sdk";
 
 /** One problem of a failed validation (422): the request field at fault (null for the whole body). */
-export type ErrorDetail = { field: string | null; message: string };
+export type ErrorDetail = ErrorErrorDetailsInner;
 
 /**
  * The raw error body, not parsed by the SDK, so snake_case. The spec is `{ error: { message,

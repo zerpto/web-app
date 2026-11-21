@@ -8,7 +8,7 @@ import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
  * Which permission module guards which part of the app, one entry per page that has been checked
  * against the real permission catalogue. The first matching prefix wins (keys keep the order they
  * are written in), so list specific paths before general ones. Each entry names candidate modules; the first one that
- * `GET /v1/permissions` really has is used. A page that is not listed is not restricted here (the API still enforces
+ * `GET /v1/iam/permissions` really has is used. A page that is not listed is not restricted here (the API still enforces
  * access), so add a line as each page's permission key is confirmed.
  *
  * Viewing needs `<module>.read` (or `.manage`); creating, editing and acting needs

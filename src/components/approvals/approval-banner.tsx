@@ -34,7 +34,7 @@ export function ApprovalBanner({
   const formatDay = useFormatDay();
   const waiting = status === "pending_approval";
   const { approval } = useApprovalFor(documentType, documentId, waiting || status === "draft");
-  const mine = useCursorList("/v1/approvals", {
+  const mine = useCursorList("/v1/iam/approvals", {
     limit: 100,
     filters: { documentType: documentType, mine: true, status: "pending" },
     enabled: waiting,

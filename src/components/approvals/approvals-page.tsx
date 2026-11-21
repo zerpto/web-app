@@ -29,7 +29,7 @@ const TABS: Tab[] = ["mine", "pending", "approved", "rejected"];
 
 const statusTone = { pending: "warning", approved: "success", rejected: "neutral" } as const;
 
-/** /v1/approvals: the inbox of requests waiting for a decision, and the history. */
+/** /v1/iam/approvals: the inbox of requests waiting for a decision, and the history. */
 export function ApprovalsPage() {
   const t = useTranslations("approvals");
   const tc = useTranslations("common");
@@ -49,7 +49,7 @@ export function ApprovalsPage() {
     ...(tab === "mine" ? { mine: true, status: "pending" as const } : { status: tab }),
     ...(docType && { documentType: docType }),
   };
-  const list = useCursorList("/v1/approvals", { filters });
+  const list = useCursorList("/v1/iam/approvals", { filters });
   const mineIds = useMemo(() => new Set(mine.rows.map((row) => row.id)), [mine.rows]);
 
   const columns: Column<Approval>[] = [

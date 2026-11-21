@@ -21,7 +21,7 @@ import { applyActionError, newIdempotencyKey, shouldRotateIdempotencyKey } from 
 import { useCurrencyOptions, useMonthOptions } from "@/lib/use-intl-options";
 import { createTenantSchema, type TenantValues } from "@/lib/validations/platform";
 
-/** POST /v1/tenants. Legal details (NPWP, address) are left for Settings › Workspace. */
+/** POST /v1/master/tenants. Legal details (NPWP, address) are left for Settings › Workspace. */
 export function OnboardingForm() {
   const t = useTranslations("onboarding");
   const tv = useTranslations("validation");

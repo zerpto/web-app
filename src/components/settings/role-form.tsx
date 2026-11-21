@@ -132,7 +132,7 @@ function RoleFormBody({ role, source, roles }: { role?: Role; source?: Role; rol
       );
       return;
     }
-    await invalidateResource(queryClient, "/v1/roles");
+    await invalidateResource(queryClient, "/v1/iam/roles");
     toast.success(t(role ? "saved" : "created", { name: result.data.name }));
     if (role) {
       // Editing stays on the page: the saved values become the new baseline, so Save goes idle.

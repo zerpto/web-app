@@ -57,7 +57,7 @@ import {
 } from "@/lib/validations/platform";
 
 const PAGE_SIZE = 25;
-const USERS_KEY = ["get", "/v1/users"];
+const USERS_KEY = ["get", "/v1/iam/users"];
 
 /** Users, and the seats they occupy (invites and deactivations move them). */
 function refreshTeam(queryClient: QueryClient) {
@@ -83,8 +83,8 @@ const statusLabels = {
 const displayName = (user: User) => user.name ?? user.email;
 
 /**
- * GET/POST /v1/users, PATCH/DELETE /v1/users/{id}, PUT/DELETE /v1/users/{id}/activate,
- * GET /v1/roles.
+ * GET/POST /v1/iam/users, PATCH/DELETE /v1/iam/users/{id}, PUT/DELETE /v1/iam/users/{id}/activate,
+ * GET /v1/iam/roles.
  */
 export function TeamSettings() {
   const t = useTranslations("team");
@@ -92,7 +92,7 @@ export function TeamSettings() {
   const format = useFormatter();
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const roles = useRoles();
-  const users = useCursorList("/v1/users", { limit: PAGE_SIZE });
+  const users = useCursorList("/v1/iam/users", { limit: PAGE_SIZE });
   const router = useRouter();
   // Seats: the owner, active users and pending invites each take one. Only people who can see
   // billing load it; for the others the API refuses a full invite with `seat_limit_reached`.

@@ -44,7 +44,7 @@ export function partyIdOf(doc: AnyInvoice | AnyPayment) {
 
 /** The tenant's base currency (new documents default to it); IDR until the tenant loads. */
 export function useBaseCurrency() {
-  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), {
+  const { data } = useApiQuery("/v1/master/tenant", {}, () => sdk.tenants.getTenant(), {
     staleTime: 5 * 60_000,
   });
   return data?.baseCurrency ?? "IDR";
@@ -55,7 +55,7 @@ export function useBaseCurrency() {
  * tenant arrives (forms wait for it, so a default "now" never uses the fallback zone).
  */
 export function useTenantTimezone() {
-  const { data } = useApiQuery("/v1/tenant", {}, () => sdk.tenants.getTenant(), {
+  const { data } = useApiQuery("/v1/master/tenant", {}, () => sdk.tenants.getTenant(), {
     staleTime: 5 * 60_000,
   });
   return { timeZone: data?.timezone ?? DEFAULT_TIMEZONE, loaded: Boolean(data) };

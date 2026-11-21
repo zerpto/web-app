@@ -121,7 +121,7 @@ function RfqFormBody({
   const router = useRouter();
   const currencies = useCurrencies();
   const { options: warehouseOptions } = useWarehouses();
-  const users = useAllRows("/v1/users");
+  const users = useAllRows("/v1/iam/users");
   const [key, setKey] = useState(newIdempotencyKey);
   const [formError, setFormError] = useState<string | null>(null);
   const [linesError, setLinesError] = useState(false);

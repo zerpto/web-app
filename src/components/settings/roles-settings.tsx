@@ -29,7 +29,7 @@ import { useUrlParam } from "@/lib/use-url-state";
 
 const TYPES = ["all", "custom", "system"] as const;
 
-/** GET /v1/roles: system roles (read-only) and the workspace's custom roles. */
+/** GET /v1/iam/roles: system roles (read-only) and the workspace's custom roles. */
 export function RolesSettings() {
   const t = useTranslations("roles");
   const tc = useTranslations("common");
@@ -37,7 +37,7 @@ export function RolesSettings() {
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const [type, setType] = useUrlParam<(typeof TYPES)[number]>("type", "all", TYPES);
-  const list = useCursorList("/v1/roles", {
+  const list = useCursorList("/v1/iam/roles", {
     filters: type === "all" ? undefined : { type },
   });
   const [deleting, setDeleting] = useState<Role | null>(null);
@@ -185,7 +185,7 @@ export function RolesSettings() {
             toast.error(errorMessage(result));
             return false;
           }
-          await invalidateResource(queryClient, "/v1/roles");
+          await invalidateResource(queryClient, "/v1/iam/roles");
           toast.success(t("deleted", { name: deleting.name }));
           return true;
         }}
