@@ -104,6 +104,16 @@ export async function acceptInvite(
   return { ok: true, data: { name: result.data.user.name } };
 }
 
+/**
+ * POST /v1/auth/accept-invite/existing (signed in). Adds the signed-in person to the inviting
+ * tenant, keeping their account. The current session does not change: they switch tenant after.
+ */
+export function acceptInviteExisting(token: string) {
+  return callApi(() =>
+    sdk.authentication.acceptInviteExisting({ acceptInviteExistingInput: { token } }),
+  );
+}
+
 /** PUT /v1/auth/password (signed in). */
 export async function changePassword({
   currentPassword,

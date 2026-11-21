@@ -48,7 +48,8 @@ export function SecuritySettings() {
       toast.success(t("security.changed"));
       return;
     }
-    if (result.code === "invalid_credentials") {
+    // The API answers 401 for a wrong current password.
+    if (result.code === "invalid_credentials" || result.status === 401) {
       return setError(
         "currentPassword",
         { type: "server", message: t("security.wrongCurrent") },
@@ -56,7 +57,7 @@ export function SecuritySettings() {
       );
     }
     const message = errorMessage(result);
-    if (result.code === "weak_password") {
+    if (result.code === "weak_password" || (result.status === 422 && !result.details)) {
       return setError("password", { type: "server", message }, { shouldFocus: true });
     }
     setFormError(

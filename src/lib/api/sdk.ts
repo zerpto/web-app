@@ -126,19 +126,14 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
 }
 
 /**
- * 401s that are business errors, not session problems. E.g. change-password answers
- * `invalid_credentials` for a wrong *current* password; refreshing or signing out would be wrong.
+ * 401s that are business errors, not session problems: change-password answers 401 for a wrong
+ * *current* password, and refreshing or signing out would be wrong. The API sends no error code,
+ * so these are told apart by the call; its expired tokens are renewed ahead of time in `pre`.
  */
-const NON_SESSION_401_CODES = new Set(["invalid_credentials"]);
+const NON_SESSION_401_PATHS = new Set(["/v1/auth/password"]);
 
-async function isSessionFailure(response: Response) {
-  if (response.status !== 401) return false;
-  try {
-    const body = await response.clone().json();
-    return !NON_SESSION_401_CODES.has(body?.error?.code);
-  } catch {
-    return true;
-  }
+function isSessionFailure(response: Response, url: string) {
+  return response.status === 401 && !NON_SESSION_401_PATHS.has(pathOf(url));
 }
 
 const pathOf = (url: string) => new URL(url).pathname;
@@ -167,7 +162,7 @@ const authMiddleware: Middleware = {
 
   async post({ fetch, url, init, response }) {
     const usedToken = bearer(init);
-    if (!usedToken || !(await isSessionFailure(response))) return;
+    if (!usedToken || !isSessionFailure(response, url)) return;
 
     const session = getSession();
     if (!session) return;
@@ -177,7 +172,7 @@ const authMiddleware: Middleware = {
     if (!fresh) return;
 
     const retried = await fetch(url, withToken(init, fresh.accessToken));
-    if (await isSessionFailure(retried)) clearSession("expired");
+    if (isSessionFailure(retried, url)) clearSession("expired");
     return retried;
   },
 };

@@ -844,7 +844,11 @@
     "expiredTitle": "Undangan sudah kedaluwarsa",
     "expiredDescription": "Undangan ini sudah kedaluwarsa. Minta administrator workspace untuk mengirim undangan baru.",
     "invalidTitle": "Undangan tidak valid",
-    "invalidDescription": "Tautan undangan ini tidak valid atau sudah pernah digunakan. Minta undangan baru kepada administrator workspace."
+    "invalidDescription": "Tautan undangan ini tidak valid atau sudah pernah digunakan. Minta undangan baru kepada administrator workspace.",
+    "hasAccount": "Email ini sudah memiliki akun Zerpto. Masuk dengan akun tersebut untuk bergabung ke workspace; nama dan kata sandi Anda tidak berubah.",
+    "join": "Gabung ke workspace",
+    "joined": "Anda telah bergabung ke workspace. Pindah ke sana dari menu workspace.",
+    "signInToJoin": "Masuk untuk bergabung"
   },
   "onboarding": {
     "title": "Siapkan workspace Anda",

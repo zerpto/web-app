@@ -8,6 +8,7 @@ import { InvalidLink } from "@/components/auth/invalid-link";
 import { TextLink } from "@/components/ui/text-link";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { linkProblem } from "@/lib/auth/errors";
 import { verifyEmail } from "@/lib/auth/auth-api";
 
 type Step = "verifying" | "done" | "invalid_token" | "token_expired" | "failed";
@@ -25,9 +26,8 @@ export function VerifyEmailFlow({ token }: { token: string | null }) {
     sent.current = true;
     verifyEmail(token).then((result) => {
       if (result.ok) return setStep("done");
-      if (result.code === "invalid_token" || result.code === "token_expired") {
-        return setStep(result.code);
-      }
+      const link = linkProblem(result);
+      if (link) return setStep(link);
       setMessage(errorMessage(result));
       setStep("failed");
     });

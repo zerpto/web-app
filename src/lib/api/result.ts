@@ -1,18 +1,45 @@
 import { FetchError, ResponseError } from "@zerpto/sdk";
 
-/** The raw error body (`{ error: { code, message, field, request_id } }`): not parsed by the SDK, so snake_case. */
+/** One problem of a failed validation (422): the request field at fault (null for the whole body). */
+export type ErrorDetail = { field: string | null; message: string };
+
+/**
+ * The raw error body, not parsed by the SDK, so snake_case. The spec is `{ error: { message,
+ * request_id, details? } }` with no `code`: clients go by the HTTP status and `details`. `code` and
+ * `field` are still read when an older API sends them.
+ */
 type ErrorEnvelope = {
-  error: { code: string; message: string; field?: string | null; request_id?: string };
+  error: {
+    message: string;
+    request_id?: string;
+    details?: ErrorDetail[];
+    code?: string;
+    field?: string | null;
+  };
 };
 
-/** Normalized failure. Branch on `code`; show `useApiErrorMessage()` to users. */
+/** What a status means when the API sends no `code`. */
+const STATUS_CODES: Record<number, string> = {
+  400: "bad_request",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  409: "conflict",
+  422: "unprocessable",
+  429: "rate_limited",
+};
+
+/** Normalized failure. Branch on `status` (and `details`); show `useApiErrorMessage()` to users. */
 export type ActionError = {
   ok: false;
+  /** The API's `code` when it sends one, otherwise a name for the HTTP status (`conflict`). */
   code: string;
   /** The API's own message (English, may change). Fallback when `code` has no translation. */
   message: string;
   status?: number;
-  /** API request field that caused the error, e.g. `new_password`. */
+  /** What was wrong, per request field (a 422). */
+  details?: ErrorDetail[];
+  /** First request field at fault, e.g. `new_password`. */
   field?: string;
   retryAfter?: number;
   requestId?: string;
@@ -25,7 +52,7 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
     typeof value === "object" &&
     value !== null &&
     "error" in value &&
-    typeof (value as ErrorEnvelope).error?.code === "string"
+    typeof (value as ErrorEnvelope).error?.message === "string"
   );
 }
 
@@ -37,7 +64,7 @@ export function toActionError(error: unknown, response?: Response): ActionError 
     return {
       ok: false,
       status,
-      code: envelope?.code ?? "rate_limited",
+      code: envelope?.code ?? STATUS_CODES[429],
       message: envelope?.message ?? "",
       retryAfter: Number(response?.headers.get("Retry-After")) || undefined,
       requestId: envelope?.request_id,
@@ -45,12 +72,14 @@ export function toActionError(error: unknown, response?: Response): ActionError 
   }
 
   if (envelope) {
+    const details = envelope.details?.length ? envelope.details : undefined;
     return {
       ok: false,
       status,
-      code: envelope.code,
+      code: envelope.code ?? (status ? STATUS_CODES[status] : undefined) ?? "unexpected_error",
       message: envelope.message,
-      field: envelope.field ?? undefined,
+      details,
+      field: envelope.field ?? details?.find((detail) => detail.field)?.field ?? undefined,
       requestId: envelope.request_id,
     };
   }

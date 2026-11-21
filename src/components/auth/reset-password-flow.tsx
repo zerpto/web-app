@@ -13,6 +13,7 @@ import { PasswordField } from "@/components/ui/password-field";
 import { PasswordStrengthMeter } from "@/components/ui/password-strength-meter";
 import { TextLink } from "@/components/ui/text-link";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
+import { linkProblem } from "@/lib/auth/errors";
 import { resetPassword } from "@/lib/auth/auth-api";
 import { applyActionError } from "@/lib/forms";
 import {
@@ -68,11 +69,10 @@ function ResetForm({ token, onResult }: { token: string; onResult: (step: Step) 
     const result = await resetPassword(token, values);
 
     if (result.ok) return onResult("done");
-    if (result.code === "invalid_token" || result.code === "token_expired") {
-      return onResult(result.code);
-    }
+    const link = linkProblem(result);
+    if (link) return onResult(link);
     const message = errorMessage(result);
-    if (result.code === "weak_password") {
+    if (result.code === "weak_password" || (result.status === 422 && !result.details)) {
       return setError("password", { type: "server", message }, { shouldFocus: true });
     }
     setFormError(applyActionError(result, message, setError, { new_password: "password" }));

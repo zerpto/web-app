@@ -47,10 +47,10 @@ export function RegisterForm({ onRegistered }: { onRegistered: (email: string) =
 
     const message = errorMessage(result);
     // The API may omit `field` for these, so pin them to the right input.
-    if (result.code === "email_taken") {
+    if (result.code === "email_taken" || result.status === 409) {
       return setError("email", { type: "server", message }, { shouldFocus: true });
     }
-    if (result.code === "weak_password") {
+    if (result.code === "weak_password" || (result.status === 422 && !result.details)) {
       return setError("password", { type: "server", message }, { shouldFocus: true });
     }
     setFormError(

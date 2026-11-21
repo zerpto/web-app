@@ -21,7 +21,9 @@ export function useApiErrorMessage() {
       // Codes come from the API at runtime; only those listed in `errors.codes` are translated.
       const code = error.code as Parameters<typeof codes>[0];
       if (codes.has(code)) return codes(code);
-      return error.message || t("unexpected");
+      // A failed validation without a field of its own: say what was wrong.
+      const detail = error.details?.length === 1 ? error.details[0].message : undefined;
+      return detail || error.message || t("unexpected");
     },
     [t, codes],
   );

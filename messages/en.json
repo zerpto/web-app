@@ -844,7 +844,11 @@
     "expiredTitle": "Invitation expired",
     "expiredDescription": "This invitation has expired. Ask your workspace administrator to send a new one.",
     "invalidTitle": "Invalid invitation",
-    "invalidDescription": "This invitation link is invalid or has already been used. Ask your workspace administrator for a new one."
+    "invalidDescription": "This invitation link is invalid or has already been used. Ask your workspace administrator for a new one.",
+    "hasAccount": "This email already has a Zerpto account. Sign in with it to join the workspace; your name and password stay the same.",
+    "join": "Join workspace",
+    "joined": "You've joined the workspace. Switch to it from the workspace menu.",
+    "signInToJoin": "Sign in to join"
   },
   "onboarding": {
     "title": "Set up your workspace",

@@ -2,8 +2,9 @@ import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import type { ActionError } from "@/lib/api/result";
 
 /**
- * Puts an API error on the matching form field (via `error.field`) when possible.
- * Returns the message to show in a form-level alert otherwise.
+ * Puts an API error on the matching form fields (a 422 lists one `details` entry per field, with
+ * its own message) when possible. Returns the message to show in a form-level alert when nothing
+ * could be placed on a field.
  */
 export function applyActionError<T extends FieldValues>(
   error: ActionError,
@@ -11,6 +12,16 @@ export function applyActionError<T extends FieldValues>(
   setError: UseFormSetError<T>,
   fieldMap: Partial<Record<string, Path<T>>>,
 ): string | null {
+  const placed = (error.details ?? []).flatMap((detail) => {
+    const name = detail.field ? fieldMap[detail.field] : undefined;
+    return name ? [{ name, message: detail.message }] : [];
+  });
+  if (placed.length > 0) {
+    placed.forEach(({ name, message: text }, index) =>
+      setError(name, { type: "server", message: text }, { shouldFocus: index === 0 }),
+    );
+    return null;
+  }
   const field = error.field ? fieldMap[error.field] : undefined;
   if (field) {
     setError(field, { type: "server", message }, { shouldFocus: true });
