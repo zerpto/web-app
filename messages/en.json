@@ -191,7 +191,9 @@
     "newIncome": "New income",
     "incomeEntry": "Income",
     "editIncome": "Edit income",
-    "editCashTransfer": "Edit transfer"
+    "editCashTransfer": "Edit transfer",
+    "extensions": "Extensions",
+    "extension": "Extension"
   },
   "theme": {
     "label": "Change theme",
@@ -336,7 +338,11 @@
     "roleNameRequired": "Enter a role name",
     "payeeRequired": "Add a vendor or a payee name",
     "payerRequired": "Add a customer or a payer name",
-    "feeExceedsAmount": "The fee must be less than the amount when it is deducted on arrival"
+    "feeExceedsAmount": "The fee must be less than the amount when it is deducted on arrival",
+    "manifestUrlRequired": "Enter the manifest address.",
+    "manifestUrlInvalid": "Enter a valid http or https address.",
+    "platformKeyRequired": "Enter the platform key.",
+    "platformKeyInvalid": "The platform key has characters that can't be sent. Check what you pasted."
   },
   "errors": {
     "network": "We couldn't reach the server. Check your connection and try again.",
@@ -958,13 +964,15 @@
       "assetCategories": "Asset categories",
       "taxProfile": "Tax profile",
       "apiUsage": "API usage",
-      "expenses": "Expenses"
+      "expenses": "Expenses",
+      "extensions": "Extensions"
     },
     "toggleGroup": "Show or hide {name}",
     "navigation": "Main navigation",
     "pendingApprovals": "{count} waiting for your approval",
     "workspaceSettings": "Workspace settings",
-    "backToApp": "Back to app"
+    "backToApp": "Back to app",
+    "menuLoading": "Loading menu"
   },
   "dashboard": {
     "welcome": "Welcome, {name}",
@@ -4184,5 +4192,107 @@
     "hint": "Optional. One file.",
     "drop": "Drop the file here, or click to browse",
     "dropHint": "PDF, JPEG or PNG, up to 10 MB."
+  },
+  "extensions": {
+    "title": "Extensions",
+    "pageDescription": "The modules this workspace can use. Enabling one also enables what it depends on.",
+    "descriptionColumn": "Description",
+    "version": "Version",
+    "type": "Type",
+    "core": "Core",
+    "optional": "Add-on",
+    "status": "Status",
+    "alwaysOn": "Always on",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
+    "enabledToast": "{name} enabled",
+    "alsoEnabled": "Also enabled: {names}.",
+    "disabledToast": "{name} disabled",
+    "disableTitle": "Disable {name}?",
+    "disableBody": "Its menu entries disappear and its permissions stop applying for everyone in this workspace. Its data is kept, and you can enable it again.",
+    "coreError": "{name} is a core extension. It is always on and can't be disabled.",
+    "requiredError": "{name} can't be disabled yet: {names} {count, plural, one {depends} other {depend}} on it. Disable {count, plural, one {that extension} other {those extensions}} first.",
+    "requiredUnknownError": "{name} can't be disabled while another enabled extension depends on it.",
+    "notFound": "This extension isn't available.",
+    "key": "Key",
+    "coreApi": "Core API",
+    "requiredBy": "Required by",
+    "coreNote": "Core extensions come with the platform. They are always on and can't be disabled.",
+    "noManifest": "This extension has no manifest to show.",
+    "dependencies": "Dependencies",
+    "dependenciesHint": "Extensions it needs. They are enabled along with it.",
+    "noDependencies": "It depends on no other add-on.",
+    "requiredPermissions": "Permissions it relies on",
+    "requiredPermissionsHint": "Permissions of other extensions that it uses.",
+    "permissions": "Permissions",
+    "permissionsHint": "What it adds to the permissions you can give people.",
+    "noPermissions": "It adds no permissions.",
+    "permission": "Permission",
+    "access": "Access",
+    "read": "View",
+    "write": "Change",
+    "plan": "Plan",
+    "free": "Free",
+    "paid": "Paid",
+    "menu": "Menu entries",
+    "menuHint": "What it adds to the sidebar.",
+    "noMenu": "It adds no menu entries.",
+    "menuEntry": "Entry",
+    "menuGroup": "Group",
+    "route": "Route",
+    "tabsLabel": "Extensions by maker",
+    "tabs": {
+      "official": "Official",
+      "partner": "Partner",
+      "community": "Community"
+    },
+    "empty": {
+      "official": {
+        "title": "No official extensions yet",
+        "body": "Extensions made by Zerpto appear here once they are available."
+      },
+      "partner": {
+        "title": "No partner extensions yet",
+        "body": "Extensions made by Zerpto's partners will appear here."
+      },
+      "community": {
+        "title": "No community extensions yet",
+        "body": "Extensions made by the community will appear here."
+      }
+    },
+    "versionValue": "Version {version}",
+    "enableName": "Enable {name}",
+    "disableName": "Disable {name}",
+    "register": {
+      "open": "Register extension",
+      "title": "Register an extension",
+      "description": "For the platform operator only: you need the platform key. Registers a first-party extension from its manifest address, to be reviewed before anyone can use it.",
+      "manifestUrl": "Manifest address",
+      "manifestUrlHint": "Address of its manifest.yaml. HTTPS, or an internal host this installation allows.",
+      "platformKey": "Platform key",
+      "platformKeyHint": "Used for this registration only. It isn't saved.",
+      "submit": "Register",
+      "wrongKey": "The platform key was not accepted.",
+      "networkError": "The request didn't get an answer. Check your connection; if other pages work, the API gateway may not allow the X-Platform-Key header from this site. Registering may or may not have happened.",
+      "doneTitle": "Extension registered",
+      "doneBody": "It is waiting for review. Tenants, including this workspace, won't see it until it is approved.",
+      "name": "Name",
+      "statuses": {
+        "pending_review": "Waiting for review",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "done": "Done",
+      "descriptionNoKey": "Registers a first-party extension from its manifest address, to be reviewed before anyone can use it.",
+      "networkErrorNoKey": "The request didn't get an answer. Check your connection and try again. Registering may or may not have happened."
+    }
+  },
+  "extensionHost": {
+    "loadErrorTitle": "This extension couldn't be loaded",
+    "loadErrorBody": "Its files didn't load. Check your connection and try again.",
+    "crashTitle": "Something went wrong in this extension",
+    "crashBody": "The rest of the app still works. Try again, or open another page."
   }
 }

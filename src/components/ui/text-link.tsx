@@ -1,9 +1,8 @@
 "use client";
 
-import clsx from "clsx";
+import { type Size, textLinkStyles, type Variant } from "@zerpto/ui";
 import Link from "next/link";
 import { isChangePath, useAccess } from "@/lib/permissions";
-import { buttonStyles, type Size, type Variant } from "./button";
 
 type TextLinkProps = React.ComponentProps<typeof Link> & {
   /** Renders the link as a button (same looks as `Button`); without it, a plain text link. */
@@ -24,17 +23,5 @@ export function TextLink({ variant, size, className, ...props }: TextLinkProps) 
   const access = useAccess();
   if (changes && !(access.ready && access.can("manage", target))) return null;
 
-  return (
-    <Link
-      {...props}
-      className={
-        variant
-          ? buttonStyles(variant, className, size)
-          : clsx(
-              "hover:text-brand-700 focus-visible:outline-brand-600 dark:hover:text-brand-400 transition-colors focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2",
-              className,
-            )
-      }
-    />
-  );
+  return <Link {...props} className={textLinkStyles(variant, className, size)} />;
 }

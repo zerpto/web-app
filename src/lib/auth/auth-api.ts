@@ -138,7 +138,7 @@ export async function changePassword({
  */
 export async function switchTenant(tenantId: string): Promise<ActionResult<{ name: string }>> {
   const result = await callApi(() =>
-    sdk.tenant.switchTenant({ switchTenantInput: { tenantId: tenantId } }),
+    sdk.authentication.switchTenant({ switchTenantInput: { tenantId: tenantId } }),
   );
   if (!result.ok) return result;
 

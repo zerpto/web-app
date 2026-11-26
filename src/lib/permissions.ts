@@ -19,7 +19,7 @@ type Modules = readonly string[];
 /**
  * Usually one list of candidate modules. A page whose view and change permissions live in
  * different modules, or has no view restriction (workspace settings: anyone views, only
- * `tenant.manage` changes), gives `{ read, manage }`; an empty list leaves that level open.
+ * `iam.tenant.manage` changes), gives `{ read, manage }`; an empty list leaves that level open.
  */
 type Rule = Modules | { read: Modules; manage: Modules };
 
@@ -36,11 +36,13 @@ const AREAS: Record<string, Rule> = {
   "/accounting/journal": ["journal"],
   "/accounting/periods": ["periods"],
   "/catalog/items": ["items"],
-  "/settings/team": ["users"],
-  "/settings/roles": ["roles"],
+  "/settings/team": ["iam.users"],
+  "/settings/roles": ["iam.roles"],
   "/settings/billing": ["billing"],
-  // Everyone may view the workspace; only `tenant.manage` may change it.
-  "/settings/workspace": { read: [], manage: ["tenant"] },
+  // Everyone may view the extensions; only `iam.extensions.manage` may enable or disable them.
+  "/settings/extensions": { read: [], manage: ["iam.extensions"] },
+  // Everyone may view the workspace; only `iam.tenant.manage` may change it.
+  "/settings/workspace": { read: [], manage: ["iam.tenant"] },
   // Dashboard quick actions: sales documents use `ar`, purchase documents use `ap`.
   "/sales/invoices": ["ar"],
   "/sales/orders": ["ar"],
@@ -77,10 +79,29 @@ export type Access = {
    * trial or a subscription instead of a 403.
    */
   locked: (path: string) => boolean;
+  /*
+   * By permission key rather than path, for extension pages, whose menu entry names the key.
+   */
+  /** Does the user hold this permission (wildcards included)? */
+  has: (key: string) => boolean;
+  /** Is this permission left out of the tenant's plan? */
+  permissionLocked: (key: string) => boolean;
+  /** Free plan or overdue and not the owner: every change is refused. */
+  readOnly: boolean;
+  /** The catalogue's keys the user can use now, wildcards expanded. */
+  granted: string[];
 };
 
 /** Outside a signed-in shell (sign-in pages) nothing is restricted. */
-const OPEN: Access = { ready: true, can: () => true, locked: () => false };
+const OPEN: Access = {
+  ready: true,
+  can: () => true,
+  locked: () => false,
+  has: () => true,
+  permissionLocked: () => false,
+  readOnly: false,
+  granted: [],
+};
 
 const AccessContext = createContext<Access | null>(null);
 
@@ -152,10 +173,18 @@ function useComputedAccess(): Access {
       return answer;
     };
     const clean = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+    const lockedKeys = new Set(permissions.filter((p) => p.locked).map((p) => p.key));
+    const granted = permissions
+      .filter((p) => !p.locked && mine.has(p.key) && (!mine.readOnly || p.kind === "read"))
+      .map((p) => p.key);
     return {
       ready,
       can: (level, path) => cached(`${level} ${clean(path)}`, () => decide(level, clean(path))),
       locked: (path) => ready && cached(`locked ${clean(path)}`, () => isLocked(clean(path))),
+      has: mine.has,
+      permissionLocked: (key) => ready && lockedKeys.has(key),
+      readOnly: mine.readOnly,
+      granted,
     };
   }, [ready, keys, mine, permissions]);
 }

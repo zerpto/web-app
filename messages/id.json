@@ -191,7 +191,9 @@
     "newIncome": "Pendapatan lain baru",
     "incomeEntry": "Pendapatan lain",
     "editIncome": "Ubah pendapatan lain",
-    "editCashTransfer": "Ubah transfer"
+    "editCashTransfer": "Ubah transfer",
+    "extensions": "Ekstensi",
+    "extension": "Ekstensi"
   },
   "theme": {
     "label": "Ganti tema",
@@ -336,7 +338,11 @@
     "roleNameRequired": "Masukkan nama peran",
     "payeeRequired": "Tambahkan vendor atau nama penerima",
     "payerRequired": "Tambahkan pelanggan atau nama pembayar",
-    "feeExceedsAmount": "Biaya harus lebih kecil dari jumlah bila dipotong saat diterima"
+    "feeExceedsAmount": "Biaya harus lebih kecil dari jumlah bila dipotong saat diterima",
+    "manifestUrlRequired": "Masukkan alamat manifes.",
+    "manifestUrlInvalid": "Masukkan alamat http atau https yang valid.",
+    "platformKeyRequired": "Masukkan kunci platform.",
+    "platformKeyInvalid": "Kunci platform berisi karakter yang tidak dapat dikirim. Periksa teks yang Anda tempel."
   },
   "errors": {
     "network": "Tidak dapat terhubung ke server. Periksa koneksi Anda lalu coba lagi.",
@@ -958,13 +964,15 @@
       "assetCategories": "Kategori aset",
       "taxProfile": "Profil pajak",
       "apiUsage": "Penggunaan API",
-      "expenses": "Pengeluaran"
+      "expenses": "Pengeluaran",
+      "extensions": "Ekstensi"
     },
     "toggleGroup": "Tampilkan atau sembunyikan {name}",
     "navigation": "Navigasi utama",
     "pendingApprovals": "{count} menunggu persetujuan Anda",
     "workspaceSettings": "Pengaturan workspace",
-    "backToApp": "Kembali ke aplikasi"
+    "backToApp": "Kembali ke aplikasi",
+    "menuLoading": "Memuat menu"
   },
   "dashboard": {
     "welcome": "Selamat datang, {name}",
@@ -4184,5 +4192,107 @@
     "hint": "Opsional. Satu file.",
     "drop": "Letakkan file di sini, atau klik untuk memilih",
     "dropHint": "PDF, JPEG, atau PNG, maksimal 10 MB."
+  },
+  "extensions": {
+    "title": "Ekstensi",
+    "pageDescription": "Modul yang dapat dipakai ruang kerja ini. Mengaktifkan satu modul juga mengaktifkan modul yang dibutuhkannya.",
+    "descriptionColumn": "Deskripsi",
+    "version": "Versi",
+    "type": "Jenis",
+    "core": "Inti",
+    "optional": "Tambahan",
+    "status": "Status",
+    "alwaysOn": "Selalu aktif",
+    "enabled": "Aktif",
+    "disabled": "Nonaktif",
+    "enable": "Aktifkan",
+    "disable": "Nonaktifkan",
+    "enabledToast": "{name} diaktifkan",
+    "alsoEnabled": "Turut diaktifkan: {names}.",
+    "disabledToast": "{name} dinonaktifkan",
+    "disableTitle": "Nonaktifkan {name}?",
+    "disableBody": "Entri menunya hilang dan izinnya tidak berlaku lagi untuk semua orang di ruang kerja ini. Datanya tetap disimpan, dan ekstensi ini dapat diaktifkan lagi.",
+    "coreError": "{name} adalah ekstensi inti. Ekstensi ini selalu aktif dan tidak dapat dinonaktifkan.",
+    "requiredError": "{name} belum dapat dinonaktifkan karena dibutuhkan oleh {names}. Nonaktifkan ekstensi tersebut terlebih dahulu.",
+    "requiredUnknownError": "{name} tidak dapat dinonaktifkan selama dibutuhkan ekstensi lain yang aktif.",
+    "notFound": "Ekstensi ini tidak tersedia.",
+    "key": "Kunci",
+    "coreApi": "API inti",
+    "requiredBy": "Dibutuhkan oleh",
+    "coreNote": "Ekstensi inti merupakan bagian dari platform. Ekstensi ini selalu aktif dan tidak dapat dinonaktifkan.",
+    "noManifest": "Ekstensi ini tidak memiliki manifes untuk ditampilkan.",
+    "dependencies": "Dependensi",
+    "dependenciesHint": "Ekstensi yang dibutuhkannya. Semuanya turut diaktifkan.",
+    "noDependencies": "Tidak membutuhkan ekstensi tambahan lain.",
+    "requiredPermissions": "Izin yang diandalkan",
+    "requiredPermissionsHint": "Izin milik ekstensi lain yang dipakainya.",
+    "permissions": "Izin",
+    "permissionsHint": "Izin tambahan yang dapat Anda berikan kepada pengguna.",
+    "noPermissions": "Tidak menambahkan izin.",
+    "permission": "Izin",
+    "access": "Akses",
+    "read": "Lihat",
+    "write": "Ubah",
+    "plan": "Paket",
+    "free": "Gratis",
+    "paid": "Berbayar",
+    "menu": "Entri menu",
+    "menuHint": "Entri yang ditambahkan ke menu samping.",
+    "noMenu": "Tidak menambahkan entri menu.",
+    "menuEntry": "Entri",
+    "menuGroup": "Grup",
+    "route": "Rute",
+    "tabsLabel": "Ekstensi menurut pembuat",
+    "tabs": {
+      "official": "Resmi",
+      "partner": "Mitra",
+      "community": "Komunitas"
+    },
+    "empty": {
+      "official": {
+        "title": "Belum ada ekstensi resmi",
+        "body": "Ekstensi buatan Zerpto akan muncul di sini setelah tersedia."
+      },
+      "partner": {
+        "title": "Belum ada ekstensi mitra",
+        "body": "Ekstensi buatan mitra Zerpto akan muncul di sini."
+      },
+      "community": {
+        "title": "Belum ada ekstensi komunitas",
+        "body": "Ekstensi buatan komunitas akan muncul di sini."
+      }
+    },
+    "versionValue": "Versi {version}",
+    "enableName": "Aktifkan {name}",
+    "disableName": "Nonaktifkan {name}",
+    "register": {
+      "open": "Daftarkan ekstensi",
+      "title": "Daftarkan ekstensi",
+      "description": "Khusus operator platform: Anda memerlukan kunci platform. Mendaftarkan ekstensi resmi dari alamat manifesnya, untuk ditinjau sebelum dapat dipakai siapa pun.",
+      "manifestUrl": "Alamat manifes",
+      "manifestUrlHint": "Alamat manifest.yaml. HTTPS, atau host internal yang diizinkan instalasi ini.",
+      "platformKey": "Kunci platform",
+      "platformKeyHint": "Hanya dipakai untuk pendaftaran ini. Tidak disimpan.",
+      "submit": "Daftarkan",
+      "wrongKey": "Kunci platform tidak diterima.",
+      "networkError": "Permintaan tidak mendapat jawaban. Periksa koneksi Anda; jika halaman lain berfungsi, gateway API mungkin belum mengizinkan header X-Platform-Key dari situs ini. Pendaftaran bisa saja sudah atau belum terjadi.",
+      "doneTitle": "Ekstensi terdaftar",
+      "doneBody": "Ekstensi menunggu peninjauan. Tenant, termasuk ruang kerja ini, belum dapat melihatnya sebelum disetujui.",
+      "name": "Nama",
+      "statuses": {
+        "pending_review": "Menunggu peninjauan",
+        "approved": "Disetujui",
+        "rejected": "Ditolak"
+      },
+      "done": "Selesai",
+      "descriptionNoKey": "Mendaftarkan ekstensi resmi dari alamat manifesnya, untuk ditinjau sebelum dapat dipakai siapa pun.",
+      "networkErrorNoKey": "Permintaan tidak mendapat jawaban. Periksa koneksi Anda lalu coba lagi. Pendaftaran bisa saja sudah atau belum terjadi."
+    }
+  },
+  "extensionHost": {
+    "loadErrorTitle": "Ekstensi ini tidak dapat dimuat",
+    "loadErrorBody": "Berkasnya gagal dimuat. Periksa koneksi Anda lalu coba lagi.",
+    "crashTitle": "Terjadi kesalahan pada ekstensi ini",
+    "crashBody": "Bagian lain aplikasi tetap berfungsi. Coba lagi, atau buka halaman lain."
   }
 }

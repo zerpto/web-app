@@ -12,6 +12,8 @@ import { RequireSession } from "@/components/auth/require-session";
 import { PermissionsProvider, useAccess } from "@/lib/permissions";
 import { BreadcrumbsOverrideProvider } from "@/components/app/use-breadcrumbs";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { QueryError } from "@/components/ui/page";
+import { Bone } from "@/components/ui/skeletons";
 import { Spinner } from "@/components/ui/spinner";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
@@ -20,13 +22,8 @@ import { ONBOARDING_PATH } from "@/lib/auth/constants";
 import { useSidebarCollapsed } from "@/lib/use-sidebar-collapsed";
 import { AccountMenu } from "./account-menu";
 import { FloatingShell, SidebarPanel, sidebarGlass } from "./floating-shell";
-import {
-  groups as allGroups,
-  type NavGroup,
-  type NavItem,
-  reportsNav as allReportsNav,
-  topNav as allTopNav,
-} from "./nav-config";
+import { MenuProvider, useServerMenu } from "./menu-context";
+import type { NavGroup, NavItem } from "./nav-config";
 import { settingsNav as allSettingsNav } from "./settings-nav";
 import { useVisibleNav } from "./use-visible-nav";
 import { ShortcutBadge, ShortcutProvider, useHotkey, useShortcut } from "./shortcuts";
@@ -47,23 +44,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <PermissionsProvider>
         <ShortcutProvider>
           <RequireTenant />
-          {/* `--shell-rail` is the desktop sidebar's footprint: the floating menu plus the gap around it
-          (`p-3`, so 1.5rem more than the menu itself). The page padding and list tables read it. */}
-          <FloatingShell
-            rail={collapsed ? "lg:[--shell-rail:5.5rem]" : "lg:[--shell-rail:19.5rem]"}
-            sidebar={({ mobile, onNavigate }) =>
-              mobile ? (
-                <SidebarContent onNavigate={onNavigate} />
-              ) : (
-                <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-              )
-            }
-          >
-            <BreadcrumbsOverrideProvider>
-              <Breadcrumbs />
-              {children}
-            </BreadcrumbsOverrideProvider>
-          </FloatingShell>
+          <MenuProvider>
+            {/* `--shell-rail` is the desktop sidebar's footprint: the floating menu plus the gap around it
+            (`p-3`, so 1.5rem more than the menu itself). The page padding and list tables read it. */}
+            <FloatingShell
+              rail={collapsed ? "lg:[--shell-rail:5.5rem]" : "lg:[--shell-rail:19.5rem]"}
+              sidebar={({ mobile, onNavigate }) =>
+                mobile ? (
+                  <SidebarContent onNavigate={onNavigate} />
+                ) : (
+                  <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+                )
+              }
+            >
+              <BreadcrumbsOverrideProvider>
+                <Breadcrumbs />
+                {children}
+              </BreadcrumbsOverrideProvider>
+            </FloatingShell>
+          </MenuProvider>
         </ShortcutProvider>
       </PermissionsProvider>
     </RequireSession>
@@ -99,18 +98,11 @@ function SidebarContent({
 }) {
   const t = useTranslations("shell");
   const router = useRouter();
-  // Entries the user may not view are left out; a group with none left disappears.
+  // The main menu comes from the API, already filtered to what the user may see. The settings pages
+  // are the app's own: entries the user may not view are left out here.
+  const { status, sections } = useServerMenu();
   const visible = useVisibleNav();
-  const topNav = useMemo(() => visible(allTopNav), [visible]);
-  const reportsNav = useMemo(() => visible(allReportsNav), [visible]);
   const settingsNav = useMemo(() => visible(allSettingsNav), [visible]);
-  const groups = useMemo(
-    () =>
-      allGroups
-        .map((group) => ({ ...group, items: visible(group.items) }))
-        .filter((group) => group.items.length > 0),
-    [visible],
-  );
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -133,22 +125,23 @@ function SidebarContent({
   const entries = useMemo(() => {
     const label = (key: string) => t(key as Parameters<typeof t>[0]);
     return [
-      ...topNav.map((item) => ({ ...item, text: label(item.label), section: "" })),
-      ...groups.flatMap((group) =>
-        group.items.map((item) => ({
+      ...sections.flatMap((block) => {
+        const items = block.type === "group" ? block.group.items : block.items;
+        const section =
+          block.type === "group" ? (block.group.title ?? t(`groups.${block.group.id}`)) : "";
+        return items.map((item) => ({
           ...item,
-          text: label(item.label),
-          section: t(`groups.${group.id}`),
-        })),
-      ),
-      ...reportsNav.map((item) => ({ ...item, text: label(item.label), section: "" })),
+          text: item.title ?? label(item.label),
+          section,
+        }));
+      }),
       ...settingsNav.map((item) => ({
         ...item,
         text: label(item.label),
         section: t("groups.settings"),
       })),
     ];
-  }, [t, topNav, groups, reportsNav, settingsNav]);
+  }, [t, sections, settingsNav]);
 
   const needle = query.trim().toLowerCase();
   const results = needle
@@ -202,36 +195,33 @@ function SidebarContent({
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : status === "ready" ? (
             <p className="px-2.5 py-3 text-[13px] text-zinc-500 dark:text-zinc-400">
               {t("noMenuMatch")}
             </p>
+          ) : (
+            <MenuStatus collapsed={collapsed} />
           )
+        ) : status !== "ready" ? (
+          <MenuStatus collapsed={collapsed} />
         ) : (
-          <>
-            <NavList items={topNav} onNavigate={onNavigate} collapsed={collapsed} />
-            {groups
-              .filter((group) => group.daily)
-              .map((group) => (
-                <NavSection
-                  key={group.id}
-                  group={group}
-                  onNavigate={onNavigate}
-                  collapsed={collapsed}
-                />
-              ))}
-            <NavList items={reportsNav} onNavigate={onNavigate} collapsed={collapsed} />
-            {groups
-              .filter((group) => !group.daily)
-              .map((group) => (
-                <NavSection
-                  key={group.id}
-                  group={group}
-                  onNavigate={onNavigate}
-                  collapsed={collapsed}
-                />
-              ))}
-          </>
+          sections.map((section) =>
+            section.type === "group" ? (
+              <NavSection
+                key={section.key}
+                group={section.group}
+                onNavigate={onNavigate}
+                collapsed={collapsed}
+              />
+            ) : (
+              <NavList
+                key={section.key}
+                items={section.items}
+                onNavigate={onNavigate}
+                collapsed={collapsed}
+              />
+            ),
+          )
         )}
       </nav>
 
@@ -316,6 +306,32 @@ function SidebarContent({
   );
 }
 
+/** In place of the menu while it loads, or when it couldn't be loaded. */
+function MenuStatus({ collapsed }: { collapsed: boolean }) {
+  const t = useTranslations("shell");
+  const { status, retry } = useServerMenu();
+
+  if (status === "error") {
+    return <QueryError compact={collapsed ? "icon" : "text"} error={null} onRetry={retry} />;
+  }
+
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className={clsx("animate-pulse space-y-3 py-1", collapsed ? "px-2" : "px-2.5")}
+    >
+      <span className="sr-only">{t("menuLoading")}</span>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className={clsx("flex items-center gap-2.5", collapsed && "justify-center")}>
+          <Bone className="size-4 shrink-0" />
+          {!collapsed && <Bone className={clsx("h-3", i % 2 ? "w-24" : "w-32")} />}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Collapses the desktop sidebar to an icon rail and back (also Cmd/Ctrl+B, or Cmd/Ctrl+. then B). */
 function ToggleButton({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
   const t = useTranslations("shell");
@@ -351,7 +367,7 @@ function NavSection({
   collapsed?: boolean;
 }) {
   const t = useTranslations("shell");
-  const name = t(`groups.${group.id}`);
+  const name = group.title ?? t(`groups.${group.id}`);
 
   if (collapsed) {
     return (
@@ -392,16 +408,21 @@ function NavList({
 }) {
   const t = useTranslations("shell");
   const pathname = usePathname();
-  const { locked, can } = useAccess();
+  const { locked, can, permissionLocked, readOnly } = useAccess();
 
   return (
     <ul>
-      {items.map(({ href, label, icon: Icon, badge, creatable }) => {
+      {items.map(({ href, label, title, icon: Icon, badge, creatable, extension }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
-        const text = t(label as Parameters<typeof t>[0]);
+        const text = title ?? t(label as Parameters<typeof t>[0]);
         // A paid feature the plan doesn't include: still listed, with a lock; its page offers the trial.
-        const isLocked = locked(href);
-        const showCreate = creatable && !collapsed && !isLocked && can("manage", href);
+        // An extension's entry is judged by its permission; the app's own by its path.
+        const isLocked = extension
+          ? Boolean(extension.permission && permissionLocked(extension.permission))
+          : locked(href);
+        const mayCreate = extension ? !readOnly : can("manage", href);
+        const showCreate = creatable && !collapsed && !isLocked && mayCreate;
+        const createHref = extension?.createHref ?? `${href}/new`;
         return (
           <li key={href} className="group/item relative">
             <Link
@@ -446,7 +467,7 @@ function NavList({
             </Link>
             {showCreate && (
               <Link
-                href={`${href}/new`}
+                href={createHref}
                 onClick={onNavigate}
                 aria-label={t("createNew", { name: text })}
                 title={t("createNew", { name: text })}

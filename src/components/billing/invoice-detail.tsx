@@ -58,7 +58,7 @@ export function InvoiceDetail({ id, checkout }: { id: string; checkout: Checkout
         awaitingWebhook && query.state.data?.status === "open" ? POLL_MS : false,
     },
   );
-  const tenant = useApiQuery("/v1/master/tenant", {}, () => sdk.tenants.getTenant(), {
+  const tenant = useApiQuery("/v1/iam/tenant", {}, () => sdk.tenants.getTenant(), {
     retry: false,
   });
   const status = invoice.data?.status;

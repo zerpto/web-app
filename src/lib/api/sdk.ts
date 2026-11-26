@@ -50,7 +50,6 @@ import {
   QuotationsApi,
   DeliveriesApi,
   TaxApi,
-  TenantApi,
   TenantsApi,
   UsersApi,
   WarehousesApi,
@@ -58,6 +57,7 @@ import {
   type Middleware,
 } from "@zerpto/sdk";
 import { clearSession, getSession, saveTokens, type Session } from "@/lib/auth/token-store";
+import { ExtensionRegistryApi, ExtensionsApi } from "./extensions-client";
 
 const basePath = process.env.NEXT_PUBLIC_API_BASE_URL;
 if (!basePath) {
@@ -69,7 +69,7 @@ const EXPIRY_LEEWAY_MS = 30_000;
 
 /** Operations with `security: []` in the spec: never send or refresh a token for these. */
 const PUBLIC_PATHS = new Set<string>([
-  "/v1/health",
+  "/v1/ref/health",
   "/v1/auth/sign-up",
   "/v1/auth/verify-email",
   "/v1/auth/sign-in",
@@ -177,6 +177,18 @@ const authMiddleware: Middleware = {
   },
 };
 
+/**
+ * `fetch` with the same token attaching, renewal and 401 retry as the SDK clients, for callers
+ * outside the SDK (extensions, through `extension-fetch.ts`, which checks the URL first).
+ */
+export async function authorizedFetch(url: string, init: RequestInit): Promise<Response> {
+  const send: typeof fetch = (input, options) => fetch(input, options);
+  const request = (await authMiddleware.pre!({ fetch: send, url, init })) || { url, init };
+  const response = await send(request.url, request.init);
+  const context = { fetch: send, url: request.url, init: request.init, response };
+  return (await authMiddleware.post!(context)) || response;
+}
+
 const configuration = new Configuration({ basePath, middleware: [authMiddleware] });
 
 /**
@@ -187,11 +199,18 @@ const configuration = new Configuration({ basePath, middleware: [authMiddleware]
 export const sdk = {
   authentication: new AuthenticationApi(configuration),
   forgotPassword: new ForgotPasswordApi(configuration),
-  tenant: new TenantApi(configuration),
   tenants: new TenantsApi(configuration),
   platform: new PlatformApi(configuration),
   users: new UsersApi(configuration),
   roles: new RolesAndPermissionsApi(configuration),
+  /** Local until the SDK has it, see `extensions-client.ts`. */
+  extensions: new ExtensionsApi(configuration),
+  /**
+   * The platform operator's calls. No auth middleware and no cookies: the user's token isn't sent,
+   * and a 401 neither renews nor ends the session.
+   * PLATFORM_KEY disabled for now: their only credential, `X-Platform-Key`, isn't sent.
+   */
+  extensionRegistry: new ExtensionRegistryApi(new Configuration({ basePath, credentials: "omit" })),
   apiKeys: new APIKeysApi(configuration),
   api: new APIApi(configuration),
   pricing: new PricingApi(configuration),

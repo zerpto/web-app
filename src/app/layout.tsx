@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AppUiProvider } from "@/components/ui/ui-provider";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -35,7 +36,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <Providers>
+            <AppUiProvider>{children}</AppUiProvider>
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -82,10 +82,10 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** GET /v1/health, polled once a minute. */
+/** GET /v1/ref/health, polled once a minute. */
 export function ApiStatus() {
   const t = useTranslations("shell");
-  const { data, isError } = useApiQuery("/v1/health", {}, () => sdk.platform.getHealth(), {
+  const { data, isError } = useApiQuery("/v1/ref/health", {}, () => sdk.platform.getHealth(), {
     refetchInterval: 60_000,
     retry: false,
   });

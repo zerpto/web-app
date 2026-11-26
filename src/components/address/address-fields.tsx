@@ -26,7 +26,7 @@ type Props = {
 const ROOT = "root";
 
 /**
- * Address built on the region hierarchy (`GET /v1/master/regions`). Each level is a searchable dropdown of
+ * Address built on the region hierarchy (`GET /v1/ref/regions`). Each level is a searchable dropdown of
  * the regions under the one above. Where there are no regions to choose from (the country has no
  * region data, or the level below the last one that has any), the level becomes a text input and
  * so do all the levels under it.
@@ -189,7 +189,7 @@ function RegionSelect({
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search, 250) || undefined;
   const query = useApiQuery(
-    "/v1/master/regions",
+    "/v1/ref/regions",
     { parentId, q, perPage: 100 },
     (request) => sdk.regions.listRegions(request),
     { enabled: !disabled, staleTime: 5 * 60_000, placeholderData: keepPreviousData },
@@ -231,7 +231,7 @@ function RegionSelect({
 function useRestoreChain(value: AddressValue, onChange: (value: AddressValue) => void) {
   const needed = Boolean(value.regionId) && value.picked.length === 0;
   const query = useApiQuery(
-    "/v1/master/regions/{id}",
+    "/v1/ref/regions/{id}",
     { id: value.regionId, include: "parent.parent.parent.parent" },
     (request) => sdk.regions.getRegion(request),
     { enabled: needed, staleTime: 5 * 60_000 },

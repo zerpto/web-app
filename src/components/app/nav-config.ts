@@ -41,25 +41,37 @@ export type NavItem = {
   badge?: "approvals";
   /** Has a `${href}/new` page: the menu shows a "+" shortcut to it. */
   creatable?: boolean;
+  /** Name from the server menu, already translated; it wins over `label`. */
+  title?: string;
+  /**
+   * Set for an extension's page: access follows the entry's permission, not the path, and the
+   * "+" shortcut goes to the entry's own create route.
+   */
+  extension?: { permission: string | null; createHref?: string };
 };
 export type NavGroup = {
   id: "sales" | "purchases" | "inventory" | "accounting" | "taxAssets" | "catalog";
   items: NavItem[];
-  /** Placed above the Reports link (the day-to-day groups); the rest go below it. */
-  daily?: boolean;
+  /** Name from the server menu, already translated; it wins over the `id`'s own label. */
+  title?: string;
 };
 
 const allTopNav: NavItem[] = [
   { href: "/dashboard", label: "dashboard", icon: HomeIcon },
-  { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon, badge: "approvals" },
+  { href: "/approvals", label: "nav.approvals", icon: CheckBadgeIcon },
 ];
 const allReportsNav: NavItem[] = [{ href: "/reports", label: "nav.reports", icon: ChartBarIcon }];
 
-/** Grouped by workflow; each group collapses. Labels are keys under `shell`. */
+/**
+ * Grouped by workflow. Labels are keys under `shell`.
+ *
+ * This is not the sidebar, which comes from `GET /v1/iam/menu` (`menu-context.tsx`). It is what the
+ * app knows about its own pages: which routes a menu entry may point at, and the name and icon of a
+ * page the menu has no entry for (page titles, breadcrumbs, the plan-locked view).
+ */
 const allGroups: NavGroup[] = [
   {
     id: "sales",
-    daily: true,
     items: [
       { href: "/sales/quotations", label: "nav.quotations", icon: ClipboardDocumentListIcon },
       { href: "/sales/orders", label: "nav.salesOrders", icon: ClipboardDocumentCheckIcon },
@@ -72,7 +84,6 @@ const allGroups: NavGroup[] = [
   },
   {
     id: "purchases",
-    daily: true,
     items: [
       { href: "/purchases/rfqs", label: "nav.rfqs", icon: DocumentMagnifyingGlassIcon },
       { href: "/purchases/orders", label: "nav.purchaseOrders", icon: ClipboardDocumentCheckIcon },
@@ -85,7 +96,6 @@ const allGroups: NavGroup[] = [
   },
   {
     id: "inventory",
-    daily: true,
     items: [
       { href: "/inventory/stock", label: "nav.stock", icon: CubeTransparentIcon },
       { href: "/inventory/movements", label: "nav.movements", icon: ArrowsRightLeftIcon },
@@ -96,7 +106,6 @@ const allGroups: NavGroup[] = [
   },
   {
     id: "accounting",
-    daily: true,
     items: [
       { href: "/accounting/bank", label: "nav.bank", icon: BuildingLibraryIcon },
       { href: "/accounting/credit-cards", label: "nav.creditCards", icon: CreditCardIcon },
@@ -113,7 +122,6 @@ const allGroups: NavGroup[] = [
   },
   {
     id: "taxAssets",
-    daily: true,
     items: [
       { href: "/accounting/tax-invoices", label: "nav.taxInvoices", icon: DocumentCheckIcon },
       { href: "/accounting/withholdings", label: "nav.withholdings", icon: ReceiptPercentIcon },

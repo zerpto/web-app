@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useServerMenu } from "./menu-context";
 import { groups, reportsNav, topNav } from "./nav-config";
 import { accountNav } from "./account-nav";
 import { settingsNav } from "./settings-nav";
@@ -52,7 +53,17 @@ export function useBreadcrumbTrail(crumbs: Crumb[] | null | undefined) {
 
 const [home] = topNav;
 
-export const entries: { href: string; label: string; group?: string }[] = [
+type Entry = {
+  href: string;
+  /** Message key under `shell`; unused when `title` is set. */
+  label: string;
+  group?: string;
+  /** Names that come from the server (an extension's page), already translated. */
+  title?: string;
+  groupTitle?: string;
+};
+
+export const entries: Entry[] = [
   ...topNav.map((item) => ({ href: item.href, label: item.label })),
   ...groups.flatMap((group) =>
     group.items.map((item) => ({ href: item.href, label: item.label, group: group.id })),
@@ -61,6 +72,27 @@ export const entries: { href: string; label: string; group?: string }[] = [
   ...settingsNav.map((item) => ({ href: item.href, label: item.label, group: "settings" })),
   ...accountNav.map((item) => ({ href: item.href, label: item.label, group: "account" })),
 ];
+
+/**
+ * Names of menu entries and their groups: the server menu's where it has the entry (so the trail
+ * reads as the sidebar does), otherwise the app's own.
+ */
+export function useEntryLabels() {
+  const t = useTranslations("shell");
+  const { overrides } = useServerMenu();
+  return useMemo(() => {
+    const label = (key: string) => t(key as Parameters<typeof t>[0]);
+    return {
+      name: (entry: Entry) => overrides.get(entry.href)?.title ?? entry.title ?? label(entry.label),
+      group: (entry: Entry) =>
+        entry.group
+          ? (overrides.get(entry.href)?.groupTitle ??
+            entry.groupTitle ??
+            label(`groups.${entry.group}`))
+          : undefined,
+    };
+  }, [t, overrides]);
+}
 
 /** A segment with a digit is an id or a document number, so it is shown as it stands. */
 function prettify(segment: string) {
@@ -78,6 +110,8 @@ export function useBreadcrumbs(): Crumb[] {
   const t = useTranslations("shell");
   const tc = useTranslations("common");
   const override = useContext(OverrideValueContext);
+  const labels = useEntryLabels();
+  const { entries: extensionEntries } = useServerMenu();
 
   return useMemo(() => {
     if (pathname === home.href) return [];
@@ -91,8 +125,9 @@ export function useBreadcrumbs(): Crumb[] {
       return crumbs;
     }
 
-    let best: (typeof entries)[number] | undefined;
-    for (const entry of entries) {
+    let best: Entry | undefined;
+    // The app's own come first, so they win a tie.
+    for (const entry of [...entries, ...extensionEntries]) {
       if (entry.href === home.href) continue;
       const matches = pathname === entry.href || pathname.startsWith(`${entry.href}/`);
       if (matches && (!best || entry.href.length > best.href.length)) best = entry;
@@ -100,8 +135,9 @@ export function useBreadcrumbs(): Crumb[] {
 
     let rest: string[];
     if (best) {
-      if (best.group) crumbs.push({ label: label(`groups.${best.group}`) });
-      crumbs.push({ label: label(best.label), href: best.href });
+      const group = labels.group(best);
+      if (group) crumbs.push({ label: group });
+      crumbs.push({ label: labels.name(best), href: best.href });
       rest = pathname.slice(best.href.length).split("/").filter(Boolean);
     } else {
       rest = pathname.split("/").filter(Boolean);
@@ -116,5 +152,5 @@ export function useBreadcrumbs(): Crumb[] {
     // The page being shown is where the user already is, so it never links anywhere.
     delete crumbs[crumbs.length - 1].href;
     return crumbs;
-  }, [pathname, t, tc, override]);
+  }, [pathname, t, tc, override, labels, extensionEntries]);
 }

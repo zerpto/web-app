@@ -14,6 +14,7 @@ import {
 import clsx from "clsx";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useServerMenu } from "@/components/app/menu-context";
 import { PartyName } from "@/components/finance/lookups";
 import { CanView } from "@/components/ui/can";
 import { isPageEnabled } from "@/lib/enabled-pages";
@@ -61,28 +62,7 @@ export function DashboardView() {
         )}
       </div>
 
-      <section aria-label={t("quickActions")} className="flex flex-wrap gap-3">
-        <TextLink href="/sales/invoices/new" variant="primary">
-          <DocumentPlusIcon aria-hidden="true" className="size-5" />
-          {t("newInvoice")}
-        </TextLink>
-        <TextLink href="/sales/orders/new" variant="secondary">
-          <ClipboardDocumentCheckIcon aria-hidden="true" className="size-5" />
-          {t("newOrder")}
-        </TextLink>
-        <TextLink href="/sales/payments/new" variant="secondary">
-          <BanknotesIcon aria-hidden="true" className="size-5" />
-          {t("recordPayment")}
-        </TextLink>
-        <TextLink href="/purchases/bills/new" variant="secondary">
-          <ReceiptRefundIcon aria-hidden="true" className="size-5" />
-          {t("newBill")}
-        </TextLink>
-        <TextLink href="/accounting/journal/new" variant="secondary">
-          <QueueListIcon aria-hidden="true" className="size-5" />
-          {t("newEntry")}
-        </TextLink>
-      </section>
+      <QuickActions />
 
       <CanView href="/approvals">
         <ApprovalsNotice />
@@ -111,6 +91,32 @@ export function DashboardView() {
 
       {/* <FeatureMap /> */}
     </div>
+  );
+}
+
+const QUICK_ACTIONS = [
+  { href: "/sales/invoices/new", label: "newInvoice", icon: DocumentPlusIcon },
+  { href: "/sales/orders/new", label: "newOrder", icon: ClipboardDocumentCheckIcon },
+  { href: "/sales/payments/new", label: "recordPayment", icon: BanknotesIcon },
+  { href: "/purchases/bills/new", label: "newBill", icon: ReceiptRefundIcon },
+  { href: "/accounting/journal/new", label: "newEntry", icon: QueueListIcon },
+] as const;
+
+/** Shortcuts to create a record, only those the main menu offers (its entries' create routes). */
+function QuickActions() {
+  const t = useTranslations("dashboard");
+  const { createRoutes } = useServerMenu();
+  const actions = QUICK_ACTIONS.filter((action) => createRoutes.has(action.href));
+  if (actions.length === 0) return null;
+  return (
+    <section aria-label={t("quickActions")} className="flex flex-wrap gap-3">
+      {actions.map(({ href, label, icon: Icon }, index) => (
+        <TextLink key={href} href={href} variant={index === 0 ? "primary" : "secondary"}>
+          <Icon aria-hidden="true" className="size-5" />
+          {t(label)}
+        </TextLink>
+      ))}
+    </section>
   );
 }
 

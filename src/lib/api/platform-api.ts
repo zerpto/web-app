@@ -16,7 +16,7 @@ import { callApi, type ActionResult } from "./result";
 import { sdk } from "./sdk";
 
 /**
- * POST /v1/master/tenants (onboarding). The caller becomes the owner and gets tokens scoped to the
+ * POST /v1/iam/tenants (onboarding). The caller becomes the owner and gets tokens scoped to the
  * new tenant; the previous refresh token is revoked, so the new pair replaces it.
  */
 export async function createTenant(
@@ -40,7 +40,7 @@ export async function createTenant(
   return { ok: true, data: result.data.tenant };
 }
 
-/** PATCH /v1/master/tenant. Only the fields passed are changed. */
+/** PATCH /v1/iam/tenant. Only the fields passed are changed. */
 export function updateTenant(body: TenantUpdate) {
   return callApi(() => sdk.tenants.updateTenant({ tenantUpdate: body }));
 }
@@ -108,4 +108,40 @@ export function deleteRole(id: string) {
 /** PUT /v1/iam/users/{id}/permissions. Replaces the user's whole set of direct grants. */
 export function setUserPermissions(id: string, grants: UserPermissionsInput["grants"]) {
   return callApi(() => sdk.roles.setUserPermissions({ id, userPermissionsInput: { grants } }));
+}
+
+/**
+ * POST /v1/iam/extensions/{id}/enable. Also switches on what it depends on: `alsoEnabled` holds the
+ * keys of those (from `meta`, which `callApi` would otherwise drop).
+ */
+export function enableExtension(id: string) {
+  return callApi(async () => {
+    const { data, meta } = await sdk.extensions.enableExtension({ id });
+    return { extension: data, alsoEnabled: meta.alsoEnabled };
+  });
+}
+
+/** POST /v1/iam/extensions/{id}/disable. 409 for a core extension or one others depend on. */
+export function disableExtension(id: string) {
+  return callApi(() => sdk.extensions.disableExtension({ id }));
+}
+
+/**
+ * POST /v1/iam/extensions. The result waits for review.
+ *
+ * PLATFORM_KEY disabled for now: with the key on, never keep or log it, and don't run this through a
+ * TanStack mutation, which would cache it with the variables.
+ */
+export function registerExtension(
+  manifestUrl: string,
+  // PLATFORM_KEY disabled for now
+  // platformKey: string,
+) {
+  return callApi(() =>
+    sdk.extensionRegistry.registerExtension({
+      // PLATFORM_KEY disabled for now
+      // platformKey,
+      extensionInput: { manifestUrl },
+    }),
+  );
 }

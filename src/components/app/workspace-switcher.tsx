@@ -56,14 +56,14 @@ export function WorkspaceBrand({ className }: { className?: string }) {
   );
 }
 
-/** GET /v1/auth/tenants + POST /v1/auth/switch-tenant. */
+/** GET /v1/iam/tenants + POST /v1/auth/switch-tenant. */
 /** `compact` shows just the avatar (the collapsed sidebar); the menu opens beside it. */
 export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("shell");
   const errorMessage = useApiErrorMessage();
   const queryClient = useQueryClient();
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
-  const tenants = useApiQuery("/v1/auth/tenants", {}, () => sdk.tenant.listMyTenants());
+  const tenants = useApiQuery("/v1/iam/tenants", {}, () => sdk.tenants.listMyTenants());
   const [switching, setSwitching] = useState<string | null>(null);
 
   async function select(tenantId: string) {

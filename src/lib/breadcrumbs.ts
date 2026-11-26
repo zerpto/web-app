@@ -1,7 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { type Crumb, entries } from "@/components/app/use-breadcrumbs";
+import { type Crumb, entries, useEntryLabels } from "@/components/app/use-breadcrumbs";
 
 /**
  * Generic builders for a page's trail (`crumbs` on `PageHeader`, or `useBreadcrumbTrail`), which
@@ -10,23 +9,23 @@ import { type Crumb, entries } from "@/components/app/use-breadcrumbs";
  * is the current page and never links, whatever `href` it carries.
  */
 export function useCrumbs() {
-  const t = useTranslations("shell");
-  const label = (key: string) => t(key as Parameters<typeof t>[0]);
+  const labels = useEntryLabels();
 
   return {
     /** One crumb for a menu entry, linked to it: `nav("/purchases/vendors")` → `Vendors`. */
     nav(href: string): Crumb[] {
       const entry = entries.find((item) => item.href === href);
-      return entry ? [{ label: label(entry.label), href: entry.href }] : [];
+      return entry ? [{ label: labels.name(entry), href: entry.href }] : [];
     },
 
     /** A menu entry under its group, as the automatic trail does: `Purchases › Goods receipts`. */
     menu(href: string): Crumb[] {
       const entry = entries.find((item) => item.href === href);
       if (!entry) return [];
+      const group = labels.group(entry);
       return [
-        ...(entry.group ? [{ label: label(`groups.${entry.group}`) }] : []),
-        { label: label(entry.label), href: entry.href },
+        ...(group ? [{ label: group }] : []),
+        { label: labels.name(entry), href: entry.href },
       ];
     },
   };

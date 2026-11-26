@@ -1,6 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { ExtensionPage } from "@/components/extensions/extension-page";
+import { PageSkeleton } from "@/components/ui/skeletons";
 import { isPageEnabled } from "@/lib/enabled-pages";
 import { isChangePath, useAccess } from "@/lib/permissions";
 import { NoAccessView, NotFoundView } from "./not-found-view";
@@ -12,13 +15,26 @@ import { PlanLockedView } from "./plan-locked-view";
  * `<module>.manage` for `/new` and `/edit`. It renders the views itself rather than calling
  * `notFound()`: thrown from the layout, that would skip the shell and show the full-window page,
  * while these should keep the sidebar.
+ *
+ * Extension pages (the catch-all route) are only checked for being switched on here: what they need
+ * is in their menu entry, not their path, so `ExtensionPage` checks it. It is rendered from here, in
+ * the layout, because Next.js remounts a page whenever its path changes and an extension has to
+ * stay mounted while the user moves between its own pages.
  */
 export function PageGate({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const enabled = isPageEnabled(path);
   const access = useAccess();
+  const isExtension = "extensionPath" in useParams();
 
   if (!enabled) return <NotFoundView />;
+  if (isExtension) {
+    return (
+      <Suspense fallback={<PageSkeleton />}>
+        <ExtensionPage />
+      </Suspense>
+    );
+  }
   // Wait for the permissions, so a restricted page never flashes before the 403.
   if (!access.ready) return null;
   // A paid feature the plan doesn't include: offer the trial or a subscription, not a 403.

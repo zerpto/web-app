@@ -10,7 +10,8 @@ import { Section } from "@/components/ui/detail";
 import { TextLink } from "@/components/ui/text-link";
 import { TRIAL_DAYS } from "@/lib/billing";
 import { useAccess } from "@/lib/permissions";
-import { groups, reportsNav, topNav } from "./nav-config";
+import { useServerMenu } from "./menu-context";
+import { groups, type Icon, reportsNav, topNav } from "./nav-config";
 
 const entries = [...topNav, ...groups.flatMap((group) => group.items), ...reportsNav];
 
@@ -19,7 +20,12 @@ const entries = [...topNav, ...groups.flatMap((group) => group.items), ...report
  * menu entry or a typed URL. Instead of a 403 it says what unlocks the page: people who manage
  * billing go to the pricing page (trial and subscription), everyone else is told to ask the owner.
  */
-export function PlanLockedView() {
+export function PlanLockedView({
+  page,
+}: {
+  /** The page's name and icon, when its menu entry isn't one of the app's own (extensions). */
+  page?: { name: string; icon: Icon };
+} = {}) {
   const t = useTranslations("planLocked");
   const ts = useTranslations("shell");
   const router = useRouter();
@@ -36,8 +42,11 @@ export function PlanLockedView() {
     }
     return best;
   }, [path]);
-  const name = entry ? ts(entry.label as Parameters<typeof ts>[0]) : null;
-  const Icon = entry?.icon;
+  const { overrides } = useServerMenu();
+  const override = entry && overrides.get(entry.href);
+  const entryName = entry ? (override?.title ?? ts(entry.label as Parameters<typeof ts>[0])) : null;
+  const name = page?.name ?? entryName;
+  const Icon = page?.icon ?? override?.icon ?? entry?.icon;
 
   return (
     <div className="py-6">

@@ -110,3 +110,26 @@ export type RoleValues = z.infer<ReturnType<typeof createRoleSchema>>;
 export type InviteUserValues = z.infer<ReturnType<typeof createInviteUserSchema>>;
 export type EditUserValues = z.infer<ReturnType<typeof createEditUserSchema>>;
 export type ApiKeyValues = z.infer<ReturnType<typeof createApiKeySchema>>;
+
+/**
+ * `ExtensionInput`.
+ * PLATFORM_KEY disabled for now: also the operator's platform key (sent as a header, so visible ASCII only).
+ */
+export function createRegisterExtensionSchema(t: ValidationT) {
+  return z.object({
+    manifestUrl: z
+      .string()
+      .trim()
+      .min(1, t("manifestUrlRequired"))
+      .max(2048, t("manifestUrlInvalid"))
+      .pipe(z.url({ protocol: /^https?$/, error: t("manifestUrlInvalid") })),
+    // PLATFORM_KEY disabled for now
+    // platformKey: z
+    //   .string()
+    //   .trim()
+    //   .min(1, t("platformKeyRequired"))
+    //   .regex(/^[\x20-\x7e]*$/, t("platformKeyInvalid")),
+  });
+}
+
+export type RegisterExtensionValues = z.infer<ReturnType<typeof createRegisterExtensionSchema>>;
