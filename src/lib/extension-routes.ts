@@ -3,7 +3,13 @@
  * extensions' manifests; the loading itself is in `extension-host/`.
  */
 import { remoteName, ROUTES_EXPOSE } from "@zerpto/ui/federation";
-import type { Extension, LocalizedText, Menu, MenuItem } from "@/lib/api/extensions-client";
+import type {
+  Extension,
+  LocalizedText,
+  Menu,
+  MenuItem,
+  SettingsMenuItem,
+} from "@/lib/api/extensions-client";
 
 /** The remote to load, taken from an extension's approved manifest and nowhere else. */
 export type ExtensionRemoteRef = {
@@ -26,6 +32,8 @@ export type ExtensionRoute = {
   permission: string | null;
   /** Whether `GET /v1/iam/menu` lists the entry for this user. */
   inMenu: boolean;
+  /** Which menu the entry belongs to; `group` is a key of that menu's groups. */
+  area: "menu" | "settings";
   key: string;
   group: string | null;
   label: LocalizedText;
@@ -37,6 +45,10 @@ export const extensionKeyOf = (menuKey: string) => menuKey.split(".")[0];
 
 /** A path inside this app: absolute, and not `//host` (or `/\host`, which browsers read alike). */
 export const isAppPath = (path: string) => /^\/(?![/\\])/.test(path);
+
+/** A path below `/settings/`, with no segment that climbs out of it. */
+export const isSettingsPath = (path: string) =>
+  path.startsWith("/settings/") && !/(^|\/)(\.|%2e){1,2}(\/|$)|\\/i.test(path);
 
 function isHttpUrl(value: string) {
   try {
@@ -89,7 +101,7 @@ export function extensionRoutes(menu: Menu, extensions: Extension[]): ExtensionR
   }
 
   const routes = new Map<string, ExtensionRoute>();
-  const add = (item: MenuItem, inMenu: boolean) => {
+  const add = (item: MenuItem, inMenu: boolean, area: ExtensionRoute["area"] = "menu") => {
     const remote = remotes.get(extensionKeyOf(item.key)) ?? null;
     for (const [path, isCreate] of [
       [item.route, false],
@@ -104,6 +116,7 @@ export function extensionRoutes(menu: Menu, extensions: Extension[]): ExtensionR
         href: item.route,
         isCreate,
         remote,
+        area,
         permission: item.permission,
         // A read-only user's entry has no create route, but the entry itself is in their menu.
         inMenu: inMenu || Boolean(routes.get(`${item.key} false`)?.inMenu),
@@ -115,13 +128,28 @@ export function extensionRoutes(menu: Menu, extensions: Extension[]): ExtensionR
     }
   };
 
+  const addSetting = (item: SettingsMenuItem, group: string | null, inMenu: boolean) => {
+    if (isSettingsPath(item.route)) add({ ...item, group }, inMenu, "settings");
+  };
+
   [...menu.items, ...menu.groups.flatMap((group) => group.items)].forEach((item) =>
     add(item, true),
+  );
+  menu.settings?.items.forEach((item) => addSetting(item, null, true));
+  menu.settings?.groups.forEach((group) =>
+    group.items.forEach((item) => addSetting(item, group.key, true)),
   );
   for (const extension of extensions) {
     if (!remotes.has(extension.key)) continue;
     for (const item of extension.manifest?.frontend?.menu ?? []) {
       if (extensionKeyOf(item.key) === extension.key) add(item, false);
+    }
+    // A server without a settings menu leaves nothing to compare with: the entry's permission
+    // alone then decides.
+    for (const item of extension.manifest?.frontend?.settingsMenu ?? []) {
+      if (extensionKeyOf(item.key) === extension.key) {
+        addSetting(item, item.group, menu.settings === undefined);
+      }
     }
   }
   return [...routes.values()];

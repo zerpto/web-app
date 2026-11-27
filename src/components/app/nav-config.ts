@@ -52,8 +52,6 @@ export type NavItem = {
 export type NavGroup = {
   id: "sales" | "purchases" | "inventory" | "accounting" | "taxAssets" | "catalog";
   items: NavItem[];
-  /** Name from the server menu, already translated; it wins over the `id`'s own label. */
-  title?: string;
 };
 
 const allTopNav: NavItem[] = [

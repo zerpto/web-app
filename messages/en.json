@@ -972,7 +972,8 @@
     "pendingApprovals": "{count} waiting for your approval",
     "workspaceSettings": "Workspace settings",
     "backToApp": "Back to app",
-    "menuLoading": "Loading menu"
+    "menuLoading": "Loading menu",
+    "noSettingsMenu": "No settings to show."
   },
   "dashboard": {
     "welcome": "Welcome, {name}",

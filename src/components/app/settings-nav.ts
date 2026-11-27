@@ -13,7 +13,11 @@ import {
 } from "@heroicons/react/24/outline";
 import { isPageEnabled } from "@/lib/enabled-pages";
 
-/** Workspace settings pages, listed in the workspace menu. Labels are keys under `shell`. */
+/**
+ * The app's own workspace settings pages. Labels are keys under `shell`. The menu itself comes from
+ * `GET /v1/iam/menu` alone; this says which routes its entries may point at, and the name and icon of
+ * a page it has no entry for.
+ */
 const allSettingsNav = [
   { href: "/settings/workspace", label: "workspace", icon: BuildingOffice2Icon },
   { href: "/settings/team", label: "team", icon: UserGroupIcon },

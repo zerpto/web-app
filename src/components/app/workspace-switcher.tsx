@@ -15,6 +15,7 @@ import { sdk } from "@/lib/api/sdk";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { switchTenant } from "@/lib/auth/auth-api";
 import { ONBOARDING_PATH } from "@/lib/auth/constants";
+import { useServerMenu } from "./menu-context";
 
 export function WorkspaceAvatar({ name, className }: { name: string; className?: string }) {
   return (
@@ -65,6 +66,12 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const tenants = useApiQuery("/v1/iam/tenants", {}, () => sdk.tenants.listMyTenants());
   const [switching, setSwitching] = useState<string | null>(null);
+  // The settings gear leads to Workspace, or else the first page the settings menu lists. With
+  // nothing listed (also while it loads or after it failed) there is no gear.
+  const settingsPages = useServerMenu().settings.flatMap((section) => section.items);
+  const settingsHome = (
+    settingsPages.find((page) => page.href === "/settings/workspace") ?? settingsPages[0]
+  )?.href;
 
   async function select(tenantId: string) {
     setSwitching(tenantId);
@@ -151,16 +158,18 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                     className="text-brand-600 dark:text-brand-400 size-4 shrink-0"
                   />
                 </div>
-                <MenuItem>
-                  <Link
-                    href="/settings/workspace"
-                    aria-label={t("workspaceSettings")}
-                    title={t("workspaceSettings")}
-                    className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 data-focus:bg-zinc-100 data-focus:text-zinc-900 dark:text-zinc-400 dark:data-focus:bg-white/10 dark:data-focus:text-white"
-                  >
-                    <Cog6ToothIcon aria-hidden="true" className="size-5" />
-                  </Link>
-                </MenuItem>
+                {settingsHome && (
+                  <MenuItem>
+                    <Link
+                      href={settingsHome}
+                      aria-label={t("workspaceSettings")}
+                      title={t("workspaceSettings")}
+                      className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 data-focus:bg-zinc-100 data-focus:text-zinc-900 dark:text-zinc-400 dark:data-focus:bg-white/10 dark:data-focus:text-white"
+                    >
+                      <Cog6ToothIcon aria-hidden="true" className="size-5" />
+                    </Link>
+                  </MenuItem>
+                )}
               </div>
             );
           }

@@ -28,7 +28,7 @@ const isIamPage = (path: string) =>
 
 /**
  * Shows IAM's extension in place of this app's own pages when IAM serves a frontend (its
- * `IAM_FRONTEND_URL`). Without one, or if the extension list can't be loaded, the built-in pages
+ * `IAM_MANIFEST_URL`). Without one, or if the extension list can't be loaded, the built-in pages
  * show as before. Lives in the settings layout, so the extension stays mounted between its pages.
  */
 export function IamSettingsGate({ children }: { children: React.ReactNode }) {

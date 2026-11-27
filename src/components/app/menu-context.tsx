@@ -10,7 +10,7 @@ import { useExtensions } from "@/lib/extensions";
 import type { Locale } from "@/i18n/config";
 import { menuIcons } from "./menu-icons";
 import type { Icon } from "./nav-config";
-import { GROUP_IDS, type MenuSection, serverSections } from "./server-menu";
+import { GROUP_IDS, type MenuSection, serverSections, serverSettingsSections } from "./server-menu";
 
 /** How the server menu names a page, for what shows it outside the sidebar (titles, breadcrumbs). */
 export type MenuOverride = { title?: string; icon: Icon; groupTitle?: string };
@@ -21,7 +21,7 @@ export type ExtensionEntry = {
   label: string;
   title: string;
   icon: Icon;
-  /** The app's id of the group it sits in, and the group's name from the server menu. */
+  /** The app's id of the group it sits in (`settings` for a settings page), and the server's name. */
   group?: string;
   groupTitle?: string;
 };
@@ -31,6 +31,8 @@ type ServerMenu = {
   status: "loading" | "error" | "ready";
   /** The sidebar; empty until `ready`. */
   sections: MenuSection[];
+  /** The workspace settings menu; empty until `ready`, and when the server lists nothing. */
+  settings: MenuSection[];
   overrides: ReadonlyMap<string, MenuOverride>;
   /** The `/new` pages the menu offers a shortcut to. */
   createRoutes: ReadonlySet<string>;
@@ -45,6 +47,7 @@ type ServerMenu = {
 const NONE: ServerMenu = {
   status: "loading",
   sections: [],
+  settings: [],
   overrides: new Map(),
   createRoutes: new Set(),
   routes: [],
@@ -56,8 +59,8 @@ const NONE: ServerMenu = {
 const MenuContext = createContext<ServerMenu>(NONE);
 
 /**
- * Loads the main menu (`GET /v1/iam/menu`), the only source of the app sidebar and of everything
- * else that lists the app's pages, and the extensions whose pages the app can load. Both are
+ * Loads the menus (`GET /v1/iam/menu`), the source of the app sidebar, the workspace settings menu
+ * and everything else that lists the app's pages, and the extensions whose pages the app can load. Both are
  * refetched whenever their cache is reset or invalidated: sign-in, tenant switch, a billing change,
  * enabling or disabling an extension.
  */
@@ -82,12 +85,12 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
     }
     const loadable = new Set(extensions.flatMap((item) => remoteOf(item)?.key ?? []));
     const sections = serverSections(data, locale, loadable);
+    const settings = data.settings ? serverSettingsSections(data.settings, locale, loadable) : [];
     const overrides = new Map<string, MenuOverride>();
     const createRoutes = new Set<string>();
-    for (const section of sections) {
-      const items = section.type === "group" ? section.group.items : section.items;
-      const groupTitle = section.type === "group" ? section.group.title : undefined;
-      for (const { href, title, icon, creatable, extension } of items) {
+    for (const section of [...sections, ...settings]) {
+      const groupTitle = section.type === "group" ? section.title : undefined;
+      for (const { href, title, icon, creatable, extension } of section.items) {
         overrides.set(href, { title, icon, groupTitle });
         if (creatable) createRoutes.add(extension?.createHref ?? `${href}/new`);
       }
@@ -100,12 +103,16 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
         label: "",
         title: route.label[locale],
         icon: menuIcons[route.icon] ?? PuzzlePieceIcon,
-        group: route.group ? GROUP_IDS[route.group] : undefined,
-        groupTitle: data.groups.find((group) => group.key === route.group)?.label[locale],
+        group:
+          route.area === "settings" ? "settings" : route.group ? GROUP_IDS[route.group] : undefined,
+        groupTitle: (route.area === "settings" ? data.settings?.groups : data.groups)?.find(
+          (group) => group.key === route.group,
+        )?.label[locale],
       }));
     return {
       status: "ready",
       sections,
+      settings,
       overrides,
       createRoutes,
       routes,

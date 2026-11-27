@@ -972,7 +972,8 @@
     "pendingApprovals": "{count} menunggu persetujuan Anda",
     "workspaceSettings": "Pengaturan workspace",
     "backToApp": "Kembali ke aplikasi",
-    "menuLoading": "Memuat menu"
+    "menuLoading": "Memuat menu",
+    "noSettingsMenu": "Tidak ada pengaturan untuk ditampilkan."
   },
   "dashboard": {
     "welcome": "Selamat datang, {name}",

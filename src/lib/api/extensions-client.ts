@@ -33,7 +33,34 @@ export type MenuGroup = {
   items: MenuItem[];
 };
 
-export type Menu = { items: MenuItem[]; groups: MenuGroup[] };
+/** One entry of the tenant settings menu; its route starts with `/settings/`. */
+export type SettingsMenuItem = {
+  key: string;
+  /** `null` outside any group. */
+  group: string | null;
+  order: number;
+  icon: string;
+  label: LocalizedText;
+  route: string;
+  permission: string | null;
+};
+
+export type SettingsMenuGroup = {
+  key: string;
+  order: number;
+  label: LocalizedText;
+  items: SettingsMenuItem[];
+};
+
+/** Ungrouped entries and groups share one `order` scale, separate from the sidebar's. */
+export type SettingsMenu = { items: SettingsMenuItem[]; groups: SettingsMenuGroup[] };
+
+export type Menu = {
+  items: MenuItem[];
+  groups: MenuGroup[];
+  /** Absent from a server that doesn't send the settings menu yet. */
+  settings?: SettingsMenu;
+};
 
 export type ManifestPermission = {
   key: string;
@@ -51,6 +78,7 @@ export type ExtensionFrontend = {
   /** Shared libraries and the version range the extension accepts for each. */
   shared: Record<string, string>;
   menu: MenuItem[];
+  settingsMenu: SettingsMenuItem[];
 };
 
 export type ExtensionManifest = {
@@ -81,9 +109,15 @@ export type Extension = {
 type Pagination = { page: number; perPage: number; totalItems: number; totalPages: number };
 
 type WireMenuItem = Omit<MenuItem, "createRoute"> & { create_route?: string | null };
+type WireSettingsMenu = {
+  items?: SettingsMenuItem[];
+  groups?: (Omit<SettingsMenuGroup, "items"> & { items?: SettingsMenuItem[] })[];
+};
 type WireMenu = {
   items: WireMenuItem[];
   groups: (Omit<MenuGroup, "items"> & { items: WireMenuItem[] })[];
+  /** A plain array is the earlier, flat form. */
+  settings?: WireSettingsMenu | SettingsMenuItem[] | null;
 };
 type WireManifest = Omit<ExtensionManifest, "coreApi" | "backend" | "frontend"> & {
   core_api: string;
@@ -91,13 +125,35 @@ type WireManifest = Omit<ExtensionManifest, "coreApi" | "backend" | "frontend"> 
     publishes: string[];
     permissions: (Omit<ManifestPermission, "minimumPlan"> & { minimum_plan: "free" | "paid" })[];
   };
-  frontend?: (Omit<ExtensionFrontend, "menu"> & { menu: WireMenuItem[] }) | null;
+  frontend?:
+    | (Omit<ExtensionFrontend, "menu" | "settingsMenu"> & {
+        menu?: WireMenuItem[];
+        settings_menu?: SettingsMenuItem[];
+      })
+    | null;
 };
 type WireExtension = Omit<Extension, "manifest"> & { manifest: WireManifest | null };
 type WirePagination = { page: number; per_page: number; total_items: number; total_pages: number };
 
 function menuItem({ create_route, ...item }: WireMenuItem): MenuItem {
   return { ...item, createRoute: create_route };
+}
+
+function frontendOf({
+  menu = [],
+  settings_menu = [],
+  ...rest
+}: NonNullable<WireManifest["frontend"]>): ExtensionFrontend {
+  return { ...rest, menu: menu.map(menuItem), settingsMenu: settings_menu };
+}
+
+function settingsMenu(wire: WireMenu["settings"]): SettingsMenu | undefined {
+  if (!wire) return undefined;
+  if (Array.isArray(wire)) return { items: wire, groups: [] };
+  return {
+    items: wire.items ?? [],
+    groups: (wire.groups ?? []).map((group) => ({ ...group, items: group.items ?? [] })),
+  };
 }
 
 function extension({ manifest, ...rest }: WireExtension): Extension {
@@ -115,7 +171,7 @@ function extension({ manifest, ...rest }: WireExtension): Extension {
           minimumPlan: minimum_plan,
         })),
       },
-      frontend: frontend && { ...frontend, menu: frontend.menu.map(menuItem) },
+      frontend: frontend && frontendOf(frontend),
     },
   };
 }
@@ -193,6 +249,7 @@ export class ExtensionsApi extends BaseAPI {
       data: {
         items: body.data.items.map(menuItem),
         groups: body.data.groups.map((group) => ({ ...group, items: group.items.map(menuItem) })),
+        settings: settingsMenu(body.data.settings),
       } satisfies Menu,
       meta: body.meta,
     };
