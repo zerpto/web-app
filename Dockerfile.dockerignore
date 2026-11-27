@@ -1,0 +1,23 @@
+# Used by `docker build .` from the repository root (BuildKit picks the file named after the
+# Dockerfile). Paths are relative to that root.
+#
+# An allow list: everything is left out, then what the build needs is added back. web.ui and
+# web.sdk are downloaded by the Dockerfile, so they are not listed.
+**
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!messages
+!public
+!src
+
+# Never, even inside an allowed directory. Keep these last.
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.DS_Store
