@@ -68,8 +68,6 @@ jobs:
   #       with:
   #         context: .
   #         push: false
-  #         # Never published, so a placeholder will do.
-  #         build-args: NEXT_PUBLIC_API_BASE_URL=http://localhost:5150
   #         cache-from: type=gha,scope=amd64
   #         # Only main saves the cache: releases and pull requests can both read it.
   #         cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,scope=amd64,mode=max' || '' }}

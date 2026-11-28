@@ -1,4 +1,5 @@
 import type { ExtensionApiFetch } from "@zerpto/ui/extension";
+import { runtimeEnv } from "@/lib/runtime-env";
 import { authorizedFetch } from "./sdk";
 
 /**
@@ -14,7 +15,7 @@ function isSessionCall(method: string, path: string) {
 
 /** The URL for `path` under the API base URL. Throws for anything that would leave it. */
 function apiUrl(path: string) {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "");
+  const base = runtimeEnv().apiBaseUrl.replace(/\/+$/, "");
   if (!base) throw new TypeError("The API base URL is not configured.");
   if (typeof path !== "string" || !/^\/(?![/\\])/.test(path)) {
     throw new TypeError("An API path starts with a single `/`, for example `/v1/items`.");

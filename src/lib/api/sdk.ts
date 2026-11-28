@@ -29,6 +29,7 @@ import {
   StatementsApi,
   BillingApi,
   Configuration,
+  type ConfigurationParameters,
   AssetsApi,
   CategoriesApi,
   DepreciationApi,
@@ -57,11 +58,20 @@ import {
   type Middleware,
 } from "@zerpto/sdk";
 import { clearSession, getSession, saveTokens, type Session } from "@/lib/auth/token-store";
+import { runtimeEnv } from "@/lib/runtime-env";
 import { ExtensionRegistryApi, ExtensionsApi } from "./extensions-client";
 
-const basePath = process.env.NEXT_PUBLIC_API_BASE_URL;
-if (!basePath) {
-  console.error("NEXT_PUBLIC_API_BASE_URL is not set. Add it to .env (see .env.example).");
+/**
+ * `basePath` is a getter, so the address is read at each call: it is only known at run time (don't
+ * spread this object, which would read it once).
+ */
+function apiConfiguration(options: ConfigurationParameters = {}) {
+  return new Configuration({
+    ...options,
+    get basePath() {
+      return runtimeEnv().apiBaseUrl;
+    },
+  });
 }
 
 /** Refresh slightly before expiry so requests don't race the deadline. */
@@ -82,7 +92,7 @@ const PUBLIC_PATHS = new Set<string>([
 ]);
 
 /** No auth middleware: used for the refresh call itself. */
-const bareAuth = new AuthenticationApi(new Configuration({ basePath }));
+const bareAuth = new AuthenticationApi(apiConfiguration());
 
 let refreshInFlight: Promise<Session | null> | null = null;
 
@@ -189,7 +199,7 @@ export async function authorizedFetch(url: string, init: RequestInit): Promise<R
   return (await authMiddleware.post!(context)) || response;
 }
 
-const configuration = new Configuration({ basePath, middleware: [authMiddleware] });
+const configuration = apiConfiguration({ middleware: [authMiddleware] });
 
 /**
  * The generated SDK (`pnpm sdk:gen`), one client per API tag. Runs in the browser and calls the
@@ -210,7 +220,7 @@ export const sdk = {
    * and a 401 neither renews nor ends the session.
    * PLATFORM_KEY disabled for now: their only credential, `X-Platform-Key`, isn't sent.
    */
-  extensionRegistry: new ExtensionRegistryApi(new Configuration({ basePath, credentials: "omit" })),
+  extensionRegistry: new ExtensionRegistryApi(apiConfiguration({ credentials: "omit" })),
   apiKeys: new APIKeysApi(configuration),
   api: new APIApi(configuration),
   pricing: new PricingApi(configuration),

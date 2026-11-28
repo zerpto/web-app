@@ -5,12 +5,7 @@ name: Build Docker Image
 # 1.2.3, 1.2 and latest. A pre-release (the release marked as one, or a tag such as v1.2.3-rc.1)
 # gets only its own version.
 #
-# Repository variables (Settings > Secrets and variables > Actions > Variables), written into the
-# browser bundle at build time, so one image serves one environment (see .env.example):
-#   NEXT_PUBLIC_API_BASE_URL       required
-#   NEXT_PUBLIC_GOOGLE_CLIENT_ID   optional
-#   NEXT_PUBLIC_SALES_EMAIL        optional
-#   NEXT_PUBLIC_SALES_WHATSAPP     optional
+# The image holds no environment settings: they are given to the container (see .env.example).
 
 # A saved draft starts nothing.
 on:
@@ -73,11 +68,6 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
-          build-args: |
-            NEXT_PUBLIC_API_BASE_URL=${{ vars.NEXT_PUBLIC_API_BASE_URL }}
-            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
-            NEXT_PUBLIC_SALES_EMAIL=${{ vars.NEXT_PUBLIC_SALES_EMAIL }}
-            NEXT_PUBLIC_SALES_WHATSAPP=${{ vars.NEXT_PUBLIC_SALES_WHATSAPP }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.arch }}

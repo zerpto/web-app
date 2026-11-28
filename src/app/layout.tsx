@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppUiProvider } from "@/components/ui/ui-provider";
+import { runtimeEnvScript } from "@/lib/runtime-env";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -25,6 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Render per request, so the settings below are the running server's, not the build's.
+  await connection();
   const locale = await getLocale();
 
   return (
@@ -34,6 +38,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Before anything runs in the browser: see `lib/runtime-env.ts`. */}
+        <script dangerouslySetInnerHTML={{ __html: runtimeEnvScript() }} />
+      </head>
       <body className="min-h-full">
         <NextIntlClientProvider>
           <Providers>

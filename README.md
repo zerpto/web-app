@@ -20,6 +20,25 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Run with Docker
+
+The image holds no environment settings; pass them to the container. [.env.example](.env.example)
+describes each one.
+
+```yaml
+services:
+  web:
+    image: ghcr.io/zerpto/app:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      API_BASE_URL: http://localhost:5150 # required, as the browser reaches the API
+      GOOGLE_CLIENT_ID: ""
+      SALES_EMAIL: ""
+      SALES_WHATSAPP: ""
+```
+
 ## Extensions (Module Federation)
 
 The app loads the screens of extensions at runtime. The contract, the shared libraries and how to
@@ -62,7 +81,7 @@ sandbox: only first-party code may be loaded.
 
 1. In `../srv.template/federation`: `pnpm install && pnpm dev` (serves `http://localhost:3100`).
 2. Run `srv.iam` (its default `EXTENSION_ALLOWED_HOSTS` allows `localhost`) and point this app's
-   `NEXT_PUBLIC_API_BASE_URL` at the API that serves it.
+   `API_BASE_URL` at the API that serves it.
 3. Register and approve `http://localhost:3100/manifest.yaml` with the platform key; the commands are
    in [the template's README](../srv.template/federation/README.md#register-it-in-iam).
 4. Run this app with `pnpm dev` on port 3000, sign in, enable **Sample** under Settings,
