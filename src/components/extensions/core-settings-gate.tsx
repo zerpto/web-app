@@ -15,33 +15,61 @@ import { remoteOf } from "@/lib/extension-routes";
 import { useExtensions } from "@/lib/extensions";
 import { ExtensionView } from "./extension-view";
 
-/** The settings pages IAM's extension has taken over (`srv.iam/federation`). */
-const IAM_PAGES = [
-  "/settings/workspace",
-  "/settings/team",
-  "/settings/roles",
-  "/settings/extensions",
+/** The settings pages a core extension takes over from this app. */
+const CORE_PAGES: { key: string; pages: string[]; refresh: string[] }[] = [
+  {
+    // `srv.iam/federation`
+    key: "iam",
+    pages: ["/settings/workspace", "/settings/team", "/settings/roles", "/settings/extensions"],
+    refresh: ["/v1/iam", "/v1/auth/me"],
+  },
+  {
+    // `srv.billing/federation`. A plan change also moves the permissions and the menu.
+    key: "billing",
+    pages: ["/settings/billing"],
+    refresh: ["/v1/billing", "/v1/iam", "/v1/auth/me"],
+  },
 ];
 
-const isIamPage = (path: string) =>
-  IAM_PAGES.some((base) => path === base || path.startsWith(`${base}/`));
+const ownerOf = (path: string) =>
+  CORE_PAGES.find(({ pages }) =>
+    pages.some((base) => path === base || path.startsWith(`${base}/`)),
+  );
 
 /**
- * Shows IAM's extension in place of this app's own pages when IAM serves a frontend (its
- * `IAM_MANIFEST_URL`). Without one, or if the extension list can't be loaded, the built-in pages
- * show as before. Lives in the settings layout, so the extension stays mounted between its pages.
+ * Shows a core extension in place of this app's own pages when its service serves a frontend (IAM's
+ * `IAM_MANIFEST_URL` or `BILLING_MANIFEST_URL`). Without one, or if the extension list can't be
+ * loaded, the built-in pages show as before. Lives in the settings layout, so an extension stays
+ * mounted between its pages.
  */
-export function IamSettingsGate({ children }: { children: React.ReactNode }) {
-  return isIamPage(usePathname()) ? <IamSettings fallback={children} /> : children;
+export function CoreSettingsGate({ children }: { children: React.ReactNode }) {
+  const owner = ownerOf(usePathname());
+  if (!owner) return children;
+  return (
+    <CoreSettings
+      key={owner.key}
+      extensionKey={owner.key}
+      refresh={owner.refresh}
+      fallback={children}
+    />
+  );
 }
 
-function IamSettings({ fallback }: { fallback: React.ReactNode }) {
+function CoreSettings({
+  extensionKey,
+  refresh,
+  fallback,
+}: {
+  extensionKey: string;
+  refresh: string[];
+  fallback: React.ReactNode;
+}) {
   const queryClient = useQueryClient();
   const { extensions, isComplete, isError } = useExtensions();
   const me = useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
   const icon = useNavIcon()?.icon ?? PuzzlePieceIcon;
-  const iam = extensions.find((extension) => extension.key === "iam");
-  const remote = iam ? remoteOf(iam) : null;
+  const extension = extensions.find(({ key }) => key === extensionKey);
+  const remote = extension ? remoteOf(extension) : null;
 
   // The extension has its own cache: after it changes something, refresh what this app shows of it
   // (workspace name, menu, permissions, and the built-in pages' data).
@@ -49,11 +77,11 @@ function IamSettings({ fallback }: { fallback: React.ReactNode }) {
     async (path, init) => {
       const response = await extensionApiFetch(path, init);
       if (response.ok && (init?.method ?? "GET").toUpperCase() !== "GET") {
-        void invalidateResource(queryClient, "/v1/iam", "/v1/auth/me");
+        void invalidateResource(queryClient, ...refresh);
       }
       return response;
     },
-    [queryClient],
+    [queryClient, refresh],
   );
 
   if (!isComplete && !isError) return <PageSkeleton />;

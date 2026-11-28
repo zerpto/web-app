@@ -1,12 +1,12 @@
 import { PageGate } from "@/components/app/page-gate";
 import { SettingsShell } from "@/components/app/settings-shell";
-import { IamSettingsGate } from "@/components/extensions/iam-settings-gate";
+import { CoreSettingsGate } from "@/components/extensions/core-settings-gate";
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (
     <SettingsShell>
       <PageGate>
-        <IamSettingsGate>{children}</IamSettingsGate>
+        <CoreSettingsGate>{children}</CoreSettingsGate>
       </PageGate>
     </SettingsShell>
   );

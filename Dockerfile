@@ -8,31 +8,14 @@
 #   docker build -t web-app --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com .
 #   docker run --rm -p 3000:3000 web-app
 #
-# web.ui and web.sdk are downloaded from GitHub at the refs below. What is sent to the builder is
-# limited by Dockerfile.dockerignore, beside this file. In the build stages this repository is
-# placed in a directory `web.app` beside the downloaded ones, so the relative paths in
-# package.json and next.config.ts resolve unchanged.
+# @zerpto/ui and @zerpto/sdk are Git dependencies: package.json names the tags and pnpm-lock.yaml the
+# commits. After changing a tag, update the lockfile. What is sent to the builder is limited by
+# Dockerfile.dockerignore, beside this file.
 
 # Corepack ships with Node up to 24.
 ARG NODE_VERSION=24
 # Of the Node image and the runtime image; they must match, as the Node executable moves between them.
 ARG ALPINE_VERSION=3.22
-
-# Format: <repository>.git#<commit, tag or branch>. Pinned to commits until these repositories have
-# release tags; a commit is written in full (40 characters) and must be pushed. For private
-# repositories, give BuildKit a token: --secret id=GIT_AUTH_TOKEN
-ARG UI_REF=https://github.com/zerpto/web-ui.git#2ddce39989a9806cdaff6cdd44ac6a4ebbb2fc1a
-ARG SDK_REF=https://github.com/zerpto/web-sdk.git#58fafaf2ef5280e2426f7233ded7b4af815c10ad
-
-# --- Shared web packages -----------------------------------------------------
-# Downloaded once; the build stage copies from them.
-FROM scratch AS web-ui
-ARG UI_REF
-ADD ${UI_REF} /
-
-FROM scratch AS web-sdk
-ARG SDK_REF
-ADD ${SDK_REF} /
 
 # --- Build -------------------------------------------------------------------
 FROM node:${NODE_VERSION}-alpine${ALPINE_VERSION} AS build
@@ -43,25 +26,13 @@ ENV COREPACK_HOME=/opt/corepack \
 # The pnpm version is the `packageManager` field of each package.json.
 RUN corepack enable
 
-# Manifests first, so source changes keep the dependency layers.
-COPY --from=web-ui /package.json /pnpm-lock.yaml /app/web.ui/
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml /app/web.app/
-
-# web.ui resolves its own imports from its own node_modules.
-WORKDIR /app/web.ui
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --store-dir /pnpm/store
-# web.sdk is used built: its `prepare` script writes dist/, which is not in git. Its package.json
-# names no pnpm version, so one is given here.
-COPY --from=web-sdk / /app/web.sdk/
-WORKDIR /app/web.sdk
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    corepack pnpm@11.0.3 install --frozen-lockfile --store-dir /pnpm/store
-WORKDIR /app/web.app
+WORKDIR /app
+# Manifests first, so source changes keep the dependency layer.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Also builds @zerpto/sdk: its `prepare` script writes dist/, which is not in git.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 
-COPY --from=web-ui / /app/web.ui/
 COPY . ./
 
 # Inlined into the browser bundle, so they are set at build time, not at run time (see
@@ -77,14 +48,12 @@ ARG NEXT_PUBLIC_SALES_WHATSAPP
 RUN test -n "${NEXT_PUBLIC_API_BASE_URL}" \
         || { echo "set --build-arg NEXT_PUBLIC_API_BASE_URL" >&2; exit 1; } \
     && NEXT_PRIVATE_STANDALONE=true pnpm run build \
-    && server=".next/standalone/web.app" \
-    && { test -f "${server}/server.js" || { echo "no standalone server in ${server}" >&2; exit 1; }; } \
+    && { test -f .next/standalone/server.js || { echo "no standalone server" >&2; exit 1; }; } \
     && mkdir -p /out \
     && cp -a .next/standalone/. /out/ \
-    && out="/out/web.app" \
-    && cp -a public "${out}/" \
-    && cp -a .next/static "${out}/.next/" \
-    && rm -rf "${out}/.next/cache" \
+    && cp -a public /out/ \
+    && cp -a .next/static /out/.next/ \
+    && rm -rf /out/.next/cache \
     && find /out -name '*.map' -delete
 
 # --- Node executable ---------------------------------------------------------
@@ -108,9 +77,9 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 # The standalone server with its traced dependencies.
 COPY --from=build /out/ /app/
 # The Next.js cache is the only thing the server writes.
-RUN install -d -o node -g node /app/web.app/.next/cache
+RUN install -d -o node -g node /app/.next/cache
 
-WORKDIR /app/web.app
+WORKDIR /app
 USER node
 
 EXPOSE 3000

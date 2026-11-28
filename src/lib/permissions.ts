@@ -38,7 +38,8 @@ const AREAS: Record<string, Rule> = {
   "/catalog/items": ["items"],
   "/settings/team": ["iam.users"],
   "/settings/roles": ["iam.roles"],
-  "/settings/billing": ["billing"],
+  // The billing extension declares `billing.subscription.*`; without it the key is `billing.*`.
+  "/settings/billing": ["billing.subscription", "billing"],
   // Everyone may view the extensions; only `iam.extensions.manage` may enable or disable them.
   "/settings/extensions": { read: [], manage: ["iam.extensions"] },
   // Everyone may view the workspace; only `iam.tenant.manage` may change it.
@@ -48,7 +49,7 @@ const AREAS: Record<string, Rule> = {
   "/sales/orders": ["ar"],
   "/sales/payments": ["ar"],
   "/purchases/bills": ["ap"],
-  // Paid features (see `GET /v1/features`): the backend guards these pages with these modules.
+  // Paid features (see `GET /v1/billing/features`): the backend guards these pages with these modules.
   "/purchases/rfqs": ["purchasing"],
   "/purchases/orders": ["purchasing"],
   "/purchases/receipts": ["purchasing"],

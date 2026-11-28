@@ -30,8 +30,8 @@ import {
 import { BusinessCard } from "./contact-sales";
 
 /**
- * Settings › Billing › Pricing: the seat price (GET /v1/pricing), the free trial, and which
- * features are basic or paid (GET /v1/features). Starts the trial, a subscription, or more seats.
+ * Settings › Billing › Pricing: the seat price (GET /v1/billing/pricing), the free trial, and which
+ * features are basic or paid (GET /v1/billing/features). Starts the trial, a subscription, or more seats.
  */
 export function PlansView() {
   const t = useTranslations("billing.pricing");
@@ -285,7 +285,7 @@ function SeatCard({
   );
 }
 
-/** GET /v1/features: free features work on the free plan; paid ones need the trial or a payment. */
+/** GET /v1/billing/features: free features work on the free plan; paid ones need the trial or a payment. */
 function FeaturesTable() {
   const t = useTranslations("billing.pricing");
   const { features, isPending, isError, error, refetch } = useFeatures();

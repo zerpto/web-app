@@ -70,17 +70,17 @@ export function useMe() {
   return useApiQuery("/v1/auth/me", {}, () => sdk.authentication.getMe());
 }
 
-/** GET /v1/pricing (public): one price per seat per month, PPN included. */
+/** GET /v1/billing/pricing (public): one price per seat per month, PPN included. */
 export function useSeatPrice() {
-  const query = useApiQuery("/v1/pricing", {}, () => sdk.pricing.getPricing(), {
+  const query = useApiQuery("/v1/billing/pricing", {}, () => sdk.pricing.getPricing(), {
     staleTime: 10 * 60_000,
   });
   return { ...query, price: query.data ? pickSeatPrice(query.data.data) : undefined };
 }
 
-/** GET /v1/features (public): which features are basic and which need the trial or a payment. */
+/** GET /v1/billing/features (public): which features are basic and which need the trial or a payment. */
 export function useFeatures() {
-  const query = useApiQuery("/v1/features", {}, () => sdk.pricing.listFeatures(), {
+  const query = useApiQuery("/v1/billing/features", {}, () => sdk.pricing.listFeatures(), {
     staleTime: 10 * 60_000,
   });
   return { ...query, features: query.data?.data ?? [] };

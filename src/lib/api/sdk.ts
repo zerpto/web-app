@@ -77,8 +77,8 @@ const PUBLIC_PATHS = new Set<string>([
   "/v1/auth/refresh",
   "/v1/auth/reset-password",
   "/v1/auth/accept-invite",
-  "/v1/pricing",
-  "/v1/features",
+  "/v1/billing/pricing",
+  "/v1/billing/features",
 ]);
 
 /** No auth middleware: used for the refresh call itself. */
