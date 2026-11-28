@@ -51,7 +51,7 @@ function SalesButtons({ seats, className }: { seats?: number; className?: string
  */
 export function BusinessCard({ className }: { className?: string }) {
   const t = useTranslations("billing.sales");
-  if (!hasSalesContact) return null;
+  if (!hasSalesContact()) return null;
 
   const points = [
     {
@@ -155,7 +155,7 @@ export function VolumeHint({ seats }: { seats: number }) {
 /** Billing page: a slim full-bleed band pointing big teams and custom ERP work to sales. */
 export function ContactSalesBand({ seats }: { seats?: number }) {
   const t = useTranslations("billing.sales");
-  if (!hasSalesContact) return null;
+  if (!hasSalesContact()) return null;
   return (
     <Section>
       <Section.Content className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

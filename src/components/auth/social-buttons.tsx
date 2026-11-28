@@ -11,8 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useApiErrorMessage } from "@/lib/api/use-error-message";
 import { googleSignIn } from "@/lib/auth/auth-api";
 import { DEFAULT_REDIRECT, ONBOARDING_PATH } from "@/lib/auth/constants";
-
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+import { runtimeEnv } from "@/lib/runtime-env";
 
 function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -41,10 +40,11 @@ function GoogleIcon(props: React.SVGProps<SVGSVGElement>) {
  * "Continue with Google", drawn as one of our secondary buttons so it fits both themes. Google's
  * own button (Google Identity Services) can't be restyled, so it sits invisibly on top and takes the
  * click: it returns the ID token the API exchanges for a session. Without
- * `NEXT_PUBLIC_GOOGLE_CLIENT_ID` the button only says sign-in isn't connected.
+ * `GOOGLE_CLIENT_ID` the button only says sign-in isn't connected.
  */
 function GoogleButton({ next }: { next: string }) {
   const t = useTranslations();
+  const { googleClientId } = runtimeEnv();
   const locale = useLocale();
   const router = useRouter();
   const errorMessage = useApiErrorMessage();
@@ -70,7 +70,7 @@ function GoogleButton({ next }: { next: string }) {
     </>
   );
 
-  if (!GOOGLE_CLIENT_ID) {
+  if (!googleClientId) {
     return (
       <Button
         type="button"
@@ -118,7 +118,7 @@ function GoogleButton({ next }: { next: string }) {
       </div>
       {width > 0 && !pending && (
         <div className="absolute inset-0 overflow-hidden opacity-0">
-          <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale={locale}>
+          <GoogleOAuthProvider clientId={googleClientId} locale={locale}>
             <GoogleLogin
               width={width}
               size="large"

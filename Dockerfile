@@ -5,8 +5,10 @@
 #
 # The build context is this repository, wherever it is checked out. From its root:
 #
-#   docker build -t web-app --build-arg NEXT_PUBLIC_API_BASE_URL=https://api.example.com .
-#   docker run --rm -p 3000:3000 web-app
+#   docker build -t web-app .
+#   docker run --rm -p 3000:3000 -e API_BASE_URL=https://api.example.com web-app
+#
+# Settings are environment variables of the running container (see .env.example).
 #
 # @zerpto/ui and @zerpto/sdk are Git dependencies: package.json names the tags and pnpm-lock.yaml the
 # commits. After changing a tag, update the lockfile. What is sent to the builder is limited by
@@ -35,19 +37,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY . ./
 
-# Inlined into the browser bundle, so they are set at build time, not at run time (see
-# .env.example). None of them is a secret.
-ARG NEXT_PUBLIC_API_BASE_URL
-ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
-ARG NEXT_PUBLIC_SALES_EMAIL
-ARG NEXT_PUBLIC_SALES_WHATSAPP
-
 # NEXT_PRIVATE_STANDALONE is Next's switch for `output: "standalone"`, set here so next.config.ts
 # stays the same for local work. The result is gathered in /out, laid out as the standalone server
 # expects it.
-RUN test -n "${NEXT_PUBLIC_API_BASE_URL}" \
-        || { echo "set --build-arg NEXT_PUBLIC_API_BASE_URL" >&2; exit 1; } \
-    && NEXT_PRIVATE_STANDALONE=true pnpm run build \
+RUN NEXT_PRIVATE_STANDALONE=true pnpm run build \
     && { test -f .next/standalone/server.js || { echo "no standalone server" >&2; exit 1; }; } \
     && mkdir -p /out \
     && cp -a .next/standalone/. /out/ \

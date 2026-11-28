@@ -53,7 +53,7 @@ If one of these doesn't fit, extend it rather than copying or bypassing it.
    - Send `Idempotency-Key` where the spec lists it; rotate the key after a 4xx (`shouldRotateIdempotencyKey`).
    - Tokens live in Web Storage via `src/lib/auth/token-store.ts` only. Never read or write them anywhere else, and never log them.
    - Signed-in pages go under `src/app/(app)/` (the layout adds the sidebar shell and `<RequireSession>`); auth pages go under `src/app/(auth)/`.
-   - `NEXT_PUBLIC_API_BASE_URL` is set in `.env` (template: `.env.example`).
+   - `API_BASE_URL` is set in `.env` (template: `.env.example`). Settings the browser needs are read at run time through `runtimeEnv()` (`src/lib/runtime-env.ts`), never as `NEXT_PUBLIC_*`.
 
 4. **All UI text is translated (English + Bahasa Indonesia).**
    - Uses next-intl. Never hard-code user-facing strings; add keys to both `messages/en.json` and `messages/id.json` (same keys; `en.json` is the type source, so missing keys fail `tsc`).
