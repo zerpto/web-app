@@ -12,7 +12,7 @@ import {
 import type { BusinessPartner } from "@zerpto/sdk";
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import { DataTable, type Column, type SortItem, type TableList } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";

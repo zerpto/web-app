@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { type Column, DataTable } from "@/components/ui/data-table";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { DetailMeta, DetailSection, detailStyles, Section } from "@/components/ui/detail";
+import { DetailMeta, DetailSection, Section } from "@/components/ui/detail";
 import { EmptyState, QueryError } from "@/components/ui/page";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";

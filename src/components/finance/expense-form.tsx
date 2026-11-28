@@ -16,7 +16,7 @@ import { DateTimeField } from "@/components/ui/date-time-field";
 import { ComboboxField } from "@/components/ui/combobox-field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Section } from "@/components/ui/detail";
-import { PageContainer, PageFooter, PageHeader, QueryError } from "@/components/ui/page";
+import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";
 import { SelectField } from "@/components/ui/select-field";
 import { TextAreaField } from "@/components/ui/textarea-field";
 import { TextField } from "@/components/ui/text-field";

@@ -5,7 +5,6 @@ import { HomeIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useBreadcrumbs } from "@/components/app/use-breadcrumbs";
-import { Section } from "./detail";
 
 /**
  * The trail to the page being shown, as a slim full-bleed band above the page header. Rendered by

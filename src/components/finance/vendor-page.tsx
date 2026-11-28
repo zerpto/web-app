@@ -22,7 +22,6 @@ import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavIcon } from "@/components/app/use-nav-icon";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { OrderNumbers } from "@/components/orders/fulfilment";
 import { BillingBadge, OrderStatusBadge, PostStatusBadge } from "@/components/orders/status-badges";
@@ -33,7 +32,7 @@ import { SearchField } from "@/components/ui/search-field";
 import { Button, ButtonGroup } from "@/components/ui/button";
 import { Can } from "@/components/ui/can";
 import { type Column, DataTable } from "@/components/ui/data-table";
-import { detailStyles, Section } from "@/components/ui/detail";
+import { Section } from "@/components/ui/detail";
 import { EmptyState, PageContainer, PageHeader } from "@/components/ui/page";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { invalidateOperations } from "@/lib/api/invalidate";
@@ -60,7 +59,6 @@ import {
   PartyTabs,
   PaymentsTab,
 } from "./party-page-parts";
-import { ActiveBadge } from "./status-badges";
 
 const doc = DOCS.ap;
 
@@ -73,7 +71,6 @@ export function VendorPage({ vendorId }: { vendorId: string }) {
   const tv = useTranslations("parties.vendorPage");
   const tc = useTranslations("common");
   const t = useTranslations("shell");
-  const navIcon = useNavIcon();
   const query = useParty("ap", vendorId);
   const [archiving, setArchiving] = useState(false);
   useBreadcrumbTrail([

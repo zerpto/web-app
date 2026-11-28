@@ -25,7 +25,7 @@ import { sdk } from "@/lib/api/sdk";
 import { useFormatMoney } from "@/lib/format";
 import { blankInvoiceLine, type InvoiceValues } from "@/lib/validations/finance";
 import { ItemField } from "./item-field";
-import { DetailSection, detailStyles } from "@/components/ui/detail";
+import { detailStyles } from "@/components/ui/detail";
 
 /** The fields this editor reads and writes; any form with these can host it. */
 export type LinesFormValues = { currency: string; lines: InvoiceValues["lines"] };

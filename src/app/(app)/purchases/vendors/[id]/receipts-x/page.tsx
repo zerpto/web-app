@@ -1,14 +1,10 @@
-import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader } from "@/components/ui/page";
-import { BeakerIcon } from "@heroicons/react/20/solid";
-import { PlusIcon } from "@heroicons/react/24/outline";
 import { pageMetadata } from "@/i18n/metadata";
 
 export const generateMetadata = pageMetadata("newReceipt");
 
-export default async function Page({ params }: PageProps<"/purchases/vendors/[id]/receipts">) {
-  const { id } = await params;
+export default function Page() {
   return (
     <PageContainer>
       <PageHeader

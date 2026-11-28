@@ -8,7 +8,7 @@ import { MiniLines, MiniFunnel, MiniStack } from "@/components/charts/mini-chart
 import { MonthlyBars } from "@/components/charts/monthly-bars";
 import { StackedBar } from "@/components/charts/stacked-bar";
 import { Badge } from "@/components/ui/badge";
-import { DetailSection, DetailStats } from "@/components/ui/detail";
+import { DetailStats } from "@/components/ui/detail";
 import { QueryError } from "@/components/ui/page";
 import { useBaseCurrency } from "@/lib/finance";
 import { useFormatMoney } from "@/lib/format";

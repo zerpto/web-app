@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { useParty } from "@/components/finance/lookups";
-import { VendorInfo } from "@/components/finance/vendor-info";
 import { Alert } from "@/components/ui/alert";
 import { Section } from "@/components/ui/detail";
 import { PageContainer, PageHeader, QueryError } from "@/components/ui/page";

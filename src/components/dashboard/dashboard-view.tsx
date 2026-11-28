@@ -27,7 +27,6 @@ import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useMyPendingApprovals } from "@/lib/approvals";
 import { type AnyInvoice, DOCS, type DocKind, dec, isOverdue, partyIdOf } from "@/lib/finance";
 import { addDays, rangePreset, today, useFormatDay, useFormatMoney, toDate } from "@/lib/format";
-import { FeatureMap } from "./feature-map";
 
 /** Finance overview: receivables, payables, this month's result and what's due soon. */
 export function DashboardView() {

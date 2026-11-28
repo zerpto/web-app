@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import type { BusinessPartner } from "@zerpto/sdk";
-import { DetailMeta, DetailSection } from "@/components/ui/detail";
+import { DetailMeta } from "@/components/ui/detail";
 import { Badge } from "@/components/ui/badge";
 
 /** Everything known about a vendor, as a compact full-width band: contact, tax ID, terms, address. */
