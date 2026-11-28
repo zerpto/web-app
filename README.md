@@ -1,0 +1,87 @@
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+## Getting Started
+
+This project uses [pnpm](https://pnpm.io). Install dependencies, then run the development server:
+
+```bash
+(cd ../web.ui && pnpm install)
+pnpm install
+pnpm dev
+```
+
+The theme and shared components come from `@zerpto/ui` (`link:../web.ui`, TypeScript source); its
+[README](../web.ui/README.md) covers the setup and the contract with federated extensions.
+`src/components/ui/` re-exports or wraps them.
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Extensions (Module Federation)
+
+The app loads the screens of extensions at runtime. The contract, the shared libraries and how to
+build an extension are in [`@zerpto/ui`](../web.ui/README.md); the template is
+`../srv.template/federation`.
+
+**Resolution.** The app's own pages always win. Any other path reaches the catch-all route
+`src/app/(app)/[...extensionPath]`:
+
+1. Candidates are the `route` and `create_route` of the entries in `GET /v1/iam/menu`, plus those in
+   the manifests of loadable extensions (`GET /v1/iam/extensions`).
+2. The longest whole-segment prefix of the path wins. The extension key is the entry key up to the
+   first dot.
+3. The owner must be loadable: first-party, approved, enabled (or core), with `frontend.mode`
+   `module-federation`, `frontend.expose` `./Routes` and an http(s) `frontend.remote`. Only that
+   address is ever loaded. Otherwise the not-found view shows.
+4. Access follows the entry's `permission`: outside the plan shows the plan-locked view; not held,
+   not in the user's menu, or a create/edit page for a read-only user shows "no access".
+
+Because of the catch-all, an unknown URL now shows the not-found view inside the app shell (after
+sign-in) with HTTP status 200.
+
+| Piece                                                    | File                                           |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| Resolution (pure)                                        | `src/lib/extension-routes.ts`                  |
+| Module Federation host and shared singletons             | `src/lib/extension-host/loader.ts`             |
+| `apiFetch` (API base URL only, no session calls)         | `src/lib/api/extension-fetch.ts`               |
+| Access checks                                            | `src/components/extensions/extension-page.tsx` |
+| Loading, failure and render-error states, contract props | `src/components/extensions/extension-view.tsx` |
+
+The extension page is rendered by `PageGate` in the layout, not by the route's `page.tsx`, so it
+stays mounted while the user moves between its pages. It is remounted on a workspace switch.
+
+When upgrading `@headlessui/react`, update `HEADLESS_UI_VERSION` in the loader.
+
+Extensions run in the app's own page. `apiFetch` never hands them the token, but this is not a
+sandbox: only first-party code may be loaded.
+
+### Try one locally
+
+1. In `../srv.template/federation`: `pnpm install && pnpm dev` (serves `http://localhost:3100`).
+2. Run `srv.iam` (its default `EXTENSION_ALLOWED_HOSTS` allows `localhost`) and point this app's
+   `NEXT_PUBLIC_API_BASE_URL` at the API that serves it.
+3. Register and approve `http://localhost:3100/manifest.yaml` with the platform key; the commands are
+   in [the template's README](../srv.template/federation/README.md#register-it-in-iam).
+4. Run this app with `pnpm dev` on port 3000, sign in, enable **Sample** under Settings,
+   Extensions, and open **Catalog, Sample** (`/sample`).
+
+A production build of this app (`pnpm build && pnpm start`) can load only production builds of
+extensions.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
