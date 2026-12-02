@@ -51,6 +51,11 @@ export function createAddressSchema(t: ValidationT) {
 
 export function createTenantSchema(t: ValidationT) {
   return z.object({
+    // Permanent; `zerpto` is the platform's own and the API refuses it.
+    key: z
+      .string()
+      .trim()
+      .regex(/^[a-z][a-z0-9-]{2,31}$/, t("workspaceKeyInvalid")),
     name: z.string().trim().min(2, t("workspaceNameRequired")),
     baseCurrency: z.string().regex(/^[A-Z]{3}$/, t("currencyRequired")),
     timezone: z.string().min(1, t("timezoneRequired")),

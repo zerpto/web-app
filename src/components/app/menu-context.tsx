@@ -5,7 +5,12 @@ import { useLocale } from "next-intl";
 import { createContext, useContext, useMemo } from "react";
 import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
-import { type ExtensionRoute, extensionRoutes, remoteOf } from "@/lib/extension-routes";
+import {
+  type ExtensionRoute,
+  extensionRoutes,
+  namespaceOf,
+  remoteOf,
+} from "@/lib/extension-routes";
 import { useExtensions } from "@/lib/extensions";
 import type { Locale } from "@/i18n/config";
 import { menuIcons } from "./menu-icons";
@@ -83,7 +88,9 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
     if (!data || !settled) {
       return { ...NONE, status: isError ? "error" : "loading", retry };
     }
-    const loadable = new Set(extensions.flatMap((item) => remoteOf(item)?.key ?? []));
+    const loadable = new Set(
+      extensions.flatMap((item) => (remoteOf(item) ? namespaceOf(item) : [])),
+    );
     const sections = serverSections(data, locale, loadable);
     const settings = data.settings ? serverSettingsSections(data.settings, locale, loadable) : [];
     const overrides = new Map<string, MenuOverride>();

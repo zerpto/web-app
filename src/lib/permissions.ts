@@ -19,7 +19,7 @@ type Modules = readonly string[];
 /**
  * Usually one list of candidate modules. A page whose view and change permissions live in
  * different modules, or has no view restriction (workspace settings: anyone views, only
- * `iam.tenant.manage` changes), gives `{ read, manage }`; an empty list leaves that level open.
+ * `zerpto.iam.tenant.manage` changes), gives `{ read, manage }`; an empty list leaves that level open.
  */
 type Rule = Modules | { read: Modules; manage: Modules };
 
@@ -35,15 +35,14 @@ const AREAS: Record<string, Rule> = {
   "/accounting/transfers": ["account.transfers"],
   "/accounting/journal": ["journal"],
   "/accounting/periods": ["periods"],
-  "/catalog/items": ["items"],
-  "/settings/team": ["iam.users"],
-  "/settings/roles": ["iam.roles"],
-  // The billing extension declares `billing.subscription.*`; without it the key is `billing.*`.
-  "/settings/billing": ["billing.subscription", "billing"],
-  // Everyone may view the extensions; only `iam.extensions.manage` may enable or disable them.
-  "/settings/extensions": { read: [], manage: ["iam.extensions"] },
-  // Everyone may view the workspace; only `iam.tenant.manage` may change it.
-  "/settings/workspace": { read: [], manage: ["iam.tenant"] },
+  "/settings/team": ["zerpto.iam.users"],
+  "/settings/roles": ["zerpto.iam.roles"],
+  // The billing extension declares `zerpto.billing.subscription.*`; without it the key is `billing.*`.
+  "/settings/billing": ["zerpto.billing.subscription", "billing"],
+  // Everyone may view the extensions; only `zerpto.iam.extensions.manage` may enable or disable them.
+  "/settings/extensions": { read: [], manage: ["zerpto.iam.extensions"] },
+  // Everyone may view the workspace; only `zerpto.iam.tenant.manage` may change it.
+  "/settings/workspace": { read: [], manage: ["zerpto.iam.tenant"] },
   // Dashboard quick actions: sales documents use `ar`, purchase documents use `ap`.
   "/sales/invoices": ["ar"],
   "/sales/orders": ["ar"],
@@ -53,6 +52,10 @@ const AREAS: Record<string, Rule> = {
   "/purchases/rfqs": ["purchasing"],
   "/purchases/orders": ["purchasing"],
   "/purchases/receipts": ["purchasing"],
+  // The inventory extension declares `zerpto.inventory.warehouses.*`; without it the key is `inventory.*`.
+  "/inventory/warehouses": ["zerpto.inventory.warehouses", "inventory"],
+  // The inventory extension declares `zerpto.inventory.items.*`; without it the key is `items.*`.
+  "/inventory/items": ["zerpto.inventory.items", "items"],
   "/inventory": ["inventory"],
   "/accounting/assets": ["assets"],
   "/accounting/depreciation": ["assets"],

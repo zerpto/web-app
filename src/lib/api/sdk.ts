@@ -215,12 +215,8 @@ export const sdk = {
   roles: new RolesAndPermissionsApi(configuration),
   /** Local until the SDK has it, see `extensions-client.ts`. */
   extensions: new ExtensionsApi(configuration),
-  /**
-   * The platform operator's calls. No auth middleware and no cookies: the user's token isn't sent,
-   * and a 401 neither renews nor ends the session.
-   * PLATFORM_KEY disabled for now: their only credential, `X-Platform-Key`, isn't sent.
-   */
-  extensionRegistry: new ExtensionRegistryApi(apiConfiguration({ credentials: "omit" })),
+  /** Registration, a signed-in call of the platform tenant. */
+  extensionRegistry: new ExtensionRegistryApi(configuration),
   apiKeys: new APIKeysApi(configuration),
   api: new APIApi(configuration),
   pricing: new PricingApi(configuration),

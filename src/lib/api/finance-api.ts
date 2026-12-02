@@ -17,7 +17,6 @@ import type {
   IncomeInput,
   IncomeUpdate,
   ItemInput,
-  ItemUpdate,
   JournalEntryInput,
   NotificationSettingsUpdate,
   TaxRateInput,
@@ -70,16 +69,6 @@ export function archiveVendor(id: string) {
 /** POST /v1/items */
 export function createItem(body: ItemInput, idempotencyKey: string) {
   return callApi(() => sdk.items.createItem({ idempotencyKey: idempotencyKey, itemInput: body }));
-}
-
-/** PATCH /v1/items/{id}. Only the fields passed are changed. */
-export function updateItem(id: string, body: ItemUpdate) {
-  return callApi(() => sdk.items.updateItem({ id, itemUpdate: body }));
-}
-
-/** DELETE /v1/items/{id} (archives; the record is kept). */
-export function archiveItem(id: string) {
-  return callApi(() => sdk.items.archiveItem({ id }));
 }
 
 /** POST /v1/tax-rates */

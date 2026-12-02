@@ -40,8 +40,11 @@ export type ExtensionRoute = {
   icon: string;
 };
 
-/** `order.sales-orders` belongs to the extension `order`. */
-export const extensionKeyOf = (menuKey: string) => menuKey.split(".")[0];
+/** `zerpto.order.sales-orders` belongs to the extension `zerpto.order`. */
+export const extensionKeyOf = (menuKey: string) => menuKey.split(".").slice(0, 2).join(".");
+
+/** The prefix of an extension's menu keys: `zerpto.order` for `@zerpto/order`. */
+export const namespaceOf = (extension: Extension) => extension.fullKey.slice(1).replace("/", ".");
 
 /** A path inside this app: absolute, and not `//host` (or `/\host`, which browsers read alike). */
 export const isAppPath = (path: string) => /^\/(?![/\\])/.test(path);
@@ -97,7 +100,7 @@ export function extensionRoutes(menu: Menu, extensions: Extension[]): ExtensionR
   const remotes = new Map<string, ExtensionRemoteRef>();
   for (const extension of extensions) {
     const remote = remoteOf(extension);
-    if (remote) remotes.set(remote.key, remote);
+    if (remote) remotes.set(namespaceOf(extension), remote);
   }
 
   const routes = new Map<string, ExtensionRoute>();
@@ -140,14 +143,15 @@ export function extensionRoutes(menu: Menu, extensions: Extension[]): ExtensionR
     group.items.forEach((item) => addSetting(item, group.key, true)),
   );
   for (const extension of extensions) {
-    if (!remotes.has(extension.key)) continue;
+    const namespace = namespaceOf(extension);
+    if (!remotes.has(namespace)) continue;
     for (const item of extension.manifest?.frontend?.menu ?? []) {
-      if (extensionKeyOf(item.key) === extension.key) add(item, false);
+      if (extensionKeyOf(item.key) === namespace) add(item, false);
     }
     // A server without a settings menu leaves nothing to compare with: the entry's permission
     // alone then decides.
     for (const item of extension.manifest?.frontend?.settingsMenu ?? []) {
-      if (extensionKeyOf(item.key) === extension.key) {
+      if (extensionKeyOf(item.key) === namespace) {
         addSetting(item, item.group, menu.settings === undefined);
       }
     }

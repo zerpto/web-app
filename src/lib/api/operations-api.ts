@@ -30,8 +30,6 @@ import type {
   SalesOrderUpdate,
   StockAdjustmentInput,
   StockTransferInput,
-  WarehouseInput,
-  WarehouseUpdate,
   WebhookInput,
   WebhookUpdate,
 } from "@zerpto/sdk";
@@ -243,23 +241,6 @@ export function uploadInvoiceDocument(file: File, key: string) {
 }
 
 // ---- Inventory ----
-
-/** POST /v1/inventory/warehouses */
-export function createWarehouse(body: WarehouseInput, key: string) {
-  return callApi(() =>
-    sdk.warehouses.createWarehouse({ idempotencyKey: key, warehouseInput: body }),
-  );
-}
-
-/** PATCH /v1/inventory/warehouses/{id} */
-export function updateWarehouse(id: string, body: WarehouseUpdate) {
-  return callApi(() => sdk.warehouses.updateWarehouse({ id, warehouseUpdate: body }));
-}
-
-/** DELETE /v1/inventory/warehouses/{id} (archives; refused while stock remains). */
-export function archiveWarehouse(id: string) {
-  return callApi(() => sdk.warehouses.archiveWarehouse({ id }));
-}
 
 /** POST /v1/inventory/adjustments */
 export function createStockAdjustment(body: StockAdjustmentInput, key: string) {

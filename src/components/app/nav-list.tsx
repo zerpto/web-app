@@ -129,9 +129,11 @@ export function NavList({
         const isLocked = extension
           ? Boolean(extension.permission && permissionLocked(extension.permission))
           : locked(href);
-        const mayCreate = extension ? !readOnly : can("manage", href);
-        const showCreate = creatable && !collapsed && !isLocked && mayCreate;
         const createHref = extension?.createHref ?? `${href}/new`;
+        // An extension's create route is checked too: `can` refuses a read-only user everywhere,
+        // and applies the path's rule where `lib/permissions` has one.
+        const mayCreate = extension ? !readOnly && can("manage", createHref) : can("manage", href);
+        const showCreate = creatable && !collapsed && !isLocked && mayCreate;
         return (
           <li key={href} className="group/item relative">
             <Link
