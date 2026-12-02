@@ -50,8 +50,8 @@ export function SettingsShell({
         </div>
       }
     >
-      <PermissionsProvider>
-        <MenuProvider>
+      <MenuProvider>
+        <PermissionsProvider>
           {/* The same floating, frosted sidebar as the app, at the same width (`--shell-rail` is 18rem plus
           the 1.5rem gap around it); full-width blocks run on under it. There is no top bar: the way back
           to the app sits where the breadcrumbs are in the app, and the account menu is in the sidebar. */}
@@ -92,8 +92,8 @@ export function SettingsShell({
             </nav>
             {children}
           </FloatingShell>
-        </MenuProvider>
-      </PermissionsProvider>
+        </PermissionsProvider>
+      </MenuProvider>
     </RequireSession>
   );
 }

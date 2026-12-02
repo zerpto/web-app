@@ -7,7 +7,10 @@ import { useApiQuery } from "@/lib/api/query";
 import { sdk } from "@/lib/api/sdk";
 import {
   type ExtensionRoute,
+  extensionKeyOf,
   extensionRoutes,
+  isAppPath,
+  isSettingsPath,
   namespaceOf,
   remoteOf,
 } from "@/lib/extension-routes";
@@ -31,6 +34,9 @@ export type ExtensionEntry = {
   groupTitle?: string;
 };
 
+/** A page and the permission its menu entry names (`null`: every signed-in user). */
+export type PageRule = { route: string; permission: string | null };
+
 type ServerMenu = {
   /** `error` only while there is no menu to show: a failed refetch keeps the cached one. */
   status: "loading" | "error" | "ready";
@@ -44,6 +50,12 @@ type ServerMenu = {
   /** The paths extensions own (`resolveExtensionRoute`). */
   routes: ExtensionRoute[];
   entries: ExtensionEntry[];
+  /**
+   * What the menus say each page needs: the entries of the user's menu, and those of the enabled
+   * extensions' manifests (which also cover entries the server left out for this user). The
+   * source of `lib/permissions.ts`' rules.
+   */
+  rules: PageRule[];
   /** The extension list couldn't be loaded, so no extension page can be resolved. */
   extensionsFailed: boolean;
   retry: () => void;
@@ -57,6 +69,7 @@ const NONE: ServerMenu = {
   createRoutes: new Set(),
   routes: [],
   entries: [],
+  rules: [],
   extensionsFailed: false,
   retry: () => {},
 };
@@ -116,6 +129,21 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
           (group) => group.key === route.group,
         )?.label[locale],
       }));
+    const rules: PageRule[] = [];
+    const rule = (item: { route: string; permission: string | null }) =>
+      rules.push({ route: item.route, permission: item.permission });
+    [...data.items, ...data.groups.flatMap((group) => group.items)].forEach(rule);
+    [...(data.settings?.items ?? []), ...(data.settings?.groups.flatMap((g) => g.items) ?? [])]
+      .filter((item) => isSettingsPath(item.route))
+      .forEach(rule);
+    for (const extension of extensions) {
+      if (!extension.core && extension.enabled !== true) continue;
+      const namespace = namespaceOf(extension);
+      const frontend = extension.manifest?.frontend;
+      for (const item of [...(frontend?.menu ?? []), ...(frontend?.settingsMenu ?? [])]) {
+        if (extensionKeyOf(item.key) === namespace && isAppPath(item.route)) rule(item);
+      }
+    }
     return {
       status: "ready",
       sections,
@@ -124,6 +152,7 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
       createRoutes,
       routes,
       entries,
+      rules,
       extensionsFailed,
       retry,
     };
