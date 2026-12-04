@@ -2,61 +2,48 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, createElement, useContext, useMemo } from "react";
+import { useServerMenu } from "@/components/app/menu-context";
 import { useMyPermissions, usePermissionCatalog } from "@/lib/roles";
 
 /**
- * Which permission module guards which part of the app, one entry per page that has been checked
- * against the real permission catalogue. The first matching prefix wins (keys keep the order they
- * are written in), so list specific paths before general ones. Each entry names candidate modules; the first one that
- * `GET /v1/iam/permissions` really has is used. A page that is not listed is not restricted here (the API still enforces
- * access), so add a line as each page's permission key is confirmed.
+ * Who may open and change which page (CLAUDE.md rule 16).
  *
- * Viewing needs `<module>.read` (or `.manage`); creating, editing and acting needs
- * `<module>.manage`. A read-only member (`access: read_only` on `/auth/me`, while the tenant is on
- * the free plan or overdue) may change nothing, anywhere.
+ * `web.app` does not know non-core extensions, so it keeps no list of their pages. A page's rule is
+ * what the menus say: every entry of `GET /v1/iam/menu` (sidebar and settings), and of the enabled
+ * extensions' manifests, names its `route` and `permission`, and the entry whose route is the
+ * longest prefix of the URL rules that page and everything below it (`/…/[id]`, `/…/new`).
+ *
+ * - Viewing needs the entry's permission. Creating, editing and acting (`isChangePath`, `can("manage")`)
+ *   need the same key with its last part `.read` changed to `.manage`, when the permission catalogue
+ *   (`GET /v1/iam/permissions`) has that key; otherwise that level stays open here. Whoever may
+ *   manage a page may also view it.
+ * - A page is locked (the plan lacks it: the page offers the trial, the menu shows a lock) when the
+ *   catalogue marks the key to view it `locked`.
+ * - A read-only member (`access: read_only` on `/auth/me`) may change nothing, anywhere.
+ * - A page no entry names is not restricted here: the API enforces access.
+ *
+ * `AREAS` below is only for the core pages, whose keys this app may know. They take precedence over
+ * the menus, which is how everyone can view Workspace and Extensions although the menu lists them
+ * for those who may change them. Add nothing for a non-core page.
  */
-type Modules = readonly string[];
-/**
- * Usually one list of candidate modules. A page whose view and change permissions live in
- * different modules, or has no view restriction (workspace settings: anyone views, only
- * `iam.tenant.manage` changes), gives `{ read, manage }`; an empty list leaves that level open.
- */
-type Rule = Modules | { read: Modules; manage: Modules };
+type Rule = {
+  /** Needed to view the page; `null` leaves viewing open. */
+  read: string | null;
+  /** Needed to change things on it; `null` leaves that open. */
+  manage: string | null;
+};
 
 const AREAS: Record<string, Rule> = {
-  "/purchases/vendors": ["vendors"],
-  "/accounting/accounts": ["accounts"],
-  "/sales/income": ["income"],
-  "/sales/customers": ["customers"],
-  "/purchases/expenses": ["expenses"],
-  "/accounting/bank": ["cashes"],
-  "/accounting/credit-cards": ["credit-cards"],
-  "/accounting/credit-card-payments": ["credit-cards.payments"],
-  "/accounting/transfers": ["account.transfers"],
-  "/accounting/journal": ["journal"],
-  "/accounting/periods": ["periods"],
-  "/catalog/items": ["items"],
-  "/settings/team": ["iam.users"],
-  "/settings/roles": ["iam.roles"],
-  // The billing extension declares `billing.subscription.*`; without it the key is `billing.*`.
-  "/settings/billing": ["billing.subscription", "billing"],
-  // Everyone may view the extensions; only `iam.extensions.manage` may enable or disable them.
-  "/settings/extensions": { read: [], manage: ["iam.extensions"] },
-  // Everyone may view the workspace; only `iam.tenant.manage` may change it.
-  "/settings/workspace": { read: [], manage: ["iam.tenant"] },
-  // Dashboard quick actions: sales documents use `ar`, purchase documents use `ap`.
-  "/sales/invoices": ["ar"],
-  "/sales/orders": ["ar"],
-  "/sales/payments": ["ar"],
-  "/purchases/bills": ["ap"],
-  // Paid features (see `GET /v1/billing/features`): the backend guards these pages with these modules.
-  "/purchases/rfqs": ["purchasing"],
-  "/purchases/orders": ["purchasing"],
-  "/purchases/receipts": ["purchasing"],
-  "/inventory": ["inventory"],
-  "/accounting/assets": ["assets"],
-  "/accounting/depreciation": ["assets"],
-  "/catalog/asset-categories": ["assets"],
+  // Everyone may view the workspace; only `tenant.manage` may change it.
+  "/settings/workspace": { read: null, manage: "zerpto.iam.tenant.manage" },
+  "/settings/team": { read: "zerpto.iam.users.read", manage: "zerpto.iam.users.manage" },
+  "/settings/roles": { read: "zerpto.iam.roles.read", manage: "zerpto.iam.roles.manage" },
+  // Everyone may view the extensions; only `extensions.manage` may enable or disable them.
+  "/settings/extensions": { read: null, manage: "zerpto.iam.extensions.manage" },
+  "/settings/billing": {
+    read: "zerpto.billing.subscription.read",
+    manage: "zerpto.billing.subscription.manage",
+  },
 };
 
 export type AccessLevel = "read" | "manage";
@@ -70,7 +57,7 @@ export function isChangePath(path: string) {
 }
 
 export type Access = {
-  /** False until `/auth/me` and the permission catalogue have loaded. */
+  /** False until `/auth/me`, the permission catalogue and the menus have loaded. */
   ready: boolean;
   /** May the user view (`read`) or change (`manage`) what lives at `path`? */
   can: (level: AccessLevel, path: string) => boolean;
@@ -114,54 +101,56 @@ const AccessContext = createContext<Access | null>(null);
 function useComputedAccess(): Access {
   const mine = useMyPermissions();
   const catalog = usePermissionCatalog();
+  const menu = useServerMenu();
   const { permissions } = catalog;
   const keys = useMemo(() => new Set(permissions.map((p) => p.key)), [permissions]);
-  const ready = mine.ready && !catalog.isPending;
+  // A menu that failed to load leaves the pages it would have ruled open (the API still enforces).
+  const ready = mine.ready && !catalog.isPending && menu.status !== "loading";
+  const { rules } = menu;
 
   return useMemo(() => {
-    // The first candidate module that the permission catalogue really has.
-    const pick = (candidates: Modules) =>
-      candidates.find((m) => keys.has(`${m}.read`) || keys.has(`${m}.manage`));
-    const ruleFor = (clean: string) =>
-      Object.entries(AREAS).find(([prefix]) => isUnder(clean, prefix))?.[1];
-    const split = (rule: Rule) =>
-      Array.isArray(rule)
-        ? { read: rule, manage: rule }
-        : (rule as { read: Modules; manage: Modules });
+    const clean = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
 
-    /**
-     * The catalogue marks each permission `locked` when the tenant's plan doesn't include it (free
-     * plan or overdue), and `/auth/me` then leaves it out. A page is locked when viewing it is: its
-     * module's `read` permission (or, without one, every `read` permission under the module).
-     */
-    const isLocked = (clean: string) => {
-      const rule = ruleFor(clean);
-      const viewModule = rule && pick(split(rule).read);
-      if (!viewModule) return false;
-      const exact = permissions.find((p) => p.key === `${viewModule}.read`);
-      if (exact) return exact.locked;
-      const reads = permissions.filter(
-        (p) => p.key.startsWith(`${viewModule}.`) && p.kind === "read",
-      );
-      return reads.length > 0 && reads.every((p) => p.locked);
+    // What each menu entry names, as view and change keys. An entry that needs a `.manage` key is
+    // for people who may change the page, who may also view it.
+    const fromMenu = new Map<string, Rule>();
+    for (const { route, permission } of rules) {
+      const path = clean(route);
+      if (!permission || fromMenu.has(path)) continue;
+      const manage = permission.endsWith(".read")
+        ? permission.replace(/\.read$/, ".manage")
+        : permission;
+      fromMenu.set(path, { read: permission, manage: keys.has(manage) ? manage : null });
+    }
+    // Core pages first: the longest prefix wins, and a core page beats a menu entry of the same route.
+    const core = Object.entries(AREAS).map(([path, rule]): [string, Rule] => [
+      path,
+      {
+        read: rule.read && keys.has(rule.read) ? rule.read : null,
+        manage: rule.manage && keys.has(rule.manage) ? rule.manage : null,
+      },
+    ]);
+    const ordered = [...core, ...fromMenu].sort((a, b) => b[0].length - a[0].length);
+    const ruleFor = (path: string) => ordered.find(([prefix]) => isUnder(path, prefix))?.[1];
+
+    const lockedKeys = new Set(permissions.filter((p) => p.locked).map((p) => p.key));
+    // Locked when the plan leaves out the key that views the page.
+    const isLocked = (path: string) => {
+      const read = ruleFor(path)?.read;
+      return Boolean(read && lockedKeys.has(read));
     };
 
-    const decide = (level: AccessLevel, clean: string) => {
+    const decide = (level: AccessLevel, path: string) => {
       // Free plan or overdue, not the owner: the API refuses every change.
       if (level === "manage" && mine.readOnly) return false;
-      const rule = ruleFor(clean);
+      const rule = ruleFor(path);
       if (!rule) return true;
-      if (isLocked(clean)) return false;
-      const { read, manage } = split(rule);
-
-      const changeModule = pick(manage);
-      const viewModule = pick(read);
-      // A module the catalogue doesn't have leaves that level unrestricted.
-      const mayChange = changeModule ? mine.has(`${changeModule}.manage`) : true;
+      if (isLocked(path)) return false;
+      const mayChange = rule.manage ? mine.has(rule.manage) : true;
       if (level === "manage") return mayChange;
-      if (!viewModule) return true;
+      if (!rule.read) return true;
       // Whoever may change a page may also view it.
-      return mayChange || mine.has(`${viewModule}.manage`) || mine.has(`${viewModule}.read`);
+      return mayChange || mine.has(rule.read);
     };
 
     const answers = new Map<string, boolean>();
@@ -173,8 +162,6 @@ function useComputedAccess(): Access {
       }
       return answer;
     };
-    const clean = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-    const lockedKeys = new Set(permissions.filter((p) => p.locked).map((p) => p.key));
     const granted = permissions
       .filter((p) => !p.locked && mine.has(p.key) && (!mine.readOnly || p.kind === "read"))
       .map((p) => p.key);
@@ -187,7 +174,7 @@ function useComputedAccess(): Access {
       readOnly: mine.readOnly,
       granted,
     };
-  }, [ready, keys, mine, permissions]);
+  }, [ready, keys, mine, permissions, rules]);
 }
 
 /**

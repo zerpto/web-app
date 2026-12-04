@@ -44,6 +44,7 @@ export function OnboardingForm() {
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
+      key: "",
       name: "",
       // Nothing preselected: the user chooses, since the currency can't be changed later.
       baseCurrency: "",
@@ -66,6 +67,7 @@ export function OnboardingForm() {
     if (shouldRotateIdempotencyKey(result)) setIdempotencyKey(newIdempotencyKey());
     setFormError(
       applyActionError(result, errorMessage(result), setError, {
+        key: "key",
         name: "name",
         base_currency: "baseCurrency",
         timezone: "timezone",
@@ -86,6 +88,17 @@ export function OnboardingForm() {
         autoFocus
         error={errors.name?.message}
         {...register("name")}
+      />
+
+      <TextField
+        label={t("key")}
+        placeholder={t("keyPlaceholder")}
+        hint={t("keyHint")}
+        autoCapitalize="none"
+        autoComplete="off"
+        spellCheck={false}
+        error={errors.key?.message}
+        {...register("key")}
       />
 
       <Controller

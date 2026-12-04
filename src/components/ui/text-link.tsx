@@ -14,7 +14,7 @@ type TextLinkProps = React.ComponentProps<typeof Link> & {
 /**
  * The one link component. A text link looks like the text around it (same colour, size and
  * weight, no underline) and turns brand purple on hover; with `variant` it looks like a `Button`
- * but still navigates. Links to `/new` and `/edit` pages need `<module>.manage` (`lib/permissions`).
+ * but still navigates. Links to `/new` and `/edit` pages need the page's `.manage` permission (`lib/permissions`).
  */
 export function TextLink({ variant, size, className, ...props }: TextLinkProps) {
   // A link to a `/new` or `/edit` page is hidden from people who may not change that area.

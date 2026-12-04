@@ -19,11 +19,9 @@ import {
   ClipboardDocumentCheckIcon,
   ClipboardDocumentListIcon,
   CreditCardIcon,
-  CubeIcon,
   CubeTransparentIcon,
   DocumentTextIcon,
   HomeIcon,
-  HomeModernIcon,
   InboxArrowDownIcon,
   QueueListIcon,
   ReceiptPercentIcon,
@@ -99,7 +97,6 @@ const allGroups: NavGroup[] = [
       { href: "/inventory/movements", label: "nav.movements", icon: ArrowsRightLeftIcon },
       { href: "/inventory/adjustments", label: "nav.adjustments", icon: AdjustmentsHorizontalIcon },
       { href: "/inventory/transfers", label: "nav.transfers", icon: ArrowPathRoundedSquareIcon },
-      { href: "/inventory/warehouses", label: "nav.warehouses", icon: HomeModernIcon },
     ],
   },
   {
@@ -130,7 +127,6 @@ const allGroups: NavGroup[] = [
   {
     id: "catalog",
     items: [
-      { href: "/catalog/items", label: "nav.items", icon: CubeIcon },
       { href: "/catalog/tax-rates", label: "nav.taxRates", icon: ReceiptPercentIcon },
       { href: "/catalog/asset-categories", label: "nav.assetCategories", icon: Squares2X2Icon },
     ],
@@ -154,12 +150,10 @@ const CREATABLE = new Set([
   "/purchases/vendors",
   "/inventory/adjustments",
   "/inventory/transfers",
-  "/inventory/warehouses",
   "/accounting/credit-card-payments",
   "/accounting/transfers",
   "/accounting/journal",
   "/accounting/assets",
-  "/catalog/items",
   "/catalog/asset-categories",
 ]);
 

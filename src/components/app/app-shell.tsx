@@ -37,12 +37,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       }
     >
-      <PermissionsProvider>
-        <ShortcutProvider>
-          <RequireTenant />
-          <MenuProvider>
+      <MenuProvider>
+        <PermissionsProvider>
+          <ShortcutProvider>
+            <RequireTenant />
             {/* `--shell-rail` is the desktop sidebar's footprint: the floating menu plus the gap around it
-            (`p-3`, so 1.5rem more than the menu itself). The page padding and list tables read it. */}
+          (`p-3`, so 1.5rem more than the menu itself). The page padding and list tables read it. */}
             <FloatingShell
               rail={collapsed ? "lg:[--shell-rail:5.5rem]" : "lg:[--shell-rail:19.5rem]"}
               sidebar={({ mobile, onNavigate }) =>
@@ -58,9 +58,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {children}
               </BreadcrumbsOverrideProvider>
             </FloatingShell>
-          </MenuProvider>
-        </ShortcutProvider>
-      </PermissionsProvider>
+          </ShortcutProvider>
+        </PermissionsProvider>
+      </MenuProvider>
     </RequireSession>
   );
 }

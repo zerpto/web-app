@@ -85,7 +85,7 @@ export const FEATURE_NODES: FeatureNodeDef[] = [
     id: "items",
     lane: "setup",
     row: 3,
-    href: "/catalog/items",
+    href: "/inventory/items",
     label: "shell.nav.items",
     icon: "cube",
     status: list("setup", "/v1/items", { status: "active" }),

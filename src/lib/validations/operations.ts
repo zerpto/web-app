@@ -7,17 +7,12 @@ import type {
   RfqUpdate,
   StockAdjustmentInput,
   StockTransferInput,
-  Warehouse,
-  WarehouseInput,
-  WarehouseUpdate,
 } from "@zerpto/sdk";
-import { addressFromApi, addressToBody, emptyAddress } from "@/lib/address";
 import { optDate, toDate, toDateInput } from "@/lib/format";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import type { ValidationT } from "./auth";
 import { decimalText } from "./finance";
-import { createAddressSchema } from "./platform";
 
 const text = z.string().trim();
 
@@ -28,38 +23,6 @@ function quantityText(t: ValidationT, { allowZero = false }: { allowZero?: boole
     if (!/^\d+(\.\d{1,4})?$/.test(value)) return false;
     return allowZero || Number(value) > 0;
   }, t("quantityInvalid"));
-}
-
-// ---- Warehouses ----
-
-export function createWarehouseSchema(t: ValidationT) {
-  return z.object({
-    code: text.min(1, t("codeRequired")),
-    name: text.min(1, t("nameRequiredShort")),
-    address: createAddressSchema(t),
-  });
-}
-export type WarehouseValues = z.infer<ReturnType<typeof createWarehouseSchema>>;
-
-export const emptyWarehouse: WarehouseValues = { code: "", name: "", address: emptyAddress };
-
-export function warehouseToValues(warehouse: Warehouse): WarehouseValues {
-  return { code: warehouse.code, name: warehouse.name, address: addressFromApi(warehouse.address) };
-}
-
-export function warehouseToBody(v: WarehouseValues): WarehouseInput {
-  return { code: v.code, name: v.name, address: addressToBody(v.address) };
-}
-
-/** Only the sections the user changed (`dirty` is react-hook-form's `dirtyFields`). */
-export function warehouseToUpdate(
-  v: WarehouseValues,
-  dirty: Partial<Record<keyof WarehouseValues, unknown>>,
-): WarehouseUpdate {
-  return {
-    ...(dirty.name ? { name: v.name } : {}),
-    ...(dirty.address ? { address: addressToBody(v.address) } : {}),
-  };
 }
 
 // ---- Stock adjustments ----

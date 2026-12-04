@@ -24,15 +24,23 @@ export async function createTenant(
   idempotencyKey: string,
 ): Promise<ActionResult<TenantSummary>> {
   const result = await callApi(() =>
-    sdk.tenants.createTenant({
-      idempotencyKey: idempotencyKey,
-      tenantInput: {
-        name: values.name,
-        baseCurrency: values.baseCurrency,
-        timezone: values.timezone,
-        fiscalYearStartMonth: values.fiscalYearStartMonth,
+    sdk.tenants.createTenant(
+      {
+        idempotencyKey: idempotencyKey,
+        tenantInput: {
+          name: values.name,
+          baseCurrency: values.baseCurrency,
+          timezone: values.timezone,
+          fiscalYearStartMonth: values.fiscalYearStartMonth,
+        },
       },
-    }),
+      // TEMPORARY: `@zerpto/sdk` was generated before `TenantInput` had `key`. Once the SDK is
+      // regenerated, pass `key` in `tenantInput` and drop this override.
+      // The runtime serializes `body` afterwards, whatever its type says here.
+      async ({ init }) => ({
+        body: { ...(init.body as object), key: values.key } as unknown as BodyInit,
+      }),
+    ),
   );
   if (!result.ok) return result;
 

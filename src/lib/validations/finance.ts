@@ -8,9 +8,7 @@ import type {
   CustomerUpdate,
   InvoiceLine,
   InvoiceLineInput,
-  Item,
   ItemInput,
-  ItemUpdate,
   JournalEntryInput,
   PurchaseOrderInput,
   SalesOrderInput,
@@ -118,59 +116,21 @@ export function partyToUpdate(
 
 const normalizeDecimal = (value: string) => value.trim().replace(",", ".");
 
-export function createItemSchema(t: ValidationT) {
-  return z
-    .object({
-      sku: text.min(1, t("skuRequired")),
-      name: text.min(1, t("nameRequiredShort")),
-      description: text,
-      type: z.enum(["goods", "service"]),
-      unit: text,
-      units: z.array(
-        z.object({
-          unit: text.min(1, t("unitRequired")),
-          // How many base units one of this unit holds: greater than zero.
-          factor: text.refine((v) => {
-            const value = normalizeDecimal(v);
-            return /^\d+(\.\d{1,4})?$/.test(value) && new Decimal(value).gt(0);
-          }, t("factorInvalid")),
-          salesPrice: decimalText(t),
-          purchasePrice: decimalText(t),
-        }),
-      ),
-      salesPrice: decimalText(t),
-      purchasePrice: decimalText(t),
-      salesAccountId: z.string(),
-      purchaseAccountId: z.string(),
-      taxRateId: z.string(),
-      isStocked: z.boolean(),
-      defaultWarehouseId: z.string(),
-    })
-    .superRefine((value, ctx) => {
-      // Stock has to be somewhere: a tracked item needs its default warehouse.
-      if (value.type === "goods" && value.isStocked && !value.defaultWarehouseId) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["defaultWarehouseId"],
-          message: t("warehouseRequired"),
-        });
-      }
-      // A unit's name differs from the base unit and from the item's other units.
-      const seen = new Set([value.unit.trim().toLowerCase()].filter(Boolean));
-      value.units.forEach((row, index) => {
-        const name = row.unit.trim().toLowerCase();
-        if (!name) return;
-        if (seen.has(name))
-          ctx.addIssue({
-            code: "custom",
-            path: ["units", index, "unit"],
-            message: t("unitDuplicate"),
-          });
-        seen.add(name);
-      });
-    });
-}
-export type ItemValues = z.infer<ReturnType<typeof createItemSchema>>;
+export type ItemValues = {
+  sku: string;
+  name: string;
+  description: string;
+  type: "goods" | "service";
+  unit: string;
+  units: { unit: string; factor: string; salesPrice: string; purchasePrice: string }[];
+  salesPrice: string;
+  purchasePrice: string;
+  salesAccountId: string;
+  purchaseAccountId: string;
+  taxRateId: string;
+  isStocked: boolean;
+  defaultWarehouseId: string;
+};
 
 export const emptyItem: ItemValues = {
   sku: "",
@@ -188,35 +148,11 @@ export const emptyItem: ItemValues = {
   defaultWarehouseId: "",
 };
 
-export function itemToValues(item: Item): ItemValues {
-  return {
-    sku: item.sku,
-    name: item.name,
-    description: item.description ?? "",
-    type: item.type,
-    unit: item.unit ?? "",
-    units: item.units.map((unit) => ({
-      unit: unit.unit,
-      factor: unit.factor,
-      salesPrice: unit.salesPrice?.amount ?? "",
-      purchasePrice: unit.purchasePrice?.amount ?? "",
-    })),
-    salesPrice: item.salesPrice?.amount ?? "",
-    purchasePrice: item.purchasePrice?.amount ?? "",
-    salesAccountId: item.salesAccountId ?? "",
-    purchaseAccountId: item.purchaseAccountId ?? "",
-    taxRateId: item.taxRateId ?? "",
-    isStocked: item.isStocked ?? false,
-    defaultWarehouseId: item.defaultWarehouseId ?? "",
-  };
-}
-
 const money = (amount: string, currency: string) =>
   amount === ""
     ? undefined
     : { amount: new Decimal(normalizeDecimal(amount)).toFixed(2), currency };
 
-/** `units` replaces the whole list on the API, so it is always sent in full. */
 function unitsToBody(v: ItemValues, currency: string): ItemInput["units"] {
   return v.units.map((row) => ({
     unit: row.unit.trim(),
@@ -243,35 +179,6 @@ export function itemToBody(v: ItemValues, currency: string): ItemInput {
     isStocked: v.type === "goods" && v.isStocked,
     defaultWarehouseId: v.type === "goods" && v.isStocked ? v.defaultWarehouseId || null : null,
   };
-}
-
-/**
- * Only the fields the user changed (`dirty` is react-hook-form's `dirtyFields`), so an untouched
- * base unit can't trip `unit_locked`. A price left empty can't be cleared, only changed.
- */
-export function itemToUpdate(
-  v: ItemValues,
-  dirty: Partial<Record<keyof ItemValues, unknown>>,
-  currency: string,
-): ItemUpdate {
-  const body: ItemUpdate = {};
-  if (dirty.sku) body.sku = v.sku;
-  if (dirty.name) body.name = v.name;
-  if (dirty.description) body.description = v.description || null;
-  if (dirty.type) body.type = v.type;
-  if (dirty.unit) body.unit = v.unit || undefined;
-  if (dirty.units) body.units = unitsToBody(v, currency);
-  if (dirty.salesPrice) body.salesPrice = money(v.salesPrice, currency);
-  if (dirty.purchasePrice) body.purchasePrice = money(v.purchasePrice, currency);
-  if (dirty.salesAccountId) body.salesAccountId = v.salesAccountId || null;
-  if (dirty.purchaseAccountId) body.purchaseAccountId = v.purchaseAccountId || null;
-  if (dirty.taxRateId) body.taxRateId = v.taxRateId || null;
-  if (dirty.type || dirty.isStocked || dirty.defaultWarehouseId) {
-    const stocked = v.type === "goods" && v.isStocked;
-    body.isStocked = stocked;
-    body.defaultWarehouseId = stocked ? v.defaultWarehouseId || null : null;
-  }
-  return body;
 }
 
 // ---- Tax rates ----
