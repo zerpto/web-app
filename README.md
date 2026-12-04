@@ -90,6 +90,30 @@ sandbox: only first-party code may be loaded.
 A production build of this app (`pnpm build && pnpm start`) can load only production builds of
 extensions.
 
+## Releases
+
+### Setting the version
+
+The app has one version, in `package.json`. `python3 scripts/version.py set 0.2.0` writes it and
+`python3 scripts/version.py check` fails if the files disagree.
+
+On GitHub, run the workflow [Set Version](.github/workflows/version.yaml) with the new version: it opens a pull
+request on `main` from `release/v<version>`. Merging it makes [Tag Version](.github/workflows/tag.yaml) push the tag
+`v<version>`. The tag builds no image; publish the release (below) for that. The repository setting "Allow GitHub
+Actions to create and approve pull requests" must be on, and CI does not start on that pull request by itself (close
+and reopen it).
+
+### Released images
+
+Publishing a GitHub release builds the image for amd64 and arm64 and publishes it to the GitHub registry as
+`ghcr.io/<owner>/app`, tagged with the version, its `major.minor` and `latest` (a pre-release gets only the version; see
+[release-build.yaml](.github/workflows/release-build.yaml)). The release's tag must be a version, such as `v0.1.0`.
+Publish it on GitHub, or with:
+
+```sh
+gh release create v0.1.0 --target main --generate-notes
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

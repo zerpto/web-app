@@ -1,10 +1,10 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-      - services
+  # push:
+  #   branches:
+  #     - main
+  #     - services
   pull_request:
   workflow_dispatch:
 
