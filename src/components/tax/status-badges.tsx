@@ -13,5 +13,9 @@ const tones = {
 
 export function TaxInvoiceBadge({ status }: { status: TaxInvoiceStatus }) {
   const t = useTranslations("taxInvoices.status");
-  return <Badge tone={tones[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tones[status]}>
+      {t(status)}
+    </Badge>
+  );
 }

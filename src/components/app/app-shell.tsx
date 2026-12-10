@@ -99,7 +99,9 @@ function SidebarContent({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
-  const glass = sidebarGlass(collapsed);
+  // One side padding in both states: with it, the logo, the menu icons and the avatar all sit on
+  // the same line (32px from the panel's edge) whether the sidebar is collapsed or not.
+  const glass = sidebarGlass(collapsed, "px-2.5");
 
   useShortcut("k", t("searchMenu"), focusSearch);
   useHotkey("k", focusSearch);
@@ -150,8 +152,7 @@ function SidebarContent({
       <nav
         aria-label={t("navigation")}
         className={clsx(
-          "absolute inset-0 flex flex-col gap-1.5 overflow-y-auto pb-[5.5rem]",
-          collapsed ? "px-2 pt-[10.5rem]" : "px-3 pt-[7.5rem]",
+          "absolute inset-0 flex flex-col gap-1.5 overflow-y-auto px-3 pt-[7.5rem] pb-[5.5rem]",
         )}
       >
         {needle ? (
@@ -200,23 +201,12 @@ function SidebarContent({
 
       <div className={clsx(glass, "space-y-2 pt-2 pb-2")}>
         {collapsed ? (
-          <div className="flex flex-col items-center gap-1.5">
+          // Two rows, like the full sidebar's (workspace, then search), so the menu below starts
+          // at the same height. Search needs the full sidebar: Ctrl/⌘ K expands it and focuses
+          // the box.
+          <div className="flex flex-col items-center gap-2">
             <WorkspaceSwitcher compact />
             <ToggleButton collapsed onToggle={onToggle} />
-            <button
-              type="button"
-              onClick={focusSearch}
-              aria-label={t("searchMenu")}
-              title={t("searchMenu")}
-              className="focus-visible:outline-brand-600 relative grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900 focus-visible:outline-2 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white"
-            >
-              <MagnifyingGlassIcon aria-hidden="true" className="size-4" />
-              <ShortcutBadge
-                shortcut="k"
-                tone="neutral"
-                className="absolute -right-0.5 -bottom-0.5"
-              />
-            </button>
           </div>
         ) : (
           <>
@@ -260,7 +250,7 @@ function SidebarContent({
                   if (event.key === "Enter")
                     open(results[Math.min(active, results.length - 1)].href);
                 }}
-                className="focus:ring-brand-600 dark:focus:ring-brand-400 block w-full rounded-lg bg-white/80 py-1.5 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10"
+                className="focus:ring-brand-600 dark:focus:ring-brand-400 block h-9 w-full rounded-lg bg-white/80 pr-3 pl-8 text-[13px] text-zinc-900 ring-1 ring-zinc-200 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10"
               />
               <ShortcutBadge
                 shortcut="k"

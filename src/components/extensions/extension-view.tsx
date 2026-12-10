@@ -2,10 +2,17 @@
 
 import { PuzzlePieceIcon } from "@heroicons/react/24/outline";
 import { ExtensionScope, UiProvider } from "@zerpto/ui";
-import type { ExtensionApiFetch, ExtensionLocale, ExtensionNavigate } from "@zerpto/ui/extension";
+import type {
+  ExtensionApiFetch,
+  ExtensionLocale,
+  ExtensionNavigate,
+  ExtensionNotify,
+} from "@zerpto/ui/extension";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Component, Suspense, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useBreadcrumbSetter } from "@/components/app/use-breadcrumbs";
 import type { Icon } from "@/components/app/nav-config";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/detail";
@@ -149,6 +156,14 @@ function ExtensionRender({
   const locale = useLocale() as ExtensionLocale;
   const router = useRouter();
   const { granted } = useAccess();
+  const setBreadcrumbs = useBreadcrumbSetter();
+  // The extension's trail belongs to it: drop it when the extension goes away.
+  useEffect(() => () => setBreadcrumbs(null), [setBreadcrumbs]);
+  const notify = useCallback<ExtensionNotify>((message, tone = "success") => {
+    if (tone === "error") toast.error(message);
+    else if (tone === "info") toast.info(message);
+    else toast.success(message);
+  }, []);
 
   const navigate = useCallback<ExtensionNavigate>(
     (href, options) => {
@@ -178,6 +193,8 @@ function ExtensionRender({
               navigate={navigate}
               Link={AppLink}
               apiFetch={apiFetch}
+              setBreadcrumbs={setBreadcrumbs}
+              notify={notify}
             />
           </Suspense>
         </UiProvider>

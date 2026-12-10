@@ -33,6 +33,35 @@
 }
 
 /*
+ * Side push: room a panel docked beside the sidebar (the attachment preview) takes from the page.
+ * The shell adds it to the content's left padding, so the breadcrumbs, banners and page all move
+ * right of the panel. 0 unless a panel sets it on <html> (`useSidePush`). Registered as a length
+ * so it animates like `--shell-rail`.
+ */
+@property --side-push {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root {
+  transition: --side-push 200ms ease;
+}
+
+/* No easing while a panel edge is dragged: the page follows the pointer. */
+:root[data-panel-resizing] {
+  transition: none;
+}
+
+/*
+ * Attachment preview width. `--preview-width` is what the user dragged (unset: the default); the
+ * panel and the push both use `--preview-w`, kept between 24rem and 60% of the window.
+ */
+:root {
+  --preview-w: clamp(24rem, var(--preview-width, min(46rem, 44vw)), 60vw);
+}
+
+/*
  * Chart colors (CLAUDE.md rule 12). Billed/paid are a validated colorblind-safe pair; the funnel
  * steps and the aging buckets are ordinal ramps (later = more emphasis). Dark mode has its own
  * steps, chosen for the dark surface, not an automatic flip.

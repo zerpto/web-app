@@ -51,6 +51,14 @@ export function useBreadcrumbTrail(crumbs: Crumb[] | null | undefined) {
   }, [signature, setOverride]);
 }
 
+/**
+ * The raw setter behind `useBreadcrumbTrail`, for a caller that sets the trail imperatively (a
+ * federated extension, through `setBreadcrumbs`). The caller clears it (`null`) when it unmounts.
+ */
+export function useBreadcrumbSetter() {
+  return useContext(OverrideSetterContext);
+}
+
 const [home] = topNav;
 
 type Entry = {
@@ -120,7 +128,7 @@ export function useBreadcrumbs(): Crumb[] {
     const crumbs: Crumb[] = [{ label: label(home.label), href: home.href }];
 
     if (override) {
-      crumbs.push(...override);
+      crumbs.push(...override.map((crumb) => ({ ...crumb })));
       delete crumbs[crumbs.length - 1].href;
       return crumbs;
     }

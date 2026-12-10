@@ -81,7 +81,8 @@ export function FloatingShell({
         <WorkspaceBrand />
       </div>
 
-      <main className="lg:pl-(--shell-rail)">
+      {/* `--side-push` is the room a panel docked beside the sidebar takes (0 otherwise). */}
+      <main className="lg:pl-[calc(var(--shell-rail)_+_var(--side-push))]">
         <PastDueBanner />
         <div className="mx-auto px-(--gutter) lg:py-3">{children}</div>
       </main>
@@ -100,9 +101,13 @@ export function SidebarPanel({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Background of the bars pinned to the top and bottom of a sidebar: lets the menu scroll behind them. */
-export const sidebarGlass = (collapsed = false) =>
+/**
+ * Background of the bars pinned to the top and bottom of a sidebar: lets the menu scroll behind
+ * them. `padding` replaces the default side padding (the app sidebar uses one value in both
+ * states, so its logo and avatar stay put when it collapses).
+ */
+export const sidebarGlass = (collapsed = false, padding?: string) =>
   clsx(
     "relative z-10 bg-zinc-50/45 backdrop-blur-md dark:bg-zinc-900/35",
-    collapsed ? "px-2" : "px-4",
+    padding ?? (collapsed ? "px-2" : "px-4"),
   );

@@ -19,6 +19,7 @@ export function AppUiProvider({ children }: { children: React.ReactNode }) {
   const states = useTranslations("states");
   const fields = useTranslations("fields");
   const noAccess = useTranslations("noAccess");
+  const documents = useTranslations("documents");
 
   return (
     <UiProvider
@@ -41,6 +42,8 @@ export function AppUiProvider({ children }: { children: React.ReactNode }) {
         copied: common("copied"),
         increase: common("increase"),
         decrease: common("decrease"),
+        addLine: documents("addLine"),
+        removeLine: documents("removeLine"),
         showPassword: fields("showPassword"),
         hidePassword: fields("hidePassword"),
         loadErrorTitle: states("loadErrorTitle"),

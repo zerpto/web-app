@@ -26,14 +26,28 @@ export function useFormatMoney() {
 }
 
 /**
+ * The calendar day of a date-only value, as midnight UTC: read from a `YYYY-MM-DD` string, or from
+ * the SDK's `Date` (local midnight of the stated day) by its local year, month and day.
+ */
+function calendarDayUtc(date: Date | string) {
+  if (typeof date === "string") {
+    const [year, month, day] = date.slice(0, 10).split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+}
+
+/**
  * Formats a date-only value: the SDK's `Date` (local midnight of the stated day), or a
- * `YYYY-MM-DD` string from a date input (read the same way, so no day shift in any timezone).
+ * `YYYY-MM-DD` string from a date input. It is formatted by its calendar day in UTC, so it shows
+ * the stated day whatever the time zone of the browser and of next-intl's formatter (the server's
+ * when none is set): formatting local midnight in an earlier zone used to show the previous day.
  */
 export function useFormatDay() {
   const format = useFormatter();
   return useCallback(
     (date: Date | string, style: "medium" | "short" | "long" = "medium") =>
-      format.dateTime(typeof date === "string" ? parseDate(date) : date, { dateStyle: style }),
+      format.dateTime(calendarDayUtc(date), { dateStyle: style, timeZone: "UTC" }),
     [format],
   );
 }
