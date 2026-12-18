@@ -124,11 +124,7 @@ export function ReceiptDetail({
         <Section.Right
           fullBleed={note === null}
           key={order.id}
-          title={
-            <TextLink href={`/purchases/orders/${encodeURIComponent(order.id)}`}>
-              {order.number}
-            </TextLink>
-          }
+          title={order.number}
           subtitle={formatMoney(order.total, order.currency)}
         >
           <div className="overflow-x-auto">

@@ -7,9 +7,8 @@ export type ApprovalDocType = Approval["documentType"];
 
 export const APPROVAL_DOC_TYPES: ApprovalDocType[] = ["purchase_order", "ap_invoice", "ap_payment"];
 
-/** Where the approved document lives in the app. */
-export const APPROVAL_DOC_HREF: Record<ApprovalDocType, string> = {
-  purchase_order: "/purchases/orders",
+/** Where the approved document lives in the app. A type with no page here has no link. */
+export const APPROVAL_DOC_HREF: Partial<Record<ApprovalDocType, string>> = {
   ap_invoice: "/purchases/bills",
   ap_payment: "/purchases/payments",
 };

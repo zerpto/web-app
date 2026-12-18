@@ -1,12 +1,27 @@
 // Sample data for the dummy document-flow pages. No API, no extension.
 
 import Decimal from "decimal.js";
+import {
+  OTHER_BILL_DETAILS,
+  OTHER_GR_DETAILS,
+  OTHER_PAYMENT_DETAILS,
+  OTHER_VENDOR_DOCS,
+} from "./purchase-records-data";
 
 export const PATH = "/dummy";
+/** The dummy routes mirror the real app's: `/dummy` + the real service path (each service's manifest.yaml). Every link is built from these. */
+export const PO_PATH = `${PATH}/order/purchasing`;
+export const GR_PATH = `${PATH}/fulfillment/receipts`;
+export const BILL_PATH = `${PATH}/invoicing/bills`;
+export const PAYMENT_PATH = `${PATH}/payment/ap`;
+export const VENDORS_PATH = `${PATH}/partner/vendors`;
+export const CUSTOMERS_PATH = `${PATH}/partner/customers`;
+export const ITEMS_PATH = `${PATH}/inventory/items`;
 
 export const VENDOR = {
   name: "PT Sumber Makmur Abadi",
   code: "VND-0042",
+  logo: "/dummy/vendors/sumber-makmur-abadi.svg",
   category: "Raw materials",
   contactPerson: "Budi Santoso",
   email: "purchasing@sumbermakmur.co.id",
@@ -60,6 +75,8 @@ export type Line = {
 export type Doc = {
   /** The document number, also its id here. */
   id: string;
+  /** The vendor's code; left out for the sample vendor (`VENDOR`). */
+  vendor?: string;
   stage: Stage;
   /** The documents of the previous stage this one came from. */
   from: string[];
@@ -72,6 +89,35 @@ export type Doc = {
   facts: Fact[];
   lines: Line[];
 };
+
+/** Item code prefix → its picture in `public/dummy/items`, one per product family. */
+const ITEM_PICTURES: [prefix: string, picture: string][] = [
+  ["SS-", "sheet"],
+  ["AL-", "sheet"],
+  ["HB-", "bolt"],
+  ["HN-", "nut"],
+  ["FW-", "washer"],
+  ["GS-", "gasket"],
+  ["BV-", "valve"],
+  ["PP-", "pipe"],
+  ["EL-", "elbow"],
+  ["WR-", "welding"],
+  ["CD-", "disc"],
+  ["BR-", "bearing"],
+  ["VB-", "belt"],
+  ["HH-", "hose"],
+  ["CB-", "cable"],
+  ["CU-", "copper"],
+  ["PT-", "paint"],
+  ["LB-", "oil"],
+  ["SG-", "glove"],
+  ["PK-", "crate"],
+];
+
+export function itemImage(code: string) {
+  const picture = ITEM_PICTURES.find(([prefix]) => code.startsWith(prefix))?.[1];
+  return picture ? `/dummy/items/${picture}.svg` : undefined;
+}
 
 export const LINES_PO: Line[] = [
   {
@@ -614,7 +660,7 @@ export const DOCS: Doc[] = [
   },
 
   // The same vendor's other documents: never shown with the chain above, as they are not linked
-  // to it. Open `/dummy/po/PO-2026-0241` to see their own chain.
+  // to it. Open `/dummy/order/purchasing/PO-2026-0241` to see their own chain.
   {
     id: "RFQ-2026-0118",
     stage: "quotation",
@@ -752,7 +798,7 @@ export const DOCS: Doc[] = [
       },
     ],
   },
-  // A long order on its own: sent, nothing received yet. Open `/dummy/po/PO-2026-0270`.
+  // A long order on its own: sent, nothing received yet. Open `/dummy/order/purchasing/PO-2026-0270`.
   {
     id: "PO-2026-0270",
     stage: "purchaseOrder",
@@ -774,11 +820,139 @@ export const DOCS: Doc[] = [
     ],
     lines: LINES_BULK,
   },
+  // Still a draft, so it can be edited. Open `/dummy/order/purchasing/PO-2026-0279/edit`.
+  {
+    id: "PO-2026-0279",
+    stage: "purchaseOrder",
+    from: [],
+    date: "2026-12-11",
+    second: "2026-12-23",
+    status: "draft",
+    tone: "neutral",
+    state: "open",
+    amount: "32634000",
+    facts: [
+      { key: "received", text: "0%" },
+      { key: "billed", text: "0%" },
+      { key: "paid", money: "0" },
+      { key: "openBalance", money: "32634000" },
+      { key: "subtotal", money: "29400000" },
+      { key: "tax", money: "3234000" },
+      { key: "total", money: "32634000" },
+    ],
+    lines: [
+      { ...LINES_PO[0], qty: "60", amount: "23100000" },
+      { ...LINES_PO[1], qty: "30", amount: "6300000" },
+    ],
+  },
 ];
 
-export const DEFAULT_DOC = "PO-2026-0254";
-export const BY_ID = new Map(DOCS.map((doc) => [doc.id, doc]));
-export const childrenOf = (id: string) => DOCS.filter((doc) => doc.from.includes(id));
+/**
+ * Drafts and documents waiting for approval. They are in neither `DOCS` nor `POSTED_DOCS`, so they
+ * count towards no received, billed or paid figure.
+ */
+export const UNPOSTED_DOCS: Doc[] = [
+  draftReceipt(),
+  {
+    id: "BIL-2026-0161",
+    stage: "bill",
+    from: ["GR-2026-0195"],
+    date: "2026-12-10",
+    second: "2027-01-09",
+    status: "pendingApproval",
+    tone: "warning",
+    state: "open",
+    amount: "9715608",
+    facts: [
+      { key: "paid", money: "0" },
+      { key: "openBalance", money: "9715608" },
+      { key: "subtotal", money: "8752800" },
+      { key: "tax", money: "962808" },
+      { key: "total", money: "9715608" },
+    ],
+    // The bolts of GR-2026-0195 at the vendor's January price, 4.2% over the order's.
+    lines: forGr("GR-2026-0195", [{ ...RECEIVED_SHARED[3], price: "218820", amount: "8752800" }]),
+  },
+  {
+    id: "BIL-2026-0162",
+    stage: "bill",
+    from: ["GR-2026-0195"],
+    date: "2026-12-11",
+    second: "2027-01-10",
+    status: "draft",
+    tone: "neutral",
+    state: "open",
+    amount: "4440000",
+    facts: [
+      { key: "paid", money: "0" },
+      { key: "openBalance", money: "4440000" },
+      { key: "subtotal", money: "4000000" },
+      { key: "tax", money: "440000" },
+      { key: "total", money: "4440000" },
+    ],
+    lines: forGr("GR-2026-0195", [RECEIVED_SHARED[4]]),
+  },
+  {
+    id: "APY-2026-0107",
+    stage: "payment",
+    from: ["BIL-2026-0131"],
+    date: "2026-12-11",
+    status: "pendingApproval",
+    tone: "warning",
+    state: "open",
+    amount: "16516800",
+    facts: [
+      { key: "method", text: "Bank transfer · BCA" },
+      { key: "allocated", money: "16516800" },
+    ],
+    lines: [{ item: "BIL-2026-0131", description: "Settles the bill in full", amount: "16516800" }],
+  },
+  {
+    id: "APY-2026-0108",
+    stage: "payment",
+    from: ["BIL-2026-0158"],
+    date: "2026-12-11",
+    status: "draft",
+    tone: "neutral",
+    state: "open",
+    amount: "5000000",
+    facts: [
+      { key: "method", text: "Bank transfer · BCA" },
+      { key: "allocated", money: "5000000" },
+    ],
+    lines: [{ item: "BIL-2026-0158", description: "Part payment", amount: "5000000" }],
+  },
+];
+
+/** A draft receipt of the first eight lines of the long order. */
+function draftReceipt(): Doc {
+  const lines = forPo("PO-2026-0270", LINES_BULK.slice(0, 8));
+  const amount = lines.reduce((sum, line) => sum.plus(line.amount), new Decimal(0)).toString();
+  return {
+    id: "GR-2026-0201",
+    stage: "goodsReceipt",
+    from: ["PO-2026-0270"],
+    date: "2026-12-11",
+    status: "draft",
+    tone: "neutral",
+    state: "open",
+    amount,
+    facts: [
+      { key: "warehouse", text: "Gudang Cikarang" },
+      { key: "total", money: amount },
+    ],
+    lines,
+  };
+}
+
+/** Every posted document of every vendor. */
+export const POSTED_DOCS: Doc[] = [...DOCS, ...OTHER_VENDOR_DOCS];
+
+/** Not yet posted: a draft, or waiting for approval. */
+export const isUnposted = (doc: Doc) => doc.status === "draft" || doc.status === "pendingApproval";
+
+export const BY_ID = new Map([...POSTED_DOCS, ...UNPOSTED_DOCS].map((doc) => [doc.id, doc]));
+export const childrenOf = (id: string) => POSTED_DOCS.filter((doc) => doc.from.includes(id));
 
 /**
  * The documents linked to `anchor` through the chain: what it came from (and so on back) and what
@@ -815,10 +989,10 @@ export function stageState(docs: Doc[]): FlowState | "none" {
   return "open";
 }
 
-/** The page listing a stage's documents for `anchor`, where one exists: a PO's goods receipts. */
+/** The page listing a stage's documents for `anchor`, where one exists: the receipts list filtered to a PO. */
 export function stageListHref(stage: Stage, anchor: Doc) {
   if (stage === "goodsReceipt" && anchor.stage === "purchaseOrder")
-    return `${PATH}/po/${encodeURIComponent(anchor.id)}/gr`;
+    return `${GR_PATH}?order=${encodeURIComponent(anchor.id)}`;
   return undefined;
 }
 
@@ -830,18 +1004,44 @@ export function stageHref(stage: Stage, anchor: Doc, docs: Doc[]) {
   return docs.length === 1 ? docHref(docs[0]) : stageListHref(stage, anchor);
 }
 
-/** The path segment of each stage's page; quotations have none yet. */
+/** The list path of each stage's page; quotations have none yet. */
 const PAGE: Partial<Record<Stage, string>> = {
-  purchaseOrder: "po",
-  goodsReceipt: "gr",
-  bill: "bill",
-  payment: "payment",
+  purchaseOrder: PO_PATH,
+  goodsReceipt: GR_PATH,
+  bill: BILL_PATH,
+  payment: PAYMENT_PATH,
 };
 
 /** A document's own page, or undefined for a kind that has no page yet (quotations). */
 export function docHref(doc: Doc) {
+  // Another vendor's order has no page here.
+  if (doc.stage === "purchaseOrder" && doc.vendor) return undefined;
   const page = PAGE[doc.stage];
-  return page ? `${PATH}/${page}/${encodeURIComponent(doc.id)}` : undefined;
+  return page ? `${page}/${encodeURIComponent(doc.id)}` : undefined;
+}
+
+/** The stages a document can be created from another one, with the source's list path and the segment. */
+const FROM_SOURCE = {
+  goodsReceipt: { list: PO_PATH, segment: "receipts" },
+  bill: { list: GR_PATH, segment: "bills" },
+  payment: { list: BILL_PATH, segment: "payments" },
+} as const;
+export type FromSourceStage = keyof typeof FROM_SOURCE;
+
+/** The stage a `stage` document is created from. */
+export const SOURCE_STAGE: Record<FromSourceStage, Stage> = {
+  goodsReceipt: "purchaseOrder",
+  bill: "goodsReceipt",
+  payment: "bill",
+};
+
+/**
+ * The new form of a `stage` document made from `sourceId`, under the source's own address:
+ * `/dummy/order/purchasing/PO-1/receipts/new`. Starting with no source uses the flat `/new`.
+ */
+export function newFromHref(stage: FromSourceStage, sourceId: string) {
+  const { list, segment } = FROM_SOURCE[stage];
+  return `${list}/${encodeURIComponent(sourceId)}/${segment}/new`;
 }
 
 /** The goods receipts of a purchase order, oldest first. */
@@ -853,14 +1053,14 @@ export function receiptsOf(po: Doc) {
 
 /** The bills with at least one line billing the receipt `gr`, oldest first. */
 export function billsOf(gr: Doc) {
-  return DOCS.filter(
+  return POSTED_DOCS.filter(
     (doc) => doc.stage === "bill" && doc.lines.some((line) => line.gr === gr.id),
   ).sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** The payments allocated to a bill, with the amount each allocated to it. */
 export function paymentsOf(bill: Doc) {
-  return DOCS.filter((doc) => doc.stage === "payment" && doc.from.includes(bill.id)).map(
+  return POSTED_DOCS.filter((doc) => doc.stage === "payment" && doc.from.includes(bill.id)).map(
     (payment) => ({
       payment,
       amount: payment.lines.find((line) => line.item === bill.id)?.amount ?? "0",
@@ -880,11 +1080,24 @@ export type PurchaseOrderDetails = {
   paymentTerms: string;
   requestedBy: Person;
   preparedBy: Person;
-  approvedBy: Person;
+  /** Absent while the order is a draft. */
+  approvedBy?: Person;
   notes: string[];
 };
 
 export const PO_DETAILS: Record<string, PurchaseOrderDetails> = {
+  "PO-2026-0279": {
+    shipTo: {
+      name: "Gudang Cikarang",
+      address: "Kawasan Industri Jababeka II Blok C-12, Cikarang, Bekasi, Jawa Barat 17530",
+      attention: "Rudi Hartono",
+    },
+    deliveryTerms: "DAP Cikarang",
+    paymentTerms: "Net 30",
+    requestedBy: { name: "Siti Rahma", title: "Production Planner", date: "2026-12-11" },
+    preparedBy: { name: "Andi Wijaya", title: "Purchasing Officer", date: "2026-12-11" },
+    notes: ["Quote PO number on every delivery note and invoice."],
+  },
   "PO-2026-0254": {
     shipTo: {
       name: "Gudang Cikarang",
@@ -1391,6 +1604,15 @@ export type GoodsReceiptDetails = {
 };
 
 export const GR_DETAILS: Record<string, GoodsReceiptDetails> = {
+  ...OTHER_GR_DETAILS,
+  "GR-2026-0201": {
+    warehouse: "Gudang Cikarang",
+    receivedBy: { name: "Rudi Hartono", title: "Warehouse Supervisor" },
+    deliveryNote: "",
+    vehicle: "B 9124 KXT · Slamet",
+    receivedAt: "2026-12-11T09:10:00+07:00",
+    notes: ["First truck: eight lines. Delivery note still with the driver."],
+  },
   "GR-2026-0187": {
     warehouse: "Gudang Cikarang",
     receivedBy: { name: "Rudi Hartono", title: "Warehouse Supervisor" },
@@ -1444,6 +1666,23 @@ export type BillDetails = {
 };
 
 export const BILL_DETAILS: Record<string, BillDetails> = {
+  ...OTHER_BILL_DETAILS,
+  "BIL-2026-0161": {
+    vendorInvoice: "INV/SMA/2026/1296",
+    vendorInvoiceDate: "2026-12-10",
+    taxInvoice: "010.000-26.00012960",
+    paymentTerms: "Net 30",
+    enteredBy: { name: "Maya Putri", title: "AP Officer" },
+    notes: ["The vendor used its January price list early."],
+  },
+  "BIL-2026-0162": {
+    vendorInvoice: "INV/SMA/2026/1297",
+    vendorInvoiceDate: "2026-12-11",
+    taxInvoice: "",
+    paymentTerms: "Net 30",
+    enteredBy: { name: "Maya Putri", title: "AP Officer" },
+    notes: ["Welding rods for PO-2026-0262. Tax invoice not received yet."],
+  },
   "BIL-2026-0142": {
     vendorInvoice: "INV/SMA/2026/1162",
     vendorInvoiceDate: "2026-12-03",
@@ -1493,17 +1732,40 @@ export type PaymentDetails = {
   /** When the bank executed it, ISO with the office's offset. */
   executedAt: string;
   enteredBy: { name: string; title: string };
-  approvedBy: { name: string; title: string };
+  /** Absent until it is approved. */
+  approvedBy?: { name: string; title: string };
   notes: string[];
 };
 
 const OPERATING_BCA = { bank: "BCA", number: "123-456-7890", name: "Operasional" };
 const OPERATING_MANDIRI = { bank: "Mandiri", number: "137-00-1234567-8", name: "Operasional 2" };
-const VENDOR_ACCOUNT = { bank: "BCA", number: "555-0123-456", holder: "PT Sumber Makmur Abadi" };
+/** The vendor's bank account, where its payments go. */
+export const VENDOR_ACCOUNT = {
+  bank: "BCA",
+  number: "555-0123-456",
+  holder: "PT Sumber Makmur Abadi",
+};
 const LINA = { name: "Lina Marlina", title: "Treasury Officer" };
 const HENDRA = { name: "Hendra Kurniawan", title: "Head of Procurement" };
 
 export const PAYMENT_DETAILS: Record<string, PaymentDetails> = {
+  ...OTHER_PAYMENT_DETAILS,
+  "APY-2026-0107": {
+    fromAccount: OPERATING_BCA,
+    toAccount: VENDOR_ACCOUNT,
+    reference: "",
+    executedAt: "2026-12-11T08:40:00+07:00",
+    enteredBy: LINA,
+    notes: ["Overdue since 5 December. The vendor called about it this morning."],
+  },
+  "APY-2026-0108": {
+    fromAccount: OPERATING_BCA,
+    toAccount: VENDOR_ACCOUNT,
+    reference: "",
+    executedAt: "2026-12-11T09:30:00+07:00",
+    enteredBy: LINA,
+    notes: [],
+  },
   "APY-2026-0098": {
     fromAccount: OPERATING_BCA,
     toAccount: VENDOR_ACCOUNT,
@@ -1601,11 +1863,11 @@ export const ATTACHMENT_RULES: Record<
   ],
   bill: [
     { kind: "vendorInvoice", need: "required" },
-    { kind: "taxInvoice", need: "required" },
+    { kind: "taxInvoice", need: "recommended" },
     { kind: "other", need: "optional" },
   ],
   payment: [
-    { kind: "transferProof", need: "required" },
+    { kind: "transferProof", need: "recommended" },
     { kind: "remittanceAdvice", need: "recommended" },
     { kind: "vendorReceipt", need: "optional" },
     { kind: "other", need: "optional" },
@@ -1639,6 +1901,18 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 /** Each document's files, by document number. */
 export const ATTACHMENTS: Record<string, Attachment[]> = {
+  "BIL-2026-0161": [
+    {
+      id: "b10",
+      kind: "vendorInvoice",
+      name: "INV-SMA-2026-1296.pdf",
+      size: 3997,
+      mime: "application/pdf",
+      url: "/dummy/attachments/INV-SMA-2026-1288.pdf",
+      by: "Maya Putri",
+      at: "2026-12-10",
+    },
+  ],
   "PO-2026-0254": [
     {
       id: "f1",
@@ -2028,3 +2302,8 @@ export const ATTACHMENTS: Record<string, Attachment[]> = {
     },
   ],
 };
+
+/** The warehouses goods are shipped to on the sample orders. */
+export const WAREHOUSES = [
+  ...new Map(Object.values(PO_DETAILS).map((d) => [d.shipTo.name, d.shipTo])).values(),
+];

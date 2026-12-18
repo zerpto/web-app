@@ -4,81 +4,90 @@ import {
   BanknotesIcon,
   DocumentArrowDownIcon,
   DocumentPlusIcon,
+  ListBulletIcon,
   PencilSquareIcon,
   TruckIcon,
 } from "@heroicons/react/20/solid";
-import clsx from "clsx";
 import Decimal from "decimal.js";
+import {
+  DocAside,
+  DocAsideSection,
+  DocCard,
+  DocFigure,
+  DocFooter,
+  DocumentPage,
+  FactRows,
+  PeopleSteps,
+  ProgressBar,
+} from "@zerpto/ui";
 import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useState } from "react";
 import { NotFoundView } from "@/components/app/not-found-view";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { PageContainer } from "@/components/ui/page";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/page";
+import { TextLink } from "@/components/ui/text-link";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocAttachments } from "./attachments";
 import { RecentActivityCard } from "./audit-log";
 import {
-  BandHeading,
   DocLink,
-  DocBody,
-  DocHeaderCard,
-  FactRows,
-  LineItemCells,
-  LineItemHeads,
-  PanelSection,
+  PAYMENT_TONE,
   PrimaryAction,
-  SidePanel,
-  StickyDocBar,
+  billingOf,
   byStageOf,
-  lineTable,
   money0,
-  paidForOrder,
+  orderProgress,
   qtyIn,
   ratio,
-  useScrolledPast,
+  useDocMenu,
 } from "./doc-page";
 import {
   AUDIT_LOG,
   BY_ID,
   type Doc,
   type Line,
+  PATH,
   PO_DETAILS,
   type PurchaseOrderDetails,
   type Stage,
   VENDOR,
+  docHref,
+  PO_PATH,
+  BILL_PATH,
+  PAYMENT_PATH,
+  newFromHref,
 } from "./dummy-data";
 import { FlowNav, STAGE_ICON } from "./flow-parts";
-import { Card, Figure, ProgressBar, Timeline, VendorLine } from "./po-parts";
-
-/** The value of the order covered by `done` quantities per line, capped at each line's quantity. */
-function coveredValue(lines: Line[], done: (line: Line) => Decimal) {
-  return lines.reduce(
-    (sum, line) => sum.plus(Decimal.min(done(line), line.qty ?? "0").times(line.price ?? "0")),
-    new Decimal(0),
-  );
-}
-
-type NextStep = "receiveGoods" | "createBill" | "recordPayment" | null;
-type Payment = "paid" | "partlyPaid" | "unpaid";
+import { ItemCell, matchesQuery, staticList, tableCardBody } from "./line-table";
+import { VendorLine } from "./vendor-line";
 
 const STEP_ICON = {
   receiveGoods: TruckIcon,
   createBill: DocumentPlusIcon,
   recordPayment: BanknotesIcon,
 };
-const PAYMENT_TONE = { paid: "success", partlyPaid: "brand", unpaid: "neutral" } as const;
-
-/** `/dummy/po/[po]`: one purchase order. */
+/** `/dummy/order/purchasing/[id]`: one purchase order. */
 export function PurchaseOrderPage({ id }: { id: string }) {
   const t = useTranslations("dummy.po");
   const doc = BY_ID.get(id);
   const details = PO_DETAILS[id];
   const valid = !!doc && doc.stage === "purchaseOrder" && !!details;
 
-  useBreadcrumbTrail(valid ? [{ label: t("crumb"), href: "/dummy" }, { label: id }] : null);
+  const tl = useTranslations("dummy.poList");
+  useBreadcrumbTrail(
+    valid
+      ? [
+          { label: t("crumb"), href: PATH },
+          { label: tl("title"), href: `${PO_PATH}` },
+          { label: id },
+        ]
+      : null,
+  );
   if (!valid) return <NotFoundView />;
   return <PurchaseOrderView doc={doc} details={details} />;
 }
@@ -94,39 +103,21 @@ function PurchaseOrderView({ doc, details }: { doc: Doc; details: PurchaseOrderD
   const formatDay = useFormatDay();
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  const [headerRef, headerGone] = useScrolledPast<HTMLDivElement>();
   const attachments = useDocAttachments(doc);
+  const menu = useDocMenu(tp("actions.cancel"));
   const byStage = byStageOf(doc);
   const money = (value: Decimal) => formatMoney(value.toString(), VENDOR.currency);
 
-  // Where the order stands, by value: received and billed (before tax), paid (of the total).
-  const subtotal = coveredValue(doc.lines, (line) => new Decimal(line.qty ?? "0"));
-  const received = coveredValue(doc.lines, (line) =>
-    qtyIn(byStage.goodsReceipt, line.item, doc.id),
-  );
-  const billed = coveredValue(doc.lines, (line) => qtyIn(byStage.bill, line.item, doc.id));
-  const total = money0(doc, "total");
-  const paid = paidForOrder(doc, byStage.bill);
-  const open = total.minus(paid);
-  const progress = {
-    received: ratio(received, subtotal),
-    billed: ratio(billed, subtotal),
-    paid: ratio(paid, total),
-  };
-  const nextBill = byStage.bill
-    .filter((bill) => bill.state !== "done")
-    .sort((a, b) => (a.second ?? "").localeCompare(b.second ?? ""))[0];
-  const nextBillOverdue = nextBill?.status === "overdue";
-  const payment: Payment =
-    progress.paid >= 1 ? "paid" : progress.paid > 0 ? "partlyPaid" : "unpaid";
-  const step: NextStep =
-    progress.received < 1
-      ? "receiveGoods"
-      : progress.billed < 1
-        ? "createBill"
-        : open.greaterThan(0)
-          ? "recordPayment"
-          : null;
+  const {
+    total,
+    paid,
+    open,
+    progress,
+    nextBill,
+    overdue: nextBillOverdue,
+    payment,
+    step,
+  } = orderProgress(doc, byStage);
 
   const icon = STAGE_ICON.purchaseOrder;
   const pills = (
@@ -134,114 +125,109 @@ function PurchaseOrderView({ doc, details }: { doc: Doc; details: PurchaseOrderD
       <Badge tone={doc.tone} dot>
         {t(`statuses.${doc.status}` as Parameters<typeof t>[0])}
       </Badge>
-      <Badge tone={PAYMENT_TONE[payment]} dot>
-        {tp(`payment.${payment}`)}
-      </Badge>
+      {doc.status !== "draft" && (
+        <Badge tone={PAYMENT_TONE[payment]} dot>
+          {tp(`payment.${payment}`)}
+        </Badge>
+      )}
     </>
   );
-  const action = step && <PrimaryAction icon={STEP_ICON[step]} label={tp(`actions.${step}`)} />;
+  // The next step opens its form under the address of its source: the order, the receipt or the bill.
+  const unbilledReceipt = byStage.goodsReceipt.find((gr) => billingOf(gr).state !== "billed");
+  const unpaidBill = byStage.bill.find((bill) => bill.state !== "done");
+  const stepHref = {
+    receiveGoods: newFromHref("goodsReceipt", doc.id),
+    createBill: unbilledReceipt ? newFromHref("bill", unbilledReceipt.id) : `${BILL_PATH}/new`,
+    recordPayment: unpaidBill ? newFromHref("payment", unpaidBill.id) : `${PAYMENT_PATH}/new`,
+  } as const;
+  const action = step && (
+    <PrimaryAction icon={STEP_ICON[step]} label={tp(`actions.${step}`)} href={stepHref[step]} />
+  );
 
   return (
-    // While a file is open, the preview sits beside the menu; the shell moves the breadcrumbs
-    // and this page right of it.
-    <>
-      <PageContainer className="mx-auto max-w-[90rem] pt-6 pb-10">
-        <StickyDocBar
-          visible={headerGone}
-          icon={icon}
-          title={doc.id}
-          pills={pills}
-          action={action}
-        />
-
-        <div ref={headerRef}>
-          <DocHeaderCard
-            icon={icon}
-            kind={t("stages.purchaseOrder")}
-            title={doc.id}
-            pills={pills}
-            action={action}
-            tools={
-              <>
-                {/* Changes (fields, lines, attachments) are made on the edit page, not here. */}
-                <Button variant="secondary" onClick={() => toast(tp("actions.editDummy"))}>
-                  <PencilSquareIcon aria-hidden="true" className="size-4" />
-                  {tp("actions.edit")}
-                </Button>
-                <Button variant="secondary" onClick={() => toast(tp("actions.pdfDummy"))}>
-                  <DocumentArrowDownIcon aria-hidden="true" className="size-4" />
-                  {tp("actions.downloadPdf")}
-                </Button>
-              </>
-            }
-            cancelLabel={tp("actions.cancel")}
-            vendor={<VendorLine />}
-            figures={
-              <>
-                <Figure
-                  size="lg"
-                  label={tp("orderTotal")}
-                  value={money(total)}
-                  note={tp("lineCount", { count: doc.lines.length })}
-                  bars={[
-                    { label: tp("received"), value: progress.received },
-                    { label: tp("billed"), value: progress.billed },
-                  ]}
-                />
-                <Figure
-                  size="lg"
-                  label={tp("paidSoFar")}
-                  value={money(paid)}
-                  note={tp("percentOfTotal", { percent: Math.round(progress.paid * 100) })}
-                  bars={[{ label: tp("paid"), value: progress.paid }]}
-                />
-                <Figure
-                  size="lg"
-                  label={tp("openBalance")}
-                  value={money(open)}
-                  tone={nextBillOverdue ? "danger" : undefined}
-                  note={
-                    nextBill
-                      ? tp(nextBillOverdue ? "billOverdue" : "billDue", {
-                          bill: nextBill.id,
-                          date: formatDay(nextBill.second ?? nextBill.date),
-                        })
-                      : open.greaterThan(0)
-                        ? tp("notBilledYet")
-                        : tp("settled")
-                  }
-                />
-                <Figure
-                  size="lg"
-                  label={tp("expectedDelivery")}
-                  value={doc.second ? formatDay(doc.second) : "—"}
-                  note={
-                    progress.received >= 1
-                      ? tp("allReceived")
-                      : doc.second
-                        ? format.relativeTime(new Date(`${doc.second}T00:00:00`), now)
-                        : undefined
-                  }
-                />
-              </>
-            }
-            flow={<FlowNav anchor={doc} byStage={byStage} current="purchaseOrder" compact />}
+    <DocumentPage
+      icon={icon}
+      kind={t("stages.purchaseOrder")}
+      title={doc.id}
+      pills={pills}
+      tag={<Badge>{tp("sampleData")}</Badge>}
+      action={action}
+      tools={
+        <>
+          {/* Changes (fields, lines, attachments) are made on the edit page, not here. */}
+          {doc.status === "draft" && (
+            <TextLink href={`${docHref(doc)}/edit?from=detail`} variant="secondary">
+              <PencilSquareIcon aria-hidden="true" className="size-4" />
+              {tp("actions.edit")}
+            </TextLink>
+          )}
+          <Button variant="secondary" onClick={() => toast(tp("actions.pdfDummy"))}>
+            <DocumentArrowDownIcon aria-hidden="true" className="size-4" />
+            {tp("actions.downloadPdf")}
+          </Button>
+        </>
+      }
+      onPrint={() => {}}
+      menu={menu}
+      party={<VendorLine />}
+      figures={
+        <>
+          <DocFigure
+            label={tp("orderTotal")}
+            value={money(total)}
+            note={tp("lineCount", { count: doc.lines.length })}
+            bars={[
+              { label: tp("received"), value: progress.received },
+              { label: tp("billed"), value: progress.billed },
+            ]}
           />
-        </div>
-
-        <DocBody
-          main={
-            <>
-              <ItemsCard doc={doc} byStage={byStage} notes={details.notes} />
-              {attachments.card}
-            </>
-          }
-          aside={<AboutOrder doc={doc} details={details} quotation={byStage.quotation[0]} />}
-          after={<RecentActivityCard events={AUDIT_LOG[doc.id] ?? []} />}
-        />
-      </PageContainer>
-      {attachments.preview}
-    </>
+          <DocFigure
+            label={tp("paidSoFar")}
+            value={money(paid)}
+            note={tp("percentOfTotal", { percent: Math.round(progress.paid * 100) })}
+            bars={[{ label: tp("paid"), value: progress.paid }]}
+          />
+          <DocFigure
+            label={tp("openBalance")}
+            value={money(open)}
+            tone={nextBillOverdue ? "danger" : undefined}
+            note={
+              nextBill
+                ? tp(nextBillOverdue ? "billOverdue" : "billDue", {
+                    bill: nextBill.id,
+                    date: formatDay(nextBill.second ?? nextBill.date),
+                  })
+                : open.greaterThan(0)
+                  ? tp("notBilledYet")
+                  : tp("settled")
+            }
+          />
+          <DocFigure
+            label={tp("expectedDelivery")}
+            value={doc.second ? formatDay(doc.second) : "—"}
+            note={
+              progress.received >= 1
+                ? tp("allReceived")
+                : doc.second
+                  ? format.relativeTime(new Date(`${doc.second}T00:00:00`), now)
+                  : undefined
+            }
+          />
+        </>
+      }
+      flow={<FlowNav anchor={doc} byStage={byStage} current="purchaseOrder" compact />}
+      main={
+        <>
+          <ItemsCard doc={doc} byStage={byStage} notes={details.notes} />
+          {attachments.card}
+        </>
+      }
+      aside={<AboutOrder doc={doc} details={details} quotation={byStage.quotation[0]} />}
+      after={<RecentActivityCard events={AUDIT_LOG[doc.id] ?? []} />}
+      // While a file is open, the preview sits beside the menu; the shell moves the breadcrumbs
+      // and this page right of it.
+      overlay={attachments.preview}
+    />
   );
 }
 
@@ -256,7 +242,8 @@ type ItemRow = {
 
 /**
  * Where a line stands, as two thin bars: received on top, billed below (green when complete).
- * The numbers show on hover, or on focus (keyboard, or a tap on touch screens).
+ * The numbers show on hover, or on focus (keyboard, or a tap on touch screens), to the left of the
+ * bars: the table scrolls sideways in its own box, which would cut off a tip above the first row.
  */
 function LineProgress({ row }: { row: ItemRow }) {
   const t = useTranslations("dummy.po");
@@ -277,7 +264,7 @@ function LineProgress({ row }: { row: ItemRow }) {
       ))}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden -translate-x-1/2 rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg group-hover/progress:block group-focus-visible/progress:block dark:bg-zinc-700"
+        className="pointer-events-none absolute right-full bottom-0 z-20 mr-2 hidden rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg group-hover/progress:block group-focus-visible/progress:block dark:bg-zinc-700"
       >
         {parts.map(([key, done]) => (
           <span key={key} className="flex justify-between gap-4">
@@ -293,10 +280,8 @@ function LineProgress({ row }: { row: ItemRow }) {
 }
 
 /**
- * The order lines, one compact line each so a long order stays scannable: the column heads stay
- * in view under the floating header while the lines scroll. The layout follows the card's own
- * width (a table when there is room, stacked lines when not, as beside an open preview). Notes
- * and terms sit beside the totals, as on a printed order.
+ * The order lines in the shared list table, one compact line each, with a search over names and
+ * codes so a long order stays usable. Notes and terms sit beside the totals, as on a printed order.
  */
 function ItemsCard({
   doc,
@@ -308,8 +293,10 @@ function ItemsCard({
   notes: string[];
 }) {
   const t = useTranslations("dummy.po");
+  const tl = useTranslations("dummy.lines");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
+  const [query, setQuery] = useState("");
   const number = (value: string | Decimal) => format.number(new Decimal(value).toNumber());
   const money = (key: string) => formatMoney(money0(doc, key).toString(), VENDOR.currency);
 
@@ -327,120 +314,100 @@ function ItemsCard({
     };
   });
   const openLines = rows.filter((row) => !row.done).length;
-  const { th, td } = lineTable;
+  const shown = rows.filter((row) => matchesQuery(query, row.line.description, row.line.item));
+
+  const columns: Column<ItemRow>[] = [
+    {
+      // Frozen: stays at the card's left edge while the figures scroll sideways under it (narrow
+      // screens, or beside an open preview). Only a first column can be frozen, so the line
+      // number sits inside it.
+      id: "item",
+      header: t("item"),
+      frozen: true,
+      cell: (row) => (
+        <span className="flex items-baseline gap-2">
+          <span className="w-6 shrink-0 text-zinc-400 tabular-nums">{row.no}</span>
+          <ItemCell description={row.line.description} code={row.line.item} />
+        </span>
+      ),
+    },
+    {
+      id: "code",
+      header: t("code"),
+      hideBelow: "xl",
+      cell: (row) => (
+        <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          {row.line.item}
+        </span>
+      ),
+    },
+    {
+      id: "qty",
+      header: t("qty"),
+      align: "right",
+      cell: (row) => (
+        <>
+          <span className="text-zinc-900 dark:text-white">{number(row.qty)}</span>{" "}
+          <span className="text-zinc-500 dark:text-zinc-400">{row.line.unit}</span>
+        </>
+      ),
+    },
+    {
+      id: "price",
+      header: t("unitPrice", { currency: VENDOR.currency }),
+      align: "right",
+      hideBelow: "md",
+      cell: (row) => (row.line.price ? number(row.line.price) : "—"),
+    },
+    {
+      id: "progress",
+      header: t("progress"),
+      hideBelow: "sm",
+      cell: (row) => <LineProgress row={row} />,
+    },
+    {
+      id: "amount",
+      header: t("amount", { currency: VENDOR.currency }),
+      align: "right",
+      cell: (row) => (
+        <span className="font-medium text-zinc-900 dark:text-white">{number(row.line.amount)}</span>
+      ),
+    },
+  ];
 
   return (
-    <Card
+    <DocCard
       title={t("items")}
       subtitle={
         openLines > 0
           ? t("linesOpen", { count: doc.lines.length, open: openLines })
           : t("linesAllDone", { count: doc.lines.length })
       }
-      bodyClassName={lineTable.body}
+      bodyClassName={tableCardBody}
     >
-      <div className={lineTable.wrap["2xl"]}>
-        <table className={lineTable.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={clsx(th, lineTable.first)}>
-                {t("lineNo")}
-              </th>
-              <LineItemHeads item={t("item")} code={t("code")} />
-              <th scope="col" className={clsx(th, "w-24 text-right")}>
-                {t("qty")}
-              </th>
-              <th scope="col" className={clsx(th, "w-28 text-right")}>
-                {t("unitPrice", { currency: VENDOR.currency })}
-              </th>
-              <th scope="col" className={clsx(th, "w-24")}>
-                {t("progress")}
-              </th>
-              <th scope="col" className={clsx(th, lineTable.last, "w-32 text-right")}>
-                {t("amount", { currency: VENDOR.currency })}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.line.item} className={lineTable.row}>
-                <td className={clsx(td, lineTable.first, "text-zinc-400 tabular-nums")}>
-                  {row.no}
-                </td>
-                <LineItemCells line={row.line} />
-                <td className={clsx(td, "text-right whitespace-nowrap tabular-nums")}>
-                  <span className="text-zinc-900 dark:text-white">{number(row.qty)}</span>{" "}
-                  <span className="text-zinc-500 dark:text-zinc-400">{row.line.unit}</span>
-                </td>
-                <td className={clsx(td, "text-right tabular-nums")}>
-                  {row.line.price ? number(row.line.price) : "—"}
-                </td>
-                <td className={td}>
-                  <LineProgress row={row} />
-                </td>
-                <td
-                  className={clsx(
-                    td,
-                    lineTable.last,
-                    "text-right font-medium text-zinc-900 tabular-nums dark:text-white",
-                  )}
-                >
-                  {number(row.line.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        list={staticList(shown)}
+        columns={columns}
+        rowKey={(row) => row.line.item}
+        empty={<EmptyState icon={ListBulletIcon} title={tl("none")} />}
+        filtered={query.trim() !== ""}
+        isSearchable
+        searchValue={query}
+        onSearchChange={setQuery}
+        searchPlaceholder={tl("search")}
+      />
 
-      {/* Narrow: two short lines per order line. */}
-      <ul className={lineTable.list["2xl"]}>
-        {rows.map((row) => (
-          <li key={row.line.item} className={lineTable.item}>
-            <div className="flex justify-between gap-3">
-              <p className="min-w-0 truncate font-medium text-zinc-900 dark:text-white">
-                <span className="mr-1.5 font-normal text-zinc-400 tabular-nums">{row.no}</span>
-                {row.line.description}
-              </p>
-              <p className="shrink-0 font-medium tabular-nums">{number(row.line.amount)}</p>
-            </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-              <span className="font-mono text-[11px]">{row.line.item}</span>
-              <span className="tabular-nums">
-                {number(row.qty)} {row.line.unit} × {row.line.price ? number(row.line.price) : "—"}
-              </span>
-              <LineProgress row={row} />
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {/* Notes and terms on the left, totals on the right. */}
-      <div className="grid gap-6 border-t border-zinc-200 px-5 py-4 md:grid-cols-[minmax(0,1fr)_18rem] dark:border-white/10">
-        <div>
-          <BandHeading>{t("notes")}</BandHeading>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ol>
-        </div>
-        <dl className="text-sm tabular-nums">
-          <div className="flex justify-between py-0.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("subtotal")}</dt>
-            <dd>{money("subtotal")}</dd>
-          </div>
-          <div className="flex justify-between py-0.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("tax")}</dt>
-            <dd>{money("tax")}</dd>
-          </div>
-          <div className="mt-2 flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
-            <dt>{t("total")}</dt>
-            <dd>{money("total")}</dd>
-          </div>
-        </dl>
-      </div>
-    </Card>
+      <DocFooter
+        notesTitle={t("notes")}
+        notes={notes}
+        numbered
+        totals={[
+          { label: t("subtotal"), value: money("subtotal") },
+          { label: t("tax"), value: money("tax") },
+          { label: t("total"), value: money("total"), emphasis: "grand" },
+        ]}
+      />
+    </DocCard>
   );
 }
 
@@ -457,18 +424,22 @@ function AboutOrder({
   const t = useTranslations("dummy.po");
   const formatDay = useFormatDay();
   const { shipTo } = details;
+  const person = (p: { name: string; title: string; date?: string }) => ({
+    ...p,
+    date: p.date ? formatDay(p.date) : undefined,
+  });
 
   return (
-    <SidePanel title={t("about")}>
-      <PanelSection title={t("groups.dates")}>
+    <DocAside title={t("about")}>
+      <DocAsideSection title={t("groups.dates")}>
         <FactRows
           rows={[
             [t("orderDate"), formatDay(doc.date)],
             [t("expectedDelivery"), doc.second ? formatDay(doc.second) : "—"],
           ]}
         />
-      </PanelSection>
-      <PanelSection title={t("groups.commercial")}>
+      </DocAsideSection>
+      <DocAsideSection title={t("groups.commercial")}>
         <FactRows
           rows={[
             [t("quotation"), quotation ? <DocLink doc={quotation} className="font-mono" /> : "—"],
@@ -477,8 +448,8 @@ function AboutOrder({
             [t("currency"), VENDOR.currency],
           ]}
         />
-      </PanelSection>
-      <PanelSection
+      </DocAsideSection>
+      <DocAsideSection
         title={t("shipTo")}
         actions={<CopyButton value={`${shipTo.name}\n${shipTo.address}`} />}
       >
@@ -487,19 +458,20 @@ function AboutOrder({
         <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
           {t("attention", { name: shipTo.attention })}
         </p>
-      </PanelSection>
-      <PanelSection title={t("approval")}>
+      </DocAsideSection>
+      <DocAsideSection title={t("approval")}>
         <div className="pt-1">
-          <Timeline
-            approvedLabel={t("approved")}
+          <PeopleSteps
             steps={[
-              { label: t("requestedBy"), ...details.requestedBy },
-              { label: t("preparedBy"), ...details.preparedBy },
-              { label: t("approvedBy"), ...details.approvedBy, done: true },
+              { label: t("requestedBy"), ...person(details.requestedBy) },
+              { label: t("preparedBy"), ...person(details.preparedBy) },
+              ...(details.approvedBy
+                ? [{ label: t("approvedBy"), ...person(details.approvedBy), done: true }]
+                : []),
             ]}
           />
         </div>
-      </PanelSection>
-    </SidePanel>
+      </DocAsideSection>
+    </DocAside>
   );
 }

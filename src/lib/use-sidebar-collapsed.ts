@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 const KEY = "zerpto.sidebar-collapsed";
 const CHANGE_EVENT = "zerpto:sidebar-change";
@@ -34,7 +34,7 @@ function subscribe(onChange: () => void) {
 
 /**
  * Desktop sidebar: full width or an icon rail. Remembered in this browser, shared across tabs.
- * Also collapsed while something holds it (`useCollapseSidebarWhile`).
+ * Also collapsed while something holds it (`holdSidebarCollapsed`).
  */
 export function useSidebarCollapsed() {
   const saved = useSyncExternalStore(subscribe, read, () => false);
@@ -53,20 +53,21 @@ export function useSidebarCollapsed() {
 }
 
 /**
- * Keeps the desktop sidebar collapsed while `active`, for a panel that opens beside it and
- * needs the width (the attachment preview). The saved choice is untouched, so the menu comes
- * back as it was when the panel closes.
+ * Keeps the desktop sidebar collapsed until the returned function is called, for a panel that
+ * opens beside it and needs the width (the attachment preview, through `UiProvider`'s
+ * `shell.holdSidebarCollapsed`). The saved choice is untouched, so the menu comes back as it was
+ * when the last hold is released.
  */
-export function useCollapseSidebarWhile(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    holds += 1;
-    released = false;
+export function holdSidebarCollapsed() {
+  holds += 1;
+  released = false;
+  notify();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    holds -= 1;
+    if (holds === 0) released = false;
     notify();
-    return () => {
-      holds -= 1;
-      if (holds === 0) released = false;
-      notify();
-    };
-  }, [active]);
+  };
 }

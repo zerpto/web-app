@@ -1,60 +1,64 @@
 "use client";
 
-import { BanknotesIcon } from "@heroicons/react/20/solid";
+import {
+  BanknotesIcon,
+  CheckBadgeIcon,
+  ListBulletIcon,
+  PencilSquareIcon,
+} from "@heroicons/react/20/solid";
 import { CheckIcon, ExclamationTriangleIcon, MinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import Decimal from "decimal.js";
+import {
+  DocAside,
+  DocAsideSection,
+  DocCard,
+  DocFigure,
+  DocFooter,
+  DocumentPage,
+  FactRows,
+  Initials,
+} from "@zerpto/ui";
 import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useState } from "react";
 import { NotFoundView } from "@/components/app/not-found-view";
 import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
 import { Badge } from "@/components/ui/badge";
-import { PageContainer } from "@/components/ui/page";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/page";
 import { useFormatDay, useFormatMoney } from "@/lib/format";
 import { useDocAttachments } from "./attachments";
 import { RecentActivityCard } from "./audit-log";
-import {
-  BandHeading,
-  DocLink,
-  DocBody,
-  DocHeaderCard,
-  FactRows,
-  LineItemCells,
-  LineItemHeads,
-  PanelSection,
-  PrimaryAction,
-  SidePanel,
-  StickyDocBar,
-  byStageOf,
-  lineTable,
-  money0,
-  paidOn,
-  ratio,
-  useScrolledPast,
-} from "./doc-page";
+import { DocLink, PrimaryAction, byStageOf, money0, paidOn, ratio, useDocMenu } from "./doc-page";
 import {
   AUDIT_LOG,
   BILL_DETAILS,
   BY_ID,
   type BillDetails,
-  DOCS,
+  POSTED_DOCS,
   type Doc,
   type Line,
   MATCH_TOLERANCE,
   VENDOR,
+  isUnposted,
   paymentsOf,
+  BILL_PATH,
+  newFromHref,
 } from "./dummy-data";
 import { FlowNav, STAGE_ICON } from "./flow-parts";
-import { Card, Figure, Initials, VendorLine } from "./po-parts";
+import { ItemCell, matchesQuery, staticList, tableCardBody } from "./line-table";
+import { APPROVALS, APPROVALS_PATH } from "./approvals-data";
+import { VendorPartyLine } from "./vendor-line";
 
 // ---------------------------------------------------------------------------------------------
 // Three-way match: each bill line against its order line (price) and receipt line (quantity).
 // ---------------------------------------------------------------------------------------------
 
-type MatchStatus = "matched" | "withinTolerance" | "exceedsTolerance" | "notApplicable";
+export type MatchStatus = "matched" | "withinTolerance" | "exceedsTolerance" | "notApplicable";
 
 const WORST: MatchStatus[] = ["exceedsTolerance", "withinTolerance", "matched", "notApplicable"];
 
-type LineMatch = {
+export type LineMatch = {
   status: MatchStatus;
   /** The order's price, when the bill's differs. */
   poPrice?: Decimal;
@@ -64,16 +68,17 @@ type LineMatch = {
   qtyOver?: boolean;
 };
 
-function matchLine(line: Line): LineMatch {
+/** `own` is the quantity of a bill not posted yet, on top of what the posted bills took. */
+export function matchLine(line: Line, own = new Decimal(0)): LineMatch {
   if (!line.gr || !line.po) return { status: "notApplicable" };
   const poLine = BY_ID.get(line.po)?.lines.find((l) => l.item === line.item);
   const grLine = BY_ID.get(line.gr)?.lines.find((l) => l.item === line.item && l.po === line.po);
   if (!poLine || !grLine) return { status: "notApplicable" };
 
-  const billed = DOCS.filter((doc) => doc.stage === "bill")
+  const billed = POSTED_DOCS.filter((doc) => doc.stage === "bill")
     .flatMap((doc) => doc.lines)
     .filter((l) => l.gr === line.gr && l.po === line.po && l.item === line.item)
-    .reduce((sum, l) => sum.plus(l.qty ?? "0"), new Decimal(0));
+    .reduce((sum, l) => sum.plus(l.qty ?? "0"), own);
   const qtyOver = billed.greaterThan(grLine.qty ?? "0");
   const poPrice = new Decimal(poLine.price ?? "0");
   const priceDiff = poPrice.isZero()
@@ -90,8 +95,11 @@ function matchLine(line: Line): LineMatch {
 }
 
 /** The bill's match: per line, the worst of them, and the counts the header shows. */
-function matchOf(bill: Doc) {
-  const lines = bill.lines.map((line) => ({ line, match: matchLine(line) }));
+export function matchOf(bill: Doc) {
+  const lines = bill.lines.map((line) => ({
+    line,
+    match: matchLine(line, new Decimal(isUnposted(bill) ? (line.qty ?? "0") : 0)),
+  }));
   const matchable = lines.filter(({ match }) => match.status !== "notApplicable");
   const status =
     WORST.find((s) => lines.some(({ match }) => match.status === s)) ?? "notApplicable";
@@ -104,7 +112,7 @@ function matchOf(bill: Doc) {
   };
 }
 
-const MATCH_TONE = {
+export const MATCH_TONE = {
   matched: "success",
   withinTolerance: "brand",
   exceedsTolerance: "warning",
@@ -112,7 +120,7 @@ const MATCH_TONE = {
 } as const;
 
 // ---------------------------------------------------------------------------------------------
-// `/dummy/bill/[bill]`: one bill.
+// `/dummy/invoicing/bills/[id]`: one bill.
 // ---------------------------------------------------------------------------------------------
 
 export function BillPage({ id }: { id: string }) {
@@ -137,8 +145,8 @@ function BillView({ doc, details }: { doc: Doc; details: BillDetails }) {
   const formatDay = useFormatDay();
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  const [headerRef, headerGone] = useScrolledPast<HTMLDivElement>();
   const attachments = useDocAttachments(doc);
+  const menu = useDocMenu(tb("void"));
   const byStage = byStageOf(doc);
   const money = (value: Decimal) => formatMoney(value.toString(), VENDOR.currency);
 
@@ -161,118 +169,119 @@ function BillView({ doc, details }: { doc: Doc; details: BillDetails }) {
       )}
     </>
   );
-  const action = due.greaterThan(0) && (
-    <PrimaryAction icon={BanknotesIcon} label={tb("recordPayment")} />
-  );
+  const approval = APPROVALS.find((request) => request.number === doc.id);
+  const action =
+    doc.status === "draft" ? (
+      <PrimaryAction
+        icon={PencilSquareIcon}
+        label={t("po.actions.edit")}
+        href={`${BILL_PATH}/${encodeURIComponent(doc.id)}/edit`}
+      />
+    ) : doc.status === "pendingApproval" ? (
+      <PrimaryAction
+        icon={CheckBadgeIcon}
+        label={t("purchaseForm.reviewApproval")}
+        href={`${APPROVALS_PATH}?review=${approval?.id ?? ""}`}
+      />
+    ) : (
+      due.greaterThan(0) && (
+        <PrimaryAction
+          icon={BanknotesIcon}
+          label={tb("recordPayment")}
+          href={newFromHref("payment", doc.id)}
+        />
+      )
+    );
 
   return (
-    // While a file is open, the preview sits beside the menu; the shell moves the page right of it.
-    <>
-      <PageContainer className="mx-auto max-w-[90rem] pt-6 pb-10">
-        <StickyDocBar
-          visible={headerGone}
-          icon={icon}
-          title={doc.id}
-          pills={pills}
-          action={action}
-        />
-
-        <div ref={headerRef}>
-          <DocHeaderCard
-            icon={icon}
-            kind={t("stages.bill")}
-            title={doc.id}
-            pills={pills}
-            action={action}
-            cancelLabel={tb("void")}
-            vendor={<VendorLine />}
-            figures={
-              <>
-                <Figure
-                  size="lg"
-                  label={tb("billTotal")}
-                  value={money(total)}
-                  note={tb("totalNote", {
-                    subtotal: money(money0(doc, "subtotal")),
-                    tax: money(money0(doc, "tax")),
-                  })}
-                />
-                <Figure
-                  size="lg"
-                  label={tb("paidSoFar")}
-                  value={money(paid)}
-                  note={tb("percentOfTotal", { percent: Math.round(ratio(paid, total) * 100) })}
-                  bars={[{ label: tb("paid"), value: ratio(paid, total) }]}
-                />
-                <Figure
-                  size="lg"
-                  label={tb("amountDue")}
-                  value={money(due)}
-                  tone={overdue ? "danger" : undefined}
-                  note={
-                    due.isZero()
-                      ? tb("settled")
-                      : overdue
-                        ? tb("overdueSince", { date: formatDay(doc.second ?? doc.date) })
-                        : tb("dueOn", {
-                            date: formatDay(doc.second ?? doc.date),
-                            relative: format.relativeTime(
-                              new Date(`${doc.second ?? doc.date}T00:00:00`),
-                              now,
-                            ),
-                          })
-                  }
-                />
-                <Figure
-                  size="lg"
-                  label={tb("match")}
-                  value={
-                    <span
-                      className={clsx(
-                        match.status === "exceedsTolerance" &&
-                          "text-danger-700 dark:text-danger-400",
-                        match.status === "withinTolerance" && "text-brand-700 dark:text-brand-300",
-                        match.status === "matched" && "text-accent-700 dark:text-accent-400",
-                      )}
-                    >
-                      {tb(`matchStatus.${match.status}`)}
-                    </span>
-                  }
-                  note={
-                    match.extra > 0
-                      ? tb("matchNoteExtra", {
-                          exact: match.exact,
-                          total: match.matchable,
-                          extra: match.extra,
-                        })
-                      : tb("matchNote", { exact: match.exact, total: match.matchable })
-                  }
-                />
-              </>
-            }
-            flow={<FlowNav anchor={doc} byStage={byStage} current="bill" compact />}
+    <DocumentPage
+      icon={icon}
+      kind={t("stages.bill")}
+      title={doc.id}
+      pills={pills}
+      tag={<Badge>{t("po.sampleData")}</Badge>}
+      action={action}
+      onPrint={() => {}}
+      menu={menu}
+      party={<VendorPartyLine code={doc.vendor} />}
+      figures={
+        <>
+          <DocFigure
+            label={tb("billTotal")}
+            value={money(total)}
+            note={tb("totalNote", {
+              subtotal: money(money0(doc, "subtotal")),
+              tax: money(money0(doc, "tax")),
+            })}
           />
-        </div>
-
-        <DocBody
-          main={
-            <>
-              <BillLinesCard doc={doc} lines={match.lines} notes={details.notes} />
-              <PaymentsCard doc={doc} />
-              {attachments.card}
-            </>
-          }
-          aside={<AboutBill doc={doc} details={details} />}
-          after={<RecentActivityCard events={AUDIT_LOG[doc.id] ?? []} />}
-        />
-      </PageContainer>
-      {attachments.preview}
-    </>
+          <DocFigure
+            label={tb("paidSoFar")}
+            value={money(paid)}
+            note={tb("percentOfTotal", { percent: Math.round(ratio(paid, total) * 100) })}
+            bars={[{ label: tb("paid"), value: ratio(paid, total) }]}
+          />
+          <DocFigure
+            label={tb("amountDue")}
+            value={money(due)}
+            tone={overdue ? "danger" : undefined}
+            note={
+              due.isZero()
+                ? tb("settled")
+                : overdue
+                  ? tb("overdueSince", { date: formatDay(doc.second ?? doc.date) })
+                  : tb("dueOn", {
+                      date: formatDay(doc.second ?? doc.date),
+                      relative: format.relativeTime(
+                        new Date(`${doc.second ?? doc.date}T00:00:00`),
+                        now,
+                      ),
+                    })
+            }
+          />
+          <DocFigure
+            label={tb("match")}
+            value={
+              <span
+                className={clsx(
+                  match.status === "exceedsTolerance" && "text-danger-700 dark:text-danger-400",
+                  match.status === "withinTolerance" && "text-brand-700 dark:text-brand-300",
+                  match.status === "matched" && "text-accent-700 dark:text-accent-400",
+                )}
+              >
+                {tb(`matchStatus.${match.status}`)}
+              </span>
+            }
+            note={
+              match.extra > 0
+                ? tb("matchNoteExtra", {
+                    exact: match.exact,
+                    total: match.matchable,
+                    extra: match.extra,
+                  })
+                : tb("matchNote", { exact: match.exact, total: match.matchable })
+            }
+          />
+        </>
+      }
+      flow={<FlowNav anchor={doc} byStage={byStage} current="bill" compact />}
+      main={
+        <>
+          <BillLinesCard doc={doc} lines={match.lines} notes={details.notes} />
+          <PaymentsCard doc={doc} />
+          {attachments.card}
+        </>
+      }
+      aside={<AboutBill doc={doc} details={details} />}
+      after={<RecentActivityCard events={AUDIT_LOG[doc.id] ?? []} />}
+      // While a file is open, the preview sits beside the menu; the shell moves the page right
+      // of it.
+      overlay={attachments.preview}
+    />
   );
 }
 
 /** A line's match as one small chip: exact, the price difference, too much billed, or no receipt. */
-function MatchChip({ match }: { match: LineMatch }) {
+export function MatchChip({ match }: { match: LineMatch }) {
   const t = useTranslations("dummy.bill");
   const format = useFormatter();
   const Icon =
@@ -322,9 +331,12 @@ function RefLink({ id }: { id?: string }) {
   return <DocLink doc={doc} className="font-mono whitespace-nowrap" />;
 }
 
+type BillRow = { no: number; line: Line; match: LineMatch };
+
 /**
- * The bill's lines, one row each, with the receipt and the order each one bills in their own
- * columns, and its match. Notes beside the totals; the totals end with what is still due.
+ * The bill's lines in the shared list table, one row each, with the receipt and the order each
+ * one bills in their own columns, and its match. The search finds items, codes, receipts and
+ * orders. Notes beside the totals; the totals end with what is still due.
  */
 function BillLinesCard({
   doc,
@@ -336,146 +348,121 @@ function BillLinesCard({
   notes: string[];
 }) {
   const t = useTranslations("dummy.bill");
+  const tl = useTranslations("dummy.lines");
   const format = useFormatter();
   const formatMoney = useFormatMoney();
+  const [query, setQuery] = useState("");
   const number = (value: Decimal | string) => format.number(new Decimal(value).toNumber());
   const money = (key: string) => formatMoney(money0(doc, key).toString(), VENDOR.currency);
   const receipts = new Set(lines.map(({ line }) => line.gr).filter(Boolean)).size;
   const orders = new Set(lines.map(({ line }) => line.po).filter(Boolean)).size;
-  const { th, td } = lineTable;
   const keyOf = (line: Line) => `${line.gr ?? "-"}-${line.po ?? "-"}-${line.item}`;
   // Where the billed price differs from the order's, the order's price shows on hover.
   const priceTitle = (match: LineMatch) =>
     match.poPrice ? t("poPrice", { price: number(match.poPrice) }) : undefined;
 
+  const rows: BillRow[] = lines.map(({ line, match }, i) => ({ no: i + 1, line, match }));
+  const shown = rows.filter(({ line }) =>
+    matchesQuery(query, line.description, line.item, line.gr, line.po),
+  );
+
+  const columns: Column<BillRow>[] = [
+    {
+      id: "no",
+      header: "#",
+      narrow: true,
+      cell: (row) => <span className="text-zinc-400 tabular-nums">{row.no}</span>,
+    },
+    {
+      id: "item",
+      header: t("item"),
+      cell: ({ line }) => (
+        <ItemCell description={line.description} code={line.item} codeColumn={false} />
+      ),
+    },
+    { id: "receipt", header: t("receipt"), cell: ({ line }) => <RefLink id={line.gr} /> },
+    {
+      id: "order",
+      header: t("order"),
+      hideBelow: "md",
+      cell: ({ line }) => <RefLink id={line.po} />,
+    },
+    {
+      id: "qty",
+      header: t("qty"),
+      align: "right",
+      cell: ({ line }) => (
+        <>
+          <span className="text-zinc-900 dark:text-white">{number(line.qty ?? "0")}</span>{" "}
+          <span className="text-zinc-500 dark:text-zinc-400">{line.unit}</span>
+        </>
+      ),
+    },
+    {
+      id: "price",
+      header: t("unitPrice", { currency: VENDOR.currency }),
+      align: "right",
+      hideBelow: "md",
+      cell: ({ line, match }) => (
+        <span title={priceTitle(match)}>{line.price ? number(line.price) : "—"}</span>
+      ),
+    },
+    {
+      id: "match",
+      header: t("matchCol"),
+      cell: ({ match }) => (
+        <span title={priceTitle(match)}>
+          <MatchChip match={match} />
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("amount", { currency: VENDOR.currency }),
+      align: "right",
+      cell: ({ line }) => (
+        <span className="font-medium text-zinc-900 dark:text-white">{number(line.amount)}</span>
+      ),
+    },
+  ];
+
   return (
-    <Card
+    <DocCard
       title={t("lines")}
       subtitle={t("linesSubtitle", { lines: lines.length, receipts, orders })}
-      bodyClassName={lineTable.body}
+      bodyClassName={tableCardBody}
     >
-      {/* Many columns: the table from a wider card, and the code stays beside the name. */}
-      <div className={lineTable.wrap["4xl"]}>
-        <table className={lineTable.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={clsx(th, lineTable.first)}>
-                #
-              </th>
-              <LineItemHeads item={t("item")} />
-              <th scope="col" className={clsx(th, "w-28")}>
-                {t("receipt")}
-              </th>
-              <th scope="col" className={clsx(th, "w-28")}>
-                {t("order")}
-              </th>
-              <th scope="col" className={clsx(th, "w-20 text-right")}>
-                {t("qty")}
-              </th>
-              <th scope="col" className={clsx(th, "w-24 text-right")}>
-                {t("unitPrice", { currency: VENDOR.currency })}
-              </th>
-              <th scope="col" className={clsx(th, "w-28")}>
-                {t("matchCol")}
-              </th>
-              <th scope="col" className={clsx(th, lineTable.last, "w-28 text-right")}>
-                {t("amount", { currency: VENDOR.currency })}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map(({ line, match }, i) => (
-              <tr key={keyOf(line)} className={lineTable.row}>
-                <td className={clsx(td, lineTable.first, "text-zinc-400 tabular-nums")}>{i + 1}</td>
-                <LineItemCells line={line} codeColumn={false} />
-                <td className={clsx(td, "truncate")}>
-                  <RefLink id={line.gr} />
-                </td>
-                <td className={clsx(td, "truncate")}>
-                  <RefLink id={line.po} />
-                </td>
-                <td className={clsx(td, "text-right whitespace-nowrap tabular-nums")}>
-                  <span className="text-zinc-900 dark:text-white">{number(line.qty ?? "0")}</span>{" "}
-                  <span className="text-zinc-500 dark:text-zinc-400">{line.unit}</span>
-                </td>
-                <td className={clsx(td, "text-right tabular-nums")} title={priceTitle(match)}>
-                  {line.price ? number(line.price) : "—"}
-                </td>
-                <td className={td} title={priceTitle(match)}>
-                  <MatchChip match={match} />
-                </td>
-                <td
-                  className={clsx(
-                    td,
-                    lineTable.last,
-                    "text-right font-medium text-zinc-900 tabular-nums dark:text-white",
-                  )}
-                >
-                  {number(line.amount)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        list={staticList(shown)}
+        columns={columns}
+        rowKey={(row) => keyOf(row.line)}
+        empty={<EmptyState icon={ListBulletIcon} title={tl("none")} />}
+        filtered={query.trim() !== ""}
+        isSearchable
+        searchValue={query}
+        onSearchChange={setQuery}
+        searchPlaceholder={tl("searchRefs")}
+      />
 
-      <ul className={lineTable.list["4xl"]}>
-        {lines.map(({ line, match }, i) => (
-          <li key={keyOf(line)} className={lineTable.item}>
-            <div className="flex justify-between gap-3">
-              <p className="min-w-0 truncate font-medium text-zinc-900 dark:text-white">
-                <span className="mr-1.5 font-normal text-zinc-400 tabular-nums">{i + 1}</span>
-                {line.description}
-              </p>
-              <p className="shrink-0 font-medium tabular-nums">{number(line.amount)}</p>
-            </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-              <span className="tabular-nums" title={priceTitle(match)}>
-                {number(line.qty ?? "0")} {line.unit} × {line.price ? number(line.price) : "—"}
-              </span>
-              <RefLink id={line.gr} />
-              <RefLink id={line.po} />
-              <MatchChip match={match} />
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <div className="grid gap-6 border-t border-zinc-200 px-5 py-4 md:grid-cols-[minmax(0,1fr)_18rem] dark:border-white/10">
-        <div>
-          <BandHeading>{t("notes")}</BandHeading>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-[13px] text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        </div>
-        <dl className="text-sm tabular-nums">
-          <div className="flex justify-between py-0.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("subtotal")}</dt>
-            <dd>{money("subtotal")}</dd>
-          </div>
-          <div className="flex justify-between py-0.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("tax")}</dt>
-            <dd>{money("tax")}</dd>
-          </div>
-          <div className="mt-2 flex justify-between border-t border-zinc-200 pt-2 font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
-            <dt>{t("total")}</dt>
-            <dd>{money("total")}</dd>
-          </div>
-          <div className="flex justify-between py-0.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">{t("paid")}</dt>
-            <dd>{formatMoney(paidOn(doc).negated().toString(), VENDOR.currency)}</dd>
-          </div>
-          <div className="mt-2 flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold text-zinc-900 dark:border-white/10 dark:text-white">
-            <dt>{t("amountDue")}</dt>
-            <dd>
-              {formatMoney(money0(doc, "total").minus(paidOn(doc)).toString(), VENDOR.currency)}
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </Card>
+      <DocFooter
+        notesTitle={t("notes")}
+        notes={notes}
+        totals={[
+          { label: t("subtotal"), value: money("subtotal") },
+          ...(money0(doc, "tax").isZero() ? [] : [{ label: t("tax"), value: money("tax") }]),
+          { label: t("total"), value: money("total"), emphasis: "total" },
+          {
+            label: t("paid"),
+            value: formatMoney(paidOn(doc).negated().toString(), VENDOR.currency),
+          },
+          {
+            label: t("amountDue"),
+            value: formatMoney(money0(doc, "total").minus(paidOn(doc)).toString(), VENDOR.currency),
+            emphasis: "grand",
+          },
+        ]}
+      />
+    </DocCard>
   );
 }
 
@@ -487,7 +474,7 @@ function PaymentsCard({ doc }: { doc: Doc }) {
   const payments = paymentsOf(doc).sort((a, b) => a.payment.date.localeCompare(b.payment.date));
 
   return (
-    <Card
+    <DocCard
       title={t("payments")}
       subtitle={t("paymentCount", { count: payments.length })}
       bodyClassName={payments.length === 0 ? undefined : ""}
@@ -518,7 +505,7 @@ function PaymentsCard({ doc }: { doc: Doc }) {
           ))}
         </ul>
       )}
-    </Card>
+    </DocCard>
   );
 }
 
@@ -539,8 +526,8 @@ function AboutBill({ doc, details }: { doc: Doc; details: BillDetails }) {
     ]);
 
   return (
-    <SidePanel title={t("about")}>
-      <PanelSection title={t("vendorInvoice")}>
+    <DocAside title={t("about")}>
+      <DocAsideSection title={t("vendorInvoice")}>
         <FactRows
           rows={[
             [
@@ -553,13 +540,13 @@ function AboutBill({ doc, details }: { doc: Doc; details: BillDetails }) {
             [
               t("taxInvoice"),
               <span key="tax" className="font-mono">
-                {details.taxInvoice}
+                {details.taxInvoice || "—"}
               </span>,
             ],
           ]}
         />
-      </PanelSection>
-      <PanelSection title={t("dates")}>
+      </DocAsideSection>
+      <DocAsideSection title={t("dates")}>
         <FactRows
           rows={[
             [t("billDate"), formatDay(doc.date)],
@@ -567,18 +554,18 @@ function AboutBill({ doc, details }: { doc: Doc; details: BillDetails }) {
             [t("paymentTerms"), details.paymentTerms],
           ]}
         />
-      </PanelSection>
+      </DocAsideSection>
       {receipts.length > 0 && (
-        <PanelSection title={t("fromReceipts", { count: receipts.length })}>
+        <DocAsideSection title={t("fromReceipts", { count: receipts.length })}>
           <FactRows rows={docRows(receipts)} />
-        </PanelSection>
+        </DocAsideSection>
       )}
       {orders.length > 0 && (
-        <PanelSection title={t("fromOrders", { count: orders.length })}>
+        <DocAsideSection title={t("fromOrders", { count: orders.length })}>
           <FactRows rows={docRows(orders)} />
-        </PanelSection>
+        </DocAsideSection>
       )}
-      <PanelSection title={t("enteredBy")}>
+      <DocAsideSection title={t("enteredBy")}>
         <div className="flex items-center gap-3">
           <Initials name={details.enteredBy.name} className="size-8 text-[11px]" />
           <div className="min-w-0">
@@ -588,7 +575,7 @@ function AboutBill({ doc, details }: { doc: Doc; details: BillDetails }) {
             <p className="text-xs text-zinc-500 dark:text-zinc-400">{details.enteredBy.title}</p>
           </div>
         </div>
-      </PanelSection>
-    </SidePanel>
+      </DocAsideSection>
+    </DocAside>
   );
 }

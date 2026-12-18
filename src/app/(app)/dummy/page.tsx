@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
-import { DEFAULT_DOC } from "@/components/dummy/dummy-data";
+import { DummyIndex } from "@/components/dummy/dummy-index";
+import { pageMetadata } from "@/i18n/metadata";
 
-/** The dummy starts on the sample purchase order; every document has its own page from there. */
+export const generateMetadata = pageMetadata("dummy");
+
 export default function Page() {
-  redirect(`/dummy/po/${DEFAULT_DOC}`);
+  return <DummyIndex />;
 }

@@ -43,6 +43,8 @@ export function OrderNumber({ kind, id }: { kind: FulfilmentKind; id: string }) 
     return (
       <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-zinc-200 align-middle dark:bg-white/10" />
     );
+  // Purchase orders have no page in this app.
+  if (config.orderKind === "purchase_order") return <>{order.data.number}</>;
   return (
     <TextLink href={`${ORDERS[config.orderKind].href}/${encodeURIComponent(id)}`}>
       {order.data.number}

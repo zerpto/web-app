@@ -17,14 +17,20 @@ export function MonthlyBars({
   formatAxis,
   ariaLabel,
   height = 220,
+  compact = false,
+  heading,
 }: {
   data: MonthlyPoint[];
   seriesA: string;
   seriesB: string;
   formatValue: (value: number) => string;
-  formatAxis: (value: number) => string;
+  formatAxis?: (value: number) => string;
   ariaLabel: string;
   height?: number;
+  /** For a figure card: no grid or value axis (the tooltip has the values), thinner bars. */
+  compact?: boolean;
+  /** Shares the legend's line, on the left. */
+  heading?: React.ReactNode;
 }) {
   function renderTip({ active, payload, label }: TipProps) {
     if (!active || !payload?.length) return null;
@@ -39,25 +45,30 @@ export function MonthlyBars({
 
   return (
     <div>
-      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-300">
-        <li className="flex items-center gap-1.5">
-          <Swatch color="var(--viz-billed)" />
-          {seriesA}
-        </li>
-        <li className="flex items-center gap-1.5">
-          <Swatch color="var(--viz-paid)" />
-          {seriesB}
-        </li>
-      </ul>
+      <div
+        className={compact ? "mb-1 flex flex-wrap items-center justify-between gap-x-3" : "mb-2"}
+      >
+        {heading}
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-300">
+          <li className="flex items-center gap-1.5">
+            <Swatch color="var(--viz-billed)" />
+            {seriesA}
+          </li>
+          <li className="flex items-center gap-1.5">
+            <Swatch color="var(--viz-paid)" />
+            {seriesB}
+          </li>
+        </ul>
+      </div>
       <div role="img" aria-label={ariaLabel}>
         <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 640, height }}>
           <BarChart
             data={data}
             margin={{ top: 4, right: 4, bottom: 0, left: 0 }}
             barGap={2}
-            barCategoryGap="22%"
+            barCategoryGap={compact ? "18%" : "22%"}
           >
-            <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
+            {!compact && <CartesianGrid vertical={false} stroke="var(--viz-grid)" />}
             <XAxis
               dataKey="label"
               tickLine={false}
@@ -66,6 +77,7 @@ export function MonthlyBars({
               interval="preserveStartEnd"
             />
             <YAxis
+              hide={compact}
               tickLine={false}
               axisLine={false}
               tick={axisTick}
@@ -76,12 +88,14 @@ export function MonthlyBars({
               content={(props) => renderTip(props as unknown as TipProps)}
               cursor={{ fill: "var(--viz-grid)" }}
               isAnimationActive={false}
+              allowEscapeViewBox={{ x: false, y: compact }}
+              wrapperStyle={{ zIndex: 20 }}
             />
             <Bar
               dataKey="a"
               name={seriesA}
               fill="var(--viz-billed)"
-              radius={[4, 4, 0, 0]}
+              radius={compact ? [2, 2, 0, 0] : [4, 4, 0, 0]}
               maxBarSize={18}
               isAnimationActive={false}
             />
@@ -89,7 +103,7 @@ export function MonthlyBars({
               dataKey="b"
               name={seriesB}
               fill="var(--viz-paid)"
-              radius={[4, 4, 0, 0]}
+              radius={compact ? [2, 2, 0, 0] : [4, 4, 0, 0]}
               maxBarSize={18}
               isAnimationActive={false}
             />
