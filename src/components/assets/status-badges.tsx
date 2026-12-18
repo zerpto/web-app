@@ -8,7 +8,11 @@ const tones = { active: "success", fully_depreciated: "brand", disposed: "neutra
 
 export function AssetStatusBadge({ status }: { status: AssetStatus }) {
   const t = useTranslations("assets.status");
-  return <Badge tone={tones[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tones[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 /** Thin bar: how much of the depreciable amount is written off. */

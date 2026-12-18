@@ -58,12 +58,16 @@ export function ApprovalsPage() {
       header: t("document"),
       cell: (approval) => (
         <div className="min-w-0">
-          <TextLink
-            href={`${APPROVAL_DOC_HREF[approval.documentType]}/${encodeURIComponent(approval.documentId)}`}
-            className="font-medium"
-          >
-            {approval.documentNumber ?? approval.documentId}
-          </TextLink>
+          {APPROVAL_DOC_HREF[approval.documentType] ? (
+            <TextLink
+              href={`${APPROVAL_DOC_HREF[approval.documentType]}/${encodeURIComponent(approval.documentId)}`}
+              className="font-medium"
+            >
+              {approval.documentNumber ?? approval.documentId}
+            </TextLink>
+          ) : (
+            <span className="font-medium">{approval.documentNumber ?? approval.documentId}</span>
+          )}
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
             {t(`types.${approval.documentType}`)}
           </p>

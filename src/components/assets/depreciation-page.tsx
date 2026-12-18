@@ -7,7 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import Decimal from "decimal.js";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { entryTotal } from "@/components/finance/journal-page";
 import { PeriodBadge } from "@/components/finance/status-badges";
 import { TextLink } from "@/components/ui/text-link";
 import { Alert } from "@/components/ui/alert";
@@ -103,7 +102,10 @@ export function DepreciationPage() {
               className="text-accent-600 dark:text-accent-400 size-4"
             />
             <span className="font-medium text-zinc-900 tabular-nums dark:text-white">
-              {formatMoney(entryTotal(entry), entry.currency)}
+              {formatMoney(
+                entry.lines.reduce((sum, line) => sum.plus(line.debit), new Decimal(0)),
+                entry.currency,
+              )}
             </span>
           </span>
         );

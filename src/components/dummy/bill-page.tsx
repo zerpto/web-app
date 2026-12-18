@@ -1,0 +1,581 @@
+"use client";
+
+import {
+  BanknotesIcon,
+  CheckBadgeIcon,
+  ListBulletIcon,
+  PencilSquareIcon,
+} from "@heroicons/react/20/solid";
+import { CheckIcon, ExclamationTriangleIcon, MinusIcon } from "@heroicons/react/16/solid";
+import clsx from "clsx";
+import Decimal from "decimal.js";
+import {
+  DocAside,
+  DocAsideSection,
+  DocCard,
+  DocFigure,
+  DocFooter,
+  DocumentPage,
+  FactRows,
+  Initials,
+} from "@zerpto/ui";
+import { useFormatter, useNow, useTranslations } from "next-intl";
+import { useState } from "react";
+import { NotFoundView } from "@/components/app/not-found-view";
+import { useBreadcrumbTrail } from "@/components/app/use-breadcrumbs";
+import { Badge } from "@/components/ui/badge";
+import { type Column, DataTable } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/page";
+import { useFormatDay, useFormatMoney } from "@/lib/format";
+import { useDocAttachments } from "./attachments";
+import { RecentActivityCard } from "./audit-log";
+import { DocLink, PrimaryAction, byStageOf, money0, paidOn, ratio, useDocMenu } from "./doc-page";
+import {
+  AUDIT_LOG,
+  BILL_DETAILS,
+  BY_ID,
+  type BillDetails,
+  POSTED_DOCS,
+  type Doc,
+  type Line,
+  MATCH_TOLERANCE,
+  VENDOR,
+  isUnposted,
+  paymentsOf,
+  BILL_PATH,
+  newFromHref,
+} from "./dummy-data";
+import { FlowNav, STAGE_ICON } from "./flow-parts";
+import { ItemCell, matchesQuery, staticList, tableCardBody } from "./line-table";
+import { APPROVALS, APPROVALS_PATH } from "./approvals-data";
+import { VendorPartyLine } from "./vendor-line";
+
+// ---------------------------------------------------------------------------------------------
+// Three-way match: each bill line against its order line (price) and receipt line (quantity).
+// ---------------------------------------------------------------------------------------------
+
+export type MatchStatus = "matched" | "withinTolerance" | "exceedsTolerance" | "notApplicable";
+
+const WORST: MatchStatus[] = ["exceedsTolerance", "withinTolerance", "matched", "notApplicable"];
+
+export type LineMatch = {
+  status: MatchStatus;
+  /** The order's price, when the bill's differs. */
+  poPrice?: Decimal;
+  /** The bill's price against the order's, in percent. */
+  priceDiff?: Decimal;
+  /** All bills together bill more of the receipt line than arrived. */
+  qtyOver?: boolean;
+};
+
+/** `own` is the quantity of a bill not posted yet, on top of what the posted bills took. */
+export function matchLine(line: Line, own = new Decimal(0)): LineMatch {
+  if (!line.gr || !line.po) return { status: "notApplicable" };
+  const poLine = BY_ID.get(line.po)?.lines.find((l) => l.item === line.item);
+  const grLine = BY_ID.get(line.gr)?.lines.find((l) => l.item === line.item && l.po === line.po);
+  if (!poLine || !grLine) return { status: "notApplicable" };
+
+  const billed = POSTED_DOCS.filter((doc) => doc.stage === "bill")
+    .flatMap((doc) => doc.lines)
+    .filter((l) => l.gr === line.gr && l.po === line.po && l.item === line.item)
+    .reduce((sum, l) => sum.plus(l.qty ?? "0"), own);
+  const qtyOver = billed.greaterThan(grLine.qty ?? "0");
+  const poPrice = new Decimal(poLine.price ?? "0");
+  const priceDiff = poPrice.isZero()
+    ? new Decimal(0)
+    : new Decimal(line.price ?? "0").minus(poPrice).dividedBy(poPrice).times(100);
+
+  const status: MatchStatus =
+    qtyOver || priceDiff.abs().greaterThan(MATCH_TOLERANCE.pricePercent)
+      ? "exceedsTolerance"
+      : priceDiff.isZero()
+        ? "matched"
+        : "withinTolerance";
+  return { status, poPrice: priceDiff.isZero() ? undefined : poPrice, priceDiff, qtyOver };
+}
+
+/** The bill's match: per line, the worst of them, and the counts the header shows. */
+export function matchOf(bill: Doc) {
+  const lines = bill.lines.map((line) => ({
+    line,
+    match: matchLine(line, new Decimal(isUnposted(bill) ? (line.qty ?? "0") : 0)),
+  }));
+  const matchable = lines.filter(({ match }) => match.status !== "notApplicable");
+  const status =
+    WORST.find((s) => lines.some(({ match }) => match.status === s)) ?? "notApplicable";
+  return {
+    lines,
+    status,
+    matchable: matchable.length,
+    exact: matchable.filter(({ match }) => match.status === "matched").length,
+    extra: lines.length - matchable.length,
+  };
+}
+
+export const MATCH_TONE = {
+  matched: "success",
+  withinTolerance: "brand",
+  exceedsTolerance: "warning",
+  notApplicable: "neutral",
+} as const;
+
+// ---------------------------------------------------------------------------------------------
+// `/dummy/invoicing/bills/[id]`: one bill.
+// ---------------------------------------------------------------------------------------------
+
+export function BillPage({ id }: { id: string }) {
+  const t = useTranslations("dummy.bill");
+  const doc = BY_ID.get(id);
+  const details = BILL_DETAILS[id];
+  const valid = !!doc && doc.stage === "bill" && !!details;
+
+  useBreadcrumbTrail(valid ? [{ label: t("crumb"), href: "/dummy" }, { label: id }] : null);
+  if (!valid) return <NotFoundView />;
+  return <BillView doc={doc} details={details} />;
+}
+
+/**
+ * Same three tiers as the order and the receipt: the header (status, next step, money, flow),
+ * the body (lines against their receipts and orders, payments, activity), and the side panel.
+ */
+function BillView({ doc, details }: { doc: Doc; details: BillDetails }) {
+  const t = useTranslations("dummy");
+  const tb = useTranslations("dummy.bill");
+  const formatMoney = useFormatMoney();
+  const formatDay = useFormatDay();
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const attachments = useDocAttachments(doc);
+  const menu = useDocMenu(tb("void"));
+  const byStage = byStageOf(doc);
+  const money = (value: Decimal) => formatMoney(value.toString(), VENDOR.currency);
+
+  const total = money0(doc, "total");
+  const paid = paidOn(doc);
+  const due = total.minus(paid);
+  const overdue = doc.status === "overdue";
+  const match = matchOf(doc);
+
+  const icon = STAGE_ICON.bill;
+  const pills = (
+    <>
+      <Badge tone={doc.tone} dot>
+        {t(`statuses.${doc.status}` as Parameters<typeof t>[0])}
+      </Badge>
+      {match.status !== "notApplicable" && (
+        <Badge tone={MATCH_TONE[match.status]} dot>
+          {tb(`matchStatus.${match.status}`)}
+        </Badge>
+      )}
+    </>
+  );
+  const approval = APPROVALS.find((request) => request.number === doc.id);
+  const action =
+    doc.status === "draft" ? (
+      <PrimaryAction
+        icon={PencilSquareIcon}
+        label={t("po.actions.edit")}
+        href={`${BILL_PATH}/${encodeURIComponent(doc.id)}/edit`}
+      />
+    ) : doc.status === "pendingApproval" ? (
+      <PrimaryAction
+        icon={CheckBadgeIcon}
+        label={t("purchaseForm.reviewApproval")}
+        href={`${APPROVALS_PATH}?review=${approval?.id ?? ""}`}
+      />
+    ) : (
+      due.greaterThan(0) && (
+        <PrimaryAction
+          icon={BanknotesIcon}
+          label={tb("recordPayment")}
+          href={newFromHref("payment", doc.id)}
+        />
+      )
+    );
+
+  return (
+    <DocumentPage
+      icon={icon}
+      kind={t("stages.bill")}
+      title={doc.id}
+      pills={pills}
+      tag={<Badge>{t("po.sampleData")}</Badge>}
+      action={action}
+      onPrint={() => {}}
+      menu={menu}
+      party={<VendorPartyLine code={doc.vendor} />}
+      figures={
+        <>
+          <DocFigure
+            label={tb("billTotal")}
+            value={money(total)}
+            note={tb("totalNote", {
+              subtotal: money(money0(doc, "subtotal")),
+              tax: money(money0(doc, "tax")),
+            })}
+          />
+          <DocFigure
+            label={tb("paidSoFar")}
+            value={money(paid)}
+            note={tb("percentOfTotal", { percent: Math.round(ratio(paid, total) * 100) })}
+            bars={[{ label: tb("paid"), value: ratio(paid, total) }]}
+          />
+          <DocFigure
+            label={tb("amountDue")}
+            value={money(due)}
+            tone={overdue ? "danger" : undefined}
+            note={
+              due.isZero()
+                ? tb("settled")
+                : overdue
+                  ? tb("overdueSince", { date: formatDay(doc.second ?? doc.date) })
+                  : tb("dueOn", {
+                      date: formatDay(doc.second ?? doc.date),
+                      relative: format.relativeTime(
+                        new Date(`${doc.second ?? doc.date}T00:00:00`),
+                        now,
+                      ),
+                    })
+            }
+          />
+          <DocFigure
+            label={tb("match")}
+            value={
+              <span
+                className={clsx(
+                  match.status === "exceedsTolerance" && "text-danger-700 dark:text-danger-400",
+                  match.status === "withinTolerance" && "text-brand-700 dark:text-brand-300",
+                  match.status === "matched" && "text-accent-700 dark:text-accent-400",
+                )}
+              >
+                {tb(`matchStatus.${match.status}`)}
+              </span>
+            }
+            note={
+              match.extra > 0
+                ? tb("matchNoteExtra", {
+                    exact: match.exact,
+                    total: match.matchable,
+                    extra: match.extra,
+                  })
+                : tb("matchNote", { exact: match.exact, total: match.matchable })
+            }
+          />
+        </>
+      }
+      flow={<FlowNav anchor={doc} byStage={byStage} current="bill" compact />}
+      main={
+        <>
+          <BillLinesCard doc={doc} lines={match.lines} notes={details.notes} />
+          <PaymentsCard doc={doc} />
+          {attachments.card}
+        </>
+      }
+      aside={<AboutBill doc={doc} details={details} />}
+      after={<RecentActivityCard events={AUDIT_LOG[doc.id] ?? []} />}
+      // While a file is open, the preview sits beside the menu; the shell moves the page right
+      // of it.
+      overlay={attachments.preview}
+    />
+  );
+}
+
+/** A line's match as one small chip: exact, the price difference, too much billed, or no receipt. */
+export function MatchChip({ match }: { match: LineMatch }) {
+  const t = useTranslations("dummy.bill");
+  const format = useFormatter();
+  const Icon =
+    match.status === "matched"
+      ? CheckIcon
+      : match.status === "notApplicable"
+        ? MinusIcon
+        : ExclamationTriangleIcon;
+  const label =
+    match.status === "matched"
+      ? t("chip.matched")
+      : match.status === "notApplicable"
+        ? t("chip.noReceipt")
+        : match.qtyOver
+          ? t("chip.qtyOver")
+          : t("chip.price", {
+              diff: format.number((match.priceDiff ?? new Decimal(0)).toNumber() / 100, {
+                style: "percent",
+                maximumFractionDigits: 1,
+                signDisplay: "exceptZero",
+              }),
+            });
+  return (
+    <span
+      className={clsx(
+        "inline-flex items-center gap-1 rounded-full px-2 text-xs leading-5 font-medium whitespace-nowrap ring-1 ring-inset",
+        match.status === "matched" &&
+          "bg-accent-50 text-accent-800 ring-accent-200 dark:bg-accent-500/15 dark:text-accent-200 dark:ring-accent-500/30",
+        match.status === "withinTolerance" &&
+          "bg-brand-50 text-brand-800 ring-brand-200 dark:bg-brand-500/15 dark:text-brand-200 dark:ring-brand-500/30",
+        match.status === "exceedsTolerance" &&
+          "bg-danger-50 text-danger-800 ring-danger-200 dark:bg-danger-500/15 dark:text-danger-200 dark:ring-danger-500/30",
+        match.status === "notApplicable" &&
+          "bg-zinc-50 text-zinc-600 ring-zinc-200 dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10",
+      )}
+    >
+      <Icon aria-hidden="true" className="size-3.5" />
+      {label}
+    </span>
+  );
+}
+
+/** A receipt or order number as a link, or a dash for a charge with none. */
+function RefLink({ id }: { id?: string }) {
+  const doc = id ? BY_ID.get(id) : undefined;
+  if (!doc) return <span className="text-zinc-400">—</span>;
+  return <DocLink doc={doc} className="font-mono whitespace-nowrap" />;
+}
+
+type BillRow = { no: number; line: Line; match: LineMatch };
+
+/**
+ * The bill's lines in the shared list table, one row each, with the receipt and the order each
+ * one bills in their own columns, and its match. The search finds items, codes, receipts and
+ * orders. Notes beside the totals; the totals end with what is still due.
+ */
+function BillLinesCard({
+  doc,
+  lines,
+  notes,
+}: {
+  doc: Doc;
+  lines: { line: Line; match: LineMatch }[];
+  notes: string[];
+}) {
+  const t = useTranslations("dummy.bill");
+  const tl = useTranslations("dummy.lines");
+  const format = useFormatter();
+  const formatMoney = useFormatMoney();
+  const [query, setQuery] = useState("");
+  const number = (value: Decimal | string) => format.number(new Decimal(value).toNumber());
+  const money = (key: string) => formatMoney(money0(doc, key).toString(), VENDOR.currency);
+  const receipts = new Set(lines.map(({ line }) => line.gr).filter(Boolean)).size;
+  const orders = new Set(lines.map(({ line }) => line.po).filter(Boolean)).size;
+  const keyOf = (line: Line) => `${line.gr ?? "-"}-${line.po ?? "-"}-${line.item}`;
+  // Where the billed price differs from the order's, the order's price shows on hover.
+  const priceTitle = (match: LineMatch) =>
+    match.poPrice ? t("poPrice", { price: number(match.poPrice) }) : undefined;
+
+  const rows: BillRow[] = lines.map(({ line, match }, i) => ({ no: i + 1, line, match }));
+  const shown = rows.filter(({ line }) =>
+    matchesQuery(query, line.description, line.item, line.gr, line.po),
+  );
+
+  const columns: Column<BillRow>[] = [
+    {
+      id: "no",
+      header: "#",
+      narrow: true,
+      cell: (row) => <span className="text-zinc-400 tabular-nums">{row.no}</span>,
+    },
+    {
+      id: "item",
+      header: t("item"),
+      cell: ({ line }) => (
+        <ItemCell description={line.description} code={line.item} codeColumn={false} />
+      ),
+    },
+    { id: "receipt", header: t("receipt"), cell: ({ line }) => <RefLink id={line.gr} /> },
+    {
+      id: "order",
+      header: t("order"),
+      hideBelow: "md",
+      cell: ({ line }) => <RefLink id={line.po} />,
+    },
+    {
+      id: "qty",
+      header: t("qty"),
+      align: "right",
+      cell: ({ line }) => (
+        <>
+          <span className="text-zinc-900 dark:text-white">{number(line.qty ?? "0")}</span>{" "}
+          <span className="text-zinc-500 dark:text-zinc-400">{line.unit}</span>
+        </>
+      ),
+    },
+    {
+      id: "price",
+      header: t("unitPrice", { currency: VENDOR.currency }),
+      align: "right",
+      hideBelow: "md",
+      cell: ({ line, match }) => (
+        <span title={priceTitle(match)}>{line.price ? number(line.price) : "—"}</span>
+      ),
+    },
+    {
+      id: "match",
+      header: t("matchCol"),
+      cell: ({ match }) => (
+        <span title={priceTitle(match)}>
+          <MatchChip match={match} />
+        </span>
+      ),
+    },
+    {
+      id: "amount",
+      header: t("amount", { currency: VENDOR.currency }),
+      align: "right",
+      cell: ({ line }) => (
+        <span className="font-medium text-zinc-900 dark:text-white">{number(line.amount)}</span>
+      ),
+    },
+  ];
+
+  return (
+    <DocCard
+      title={t("lines")}
+      subtitle={t("linesSubtitle", { lines: lines.length, receipts, orders })}
+      bodyClassName={tableCardBody}
+    >
+      <DataTable
+        list={staticList(shown)}
+        columns={columns}
+        rowKey={(row) => keyOf(row.line)}
+        empty={<EmptyState icon={ListBulletIcon} title={tl("none")} />}
+        filtered={query.trim() !== ""}
+        isSearchable
+        searchValue={query}
+        onSearchChange={setQuery}
+        searchPlaceholder={tl("searchRefs")}
+      />
+
+      <DocFooter
+        notesTitle={t("notes")}
+        notes={notes}
+        totals={[
+          { label: t("subtotal"), value: money("subtotal") },
+          ...(money0(doc, "tax").isZero() ? [] : [{ label: t("tax"), value: money("tax") }]),
+          { label: t("total"), value: money("total"), emphasis: "total" },
+          {
+            label: t("paid"),
+            value: formatMoney(paidOn(doc).negated().toString(), VENDOR.currency),
+          },
+          {
+            label: t("amountDue"),
+            value: formatMoney(money0(doc, "total").minus(paidOn(doc)).toString(), VENDOR.currency),
+            emphasis: "grand",
+          },
+        ]}
+      />
+    </DocCard>
+  );
+}
+
+/** The payments allocated to this bill, oldest first. */
+function PaymentsCard({ doc }: { doc: Doc }) {
+  const t = useTranslations("dummy.bill");
+  const formatMoney = useFormatMoney();
+  const formatDay = useFormatDay();
+  const payments = paymentsOf(doc).sort((a, b) => a.payment.date.localeCompare(b.payment.date));
+
+  return (
+    <DocCard
+      title={t("payments")}
+      subtitle={t("paymentCount", { count: payments.length })}
+      bodyClassName={payments.length === 0 ? undefined : ""}
+    >
+      {payments.length === 0 ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("noPayments")}</p>
+      ) : (
+        <ul className="divide-y divide-dashed divide-zinc-300 border-t border-zinc-200 dark:divide-white/15 dark:border-white/10">
+          {payments.map(({ payment, amount }) => (
+            <li
+              key={payment.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 px-5 py-3 text-[13px] sm:grid-cols-[10rem_8rem_minmax(0,1fr)_auto]"
+            >
+              <DocLink
+                doc={payment}
+                className="font-mono font-semibold text-zinc-900 dark:text-white"
+              />
+              <span className="text-zinc-600 tabular-nums sm:order-none dark:text-zinc-300">
+                {formatDay(payment.date)}
+              </span>
+              <span className="truncate text-zinc-500 dark:text-zinc-400">
+                {payment.facts.find((fact) => fact.key === "method")?.text}
+              </span>
+              <span className="text-right font-semibold text-zinc-900 tabular-nums dark:text-white">
+                {formatMoney(amount, VENDOR.currency)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </DocCard>
+  );
+}
+
+/** Reference facts: the vendor's own invoice, dates and terms, where the lines came from. */
+function AboutBill({ doc, details }: { doc: Doc; details: BillDetails }) {
+  const t = useTranslations("dummy.bill");
+  const formatDay = useFormatDay();
+  const receipts = [...new Set(doc.lines.map((line) => line.gr))]
+    .map((id) => (id ? BY_ID.get(id) : undefined))
+    .filter((d): d is Doc => !!d);
+  const orders = [...new Set(doc.lines.map((line) => line.po))]
+    .map((id) => (id ? BY_ID.get(id) : undefined))
+    .filter((d): d is Doc => !!d);
+  const docRows = (docs: Doc[]) =>
+    docs.map((d): [string, React.ReactNode] => [
+      formatDay(d.date),
+      <DocLink key={d.id} doc={d} className="font-mono" />,
+    ]);
+
+  return (
+    <DocAside title={t("about")}>
+      <DocAsideSection title={t("vendorInvoice")}>
+        <FactRows
+          rows={[
+            [
+              t("invoiceNo"),
+              <span key="no" className="font-mono">
+                {details.vendorInvoice}
+              </span>,
+            ],
+            [t("invoiceDate"), formatDay(details.vendorInvoiceDate)],
+            [
+              t("taxInvoice"),
+              <span key="tax" className="font-mono">
+                {details.taxInvoice || "—"}
+              </span>,
+            ],
+          ]}
+        />
+      </DocAsideSection>
+      <DocAsideSection title={t("dates")}>
+        <FactRows
+          rows={[
+            [t("billDate"), formatDay(doc.date)],
+            [t("dueDate"), doc.second ? formatDay(doc.second) : "—"],
+            [t("paymentTerms"), details.paymentTerms],
+          ]}
+        />
+      </DocAsideSection>
+      {receipts.length > 0 && (
+        <DocAsideSection title={t("fromReceipts", { count: receipts.length })}>
+          <FactRows rows={docRows(receipts)} />
+        </DocAsideSection>
+      )}
+      {orders.length > 0 && (
+        <DocAsideSection title={t("fromOrders", { count: orders.length })}>
+          <FactRows rows={docRows(orders)} />
+        </DocAsideSection>
+      )}
+      <DocAsideSection title={t("enteredBy")}>
+        <div className="flex items-center gap-3">
+          <Initials name={details.enteredBy.name} className="size-8 text-[11px]" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-zinc-900 dark:text-white">
+              {details.enteredBy.name}
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{details.enteredBy.title}</p>
+          </div>
+        </div>
+      </DocAsideSection>
+    </DocAside>
+  );
+}

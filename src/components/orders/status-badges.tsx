@@ -24,7 +24,11 @@ const tones: Record<OrderStatus, "neutral" | "brand" | "success" | "warning"> = 
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const t = useTranslations("orders.status");
-  return <Badge tone={tones[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tones[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 /** Draft / posted (/ cancelled), shared by receipts, deliveries, adjustments and transfers. */

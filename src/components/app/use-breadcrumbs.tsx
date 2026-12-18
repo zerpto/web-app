@@ -51,6 +51,14 @@ export function useBreadcrumbTrail(crumbs: Crumb[] | null | undefined) {
   }, [signature, setOverride]);
 }
 
+/**
+ * The raw setter behind `useBreadcrumbTrail`, for a caller that sets the trail imperatively (a
+ * federated extension, through `setBreadcrumbs`). The caller clears it (`null`) when it unmounts.
+ */
+export function useBreadcrumbSetter() {
+  return useContext(OverrideSetterContext);
+}
+
 const [home] = topNav;
 
 type Entry = {
@@ -102,7 +110,7 @@ function prettify(segment: string) {
 
 /**
  * The trail to the page being shown, from the menu entry whose link is the longest match for the
- * URL (as `useNavIcon`), so `/purchases/orders/new` reads Dashboard › Purchases › Purchase orders ›
+ * URL (as `useNavIcon`), so `/purchases/receipts/new` reads Dashboard › Purchases › Goods receipts ›
  * New. A page with no menu entry falls back to its URL segments. Empty on the home page itself.
  */
 export function useBreadcrumbs(): Crumb[] {
@@ -120,7 +128,7 @@ export function useBreadcrumbs(): Crumb[] {
     const crumbs: Crumb[] = [{ label: label(home.label), href: home.href }];
 
     if (override) {
-      crumbs.push(...override);
+      crumbs.push(...override.map((crumb) => ({ ...crumb })));
       delete crumbs[crumbs.length - 1].href;
       return crumbs;
     }

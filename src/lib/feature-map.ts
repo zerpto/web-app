@@ -183,15 +183,6 @@ export const FEATURE_NODES: FeatureNodeDef[] = [
 
   // Purchases: procure to pay.
   {
-    id: "purchaseOrders",
-    lane: "purchases",
-    row: 0,
-    href: "/purchases/orders",
-    label: "featureMap.names.purchaseOrders",
-    icon: "check",
-    status: list("todo", "/v1/purchasing/orders", { status: "approved" }),
-  },
-  {
     id: "approvals",
     lane: "purchases",
     row: 1,
@@ -406,8 +397,6 @@ export const FEATURE_EDGES: [string, string, EdgeKind][] = [
   ["accounts", "bank", "requires"],
   ["items", "quotations", "requires"],
   ["customers", "quotations", "requires"],
-  ["items", "purchaseOrders", "requires"],
-  ["vendors", "purchaseOrders", "requires"],
   ["warehouses", "receipts", "requires"],
   ["warehouses", "deliveries", "requires"],
   ["warehouses", "adjustments", "requires"],
@@ -423,7 +412,6 @@ export const FEATURE_EDGES: [string, string, EdgeKind][] = [
   ["arInvoices", "taxInvoices", "flow"],
   ["arInvoices", "arAging", "flow"],
   // procure to pay
-  ["purchaseOrders", "approvals", "flow"],
   ["approvals", "receipts", "flow"],
   ["receipts", "bills", "flow"],
   ["bills", "apPayments", "flow"],

@@ -10,5 +10,9 @@ const tones = {
 
 export function CashTransferStatusBadge({ status }: { status: keyof typeof tones }) {
   const t = useTranslations("cashTransfers.status");
-  return <Badge tone={tones[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tones[status]}>
+      {t(status)}
+    </Badge>
+  );
 }

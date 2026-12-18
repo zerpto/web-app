@@ -27,11 +27,6 @@ export function PeriodBadge({ status }: { status: "open" | "closed" }) {
   return <Badge tone={status === "open" ? "success" : "neutral"}>{t(status)}</Badge>;
 }
 
-export function JournalBadge({ status }: { status: "posted" | "reversed" }) {
-  const t = useTranslations("finance.journalStatus");
-  return <Badge tone={status === "posted" ? "success" : "neutral"}>{t(status)}</Badge>;
-}
-
 const paymentTones = {
   draft: "neutral",
   posted: "success",

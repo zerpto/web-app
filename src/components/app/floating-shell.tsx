@@ -31,10 +31,11 @@ export function FloatingShell({
   const [open, setOpen] = useState(false);
 
   return (
-    // The page is a light grey (white sections on it), so the blocks under the frosted menu show as bands.
+    // A light purple page (white blocks on it) with soft colour and a pattern behind everything
+    // (`app-shell-bg`), so the frosted menu always has something to show through it.
     <div
       className={clsx(
-        "min-h-dvh bg-purple-50 transition-[--shell-rail] duration-200 dark:bg-zinc-950",
+        "app-shell-bg min-h-dvh bg-purple-50 transition-[--shell-rail] duration-(--shell-motion,200ms) dark:bg-zinc-950",
         rail,
       )}
     >
@@ -81,7 +82,8 @@ export function FloatingShell({
         <WorkspaceBrand />
       </div>
 
-      <main className="lg:pl-(--shell-rail)">
+      {/* `--side-push` is the room a panel docked beside the sidebar takes (0 otherwise). */}
+      <main className="lg:pl-[calc(var(--shell-rail)_+_var(--side-push))]">
         <PastDueBanner />
         <div className="mx-auto px-(--gutter) lg:py-3">{children}</div>
       </main>
@@ -94,15 +96,27 @@ export function SidebarPanel({ children }: { children: React.ReactNode }) {
   return (
     // On desktop the menu is frosted glass: full-width blocks run on underneath it (`bleed`), and a
     // light blur keeps their row bands visible through it. The mobile drawer stays opaque.
-    <div className="relative flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 shadow-xl lg:pointer-events-auto lg:rounded-lg lg:border lg:bg-zinc-50/30 lg:backdrop-blur-sm dark:border-white/10 dark:bg-zinc-900/50 dark:shadow-black/40 dark:lg:bg-zinc-900/25">
+    //
+    // The blur is its own layer behind the content, not on the panel: an element with a
+    // `backdrop-filter` stops the filters of its children from working, and the bars pinned to the
+    // top and bottom (`sidebarGlass`) need theirs to hide the menu scrolling under them.
+    <div className="relative isolate flex grow flex-col overflow-hidden border-r border-zinc-200 bg-zinc-50 shadow-xl lg:pointer-events-auto lg:rounded-lg lg:border lg:bg-zinc-50/30 dark:border-white/10 dark:bg-zinc-900/50 dark:shadow-black/40 dark:lg:bg-zinc-900/25">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 hidden rounded-[inherit] backdrop-blur-sm lg:block"
+      />
       {children}
     </div>
   );
 }
 
-/** Background of the bars pinned to the top and bottom of a sidebar: lets the menu scroll behind them. */
-export const sidebarGlass = (collapsed = false) =>
+/**
+ * Background of the bars pinned to the top and bottom of a sidebar: lets the menu scroll behind
+ * them. `padding` replaces the default side padding (the app sidebar uses one value in both
+ * states, so its logo and avatar stay put when it collapses).
+ */
+export const sidebarGlass = (collapsed = false, padding?: string) =>
   clsx(
     "relative z-10 bg-zinc-50/45 backdrop-blur-md dark:bg-zinc-900/35",
-    collapsed ? "px-2" : "px-4",
+    padding ?? (collapsed ? "px-2" : "px-4"),
   );

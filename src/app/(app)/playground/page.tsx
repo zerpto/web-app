@@ -22,6 +22,7 @@ import { SelectField } from "@/components/ui/select-field";
 import { useCursorList } from "@/lib/api/use-cursor-list";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
 import { useUrlFlag, useUrlParam, useUrlSearch, useUrlSort } from "@/lib/use-url-state";
+import { PhoneDemo } from "./phone-demo";
 
 const columns: Column<BusinessPartner>[] = [
   {
@@ -241,6 +242,12 @@ export default function PlaygroundPage() {
           // subtitle="All registered vendors and their contact details."
         >
           <Section.Content>hello</Section.Content>
+        </Section>
+
+        <Section title="Phone field" subtitle="Country code picker; a leading 0 is refused.">
+          <Section.Content>
+            <PhoneDemo />
+          </Section.Content>
         </Section>
 
         <Section

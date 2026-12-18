@@ -14,6 +14,12 @@ The theme and shared components come from `@zerpto/ui` (`link:../web.ui`, TypeSc
 [README](../web.ui/README.md) covers the setup and the contract with federated extensions.
 `src/components/ui/` re-exports or wraps them.
 
+> **Temporary:** while `@zerpto/ui` is unstable, `package.json` points it at `link:../web.ui`. After the
+> web.ui release, switch back to `"@zerpto/ui": "git+https://github.com/zerpto/web-ui.git#semver:~0.1.0"`
+> (or the new tag), run `pnpm install`, and remove the `turbopack`/`webpack` alias block in
+> `next.config.ts` and the `react`, `react-dom`, `@headlessui/react`, `@heroicons/react`, `clsx` entries in
+> the `tsconfig.json` `paths`. The Docker build handles the link too (see "Docker image").
+
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
@@ -89,6 +95,23 @@ sandbox: only first-party code may be loaded.
 
 A production build of this app (`pnpm build && pnpm start`) can load only production builds of
 extensions.
+
+## Docker image
+
+Build with make (needs Docker with BuildKit); `make help` lists the targets and variables.
+
+```sh
+make build-dev     # zerpto/app:dev, @zerpto/ui from ../web.ui (WEB_UI_DIR=... to change)
+make build-prod    # zerpto/app:<version>, @zerpto/ui from the GitHub tag UI_TAG (default v0.1.1)
+```
+
+Temporary, while `@zerpto/ui` is `link:../web.ui`: the dev build passes web.ui as the named build context
+`web.ui` (only its `package.json` and `src/` are used). The prod build (`UI_SOURCE=git`) runs
+`scripts/ui-git.sh`, which rewrites the dependency to the tag and refreshes `pnpm-lock.yaml` inside the
+build; the tag must be pushed and contain `EditableTable` and `TableTotals`. A private repository needs
+`GIT_AUTH_TOKEN` (environment) or `GIT_AUTH_TOKEN_FILE`. When `@zerpto/ui` is back on a tag, delete
+`UI_SOURCE`, `UI_TAG`, `scripts/ui-git.sh`, the `web.ui` stage and lines in the Dockerfile and Makefile,
+and the alias block in `next.config.ts`.
 
 ## Releases
 

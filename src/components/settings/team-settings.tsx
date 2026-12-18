@@ -183,7 +183,11 @@ export function TeamSettings() {
     {
       id: "status",
       header: t("status"),
-      cell: (user) => <Badge tone={statusTones[user.status]}>{t(statusLabels[user.status])}</Badge>,
+      cell: (user) => (
+        <Badge dot tone={statusTones[user.status]}>
+          {t(statusLabels[user.status])}
+        </Badge>
+      ),
     },
     {
       id: "access",

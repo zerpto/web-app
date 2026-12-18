@@ -15,7 +15,11 @@ const tones: Record<RfqStatus, "neutral" | "brand" | "success" | "warning"> = {
 /** Status of a request for quotation. */
 export function RfqStatusBadge({ status }: { status: string }) {
   const t = useTranslations("rfq.status");
-  return <Badge tone={tones[status as RfqStatus] ?? "neutral"}>{t(status as RfqStatus)}</Badge>;
+  return (
+    <Badge dot tone={tones[status as RfqStatus] ?? "neutral"}>
+      {t(status as RfqStatus)}
+    </Badge>
+  );
 }
 
 const quoteTones: Record<string, "neutral" | "brand" | "success" | "warning"> = {

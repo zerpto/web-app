@@ -95,13 +95,21 @@ export function useCreditBalance() {
 export function SubscriptionStatusBadge({ status }: { status: Subscription["status"] }) {
   const t = useTranslations("billing.subscriptionStatus");
   const tone = { free: "neutral", trial: "brand", paid: "success", overdue: "warning" } as const;
-  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tone[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 export function InvoiceStatusBadge({ status }: { status: BillingInvoice["status"] }) {
   const t = useTranslations("billing.invoiceStatus");
   const tone = { open: "warning", paid: "success", expired: "neutral", void: "neutral" } as const;
-  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tone[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 export function PaymentStatusBadge({ status }: { status: BillingPayment["status"] }) {
@@ -112,7 +120,11 @@ export function PaymentStatusBadge({ status }: { status: BillingPayment["status"
     expired: "neutral",
     failed: "warning",
   } as const;
-  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tone[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 /** What an invoice is for: the first subscription, a renewal or seats added mid-period. */
@@ -171,7 +183,11 @@ export function SavedMethodIcon({ type }: { type: SavedPaymentMethod["type"] }) 
 export function SavedMethodStatusBadge({ status }: { status: SavedPaymentMethod["status"] }) {
   const t = useTranslations("billing.savedMethods.status");
   const tone = { active: "success", invalid: "warning", expired: "neutral" } as const;
-  return <Badge tone={tone[status]}>{t(status)}</Badge>;
+  return (
+    <Badge dot tone={tone[status]}>
+      {t(status)}
+    </Badge>
+  );
 }
 
 /** GET /v1/billing/payment-methods: the methods saved for renewals (a handful at most). */

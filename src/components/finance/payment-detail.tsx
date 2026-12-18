@@ -156,11 +156,7 @@ export function PaymentDetail({ kind, id }: { kind: DocKind; id: string }) {
             {bank ? cashAccountLabel(bank) : "—"}
           </DetailMeta>
           {purchaseOrderId && (
-            <DetailMeta label={t("downPaymentFor")}>
-              <TextLink href={`/purchases/orders/${encodeURIComponent(purchaseOrderId)}`}>
-                {t("purchaseOrder")}
-              </TextLink>
-            </DetailMeta>
+            <DetailMeta label={t("downPaymentFor")}>{t("purchaseOrder")}</DetailMeta>
           )}
           <DetailMeta label={t("journalEntry")}>
             {data.journalEntryId ? (

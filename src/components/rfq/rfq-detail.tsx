@@ -14,7 +14,6 @@ import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/react
 import clsx from "clsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PartyName, useParty } from "@/components/finance/lookups";
@@ -45,7 +44,6 @@ type Confirming = "send" | "cancel" | "convert";
 export function RfqDetail({ id }: { id: string }) {
   const t = useTranslations("rfq");
   const c = useCrumbs();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const formatDay = useFormatDay();
   const warehouses = useWarehouses();
@@ -112,13 +110,7 @@ export function RfqDetail({ id }: { id: string }) {
       title: t("convertTitle", { number: rfq.number }),
       body: t("convertBody"),
       label: t("convert"),
-      run: () =>
-        act(
-          "convert",
-          (key) => convertRfq(id, key),
-          "convertedToast",
-          (order) => router.push(`/purchases/orders/${encodeURIComponent(order.id)}`),
-        ),
+      run: () => act("convert", (key) => convertRfq(id, key), "convertedToast"),
     },
   };
 
@@ -173,12 +165,7 @@ export function RfqDetail({ id }: { id: string }) {
         {status === "converted" && rfq.purchaseOrderId && (
           <Section>
             <Section.Content>
-              <Alert tone="info">
-                {t("convertedNote")}{" "}
-                <TextLink href={`/purchases/orders/${encodeURIComponent(rfq.purchaseOrderId)}`}>
-                  {t("openOrder")}
-                </TextLink>
-              </Alert>
+              <Alert tone="info">{t("convertedNote")}</Alert>
             </Section.Content>
           </Section>
         )}
