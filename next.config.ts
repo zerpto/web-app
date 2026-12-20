@@ -4,7 +4,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 // TEMPORARY: while `@zerpto/ui` is `link:../web.ui` (see README), the linked source lives outside this
 // project and has its own node_modules. Widen the Turbopack root to the monorepo and pin the packages
-// that must exist once (React, Headless UI, Heroicons, clsx, and react-pdf / pdf.js for
+// that must exist once (React, Headless UI, Heroicons, clsx, React Aria, and react-pdf / pdf.js for
 // `@zerpto/ui/attachments`) to this app's copies. Remove this block when package.json goes back to
 // the released tag.
 const shared = [
@@ -15,6 +15,9 @@ const shared = [
   "clsx",
   "react-pdf",
   "pdfjs-dist",
+  // `DateField` (React Aria): one copy, so its locale context is the app's own.
+  "react-aria-components",
+  "@internationalized/date",
 ];
 const here = (name: string) => path.join(__dirname, "node_modules", name);
 const alias = Object.fromEntries(shared.flatMap((name) => [[name, here(name)]]));
